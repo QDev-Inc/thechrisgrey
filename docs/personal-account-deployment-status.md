@@ -1,6 +1,6 @@
 # Personal-account deployment status
 
-Last verified: 2026-11-07 (America/Chicago)
+Last verified: 2026-11-29 (America/Chicago)
 
 This is the current deployment handoff for the personal AWS account. It
 supersedes neither historical migration records nor their account-specific
@@ -29,26 +29,75 @@ account migration and must not be used as the state of this deployment.
   Published Sanity knowledge entries provide keyword retrieval while Bedrock
   embeddings remain unavailable. This is an explicit configuration choice,
   not an automatic provider switch on each failed request.
-- The user authorized the custom-domain cutover on 2026-11-07. The new Amplify
-  app now has a domain association for `thechrisgrey.com` and
-  `www.thechrisgrey.com`, both mapped to `main`. Its status is
-  `PENDING_VERIFICATION` at the previous migration check. The public domain
-  still serves the older Cloudflare-hosted deployment. No DNS changes were
-  made as part of this implementation; handle that migration separately.
+- The public site is served by Cloudflare Pages, not Amplify. See the next
+  section. The Amplify app and its `main` branch still exist in the foundation
+  stack, but AWS now refuses this account access to Amplify.
 
-### Pending Cloudflare records
+## Hosting: Cloudflare Pages (2026-11-29)
 
-Read and retain the existing apex and `www` records before replacing them.
-Add the certificate validation CNAME first, using DNS-only mode:
+### What happened
 
-- Name: `_8c4f01b652b60d2600adadd7b12ee3de.thechrisgrey.com`
-- Target: `_1f217f6aeb9fd567ecb8c485f2956b6d.wzccmgtwzk.acm-validations.aws`
+- 2026-11-07: an Amplify domain association for `thechrisgrey.com` and `www` was
+  created and left at `PENDING_VERIFICATION`. DNS still pointed at the older
+  Cloudflare Pages deployment.
+- Between 2026-11-08 and 2026-11-22: both custom domains were detached from the
+  Cloudflare Pages project (status `deactivated`) and the apex and `www` records
+  were deleted from the Cloudflare zone. Nothing replaced them, so the domain
+  stopped resolving. The routing target recorded for Amplify
+  (`ddw1q9y0onq5g.cloudfront.net`) no longer resolved either.
+- By 2026-11-29: the Amplify console in account `973662476023` shows
+  "Access denied: Account 973662476023 is not allowlisted" and "We couldn't load
+  your Amplify plan". The cause is not documented publicly. The same account has
+  zero Bedrock inference quotas and started with a Lambda concurrency limit of
+  10, which suggests an account-level review. This is unconfirmed.
 
-Amplify generated `ddw1q9y0onq5g.cloudfront.net` as the routing CNAME target
-for both the apex and `www`. Re-read the Amplify domain association before
-cutover to confirm these records are still current. Preserve the zone's
-`www`-to-apex redirect because the backend CORS configuration allows the apex
-origin. Preserve email, provider-validation, and unrelated subdomain records.
+### What was done
+
+- The verified Amplify build of 2026-11-08 (job 7) was copied file for file from
+  `main.d1i0cd2r9ge2of.amplifyapp.com` (32 prerendered routes, 370 files),
+  `_headers` was generated from `customHttp.yml` with
+  `scripts/generate-cf-headers.mjs`, and the result was uploaded to the existing
+  Pages project `thechrisgrey` as a production deployment
+  (`7208f426-acb7-46aa-a31b-e903d703b8c4`). Its CSP matched the live Amplify
+  header exactly.
+- DNS: proxied CNAMEs `thechrisgrey.com` and `www.thechrisgrey.com` ->
+  `thechrisgrey.pages.dev`. Both Pages custom domains were reactivated. The apex
+  is `active`; `www` is still `pending` in Pages, but the zone's existing
+  `www`-to-apex redirect answers first, so visitors are unaffected.
+- Removed the obsolete Amplify records: CNAME
+  `_8c4f01b652b60d2600adadd7b12ee3de` ->
+  `_1f217f6aeb9fd567ecb8c485f2956b6d.wzccmgtwzk.acm-validations.aws` and TXT
+  `_amplify-ownership-proof` = `This domain is owned by 973662476023`. Recreate
+  them only if hosting returns to Amplify.
+- Email, DMARC, Resend, Discord, Google and MCP records were left untouched.
+
+### Verification on the live domain
+
+- 17 routes at 390 px and 1,440 px in Chromium: every page rendered, with no
+  failed same-origin requests and no page errors. Blog articles load from
+  Sanity. Unknown paths return 404; security headers are present.
+- All eight Lambda Function URLs answer a CORS preflight from
+  `https://thechrisgrey.com` with that origin allowed. Health checks pass, and
+  metrics `/health` correctly returns 401 without Cognito.
+- Chat end-to-end was not proven from automation: Turnstile withholds a token
+  from headless Chromium, so the server correctly rejected the message. A real
+  browser test is still needed.
+
+### Ongoing deploys
+
+`.github/workflows/deploy-pages.yml` builds from source after CI passes on
+`main`, checks that every sitemap route was prerendered, deploys with Wrangler,
+and smoke-tests both the deployment URL and `thechrisgrey.com`. It needs the
+`CLOUDFLARE_API_TOKEN` repository secret (Account > Cloudflare Pages > Edit).
+The production `VITE_*` values are taken from the 2026-11-08 bundle and
+cross-checked against each service's `/health` response. A local build with
+those values prerendered all 32 routes and produced the same page text and
+podcast video set as the live site.
+
+Direct uploads from Claude Code cloud sessions fail: the session proxy replaces
+Wrangler's short-lived upload JWT with the stored API token, and the Pages asset
+endpoints reject it (`8000013 Authorization failed`). Deploy through the
+workflow or the Cloudflare dashboard instead.
 
 ## Verified implementation changes
 
@@ -210,8 +259,10 @@ origin. Preserve email, provider-validation, and unrelated subdomain records.
    The Anthropic use-case form and AWS Support case are already submitted.
 2. With explicit permission to send a message, verify contact delivery and the
    newsletter confirmation email through an actual inbox.
-3. Handle the previously recorded custom-domain migration separately; re-read
-   current Amplify and DNS state before making any routing changes.
+3. Ask AWS Support why the account is "not allowlisted" for Amplify. Hosting
+   now runs on Cloudflare Pages, so this blocks only a return to Amplify.
+4. Send a real chat message on `thechrisgrey.com` from a normal browser to
+   confirm Turnstile and the chat path end to end.
 
 ### Submitted AWS Support case
 
@@ -317,12 +368,12 @@ messages remain available while generation runs.
 ```bash
 npm run deploy:personal -- --dry-run
 npm run deploy:personal
-npm run deploy:frontend:personal
 aws cloudformation describe-stacks --stack-name thechrisgrey-services --profile qdev-personal --region us-east-1
 ```
 
-The deployment scripts package Lambda artifacts and publish the frontend;
-neither command changes the custom-domain association or DNS.
+The deployment scripts package and publish the Lambda artifacts; they do not
+touch DNS. The frontend deploys through `.github/workflows/deploy-pages.yml`
+(see "Hosting: Cloudflare Pages").
 
 ## Podcast search and Bedrock recheck, 2026-11-08
 

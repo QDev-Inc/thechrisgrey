@@ -1,0 +1,181 @@
+name: Deploy (Cloudflare Pages)
+
+# Production deploy for thechrisgrey.com.
+#
+# Runs after the CI workflow succeeds on main, and deploys exactly the commit
+# CI tested. It can also be started by hand (Actions -> this workflow -> Run
+# workflow) to redeploy main, for example after a Sanity content change that
+# needs fresh prerendered pages, sitemap and RSS.
+#
+# Hosting moved from AWS Amplify to Cloudflare Pages on 2026-11-29, after AWS
+# blocked account 973662476023 from Amplify ("not allowlisted"). The backends
+# stay on AWS Lambda; only static hosting moved. See
+# docs/personal-account-deployment-status.md.
+#
+# Required repository secret:
+#   CLOUDFLARE_API_TOKEN  Cloudflare API token with Account > Cloudflare Pages > Edit.
+# Optional repository secret:
+#   YOUTUBE_API_KEY       Refreshes the podcast episode list at build time.
+#                         Without it the build uses the checked-in episode data.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two production deploys at once, and never cancel one mid-upload.
+concurrency:
+  group: deploy-pages-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: c9c4e10b030e0df45d3b1876f7fcef05
+  PAGES_PROJECT: thechrisgrey
+  SITE_URL: https://thechrisgrey.com
+  # Pinned to a release at least two weeks old, matching the repo's
+  # dependency-age policy. Bump deliberately.
+  WRANGLER_VERSION: 4.162.0
+
+jobs:
+  deploy:
+    # A workflow_run fires for failed CI runs too. Deploy only green commits
+    # that were pushed to main (not PR runs whose head branch is named main).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://thechrisgrey.com
+
+    steps:
+      - name: Require the Cloudflare token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Repository secret CLOUDFLARE_API_TOKEN is not set. Add a Cloudflare API token with Account > Cloudflare Pages > Edit under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Checkout the commit CI tested
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          # Public build configuration. Vite inlines every VITE_* value into the
+          # shipped JavaScript, so none of these are secrets. Never add a server
+          # secret here. Values match the services in AWS account 973662476023
+          # (each endpoint's /health reports the service named in the comment).
+          VITE_CHAT_ENDPOINT: https://gnd4k7m4iu6qkvt7rm4bgbiiy40neruf.lambda-url.us-east-1.on.aws/ # chat-stream
+          VITE_SESSION_ENDPOINT: https://pji2q2e4udxkrwv3mvanmqqj3u0hicfz.lambda-url.us-east-1.on.aws/ # session-token
+          VITE_CONTACT_ENDPOINT: https://2d7auyyzyx34snzkxbxphgu4qq0cblzy.lambda-url.us-east-1.on.aws/ # contact-email
+          VITE_NEWSLETTER_ENDPOINT: https://mpkbaly3sblvrqawhqwfumyoue0tiqme.lambda-url.us-east-1.on.aws/ # newsletter-subscription
+          VITE_BLUEPRINT_ENDPOINT: https://hwydpqvlbjvpomllbqqhggyjdm0noonq.lambda-url.us-east-1.on.aws/ # blueprint
+          VITE_KB_BUILDER_ENDPOINT: https://bjp767vl4bcy5yoeqbch4adp740qxfyh.lambda-url.us-east-1.on.aws/ # kb-builder
+          VITE_MCP_ENDPOINT: https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws/ # alti-mcp
+          VITE_METRICS_ENDPOINT: https://t4bqhvnhlsg5gfnloblbqecmxe0xkyyt.lambda-url.us-east-1.on.aws/ # metrics
+          VITE_COGNITO_USER_POOL_ID: us-east-1_2YdsHIRJg
+          VITE_COGNITO_CLIENT_ID: 6fbt3iv7edkr1ng5qmjcvo22a6
+          VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAF3oWO7NsMx_3oBA
+          VITE_POSTHOG_KEY: phc_uzMVHM3YFdowFa8d8CGhMjc2pwzSFZX5uM82ehG5czft
+          VITE_POSTHOG_HOST: https://us.i.posthog.com
+          # Blueprint generation stays behind its flag (waitlist only), and RUM
+          # stays off: its identity pool belonged to the retired account.
+          VITE_BLUEPRINT_ENABLED: 'false'
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+
+      # The prerender step logs and skips a route it cannot render instead of
+      # failing the build. That degrades a page to client-side rendering
+      # silently, so check every sitemap URL has its prerendered HTML file.
+      - name: Verify every sitemap route was prerendered
+        run: |
+          missing=0
+          total=0
+          for path in $(grep -oE '<loc>[^<]+' dist/sitemap.xml | sed "s#<loc>${SITE_URL}##"); do
+            total=$((total + 1))
+            if [ "$path" = "/" ]; then file=dist/index.html; else file="dist${path}.html"; fi
+            if [ ! -s "$file" ]; then
+              echo "::error::Missing prerendered page for ${path} (${file})"
+              missing=$((missing + 1))
+            fi
+          done
+          for file in dist/_headers dist/404.html; do
+            [ -s "$file" ] || { echo "::error::Missing ${file}"; missing=$((missing + 1)); }
+          done
+          echo "Checked ${total} sitemap routes; ${missing} problem(s)."
+          [ "$missing" -eq 0 ]
+
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: ${{ env.WRANGLER_VERSION }}
+          command: >-
+            pages deploy dist
+            --project-name=${{ env.PAGES_PROJECT }}
+            --branch=main
+            --commit-hash=${{ github.event.workflow_run.head_sha || github.sha }}
+            --commit-dirty=false
+
+      # Check the immutable deployment URL first (proves this upload is whole),
+      # then the custom domain (proves production now serves it).
+      - name: Smoke test the deployment
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          set -u
+          fail=0
+          expect() {
+            local url="$1" want="$2" got
+            got=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 5 --retry-all-errors --max-time 20 "$url" || echo 000)
+            if [ "$got" = "$want" ]; then echo "ok   $got $url"; else echo "::error::$url returned $got, expected $want"; fail=1; fi
+          }
+          for base in "$DEPLOYMENT_URL" "$SITE_URL"; do
+            base="${base%/}"
+            for path in / /about /podcast /blog /contact /chat /privacy /sitemap.xml /rss.xml /.well-known/security.txt; do
+              expect "${base}${path}" 200
+            done
+            expect "${base}/this-page-does-not-exist" 404
+          done
+          # The homepage the domain serves must reference this build's entry
+          # script. A new production deployment can take a few seconds to reach
+          # every edge, so allow up to about a minute before failing.
+          entry=$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' dist/index.html | head -1)
+          served=0
+          for attempt in 1 2 3 4 5 6; do
+            if curl -sS --max-time 20 "${SITE_URL}/?deploy-check=${attempt}" | grep -qF "$entry"; then served=1; break; fi
+            sleep 10
+          done
+          if [ "$served" = 1 ]; then
+            echo "ok   ${SITE_URL} serves ${entry}"
+          else
+            echo "::error::${SITE_URL} is not serving this build (${entry} not found)"
+            fail=1
+          fi
+          headers=$(curl -sSI --max-time 20 "${SITE_URL}/")
+          for h in content-security-policy strict-transport-security x-content-type-options; do
+            if echo "$headers" | grep -qi "^${h}:"; then echo "ok   header ${h}"; else echo "::error::Missing ${h} header"; fail=1; fi
+          done
+          exit "$fail"
