@@ -15,6 +15,7 @@ import {
 } from '../utils/schemas';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
+import MobileCollapse from '../components/MobileCollapse';
 import QuestionHeading from '../components/aeo/QuestionHeading';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
@@ -196,7 +197,7 @@ const Podcast = () => {
       <AskTheVector />
 
       {/* About Section */}
-      <section className="py-24 bg-altivum-dark">
+      <section className="py-14 md:py-24 bg-altivum-dark">
         <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
           <QuestionHeading as="h2" className="mb-6">
             What is The Vector Podcast about?
@@ -212,7 +213,7 @@ const Podcast = () => {
 
       {/* Latest Episode - YouTube Embed */}
       <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-dark">
+      <section className="py-14 md:py-24 bg-altivum-dark">
         <div className="max-w-5xl mx-auto px-6 lg:px-8">
           <div className="text-center mb-12">
             <div className="inline-block px-4 py-2 bg-altivum-gold/10 rounded-md mb-4">
@@ -249,9 +250,13 @@ const Podcast = () => {
               <h3 id={slugify(featuredEpisode.title)} className="text-white mb-4" style={typography.cardTitleLarge}>
                 {featuredEpisode.title}
               </h3>
-              <p className="text-altivum-silver" style={typography.bodyText}>
-                {featuredEpisode.description}
-              </p>
+              {/* Episode descriptions run 150+ words; on phones that pushed the
+                  listen links more than a screen below the title. */}
+              <MobileCollapse label="Read full description" size="short" fade="panel">
+                <p className="text-altivum-silver" style={typography.bodyText}>
+                  {featuredEpisode.description}
+                </p>
+              </MobileCollapse>
 
               {/* Listen Links — match the per-episode card link row */}
               {(featuredEpisode.links.spotify || featuredEpisode.links.apple || featuredEpisode.links.youtube) && (
@@ -310,7 +315,7 @@ const Podcast = () => {
       {otherEpisodes.length > 0 && (
         <>
           <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-          <section className="py-24 bg-altivum-dark">
+          <section className="py-14 md:py-24 bg-altivum-dark">
             <div className="max-w-4xl mx-auto px-6 lg:px-8">
               <div className="text-center mb-12">
                 <QuestionHeading as="h2" className="mb-4">
@@ -344,7 +349,7 @@ const Podcast = () => {
       {!isLoadingGuests && guests.length > 0 && (
         <>
           <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-          <section className="py-24 bg-altivum-dark">
+          <section className="py-14 md:py-24 bg-altivum-dark">
             <div className="max-w-7xl mx-auto px-6 lg:px-8">
               <div className="text-center mb-12">
                 <QuestionHeading as="h2" className="mb-4">
@@ -353,11 +358,13 @@ const Podcast = () => {
                 <div className="h-px w-24 bg-altivum-gold mx-auto"></div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {guests.map((guest) => (
-                  <GuestCard key={guest._id} guest={guest} />
-                ))}
-              </div>
+              <MobileCollapse label={`Show all ${guests.length} veterans`} size="tall">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {guests.map((guest) => (
+                    <GuestCard key={guest._id} guest={guest} />
+                  ))}
+                </div>
+              </MobileCollapse>
             </div>
           </section>
         </>
@@ -365,7 +372,7 @@ const Podcast = () => {
 
       {/* Subscribe Section */}
       <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-linear-to-b from-altivum-dark to-altivum-navy">
+      <section className="py-14 md:py-24 bg-linear-to-b from-altivum-dark to-altivum-navy">
         <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
           <QuestionHeading as="h2" className="mb-6">
             How can I listen and subscribe?
@@ -386,7 +393,7 @@ const Podcast = () => {
 
       {/* Host Section */}
       <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-navy">
+      <section className="py-14 md:py-24 bg-altivum-navy">
         <div className="max-w-4xl mx-auto px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center gap-10">
             <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-altivum-gold/30 shrink-0">

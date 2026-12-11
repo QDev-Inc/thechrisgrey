@@ -27,7 +27,9 @@ const Credentials = ({
   return (
     <section className="py-20 sm:py-24 border-t border-white/5" aria-labelledby="credentials-heading">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
+        {/* Left-aligned so the heading shares an edge with the cards below it; the
+            page above is a left-aligned column and a centered block broke it up. */}
+        <div className="mb-10">
           <div className="inline-block px-4 py-1 bg-altivum-gold/10 border border-altivum-gold/20 rounded-full mb-6">
             <span className="text-altivum-gold text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
           </div>
@@ -63,7 +65,7 @@ const Credentials = ({
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="text-altivum-gold/80 text-[11px] uppercase tracking-[0.2em] mb-1">
+                    <p className="text-altivum-gold/80 text-xs uppercase tracking-[0.2em] mb-1">
                       {credential.category}
                     </p>
                     <h3

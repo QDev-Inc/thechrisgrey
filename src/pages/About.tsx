@@ -69,7 +69,7 @@ const About = () => {
       <section className="pb-24 md:pb-32 lg:pb-40">
         <div className="max-w-3xl mx-auto px-6 lg:px-8">
           {/* Opening Statement */}
-          <div className="mb-20 md:mb-24 text-center">
+          <div className="mb-20 md:mb-24">
             <QuestionHeading as="h2" className="mb-8">
               Who is Christian Perez?
             </QuestionHeading>
@@ -86,7 +86,7 @@ const About = () => {
             <QuestionHeading as="h2" className="mb-8">
               Where did Christian Perez grow up?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-white/80" style={typography.readingText}>
               I was born in <span className="text-white">Guatemala City</span> and came to the United States with my
               family when I was two. <span className="text-white">Boston</span> shaped me. From enjoying Italian cuisine
               in the North End to runs along the Charles River, the city's energy became part of who I am.
@@ -98,7 +98,7 @@ const About = () => {
             <QuestionHeading as="h2" className="mb-8">
               What was Christian Perez's military service?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-white/80" style={typography.readingText}>
               In <span className="text-white">2012</span>, I joined the Army and later earned my{' '}
               <span className="text-altivum-gold">Green Beret</span> as a Special Forces Medic (18D). I was then
               assigned to 1st Special Forces Group and soon thereafter deployed to{' '}
@@ -117,7 +117,7 @@ const About = () => {
             <QuestionHeading as="h2" className="mb-8">
               How did Christian Perez transition to tech?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-white/80" style={typography.readingText}>
               Throughout my military career, I watched the rapid evolution of computing and artificial intelligence. In{' '}
               <span className="text-white">February 2025</span>, I founded{' '}
               <ViewTransitionLink to="/altivum" className="text-altivum-gold link-underline">
@@ -136,11 +136,11 @@ const About = () => {
             <p className="text-white mb-8" style={typography.cardTitleLarge}>
               At my core, I'm a <span className="text-altivum-gold">builder</span>.
             </p>
-            <p className="text-white/80 mb-8" style={typography.subtitle}>
+            <p className="text-white/80 mb-8" style={typography.readingText}>
               I create systems that turn experience into opportunity. I work with veterans, students, and small
               businesses to help them step confidently into a rapidly changing world.
             </p>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-white/80" style={typography.readingText}>
               I believe the next decade belongs to those who understand how to combine{' '}
               <span className="text-white">human judgment</span> with{' '}
               <span className="text-white">intelligent machines</span>—and my mission is to ensure the people I serve

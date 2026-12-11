@@ -66,7 +66,7 @@ npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph,
 
 **Colors** (`@theme` block in `src/index.css`, Tailwind v4 CSS-first config — no more `tailwind.config.js`): `altivum-dark` #0A0F1C, `altivum-navy` #1A2332, `altivum-blue` #2E4A6B, `altivum-slate` #4A5A73, `altivum-silver` #9BA6B8, `altivum-gold` #C5A572
 
-**Typography** (`src/utils/typography.ts`): SF Pro Display (weight 200), fluid `clamp()` sizing. 7 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, bodyText, smallText. Usage: `<h1 style={typography.heroHeader}>`. NEVER use Google Fonts.
+**Typography** (`src/utils/typography.ts`): Montserrat Variable (self-hosted; headings 500, body 400), fluid `clamp()` sizing. 9 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, leadText (page summaries, max 20px), readingText (long-form prose: biography and blog bodies, 17-19px), bodyText (UI copy), smallText. Usage: `<h1 style={typography.heroHeader}>`. NEVER use Google Fonts.
 
 **Icons:** Material Icons via CDN (`<span className="material-icons">name</span>`). Brand logos = inline SVG.
 

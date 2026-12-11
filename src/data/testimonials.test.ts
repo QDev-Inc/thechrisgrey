@@ -2,8 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { TESTIMONIALS } from './testimonials';
 
 describe('TESTIMONIALS data source', () => {
-  it('is non-empty so the Testimonials section renders on Home and Contact', () => {
-    expect(TESTIMONIALS.length).toBeGreaterThan(0);
+  it('is a single typed source for every page mounting Testimonials', () => {
+    // The component defaults to this array, so Home, Contact, and the book page
+    // all render the same quotes from this one source. Empty is valid: the
+    // section then renders nothing.
+    expect(TESTIMONIALS).toBeInstanceOf(Array);
   });
 
   it('every entry has a quote and an attributed author', () => {
@@ -14,10 +17,14 @@ describe('TESTIMONIALS data source', () => {
     });
   });
 
-  it('is a single typed source that propagates to every page mounting Testimonials', () => {
-    // The component defaults to this array, so Home, Contact, and the book page
-    // all render the same quotes from this one source.
-    expect(TESTIMONIALS).toBeInstanceOf(Array);
-    expect(TESTIMONIALS.length).toBeGreaterThanOrEqual(1);
+  it('never ships a placeholder: every author and role names a real person or context', () => {
+    // Regression guard. Scaffolded quotes attributed to "Placeholder — replace
+    // with a real client quote" once reached production on three public pages.
+    const scaffold = /placeholder|replace (with|before)|lorem ipsum|todo|tbd/i;
+    TESTIMONIALS.forEach((t) => {
+      expect(t.author).not.toMatch(scaffold);
+      expect(t.role ?? '').not.toMatch(scaffold);
+      expect(t.quote).not.toMatch(scaffold);
+    });
   });
 });
