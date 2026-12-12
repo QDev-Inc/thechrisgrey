@@ -30,7 +30,7 @@ project-specific facts in this repository's documentation.
 
 ```bash
 npm run dev          # Dev server at localhost:5173
-npm run build        # Full pipeline: env validation → podcast episodes → lint → tsc → vite build → sitemap → RSS
+npm run build        # Full pipeline: env validation → podcast episodes → Claude changelog → lint → tsc → vite build → sitemap → RSS
 npm run preview      # Preview production build
 npm run lint         # ESLint
 ```
@@ -174,6 +174,7 @@ Cognito-protected (`thechrisgrey-admin-pool`). KB Builder Lambda (`thechrisgrey-
 - `scripts/generate-sitemap.js`: Sanity posts → `dist/sitemap.xml` (fail-fast)
 - `scripts/generate-rss.js`: Sanity posts → `dist/rss.xml` (fail-fast)
 - `scripts/generate-podcast-episodes.js`: YouTube API → `src/data/generatedEpisodes.json` (falls back to static data)
+- `scripts/generate-claude-changelog.js`: `https://claude.com/changelog/rss.xml` → `src/data/generatedClaudeChangelog.json` for the "What's new in Claude?" list on `/claude` (keeps the checked-in file if the feed is unreachable; the feed has no CORS header, so it cannot be read in the browser). The list is as fresh as the last build.
 
 ### Blog Features
 

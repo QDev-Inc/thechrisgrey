@@ -134,7 +134,7 @@ export default function HeroBento() {
             <span className="text-xs font-medium uppercase tracking-[0.18em] text-altivum-silver">Studio</span>
             <span className="flex items-end justify-between gap-4">
               <span>
-                <span className="block text-2xl font-semibold tracking-[-0.045em] text-white">QDev Inc</span>
+                <span className="block text-2xl font-semibold tracking-[-0.045em] text-white">QDEV INC</span>
                 <span className="mt-1 block text-sm text-altivum-silver">Explore the work.</span>
               </span>
               <PanelArrow />

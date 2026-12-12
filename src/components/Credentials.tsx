@@ -2,12 +2,15 @@ import { CREDENTIALS, type Credential } from '../data/credentials';
 import { typography } from '../utils/typography';
 import { slugify } from '../utils/slugify';
 import Icon from './icons/Icon';
+import { PAGE_CONTAINER } from './page/pageContainer';
 
 interface CredentialsProps {
   /** Override the global list (e.g. for testing or curated subsets). */
   items?: Credential[];
   eyebrow?: string;
   heading?: string;
+  /** `page` aligns to the shared page container's left edge (PagePrimitives pages). */
+  align?: 'column' | 'page';
 }
 
 /**
@@ -21,12 +24,13 @@ const Credentials = ({
   items = CREDENTIALS,
   eyebrow = 'Credentials & Recognition',
   heading = 'Credentials & Recognition',
+  align = 'column',
 }: CredentialsProps) => {
   if (!items || items.length === 0) return null;
 
   return (
     <section className="py-20 sm:py-24 border-t border-white/5" aria-labelledby="credentials-heading">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={align === 'page' ? PAGE_CONTAINER : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8'}>
         {/* Left-aligned so the heading shares an edge with the cards below it; the
             page above is a left-aligned column and a centered block broke it up. */}
         <div className="mb-10">

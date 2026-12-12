@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
 import { typography } from '../utils/typography';
 import { SEO } from '../components/SEO';
-import Breadcrumbs from '../components/Breadcrumbs';
 import ResponsiveImage from '../components/ResponsiveImage';
-import tvpLogo from '../assets/tvp.png?responsive';
 // Profile image: AVIF/WebP responsive variants via the `?responsive` Vite plugin
 // (VAL-PERF-004). Shared with Home and BlogPost.
 import profileImage from '../assets/profile1.jpeg?responsive';
@@ -13,10 +11,19 @@ import {
   buildVideoObjectSchema,
   buildPodcastEpisodeSchema,
 } from '../utils/schemas';
-import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
 import MobileCollapse from '../components/MobileCollapse';
-import QuestionHeading from '../components/aeo/QuestionHeading';
+import {
+  BUTTON_OUTLINE,
+  BUTTON_QUIET,
+  BUTTON_SOLID,
+  EYEBROW_CLASS,
+  PANEL,
+  PageHero,
+  SectionBand,
+  SectionHeading,
+} from '../components/page/PagePrimitives';
+import ViewTransitionLink from '../components/ViewTransitionLink';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 
@@ -34,7 +41,6 @@ import {
 } from '../data/podcastEpisodes';
 import EpisodeCard from '../components/EpisodeCard';
 import AskTheVector from '../components/podcast/AskTheVector';
-import SubscribePlatforms from '../components/SubscribePlatforms';
 import NewsletterCTA from '../components/NewsletterCTA';
 import YouTubeFacade from '../components/YouTubeFacade';
 import SpotifyFacade from '../components/SpotifyFacade';
@@ -146,285 +152,209 @@ const Podcast = () => {
         ]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". */}
-      <div className="pt-24 pb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
-
-      {/* Hero Section */}
-      <section className="relative flex items-center justify-center overflow-hidden">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 md:pt-16 md:pb-16">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="mb-6 sm:mb-8">
-              <ResponsiveImage
-                src={tvpLogo}
-                alt="The Vector Podcast"
-                sizes="(min-width: 768px) 768px, 100vw"
-                className="w-full max-w-3xl mx-auto opacity-90"
-                priority
-              />
-              <h1 className="sr-only">The Vector Podcast - Hosted by Christian Perez</h1>
-            </div>
-
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/podcast']} className="max-w-2xl mx-auto" />
-
-            {/* Podcast Stats */}
-            <div className="flex justify-center gap-12 mt-10">
-              <div className="text-center">
-                <div className="text-4xl font-light text-altivum-gold" style={{ fontWeight: 200 }}>
-                  {PODCAST_EPISODES.length}
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="Podcast · Est. 2025"
+        title="The Vector Podcast"
+        titleSuffix="- Hosted by Christian Perez"
+        summary={AEO_SUMMARIES['/podcast']}
+        actions={PODCAST_PLATFORMS.map((platform, index) => (
+          // One gold action per page: the first platform. The rest are outlined.
+          <a
+            key={platform.name}
+            href={platform.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={index === 0 ? BUTTON_SOLID : platform.icon === 'rss' ? BUTTON_QUIET : BUTTON_OUTLINE}
+          >
+            {platform.icon === 'spotify' && <SpotifyIcon className="h-4 w-4" />}
+            {platform.icon === 'apple' && <ApplePodcastIcon className="h-4 w-4" />}
+            {platform.icon === 'youtube' && <YouTubeIcon className="h-4 w-4" />}
+            {index === 0 ? `Listen on ${platform.name}` : platform.name}
+          </a>
+        ))}
+        footnote={
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-altivum-silver">
+            <span>
+              <span className="font-semibold text-white">{PODCAST_EPISODES.length}</span> episodes
+            </span>
+            {LATEST_EPISODE_DATE && (
+              <span>
+                Latest <span className="font-semibold text-white">{formatMonthYear(LATEST_EPISODE_DATE)}</span>
+              </span>
+            )}
+          </p>
+        }
+        media={
+          featuredEpisode && (
+            <div className={`${PANEL} p-3.5`}>
+              {LATEST_VIDEO_ID ? (
+                <div className="relative aspect-video overflow-hidden rounded-2xl bg-altivum-navy">
+                  <YouTubeFacade
+                    videoId={LATEST_VIDEO_ID}
+                    title={featuredEpisode.title}
+                    embedParams="rel=0&modestbranding=1"
+                  />
                 </div>
-                <div className="text-sm text-altivum-silver uppercase tracking-wider mt-1">Episodes</div>
+              ) : (
+                <EpisodeCard episode={featuredEpisode} variant="featured" />
+              )}
+              <div className="px-1.5 pb-1.5 pt-4">
+                <p className={`${EYEBROW_CLASS} mb-2`}>
+                  Latest
+                  {featuredEpisode.episodeNumber
+                    ? ` · ${featuredEpisode.seasonNumber ? `S${featuredEpisode.seasonNumber} ` : ''}Episode ${featuredEpisode.episodeNumber}`
+                    : ''}
+                  {featuredEpisode.duration ? ` · ${featuredEpisode.duration}` : ''}
+                </p>
+                <h2
+                  id={slugify(featuredEpisode.title)}
+                  className="text-lg font-medium leading-[1.3] tracking-[-0.02em] text-white"
+                >
+                  {featuredEpisode.title}
+                </h2>
               </div>
-              {LATEST_EPISODE_DATE && (
-                <div className="text-center">
-                  <div className="text-4xl font-light text-altivum-gold whitespace-nowrap" style={{ fontWeight: 200 }}>
-                    {formatMonthYear(LATEST_EPISODE_DATE)}
-                  </div>
-                  <div className="text-sm text-altivum-silver uppercase tracking-wider mt-1">Latest episode</div>
-                </div>
+            </div>
+          )
+        }
+      />
+
+      {/* Latest episode notes and per-episode listen links */}
+      {LATEST_VIDEO_ID && featuredEpisode && (
+        <SectionBand tone="navy">
+          <SectionHeading eyebrow="Latest episode" className="mb-5">
+            Episode notes
+          </SectionHeading>
+          {/* Episode descriptions run 150+ words; on phones that pushed the
+              listen links more than a screen below the title. */}
+          <MobileCollapse label="Read full description" size="short" fade="panel" className="max-w-[44em]">
+            <p className="text-altivum-silver" style={typography.readingText}>
+              {featuredEpisode.description}
+            </p>
+          </MobileCollapse>
+          {(featuredEpisode.links.spotify || featuredEpisode.links.apple || featuredEpisode.links.youtube) && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {featuredEpisode.links.spotify && (
+                <a
+                  href={featuredEpisode.links.spotify}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1DB954]/10 px-4 text-sm font-medium text-[#1DB954] transition-colors hover:bg-[#1DB954]/20"
+                >
+                  <SpotifyIcon className="h-4 w-4" />
+                  Spotify
+                </a>
+              )}
+              {featuredEpisode.links.apple && (
+                <a
+                  href={featuredEpisode.links.apple}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#872EC4]/15 px-4 text-sm font-medium text-[#b98be0] transition-colors hover:bg-[#872EC4]/25"
+                >
+                  <ApplePodcastIcon className="h-4 w-4" />
+                  Apple
+                </a>
+              )}
+              {featuredEpisode.links.youtube && (
+                <a
+                  href={featuredEpisode.links.youtube}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#FF0000]/10 px-4 text-sm font-medium text-[#ff5c5c] transition-colors hover:bg-[#FF0000]/20"
+                >
+                  <YouTubeIcon className="h-4 w-4" />
+                  YouTube
+                </a>
               )}
             </div>
-          </div>
-        </div>
-      </section>
+          )}
+        </SectionBand>
+      )}
 
-      {/* Ask The Vector — semantic podcast search with timestamp-cited answers */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      {/* Ask The Vector: semantic podcast search with timestamp-cited answers */}
       <AskTheVector />
 
-      {/* About Section */}
-      <section className="py-14 md:py-24 bg-altivum-dark">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-          <QuestionHeading as="h2" className="mb-6">
-            What is The Vector Podcast about?
-          </QuestionHeading>
-          <div className="h-px w-24 bg-altivum-gold mx-auto mb-8"></div>
-          <p className="text-altivum-silver leading-relaxed" style={typography.subtitle}>
-            The Vector Podcast delivers mission-focused conversations at the intersection of veteran experience, small
-            business, and modern technology. We break down artificial intelligence, cloud solutions, and
-            entrepreneurship into clear, actionable insights anyone can apply.
-          </p>
+      {/* Spotify player */}
+      <SectionBand tone="navy" className="!py-12 md:!py-16">
+        <div className="max-w-3xl overflow-hidden rounded-xl">
+          <SpotifyFacade embedUrl={SPOTIFY_EMBED_URL} title="The Vector Podcast" />
         </div>
-      </section>
+      </SectionBand>
 
-      {/* Latest Episode - YouTube Embed */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-14 md:py-24 bg-altivum-dark">
-        <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <div className="inline-block px-4 py-2 bg-altivum-gold/10 rounded-md mb-4">
-              <span className="text-altivum-gold font-semibold text-sm uppercase tracking-wider">Latest Episode</span>
-            </div>
-            <QuestionHeading as="h2">What is the latest episode?</QuestionHeading>
-          </div>
-
-          {LATEST_VIDEO_ID ? (
-            <div className="relative aspect-video rounded-xl overflow-hidden bg-altivum-navy">
-              <YouTubeFacade
-                videoId={LATEST_VIDEO_ID}
-                title={featuredEpisode.title}
-                embedParams="rel=0&modestbranding=1"
-              />
-            </div>
-          ) : (
-            <EpisodeCard episode={featuredEpisode} variant="featured" />
-          )}
-
-          {/* Episode Details (shown below video embed) */}
-          {LATEST_VIDEO_ID && featuredEpisode && (
-            <div className="mt-8 p-6 sm:p-8 rounded-lg border border-white/10 bg-white/5">
-              <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider font-medium mb-4">
-                {featuredEpisode.episodeNumber && (
-                  <span className="text-altivum-gold">
-                    {featuredEpisode.seasonNumber ? `S${featuredEpisode.seasonNumber} ` : ''}Episode{' '}
-                    {featuredEpisode.episodeNumber}
-                  </span>
-                )}
-                <span className="text-altivum-silver">|</span>
-                <span className="text-altivum-silver">{featuredEpisode.duration}</span>
-              </div>
-              <h3 id={slugify(featuredEpisode.title)} className="text-white mb-4" style={typography.cardTitleLarge}>
-                {featuredEpisode.title}
-              </h3>
-              {/* Episode descriptions run 150+ words; on phones that pushed the
-                  listen links more than a screen below the title. */}
-              <MobileCollapse label="Read full description" size="short" fade="panel">
-                <p className="text-altivum-silver" style={typography.bodyText}>
-                  {featuredEpisode.description}
-                </p>
-              </MobileCollapse>
-
-              {/* Listen Links — match the per-episode card link row */}
-              {(featuredEpisode.links.spotify || featuredEpisode.links.apple || featuredEpisode.links.youtube) && (
-                <div className="flex flex-wrap gap-3 mt-6">
-                  {featuredEpisode.links.spotify && (
-                    <a
-                      href={featuredEpisode.links.spotify}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#1DB954]/10 text-[#1DB954] rounded-full text-sm font-medium hover:bg-[#1DB954]/20 transition-colors"
-                    >
-                      <SpotifyIcon className="w-4 h-4" />
-                      Spotify
-                    </a>
-                  )}
-                  {featuredEpisode.links.apple && (
-                    <a
-                      href={featuredEpisode.links.apple}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#872EC4]/10 text-[#872EC4] rounded-full text-sm font-medium hover:bg-[#872EC4]/20 transition-colors"
-                    >
-                      <ApplePodcastIcon className="w-4 h-4" />
-                      Apple
-                    </a>
-                  )}
-                  {featuredEpisode.links.youtube && (
-                    <a
-                      href={featuredEpisode.links.youtube}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#FF0000]/10 text-[#FF0000] rounded-full text-sm font-medium hover:bg-[#FF0000]/20 transition-colors"
-                    >
-                      <YouTubeIcon className="w-4 h-4" />
-                      YouTube
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Spotify Embed Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-16 bg-altivum-dark">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="rounded-xl overflow-hidden">
-            <SpotifyFacade embedUrl={SPOTIFY_EMBED_URL} title="The Vector Podcast" />
-          </div>
-        </div>
-      </section>
-
-      {/* All Episodes */}
+      {/* All episodes */}
       {otherEpisodes.length > 0 && (
-        <>
-          <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-          <section className="py-14 md:py-24 bg-altivum-dark">
-            <div className="max-w-4xl mx-auto px-6 lg:px-8">
-              <div className="text-center mb-12">
-                <QuestionHeading as="h2" className="mb-4">
-                  What episodes are available?
-                </QuestionHeading>
-                <div className="h-px w-24 bg-altivum-gold mx-auto"></div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                {displayedEpisodes.map((episode) => (
-                  <EpisodeCard key={episode.id} episode={episode} variant="compact" />
-                ))}
-              </div>
-
-              {otherEpisodes.length > 4 && !showAllEpisodes && (
-                <div className="text-center mt-8">
-                  <button
-                    onClick={() => setShowAllEpisodes(true)}
-                    className="inline-flex items-center px-6 py-2 text-sm bg-transparent border border-white/20 text-altivum-silver font-medium hover:border-altivum-gold hover:text-altivum-gold transition-all duration-200 rounded-sm"
-                  >
-                    Show All {otherEpisodes.length} Episodes
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
-        </>
+        <SectionBand>
+          <SectionHeading eyebrow="Episodes" className="mb-8">
+            All episodes
+          </SectionHeading>
+          <div className="flex max-w-4xl flex-col gap-2">
+            {displayedEpisodes.map((episode) => (
+              <EpisodeCard key={episode.id} episode={episode} variant="compact" />
+            ))}
+          </div>
+          {otherEpisodes.length > 4 && !showAllEpisodes && (
+            <button type="button" onClick={() => setShowAllEpisodes(true)} className={`${BUTTON_QUIET} mt-6`}>
+              Show All {otherEpisodes.length} Episodes
+            </button>
+          )}
+        </SectionBand>
       )}
 
-      {/* Featured Veterans */}
+      {/* Featured veterans */}
       {!isLoadingGuests && guests.length > 0 && (
-        <>
-          <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-          <section className="py-14 md:py-24 bg-altivum-dark">
-            <div className="max-w-7xl mx-auto px-6 lg:px-8">
-              <div className="text-center mb-12">
-                <QuestionHeading as="h2" className="mb-4">
-                  Who are the featured veterans?
-                </QuestionHeading>
-                <div className="h-px w-24 bg-altivum-gold mx-auto"></div>
-              </div>
-
-              <MobileCollapse label={`Show all ${guests.length} veterans`} size="tall">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {guests.map((guest) => (
-                    <GuestCard key={guest._id} guest={guest} />
-                  ))}
-                </div>
-              </MobileCollapse>
+        <SectionBand tone="navy">
+          <SectionHeading eyebrow="Guests" className="mb-8">
+            Featured veterans
+          </SectionHeading>
+          <MobileCollapse label={`Show all ${guests.length} veterans`} size="tall" fade="panel">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {guests.map((guest) => (
+                <GuestCard key={guest._id} guest={guest} />
+              ))}
             </div>
-          </section>
-        </>
+          </MobileCollapse>
+        </SectionBand>
       )}
 
-      {/* Subscribe Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-14 md:py-24 bg-linear-to-b from-altivum-dark to-altivum-navy">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-          <QuestionHeading as="h2" className="mb-6">
-            How can I listen and subscribe?
-          </QuestionHeading>
-          <p className="text-altivum-silver mb-12 max-w-2xl mx-auto" style={typography.bodyText}>
-            Never miss an episode. Subscribe on your favorite podcast platform.
-          </p>
-
-          <SubscribePlatforms platforms={PODCAST_PLATFORMS} />
+      {/* Host */}
+      <SectionBand>
+        <p className={`${EYEBROW_CLASS} mb-4`}>Host</p>
+        <div className={`${PANEL} flex max-w-3xl flex-col items-start gap-6 p-6 sm:flex-row sm:items-center`}>
+          <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-white/10">
+            <ResponsiveImage
+              src={profileImage}
+              alt="Christian Perez"
+              sizes="112px"
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div className="min-w-0">
+            <h2 id="host" className="mb-2 text-2xl font-semibold tracking-[-0.03em] text-white">
+              Christian Perez
+            </h2>
+            <p className="mb-4 text-altivum-silver" style={typography.bodyText}>
+              Former Green Beret, Founder &amp; CEO of Altivum Inc., and passionate advocate for veteran
+              entrepreneurship. Christian brings unique insights from his journey transitioning from Special Operations
+              to tech leadership, exploring how emerging technology can empower individuals and organizations to adapt
+              and excel.
+            </p>
+            <ViewTransitionLink to="/about" className={BUTTON_QUIET}>
+              About the host
+            </ViewTransitionLink>
+          </div>
         </div>
-      </section>
+      </SectionBand>
+
+      {/* Visible FAQ: mirrors the FAQPage JSON-LD emitted by <SEO faq={podcastFAQs}>
+          so the DOM text and structured data agree (VAL-AEO-004). */}
+      <FAQSection faqs={podcastFAQs} align="page" />
 
       <NewsletterCTA
         source="podcast"
         heading="Get new episodes in your inbox"
         blurb="Prefer email? Subscribe and I'll send a note when a new episode of The Vector Podcast drops."
       />
-
-      {/* Host Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-14 md:py-24 bg-altivum-navy">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-center gap-10">
-            <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-altivum-gold/30 shrink-0">
-              <ResponsiveImage
-                src={profileImage}
-                alt="Christian Perez"
-                sizes="192px"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="text-center md:text-left">
-              <QuestionHeading as="h3" className="mb-2">
-                Who hosts The Vector Podcast?
-              </QuestionHeading>
-              <h4 className="text-altivum-gold mb-4" style={typography.subtitle}>
-                Christian Perez
-              </h4>
-              <p className="text-altivum-silver" style={typography.bodyText}>
-                Former Green Beret, Founder & CEO of Altivum Inc., and passionate advocate for veteran entrepreneurship.
-                Christian brings unique insights from his journey transitioning from Special Operations to tech
-                leadership, exploring how emerging technology can empower individuals and organizations to adapt and
-                excel.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={podcastFAQs}>
-          so the DOM text and structured data agree (VAL-AEO-004). */}
-      <FAQSection faqs={podcastFAQs} />
     </div>
   );
 };

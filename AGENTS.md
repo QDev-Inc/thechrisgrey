@@ -93,7 +93,7 @@ rebuild in the container automatically.
 `npm run build` runs, in order:
 
 ```
-validate-env -> generate-podcast-episodes -> lint -> tsc -> vite build
+validate-env -> generate-podcast-episodes -> generate-claude-changelog -> lint -> tsc -> vite build
   -> generate-og-images -> prerender -> validate-prerender-seo
   -> generate-sitemap -> generate-rss
 ```
