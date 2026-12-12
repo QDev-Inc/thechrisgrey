@@ -8,6 +8,8 @@ describe('typography', () => {
     'cardTitleLarge',
     'cardTitleSmall',
     'subtitle',
+    'leadText',
+    'readingText',
     'bodyText',
     'smallText',
   ] as const;
@@ -19,8 +21,8 @@ describe('typography', () => {
     expect(typeof typography).toBe('object');
   });
 
-  it('should have exactly 7 style entries', () => {
-    expect(Object.keys(typography)).toHaveLength(7);
+  it('should have exactly 9 style entries', () => {
+    expect(Object.keys(typography)).toHaveLength(9);
   });
 
   describe.each(expectedKeys)('%s', (key) => {
@@ -56,7 +58,7 @@ describe('typography', () => {
 
   describe('consistent base values', () => {
     const displayStyles = ['heroHeader', 'sectionHeader', 'cardTitleLarge', 'cardTitleSmall', 'subtitle'] as const;
-    const readingStyles = ['bodyText', 'smallText'] as const;
+    const readingStyles = ['leadText', 'readingText', 'bodyText', 'smallText'] as const;
 
     it('should use medium weight for for display/heading styles', () => {
       displayStyles.forEach((key) => {

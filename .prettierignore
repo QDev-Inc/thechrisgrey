@@ -21,6 +21,7 @@ docs/api/
 
 # Generated files
 src/data/generatedEpisodes.json
+src/data/generatedClaudeChangelog.json
 
 # Binary / non-code files
 *.pdf

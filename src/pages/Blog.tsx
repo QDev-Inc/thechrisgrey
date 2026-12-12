@@ -73,6 +73,13 @@ const HOVER_INTENT_MS = 120;
 const MAX_PREFETCHED_POSTS = 6;
 
 /**
+ * How many posts keep the full card (cover, excerpt, tags) on phones. The rest
+ * render as compact rows there. With every post as a full card the listing ran
+ * to about 10,000px on a phone, twelve screens of scrolling for 18 posts.
+ */
+const FULL_CARDS_ON_MOBILE = 4;
+
+/**
  * Diagnostic payload for a listing whose posts did not all pass the preview
  * guard. The event used to log bare, which told the operator that a CMS schema
  * drifted but not which post lost a field — the one thing needed to fix it.
@@ -702,16 +709,24 @@ const Blog = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-              {filteredPosts.map((post) => (
-                <BlogPostCard
-                  key={post._id}
-                  post={post}
-                  variant="listing"
-                  onHover={handleCardHover}
-                  onHoverEnd={cancelHoverPrefetch}
-                />
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-12">
+              {filteredPosts.map((post, index) => {
+                const compact = index >= FULL_CARDS_ON_MOBILE;
+                return (
+                  // On phones, posts past the first few render as compact rows and
+                  // sit closer together; `max-md:-mt-6` halves the grid's row gap
+                  // for those rows only. From `md` up every post is a full card.
+                  <div key={post._id} className={compact ? 'max-md:-mt-6' : undefined}>
+                    <BlogPostCard
+                      post={post}
+                      variant="listing"
+                      compactOnMobile={compact}
+                      onHover={handleCardHover}
+                      onHoverEnd={cancelHoverPrefetch}
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

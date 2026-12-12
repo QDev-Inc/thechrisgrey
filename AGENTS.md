@@ -8,7 +8,7 @@ essentials to set up, build, test, and change the code correctly.
 ## What this repo is
 
 Personal website for Christian Perez (`thechrisgrey.com`). A React 19 +
-TypeScript + Vite single-page app (deployed on AWS Amplify) plus nine
+TypeScript + Vite single-page app (hosted on Cloudflare Pages) plus nine
 independently deployable AWS Lambda services under `lambda/`. The AI chat agent
 "Alti" supports Amazon Bedrock and a configurable Cloudflare Workers AI provider.
 The Cloudflare gateway is under `workers/inference/`; AWS guardrails remain
@@ -81,7 +81,7 @@ rebuild in the container automatically.
 | `npm run check:feature-flags`          | Detect dead or orphaned feature flags                                         |
 | `npm run deploy:personal -- --dry-run` | Package every Lambda and validate the personal-account stack without writes   |
 | `npm run deploy:personal`              | Deploy all Lambda artifacts and the application stack to the personal account |
-| `npm run deploy:frontend:personal`     | Build and manually deploy the static frontend to personal-account Amplify     |
+| `npm run deploy:frontend:personal`     | Amplify deploy; blocked while AWS denies the account Amplify (see Deployment) |
 | `npm run deploy:lambda -- <name>`      | Deploy one Lambda (see Deployment)                                            |
 | `npm run changelog`                    | Preview changelog from conventional commits                                   |
 | `npm run docs:api`                     | Generate TypeScript API docs via TypeDoc (HTML)                               |
@@ -93,7 +93,7 @@ rebuild in the container automatically.
 `npm run build` runs, in order:
 
 ```
-validate-env -> generate-podcast-episodes -> lint -> tsc -> vite build
+validate-env -> generate-podcast-episodes -> generate-claude-changelog -> lint -> tsc -> vite build
   -> generate-og-images -> prerender -> validate-prerender-seo
   -> generate-sitemap -> generate-rss
 ```
@@ -324,10 +324,13 @@ analytics or error tracking outside the logger).
 
 ## Deployment
 
-- **Frontend:** the foundation stack owns a manually deployed Amplify app and its
-  `main` branch. Run `npm run deploy:frontend:personal` to publish the static
-  frontend to the default Amplify domain. Do not attach the custom domain or
-  change DNS without explicit user direction.
+- **Frontend:** hosted on Cloudflare Pages (project `thechrisgrey`).
+  `.github/workflows/deploy-pages.yml` builds and deploys each commit to `main`
+  after CI passes, then smoke-tests the deployment and `thechrisgrey.com`. It
+  needs the `CLOUDFLARE_API_TOKEN` repository secret. The Amplify path
+  (`npm run deploy:frontend:personal`) is kept but blocked: AWS denied account
+  973662476023 access to Amplify on 2026-11. Do not change DNS without explicit
+  user direction.
 - **Lambdas:** use the personal-account deployer for a normal release. It packages
   every Lambda, uploads immutable artifacts to the foundation bucket, and updates
   the application stack. It reads provider secrets only from ignored
@@ -336,7 +339,7 @@ analytics or error tracking outside the logger).
 ```bash
 npm run deploy:personal -- --dry-run  # package + validate, no resource or artifact writes
 npm run deploy:personal               # asserts qdev-personal / 973662476023, then deploys the stack
-npm run deploy:frontend:personal      # builds and deploys to the default Amplify domain, no DNS changes
+npm run deploy:frontend:personal      # Amplify deploy, blocked while AWS denies the account Amplify
 ```
 
 `npm run deploy:lambda -- <name>` remains available for targeted emergency
@@ -349,7 +352,7 @@ Every deployed service has a health check mechanism:
 
 | Service                 | Type        | Endpoint / Method                                     |
 | ----------------------- | ----------- | ----------------------------------------------------- |
-| Frontend (SPA)          | Static file | `GET /health.json` (served by Amplify from `public/`) |
+| Frontend (SPA)          | Static file | `GET /health.json` (served from `public/`)            |
 | chat-stream             | HTTP        | `GET /health` (no auth)                               |
 | blueprint               | HTTP        | `GET /health` (no auth)                               |
 | kb-builder              | HTTP        | `GET /health` (no auth)                               |
@@ -361,7 +364,7 @@ Every deployed service has a health check mechanism:
 | kb-sync                 | Event-based | `{"healthCheck":true}` payload via EventBridge or CLI |
 
 The frontend health check is a static JSON file (`public/health.json`) that
-Amplify serves at the `/health.json` path. It provides a liveness probe for
+the host serves at the `/health.json` path. It provides a liveness probe for
 external monitors (Route 53, UptimeRobot).
 
 The kb-sync Lambda has no HTTP endpoint (S3-event-triggered). Its health check
