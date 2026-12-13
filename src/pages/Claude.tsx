@@ -13,6 +13,7 @@ import { McpInstallBadge } from '../components/McpInstallBadge';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import QuestionHeading from '../components/aeo/QuestionHeading';
 import FAQSection from '../components/aeo/FAQSection';
+import ClaudeChangelog from '../components/claude/ClaudeChangelog';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
@@ -425,6 +426,10 @@ const Claude = () => {
           </div>
         </div>
       </section>
+
+      {/* Latest entries from Anthropic's public Claude changelog (build-time feed) */}
+      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <ClaudeChangelog />
 
       <NewsletterCTA
         source="claude"

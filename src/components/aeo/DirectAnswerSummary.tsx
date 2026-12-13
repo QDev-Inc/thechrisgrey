@@ -32,13 +32,13 @@ const DirectAnswerSummary = ({ text, as = 'p', className = '' }: DirectAnswerSum
   const classNames = `text-altivum-silver ${className}`;
   if (as === 'div') {
     return (
-      <div data-aio-summary className={classNames} style={typography.subtitle}>
+      <div data-aio-summary className={classNames} style={typography.leadText}>
         {text}
       </div>
     );
   }
   return (
-    <p data-aio-summary className={classNames} style={typography.subtitle}>
+    <p data-aio-summary className={classNames} style={typography.leadText}>
       {text}
     </p>
   );

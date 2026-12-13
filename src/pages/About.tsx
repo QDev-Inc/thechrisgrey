@@ -1,21 +1,41 @@
-import mpbLogo from '../assets/mpb.png?responsive';
-import ResponsiveImage from '../components/ResponsiveImage';
+import chairPortrait from '../assets/profile1.jpeg?responsive';
+import afghanistanPhoto from '../assets/afg.jpg?responsive';
+import horsebackPhoto from '../assets/horse-soldier.jpeg?responsive';
+import readingPhoto from '../assets/reading.jpeg?responsive';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { SEO } from '../components/SEO';
-import Breadcrumbs from '../components/Breadcrumbs';
+import Icon from '../components/icons/Icon';
 import { typography } from '../utils/typography';
 import { aboutFAQs, buildProfilePageSchema } from '../utils/schemas';
 import NewsletterCTA from '../components/NewsletterCTA';
 import Credentials from '../components/Credentials';
-import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
-import QuestionHeading from '../components/aeo/QuestionHeading';
+import {
+  BUTTON_OUTLINE,
+  BUTTON_QUIET,
+  EYEBROW_CLASS,
+  PANEL,
+  PageHero,
+  PhotoFrame,
+  SectionBand,
+  SectionHeading,
+} from '../components/page/PagePrimitives';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
   { name: 'About', url: 'https://thechrisgrey.com/about' },
 ];
+
+/** The four facts under the hero. Each is stated in full elsewhere on the page. */
+const FACTS = [
+  { title: 'Founder & CEO', detail: 'QDEV INC and Altivum Inc.' },
+  { title: 'Green Beret', detail: 'Special Forces Medic (18D)' },
+  { title: 'Bronze Star', detail: 'Afghanistan, SFOD-A 1236' },
+  { title: 'Author', detail: 'Beyond the Assessment' },
+] as const;
+
+const PROSE = 'max-w-[36em] text-white/80';
 
 const About = () => {
   return (
@@ -39,66 +59,67 @@ const About = () => {
         ]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". */}
-      <div className="pt-24 pb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
-      {/* Hero Section */}
-      <section className="relative flex items-center justify-center overflow-hidden">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 md:pt-16 md:pb-16">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="sr-only">About Christian Perez - Personal Biography</h1>
-            <div className="mb-6 sm:mb-8">
-              <ResponsiveImage
-                src={mpbLogo}
-                alt=""
-                sizes="(min-width: 768px) 768px, 100vw"
-                className="w-full max-w-3xl mx-auto opacity-90"
-                priority
-              />
-            </div>
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/about']} className="mt-8 max-w-2xl mx-auto" />
-          </div>
-        </div>
-      </section>
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="Founder · Operator · Builder"
+        titlePrefix="About"
+        title="Christian Perez"
+        summary={AEO_SUMMARIES['/about']}
+        actions={
+          <>
+            <a href="#boston" className={BUTTON_OUTLINE}>
+              Read the story <Icon name="expand_more" />
+            </a>
+            <a href="/press-kit.zip" className={BUTTON_QUIET} download>
+              Download press kit
+            </a>
+          </>
+        }
+        media={
+          <PhotoFrame
+            src={chairPortrait}
+            alt="Christian Perez seated in a leather chair, wearing a blue blazer"
+            sizes="(min-width: 768px) 480px, 100vw"
+            className="aspect-[4/3] md:aspect-[5/5.2]"
+            caption="A life in service, applied to systems."
+            position="50% 25%"
+            priority
+          />
+        }
+        below={
+          <ul className="mt-8 grid list-none grid-cols-2 gap-2.5 md:grid-cols-4">
+            {FACTS.map((fact) => (
+              <li key={fact.title} className={`${PANEL} px-4 py-3.5`}>
+                <span className="block text-[0.9375rem] font-semibold leading-tight tracking-[-0.02em] text-white">
+                  {fact.title}
+                </span>
+                <span className="mt-1 block text-[0.8125rem] leading-snug text-altivum-silver">{fact.detail}</span>
+              </li>
+            ))}
+          </ul>
+        }
+      />
 
-      {/* Biography Content */}
-      <section className="pb-24 md:pb-32 lg:pb-40">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          {/* Opening Statement */}
-          <div className="mb-20 md:mb-24 text-center">
-            <QuestionHeading as="h2" className="mb-8">
-              Who is Christian Perez?
-            </QuestionHeading>
-            <p className="text-white" style={typography.sectionHeader}>
-              My name is <span className="text-altivum-gold">Christian Perez</span>, and I'm the Founder & CEO of{' '}
-              <ViewTransitionLink to="/altivum" className="text-altivum-gold link-underline">
-                Altivum Inc.
-              </ViewTransitionLink>
-            </p>
-          </div>
+      {/* Early life */}
+      <SectionBand>
+        <SectionHeading eyebrow="Early life" className="mb-5">
+          Boston
+        </SectionHeading>
+        <p className={PROSE} style={typography.readingText}>
+          I was born in <span className="text-white">Guatemala City</span> and came to the United States with my family
+          when I was two. <span className="text-white">Boston</span> shaped me. From enjoying Italian cuisine in the
+          North End to runs along the Charles River, the city's energy became part of who I am.
+        </p>
+      </SectionBand>
 
-          {/* Early Life */}
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-8">
-              Where did Christian Perez grow up?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              I was born in <span className="text-white">Guatemala City</span> and came to the United States with my
-              family when I was two. <span className="text-white">Boston</span> shaped me. From enjoying Italian cuisine
-              in the North End to runs along the Charles River, the city's energy became part of who I am.
-            </p>
-          </div>
-
-          {/* Military Service */}
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-8">
-              What was Christian Perez's military service?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+      {/* Military service */}
+      <SectionBand tone="navy">
+        <div className="grid items-start gap-8 md:grid-cols-2 md:gap-14">
+          <div className="min-w-0">
+            <SectionHeading eyebrow="2012 · U.S. Army Special Forces" className="mb-5">
+              Service
+            </SectionHeading>
+            <p className={PROSE} style={typography.readingText}>
               In <span className="text-white">2012</span>, I joined the Army and later earned my{' '}
               <span className="text-altivum-gold">Green Beret</span> as a Special Forces Medic (18D). I was then
               assigned to 1st Special Forces Group and soon thereafter deployed to{' '}
@@ -107,59 +128,112 @@ const About = () => {
               <ViewTransitionLink to="/beyond-the-assessment" className="text-altivum-gold italic link-underline">
                 Beyond the Assessment
               </ViewTransitionLink>
-              —a reflection on modern masculinity and a dedication to my son, <span className="text-white">Elijah</span>
-              .
+              , a reflection on modern masculinity and a dedication to my son,{' '}
+              <span className="text-white">Elijah</span>.
             </p>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <PhotoFrame
+              src={afghanistanPhoto}
+              alt="Christian Perez in combat kit in front of snow-covered mountains in Afghanistan"
+              sizes="(min-width: 768px) 270px, 45vw"
+              className="aspect-[4/5]"
+              position="50% 20%"
+            />
+            <PhotoFrame
+              src={horsebackPhoto}
+              alt="Christian Perez in uniform on horseback, in black and white"
+              sizes="(min-width: 768px) 270px, 45vw"
+              className="aspect-[4/5]"
+              position="60% 20%"
+            />
+          </div>
+        </div>
+      </SectionBand>
 
-          {/* Career Evolution */}
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-8">
-              How did Christian Perez transition to tech?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+      {/* Move into technology */}
+      <SectionBand>
+        <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
+          <PhotoFrame
+            src={readingPhoto}
+            alt="Christian Perez reading his book, in black and white"
+            sizes="(min-width: 768px) 540px, 100vw"
+            className="aspect-[5/4] md:order-none"
+            position="50% 20%"
+          />
+          <div className="min-w-0 max-md:order-first">
+            <SectionHeading eyebrow="February 2025" className="mb-5">
+              Why tech
+            </SectionHeading>
+            <p className={PROSE} style={typography.readingText}>
               Throughout my military career, I watched the rapid evolution of computing and artificial intelligence. In{' '}
               <span className="text-white">February 2025</span>, I founded{' '}
               <ViewTransitionLink to="/altivum" className="text-altivum-gold link-underline">
                 Altivum Inc.
               </ViewTransitionLink>
               , a public benefit corporation dedicated to engineering AI systems that{' '}
-              <span className="text-white">empower people and organizations to adapt and excel</span>.
-            </p>
-          </div>
-
-          {/* Core Mission */}
-          <div className="mt-32">
-            <QuestionHeading as="h2" className="mb-8">
-              What drives Christian Perez?
-            </QuestionHeading>
-            <p className="text-white mb-8" style={typography.cardTitleLarge}>
-              At my core, I'm a <span className="text-altivum-gold">builder</span>.
-            </p>
-            <p className="text-white/80 mb-8" style={typography.subtitle}>
-              I create systems that turn experience into opportunity. I work with veterans, students, and small
-              businesses to help them step confidently into a rapidly changing world.
-            </p>
-            <p className="text-white/80" style={typography.subtitle}>
-              I believe the next decade belongs to those who understand how to combine{' '}
-              <span className="text-white">human judgment</span> with{' '}
-              <span className="text-white">intelligent machines</span>—and my mission is to ensure the people I serve
-              are among them.
+              <span className="text-white">empower people and organizations to adapt and excel</span>. I am also the
+              Founder &amp; CEO of{' '}
+              <a
+                href="https://quantumdev.io"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-altivum-gold link-underline"
+              >
+                QDEV INC
+              </a>
+              , which builds software for quantum computing developers.
             </p>
           </div>
         </div>
-      </section>
+      </SectionBand>
 
-      {/* Credentials & Recognition — visible trust signals mirroring the
-          Person / Organization JSON-LD (Bronze Star, Green Beret / 18D, AWS
-          Community Builder, Anthropic Academy certifications, Veteran Business
-          of the Month). The heading is phrased as a question so it counts
-          toward the question-heading ratio (VAL-AEO-003). */}
-      <Credentials heading="What credentials & recognition has Christian earned?" />
+      {/* Core mission, with the page's one gold call to action */}
+      <SectionBand tone="navy">
+        <div className="grid items-start gap-8 md:grid-cols-2 md:gap-14">
+          <div className="min-w-0">
+            <p className={`${EYEBROW_CLASS} mb-3`}>What drives me</p>
+            <h2
+              id="what-drives-me"
+              className="mb-6 text-balance text-[2rem] font-semibold leading-[1.08] tracking-[-0.04em] text-white md:text-[3.25rem]"
+            >
+              At my core, I'm a <span className="text-altivum-gold">builder</span>.
+            </h2>
+            <p className={`${PROSE} mb-5`} style={typography.readingText}>
+              I create systems that turn experience into opportunity. I work with veterans, students, and small
+              businesses to help them step confidently into a rapidly changing world.
+            </p>
+            <p className={PROSE} style={typography.readingText}>
+              I believe the next decade belongs to those who understand how to combine{' '}
+              <span className="text-white">human judgment</span> with{' '}
+              <span className="text-white">intelligent machines</span>, and my mission is to ensure the people I serve
+              are among them.
+            </p>
+          </div>
+          <ViewTransitionLink
+            to="/contact"
+            className="group flex flex-col gap-4 rounded-[1.5rem] bg-altivum-gold p-6 text-left transition duration-300 hover:bg-white"
+          >
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-altivum-dark/70">Connect</span>
+            <span className="text-balance text-2xl font-semibold leading-[1.15] tracking-[-0.035em] text-altivum-dark md:text-[1.75rem]">
+              Speaking, consulting, and thoughtful collaborations.
+            </span>
+            <span className="text-altivum-dark/80">Tell me what you have in mind.</span>
+            <span className="inline-flex min-h-12 items-center gap-2.5 self-start rounded-full bg-altivum-dark px-5 text-sm font-medium text-altivum-gold transition duration-300 group-hover:scale-[1.03]">
+              Start a conversation <Icon name="north_east" />
+            </span>
+          </ViewTransitionLink>
+        </div>
+      </SectionBand>
 
-      {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={aboutFAQs}>
+      {/* Credentials & Recognition: visible trust signals mirroring the Person /
+          Organization JSON-LD (Bronze Star, Green Beret / 18D, AWS Community
+          Builder, Anthropic Academy certifications, Veteran Business of the Month). */}
+      <Credentials heading="Recognition" align="page" />
+
+      {/* Visible FAQ: mirrors the FAQPage JSON-LD emitted by <SEO faq={aboutFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004). */}
-      <FAQSection faqs={aboutFAQs} />
+      <FAQSection faqs={aboutFAQs} align="page" />
 
       <NewsletterCTA
         source="about"

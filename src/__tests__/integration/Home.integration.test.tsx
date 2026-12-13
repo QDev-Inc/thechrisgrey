@@ -142,14 +142,13 @@ describe('Home Page Integration', () => {
   });
 
   describe('Testimonials section', () => {
-    it('renders at least one testimonial card with quote and attribution from the shared data source', () => {
+    it('shows no social-proof band and no placeholder copy while there are no real testimonials', () => {
       renderHome();
-      // The Testimonials component renders from the default TESTIMONIALS array.
-      expect(screen.getByRole('heading', { name: /in their words/i })).toBeInTheDocument();
-      const firstQuote = screen.getByText(/Christian brings the same clarity/);
-      expect(firstQuote).toBeInTheDocument();
-      // Attribution is rendered as a figcaption author name.
-      expect(screen.getByText(/Placeholder — replace with a real client quote/)).toBeInTheDocument();
+      // TESTIMONIALS is empty until real, permission-cleared quotes exist, so
+      // the section must not render at all.
+      expect(screen.queryByRole('heading', { name: /in their words/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/placeholder/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/replace before launch/i)).not.toBeInTheDocument();
     });
   });
 

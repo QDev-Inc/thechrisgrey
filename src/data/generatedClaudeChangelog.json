@@ -1,0 +1,67 @@
+{
+  "feedUrl": "https://claude.com/changelog/rss.xml",
+  "changelogUrl": "https://claude.com/changelog",
+  "generatedAt": "2026-12-12T00:08:33.453Z",
+  "items": [
+    {
+      "title": "Bringing QuickBooks Financial Platform into Claude",
+      "url": "https://claude.com/changelog/bringing-quickbooks-financial-platform-into-claude",
+      "publishedAt": "2026-12-11T03:18:00.000Z"
+    },
+    {
+      "title": "Claude Duet is out of research preview",
+      "url": "https://claude.com/changelog/claude-duet-out-of-research-preview",
+      "publishedAt": "2026-12-10T18:47:29.000Z"
+    },
+    {
+      "title": "Accept artifact invites with your existing Claude account",
+      "url": "https://claude.com/changelog/accept-artifact-invites-existing-account",
+      "publishedAt": "2026-12-10T18:41:50.000Z"
+    },
+    {
+      "title": "Claude Mythos 5.2 is now available in AWS GovCloud (US)",
+      "url": "https://claude.com/changelog/claude-mythos-5-2-in-aws-govcloud",
+      "publishedAt": "2026-12-10T17:25:42.000Z"
+    },
+    {
+      "title": "Local code reviews in Claude Code now follow REVIEW.md",
+      "url": "https://claude.com/changelog/code-review-follows-review-md",
+      "publishedAt": "2026-12-10T17:18:55.000Z"
+    },
+    {
+      "title": "Admins can now lock effort level in Claude Code",
+      "url": "https://claude.com/changelog/lock-effort-level",
+      "publishedAt": "2026-12-10T17:12:32.000Z"
+    },
+    {
+      "title": "Owners can now limit linked GitHub accounts in Claude Code on the web",
+      "url": "https://claude.com/changelog/github-org-link-limits",
+      "publishedAt": "2026-12-10T17:12:24.000Z"
+    },
+    {
+      "title": "Local tools are now available in Claude Code cloud sessions",
+      "url": "https://claude.com/changelog/local-folders-in-cloud-sessions",
+      "publishedAt": "2026-12-10T17:09:39.000Z"
+    },
+    {
+      "title": "Ask Claude from inside an artifact, now in beta",
+      "url": "https://claude.com/changelog/ask-claude-inside-artifacts-beta",
+      "publishedAt": "2026-12-10T16:08:45.000Z"
+    },
+    {
+      "title": "New Look is now available in Claude Code for VS Code",
+      "url": "https://claude.com/changelog/vs-code-new-look",
+      "publishedAt": "2026-12-10T15:48:49.000Z"
+    },
+    {
+      "title": "Cowork usage tags are now in beta on third-party clouds",
+      "url": "https://claude.com/changelog/usage-tags-desktop-third-party-clouds-beta",
+      "publishedAt": "2026-12-10T15:41:55.000Z"
+    },
+    {
+      "title": "Compliance API now shows Microsoft Purview sensitivity labels in beta",
+      "url": "https://claude.com/changelog/compliance-api-sensitivity-labels-beta",
+      "publishedAt": "2026-12-10T15:39:11.000Z"
+    }
+  ]
+}

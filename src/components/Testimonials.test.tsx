@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import Testimonials from './Testimonials';
+import { TESTIMONIALS } from '../data/testimonials';
 
 describe('Testimonials', () => {
   it('renders nothing when there are no testimonials (empty by default)', () => {
@@ -24,10 +25,14 @@ describe('Testimonials', () => {
   });
 
   it('uses the default global list when no items prop is given', () => {
-    // TESTIMONIALS ships with placeholder quotes so the section renders
-    // everywhere it is mounted; the component should render at least one card.
-    render(<Testimonials />);
-    expect(screen.getByText(/Christian brings the same clarity/)).toBeInTheDocument();
+    // TESTIMONIALS is the default. It is empty until real quotes exist, so the
+    // component renders nothing; once quotes are added it renders them.
+    const { container } = render(<Testimonials />);
+    if (TESTIMONIALS.length === 0) {
+      expect(container).toBeEmptyDOMElement();
+    } else {
+      expect(screen.getByText(new RegExp(TESTIMONIALS[0].author))).toBeInTheDocument();
+    }
   });
 
   it('section uses content-visibility: auto for below-fold rendering (VAL-PERF-010)', () => {

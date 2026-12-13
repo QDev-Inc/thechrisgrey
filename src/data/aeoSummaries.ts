@@ -23,7 +23,7 @@ const home =
   'Christian Perez (@thechrisgrey) is the Founder & CEO of Altivum Inc., a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, host of The Vector Podcast, and author of Beyond the Assessment. This site is the hub for his writing, podcast, consulting work, and the AI tools he builds for veterans and small businesses.';
 
 const about =
-  'Christian Perez is a former U.S. Army Special Forces Medic (18D) and Green Beret who served with 1st Special Forces Group (Airborne) and was awarded the Bronze Star for his deployment to Afghanistan with SFOD-A 1236. Today he is the Founder & CEO of Altivum Inc., host of The Vector Podcast, and author of Beyond the Assessment.';
+  'Christian Perez is a former U.S. Army Special Forces Medic (18D) and Green Beret who served with 1st Special Forces Group (Airborne) and was awarded the Bronze Star for his deployment to Afghanistan with SFOD-A 1236. Today he is the Founder & CEO of QDEV INC and Altivum Inc., host of The Vector Podcast, and author of Beyond the Assessment.';
 
 const altivum =
   'Altivum Inc. is a veteran-founded public benefit corporation based in Clarksville, Tennessee that builds intelligent, cloud-native architectures integrating AI at the core of operations. It operates three divisions: Vanguard (AI-powered veteran career services, including VetROI), Logic (web development, SEO/AEO, cloud migration, and AI integration for small businesses), and Press (The Vector Podcast and publishing).';

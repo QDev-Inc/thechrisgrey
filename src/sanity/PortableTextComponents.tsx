@@ -214,13 +214,11 @@ export const portableTextComponents: PortableTextComponents = {
         {children}
       </h4>
     ),
-    // Normal paragraph. `lineHeight` is the one deliberate departure from the
-    // token: bodyText is tuned at 1.5 for short UI copy, and running article prose
-    // wants the 1.625 `leading-relaxed` gave it. It is set inline rather than left
-    // as a class because an inline style would silently win over the class and
-    // leave the class as decoration.
+    // Normal paragraph. Article prose uses the shared long-form token
+    // (`readingText`: 17px on phones, 19px on desktop, line-height 1.7), the same
+    // one the biography paragraphs use, so prose reads the same on every page.
     normal: ({ children }) => (
-      <p className="text-altivum-silver mb-6" style={{ ...typography.bodyText, lineHeight: 1.625 }}>
+      <p className="text-altivum-silver mb-6" style={typography.readingText}>
         {children}
       </p>
     ),

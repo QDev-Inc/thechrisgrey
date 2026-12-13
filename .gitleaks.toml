@@ -91,6 +91,10 @@ regexes = [
   # patches specific blocks. Their shape trips the generic-api-key rule. Scoped to
   # the `blockKey:` assignment so surrounding content is still scanned.
   '''blockKey:\s*['"][0-9a-fA-F]{8,}['"]''',
+  # PostHog PROJECT keys (phc_) are client-side ingestion keys: PostHog ships them
+  # to every browser, and Vite inlines this one into the public bundle. Allowed
+  # only as the VITE_POSTHOG_KEY assignment. Personal API keys (phx_) still fail.
+  '''VITE_POSTHOG_KEY:\s*['"]?phc_[A-Za-z0-9]+['"]?\s*$''',
 ]
 stopwords = [
   "ci-placeholder-key",

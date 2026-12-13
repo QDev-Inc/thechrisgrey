@@ -78,10 +78,10 @@ describe('Beyond the Assessment Page Integration', () => {
   });
 
   describe('reader testimonials', () => {
-    it('renders the testimonials section from the shared data source', () => {
+    it('shows no reader-proof band and no placeholder copy while there are no real testimonials', () => {
       renderPage();
-      // The Testimonials component renders from the default TESTIMONIALS array.
-      expect(screen.getByRole('heading', { name: /what readers are saying/i })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /what readers are saying/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/replace before launch/i)).not.toBeInTheDocument();
     });
   });
 

@@ -100,8 +100,11 @@ describe('Podcast Page', () => {
     cy.verifySEO('The Vector Podcast');
   });
 
-  it('should display the podcast logo or branding', () => {
-    cy.get('img[alt*="Vector Podcast"]').should('exist');
+  it('should display the show title and a listen action in the first screen', () => {
+    // The hero is text and cards in the site's own type; the wordmark image it
+    // used to open with is gone.
+    cy.get('h1').should('be.visible').and('contain.text', 'The Vector Podcast');
+    cy.contains('a', 'Listen on Spotify').should('be.visible').and('have.attr', 'href').and('include', 'spotify.com');
   });
 
   it('should display episode content', () => {

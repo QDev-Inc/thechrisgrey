@@ -17,6 +17,13 @@ interface BlogPostCardProps {
    * badge); `related` is the compact three-up card under an article.
    */
   variant?: 'listing' | 'related';
+  /**
+   * Listing variant only. Below the `md` breakpoint, render as a compact row
+   * (thumbnail, category, date, title) without the excerpt, tags or "Read
+   * Article" link. From `md` up the card is unchanged. One DOM serves both
+   * layouts, so headings and ids are not duplicated.
+   */
+  compactOnMobile?: boolean;
   /** Hover-intent hook the listing uses to warm the article. Related cards pass neither. */
   onHover?: (slug: string) => void;
   onHoverEnd?: () => void;
@@ -75,7 +82,13 @@ function CardCover({
  * only) silently left the other exposed. The variants keep their distinct
  * chrome; the parts that must not drift are shared.
  */
-const BlogPostCard = ({ post, variant = 'listing', onHover, onHoverEnd }: BlogPostCardProps) => {
+const BlogPostCard = ({
+  post,
+  variant = 'listing',
+  compactOnMobile = false,
+  onHover,
+  onHoverEnd,
+}: BlogPostCardProps) => {
   const href = `/blog/${post.slug.current}`;
 
   if (variant === 'related') {
@@ -103,39 +116,58 @@ const BlogPostCard = ({ post, variant = 'listing', onHover, onHoverEnd }: BlogPo
     );
   }
 
+  // Mobile-only overrides for the compact row. Each is a no-op from `md` up.
+  const compact = compactOnMobile;
+
   return (
     <article
-      className="group hover:-translate-y-0.5 transition-transform duration-300"
+      className={`group hover:-translate-y-0.5 transition-transform duration-300${compact ? ' blog-card-compact' : ''}`}
       onMouseEnter={onHover ? () => onHover(post.slug.current) : undefined}
       onMouseLeave={onHoverEnd}
     >
       {/* aria-label pins the accessible name to the title. Without it the name is
           the concatenation of everything this link wraps — meta row, heading and
           excerpt — roughly sixty words per card in a screen reader's link list. */}
-      <ViewTransitionLink to={href} className="block" aria-label={post.title}>
-        <div className="relative overflow-hidden rounded-lg mb-6 aspect-video">
+      <ViewTransitionLink
+        to={href}
+        className={compact ? 'flex items-start gap-4 min-h-[48px] md:block' : 'block'}
+        aria-label={post.title}
+      >
+        <div
+          className={`relative overflow-hidden rounded-lg aspect-video ${
+            compact ? 'w-28 shrink-0 md:w-auto md:mb-6' : 'mb-6'
+          }`}
+        >
           <div className="absolute inset-0 bg-altivum-navy/20 group-hover:bg-transparent transition-colors duration-300 z-10"></div>
           <CardCover
             post={post}
             widths={[320, 480, 640]}
-            sizes="(max-width: 768px) 100vw, 50vw"
-            iconClassName="text-4xl text-altivum-silver"
+            sizes={compact ? '(max-width: 768px) 112px, 50vw' : '(max-width: 768px) 100vw, 50vw'}
+            iconClassName={compact ? 'text-2xl md:text-4xl text-altivum-silver' : 'text-4xl text-altivum-silver'}
           />
           {post.isFeatured && (
-            <div className="absolute top-4 left-4 z-20 px-3 py-1 bg-altivum-gold text-altivum-dark text-xs font-semibold uppercase tracking-wider rounded-sm">
+            <div
+              className={`absolute top-4 left-4 z-20 px-3 py-1 bg-altivum-gold text-altivum-dark text-xs font-semibold uppercase tracking-wider rounded-sm${
+                compact ? ' max-md:hidden' : ''
+              }`}
+            >
               Featured
             </div>
           )}
         </div>
-        <div className="space-y-3">
-          <div className="flex items-center gap-4 text-xs text-altivum-gold uppercase tracking-wider font-medium">
+        <div className={compact ? 'min-w-0 space-y-1.5 md:space-y-3' : 'space-y-3'}>
+          <div
+            className={`flex items-center text-xs text-altivum-gold uppercase tracking-wider font-medium ${
+              compact ? 'flex-wrap gap-x-2 gap-y-0.5 md:gap-4' : 'gap-4'
+            }`}
+          >
             <span>{post.category}</span>
             <span>-</span>
             <span>{formatDate(post.publishedAt)}</span>
             {post.readingTime && (
               <>
-                <span>-</span>
-                <span>{post.readingTime} min read</span>
+                <span className={compact ? 'max-md:hidden' : undefined}>-</span>
+                <span className={compact ? 'max-md:hidden' : undefined}>{post.readingTime} min read</span>
               </>
             )}
           </div>
@@ -146,14 +178,17 @@ const BlogPostCard = ({ post, variant = 'listing', onHover, onHoverEnd }: BlogPo
           >
             {post.title}
           </h3>
-          <p className="text-altivum-silver line-clamp-3" style={typography.bodyText}>
+          <p
+            className={`text-altivum-silver line-clamp-3${compact ? ' max-md:hidden' : ''}`}
+            style={typography.bodyText}
+          >
             {post.excerpt}
           </p>
         </div>
       </ViewTransitionLink>
       {/* Tags */}
       {post.tags && post.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2 mt-4">
+        <div className={`flex flex-wrap gap-2 mt-4${compact ? ' max-md:hidden' : ''}`}>
           {post.tags.slice(0, 3).map((tag) => (
             <ViewTransitionLink
               key={tag._id}
@@ -173,7 +208,9 @@ const BlogPostCard = ({ post, variant = 'listing', onHover, onHoverEnd }: BlogPo
         to={href}
         aria-hidden="true"
         tabIndex={-1}
-        className="inline-flex items-center text-altivum-gold text-sm font-medium mt-3 group-hover:translate-x-2 transition-transform"
+        className={`inline-flex items-center text-altivum-gold text-sm font-medium mt-3 group-hover:translate-x-2 transition-transform${
+          compact ? ' max-md:hidden' : ''
+        }`}
       >
         Read Article{' '}
         <Icon name="arrow_forward" className="text-sm ml-1 group-hover:translate-x-1 transition-transform" />

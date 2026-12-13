@@ -88,6 +88,16 @@
   text-wrap: balance;
 }
 
+/* Compact blog rows (phones only). BlogPostCard sets its title size inline from
+   typography.ts, so the smaller size a compact row needs must win over an inline
+   style; hence !important, scoped to the one class and to below `md`. */
+@media (width < 48rem) {
+  .blog-card-compact h3 {
+    font-size: 1.0625rem !important;
+    line-height: 1.35 !important;
+  }
+}
+
 /* Below-fold content-visibility utility (VAL-PERF-010).
    `content-visibility: auto` lets the browser skip rendering/layout/paint for
    sections off-screen until they are scrolled near, reducing initial render

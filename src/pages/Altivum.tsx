@@ -11,6 +11,7 @@ import { typography } from '../utils/typography';
 import { altivumFAQs, buildAltivumServicesSchemas } from '../utils/schemas';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
+import MobileCollapse from '../components/MobileCollapse';
 import QuestionHeading from '../components/aeo/QuestionHeading';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
@@ -223,7 +224,7 @@ const Altivum = () => {
       </section>
 
       {/* Company Structure Visualization */}
-      <section className="py-24 md:py-32">
+      <section className="py-14 md:py-24 md:py-32">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-20">
             <QuestionHeading as="h2" className="mb-4">
@@ -389,7 +390,7 @@ const Altivum = () => {
       </section>
 
       {/* Founder Timeline */}
-      <section className="py-24 bg-altivum-dark">
+      <section className="py-14 md:py-24 bg-altivum-dark">
         <div className="max-w-3xl mx-auto px-6 lg:px-8">
           <div className="text-center mb-16">
             <QuestionHeading as="h2" className="mb-4">
@@ -397,35 +398,38 @@ const Altivum = () => {
             </QuestionHeading>
           </div>
 
-          {/* Timeline Items */}
-          <div className="space-y-8">
-            {timelineItems.map((item, index) => (
-              <div key={index} className="border-l border-altivum-slate/30 pl-8 relative group">
-                <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300"></div>
+          {/* Timeline Items. On phones this section alone ran 3,800px (4.5 screens),
+              so it opens clipped with a "show full timeline" button. */}
+          <MobileCollapse label="Show full timeline" size="tall">
+            <div className="space-y-8">
+              {timelineItems.map((item, index) => (
+                <div key={index} className="border-l border-altivum-slate/30 pl-8 relative group">
+                  <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300"></div>
 
-                <div className="mb-4">
-                  <QuestionHeading
-                    as="h3"
-                    className="mb-2 group-hover:text-altivum-gold transition-colors duration-300"
-                  >
-                    {item.title}
-                  </QuestionHeading>
-                  <p className="text-altivum-silver/80 italic" style={typography.bodyText}>
-                    {item.preview}
-                  </p>
-                </div>
+                  <div className="mb-4">
+                    <QuestionHeading
+                      as="h3"
+                      className="mb-2 group-hover:text-altivum-gold transition-colors duration-300"
+                    >
+                      {item.title}
+                    </QuestionHeading>
+                    <p className="text-altivum-silver/80 italic" style={typography.bodyText}>
+                      {item.preview}
+                    </p>
+                  </div>
 
-                <div className="text-altivum-silver/70" style={typography.bodyText}>
-                  {item.content}
+                  <div className="text-altivum-silver/70" style={typography.bodyText}>
+                    {item.content}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </MobileCollapse>
         </div>
       </section>
 
       {/* Mission Statement */}
-      <section className="py-24">
+      <section className="py-14 md:py-24">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="max-w-4xl mx-auto text-center mb-16">
             <QuestionHeading as="h2" className="mb-6">
@@ -462,7 +466,7 @@ const Altivum = () => {
       </section>
 
       {/* Learn More Section */}
-      <section className="py-24 bg-altivum-navy/10">
+      <section className="py-14 md:py-24 bg-altivum-navy/10">
         <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
           <QuestionHeading as="h2" className="mb-6">
             Want to learn more about Altivum?

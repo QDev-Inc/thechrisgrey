@@ -30,12 +30,12 @@ project-specific facts in this repository's documentation.
 
 ```bash
 npm run dev          # Dev server at localhost:5173
-npm run build        # Full pipeline: env validation → podcast episodes → lint → tsc → vite build → sitemap → RSS
+npm run build        # Full pipeline: env validation → podcast episodes → Claude changelog → lint → tsc → vite build → sitemap → RSS
 npm run preview      # Preview production build
 npm run lint         # ESLint
 ```
 
-**Deployment:** The personal-account foundation stack owns a static, manually deployed Amplify app. `npm run deploy:frontend:personal` publishes to its default Amplify domain. Do not attach the custom domain or change DNS without explicit user direction.
+**Deployment:** The frontend is hosted on Cloudflare Pages (project `thechrisgrey`, Cloudflare account `c9c4e10b030e0df45d3b1876f7fcef05`), which serves `thechrisgrey.com` and `www`. `.github/workflows/deploy-pages.yml` builds and deploys every commit to `main` after CI passes, then smoke-tests the deployment and the live domain; it needs the `CLOUDFLARE_API_TOKEN` repository secret (Pages: Edit). Hosting moved off AWS Amplify on 2026-11-29 because AWS blocked account `973662476023` from Amplify ("not allowlisted"); the Lambda backends stay on AWS. `npm run deploy:frontend:personal` and `amplify.yml` remain for a possible return to Amplify and do not work while that block stands. Do not change DNS without explicit user direction.
 
 **AWS account: always explicit.** The site's target account is Christian Perez - Personal Account `973662476023` (profile `qdev-personal`). The reproducible durable foundation lives in `infra/personal-account-foundation.yaml`; it owns the source and artifact buckets, DynamoDB tables, S3 Vectors indexes, Bedrock Knowledge Bases, guardrail, and Cognito admin pool. Interactive shells may export any `AWS_PROFILE`, so never run a bare `aws` command for this repo: use `--profile qdev-personal`. The AWS scripts pin that profile through `scripts/lib/aws-preflight.sh` and refuse to run unless the caller account is `973662476023`. Historical IDs in `docs/migration-execution-plan.md` describe retired-account work and must not be used for deployment.
 
@@ -44,7 +44,7 @@ npm run lint         # ESLint
 ```bash
 npm run deploy:personal -- --dry-run          # package + validate every service, no uploads or resource writes
 npm run deploy:personal                        # full stack-managed deploy to qdev-personal / 973662476023
-npm run deploy:frontend:personal               # build + deploy static frontend to Amplify's default domain
+npm run deploy:frontend:personal               # Amplify deploy, blocked while AWS denies the account Amplify (see Deployment)
 npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph, no upload
 ```
 
@@ -66,7 +66,7 @@ npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph,
 
 **Colors** (`@theme` block in `src/index.css`, Tailwind v4 CSS-first config — no more `tailwind.config.js`): `altivum-dark` #0A0F1C, `altivum-navy` #1A2332, `altivum-blue` #2E4A6B, `altivum-slate` #4A5A73, `altivum-silver` #9BA6B8, `altivum-gold` #C5A572
 
-**Typography** (`src/utils/typography.ts`): SF Pro Display (weight 200), fluid `clamp()` sizing. 7 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, bodyText, smallText. Usage: `<h1 style={typography.heroHeader}>`. NEVER use Google Fonts.
+**Typography** (`src/utils/typography.ts`): Montserrat Variable (self-hosted; headings 500, body 400), fluid `clamp()` sizing. 9 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, leadText (page summaries, max 20px), readingText (long-form prose: biography and blog bodies, 17-19px), bodyText (UI copy), smallText. Usage: `<h1 style={typography.heroHeader}>`. NEVER use Google Fonts.
 
 **Icons:** Material Icons via CDN (`<span className="material-icons">name</span>`). Brand logos = inline SVG.
 
@@ -105,7 +105,7 @@ npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph,
 
 ### Security Headers
 
-Configured in `amplify.yml`: HSTS, nosniff, SAMEORIGIN, strict-origin-when-cross-origin, Permissions-Policy (deny cam/mic/geo), CSP with allowlisted origins. **When adding external resources, update CSP in `amplify.yml`.**
+Single source: the `**/*` rule in `customHttp.yml` (HSTS, nosniff, SAMEORIGIN, strict-origin-when-cross-origin, Permissions-Policy (deny cam/mic/geo), CSP with allowlisted origins). `scripts/generate-cf-headers.mjs` turns it into `dist/_headers` for Cloudflare Pages at the end of every build. **When adding external resources, update the CSP in `customHttp.yml`.**
 
 ### Sanity CMS (Blog)
 
@@ -174,6 +174,7 @@ Cognito-protected (`thechrisgrey-admin-pool`). KB Builder Lambda (`thechrisgrey-
 - `scripts/generate-sitemap.js`: Sanity posts → `dist/sitemap.xml` (fail-fast)
 - `scripts/generate-rss.js`: Sanity posts → `dist/rss.xml` (fail-fast)
 - `scripts/generate-podcast-episodes.js`: YouTube API → `src/data/generatedEpisodes.json` (falls back to static data)
+- `scripts/generate-claude-changelog.js`: `https://claude.com/changelog/rss.xml` → `src/data/generatedClaudeChangelog.json` for the "What's new in Claude?" list on `/claude` (keeps the checked-in file if the feed is unreachable; the feed has no CORS header, so it cannot be read in the browser). The list is as fresh as the last build.
 
 ### Blog Features
 
@@ -226,20 +227,20 @@ Seven services under `lambda/`. All ESM `.mjs`, all on AWS SDK v3 (current `^3.1
 
 ## Environment Variables
 
-**Amplify (us-east-1, manual static deployment):** `VITE_CONTACT_ENDPOINT`, `VITE_NEWSLETTER_ENDPOINT`, `VITE_CHAT_ENDPOINT`, `VITE_BLUEPRINT_ENDPOINT`, `VITE_SESSION_ENDPOINT`, `VITE_TURNSTILE_SITE_KEY`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, `VITE_KB_BUILDER_ENDPOINT`, `VITE_METRICS_ENDPOINT`, and `YOUTUBE_API_KEY` (build-only). `npm run deploy:frontend:personal` loads the ignored `.env.local` before it builds, then publishes to the default Amplify domain.
+**Frontend build (Cloudflare Pages):** the production `VITE_*` values (`VITE_CONTACT_ENDPOINT`, `VITE_NEWSLETTER_ENDPOINT`, `VITE_CHAT_ENDPOINT`, `VITE_BLUEPRINT_ENDPOINT`, `VITE_SESSION_ENDPOINT`, `VITE_MCP_ENDPOINT`, `VITE_TURNSTILE_SITE_KEY`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, `VITE_KB_BUILDER_ENDPOINT`, `VITE_METRICS_ENDPOINT`, `VITE_POSTHOG_*`) live in the build step of `.github/workflows/deploy-pages.yml`, each endpoint annotated with the service its `/health` reports. Update them there when a Function URL changes. `YOUTUBE_API_KEY` (optional repository secret) refreshes podcast episodes at build time.
 
 **Chat-stream Lambda:** `CHAT_SIGNING_KEY`, `SESSION_TOKEN_KEY`, `CHAT_RATE_LIMIT_TABLE` (thechrisgrey-chat-ratelimit), `CHAT_MEMORY_TABLE` (thechrisgrey-chat-memory), `KB_ID`, `PODCAST_KB_ID` (unset disables the `search_podcast` tool), `GUARDRAIL_ID`, `GUARDRAIL_VERSION`, `BEDROCK_MODEL_ID`, `SANITY_PROJECT_ID`, `SANITY_DATASET` (optional, enables cite tool). `BEDROCK_MODEL_ID` and the region are env-first but default in code to the current live values (Haiku 4.5 / us-east-1), so no deploy change was needed to introduce them — `AWS_REGION` is a Lambda-reserved variable the runtime supplies, not one to set on the function. No `KB_DATA_SOURCE_ID` here: chat-stream only retrieves, so the data-source id belongs to kb-sync.
 
 **KB-sync Lambda:** `KB_ID` and `KB_DATA_SOURCE_ID` come from foundation exports at stack deployment; the legacy `DATA_SOURCE_ID` name is still honoured as a fallback. A retryable `StartIngestionJob` failure is re-thrown so the S3 async invoke retries instead of dropping the sync, and the role needs `bedrock:GetIngestionJob` (it polls the job to settle) alongside `bedrock:StartIngestionJob`.
 
-**Important:** Local `.env.local` is ignored. Its `VITE_*` values are public build configuration, and the manual frontend deploy script uses them to produce the hosted artifact. Never place server secrets there.
+**Important:** `VITE_*` values are public build configuration: Vite inlines them into the shipped JavaScript. Local `.env.local` stays ignored. Never place server secrets in either place.
 
 ## Deployment Notes
 
 - Node 22 (`.nvmrc`), never commit `node_modules/` or `dist/`
 - `public/` → dist root; `src/assets/` → hashed bundles
 - Site: `https://thechrisgrey.com`
-- Amplify config: `amplify.yml`
+- Hosting: Cloudflare Pages via `.github/workflows/deploy-pages.yml`; security headers from `customHttp.yml`
 
 ## AWS Agent Toolkit
 

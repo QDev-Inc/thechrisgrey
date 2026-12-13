@@ -28,9 +28,10 @@ export default function HeroBento() {
             className={`${panelClass} flex min-h-[23rem] flex-col justify-between p-7 sm:p-8 lg:col-span-5 lg:row-span-2 lg:min-h-0`}
           >
             <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(197,165,114,0.1),transparent_42%)]" />
-            <div className="relative flex items-center justify-between text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-altivum-gold">
+            {/* One label, at the 12px floor. The focus areas live once, in the row
+                at the bottom of this panel; they used to be repeated here at 10.4px. */}
+            <div className="relative text-xs font-semibold uppercase tracking-[0.22em] text-altivum-gold">
               <span>The Chris Grey</span>
-              <span>AI · Cloud · Leadership</span>
             </div>
 
             <div data-bento-title className="relative max-w-md origin-bottom-left">
@@ -133,7 +134,7 @@ export default function HeroBento() {
             <span className="text-xs font-medium uppercase tracking-[0.18em] text-altivum-silver">Studio</span>
             <span className="flex items-end justify-between gap-4">
               <span>
-                <span className="block text-2xl font-semibold tracking-[-0.045em] text-white">Q Dev INC.</span>
+                <span className="block text-2xl font-semibold tracking-[-0.045em] text-white">QDEV INC</span>
                 <span className="mt-1 block text-sm text-altivum-silver">Explore the work.</span>
               </span>
               <PanelArrow />

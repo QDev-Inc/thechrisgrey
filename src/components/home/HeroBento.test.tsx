@@ -52,7 +52,7 @@ describe('HeroBento', () => {
   it('provides direct paths into the work that follows the hero', () => {
     renderHero();
 
-    const quantumDevLink = screen.getByRole('link', { name: /q dev inc/i });
+    const quantumDevLink = screen.getByRole('link', { name: /qdev inc/i });
     expect(quantumDevLink).toHaveAttribute('href', 'https://quantumdev.io');
     expect(quantumDevLink).toHaveAttribute('target', '_blank');
     expect(quantumDevLink).toHaveAttribute('rel', 'noopener noreferrer');
