@@ -122,7 +122,7 @@ function card({ eyebrow, title }) {
           el(
             'div',
             { fontSize: '23px', fontWeight: 300, color: C.silver, marginTop: '6px' },
-            'Founder & CEO, Altivum Inc  ·  Former Green Beret',
+            'Founder & CEO, QDEV INC and Altivum Inc',
           ),
         ]),
         el('div', { fontSize: '24px', fontWeight: 600, color: C.gold }, SITE),

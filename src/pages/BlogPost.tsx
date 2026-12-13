@@ -612,7 +612,9 @@ const BlogPost = () => {
               <h3 id={slugify('Who is the Author?')} className="text-white font-semibold text-lg mb-1">
                 Who is the Author?
               </h3>
-              <p className="text-altivum-gold text-sm mb-3">Christian Perez - Founder & CEO, Altivum Inc.</p>
+              <p className="text-altivum-gold text-sm mb-3">
+                Christian Perez - Founder & CEO, QDEV INC and Altivum Inc.
+              </p>
               <p className="text-altivum-silver text-sm leading-relaxed mb-4">
                 Former Green Beret, host of The Vector Podcast, and author of "Beyond the Assessment." Christian writes
                 about AI adoption, veteran entrepreneurship, and lessons learned from a decade in Special Operations.

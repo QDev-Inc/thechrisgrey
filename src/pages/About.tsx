@@ -42,10 +42,10 @@ const About = () => {
     <div className="min-h-screen bg-altivum-dark">
       <SEO
         title="About Christian Perez"
-        description="Christian Perez: Green Beret and Special Forces Medic (18D) to Founder & CEO of Altivum Inc. A journey of service, leadership, and innovation."
+        description="Christian Perez: Green Beret and Special Forces Medic (18D) to Founder & CEO of QDEV INC and Altivum Inc. A journey of service, leadership, and innovation."
         keywords="Christian Perez bio, Green Beret, 18D, Special Forces Medic, Altivum founder, veteran entrepreneur, Bronze Star, 1st Special Forces Group"
         url="https://thechrisgrey.com/about"
-        imageAlt="About Christian Perez — former Green Beret, Bronze Star recipient, and Founder of Altivum Inc."
+        imageAlt="About Christian Perez — former Green Beret, Bronze Star recipient, and Founder of QDEV INC and Altivum Inc."
         type="website"
         faq={aboutFAQs}
         breadcrumbs={breadcrumbs}
@@ -53,7 +53,7 @@ const About = () => {
           buildProfilePageSchema({
             name: 'About Christian Perez',
             description:
-              'Biography of Christian Perez: From Special Forces Medic (18D) to Founder & CEO of Altivum Inc.',
+              'Biography of Christian Perez: From Special Forces Medic (18D) to Founder & CEO of QDEV INC and Altivum Inc.',
             url: 'https://thechrisgrey.com/about',
           }),
         ]}

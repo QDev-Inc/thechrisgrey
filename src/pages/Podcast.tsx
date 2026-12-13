@@ -334,7 +334,7 @@ const Podcast = () => {
               Christian Perez
             </h2>
             <p className="mb-4 text-altivum-silver" style={typography.bodyText}>
-              Former Green Beret, Founder &amp; CEO of Altivum Inc., and passionate advocate for veteran
+              Former Green Beret, Founder &amp; CEO of QDEV INC and Altivum Inc., and passionate advocate for veteran
               entrepreneurship. Christian brings unique insights from his journey transitioning from Special Operations
               to tech leadership, exploring how emerging technology can empower individuals and organizations to adapt
               and excel.

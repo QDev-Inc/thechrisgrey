@@ -51,7 +51,11 @@ describe('schemas', () => {
     it('should include job title and employer', () => {
       const schema = buildPersonSchema();
       expect(schema.jobTitle).toBe('Founder & CEO');
-      expect(schema.worksFor).toEqual(expect.objectContaining({ '@type': 'Organization', name: 'Altivum Inc.' }));
+      // QDEV INC is listed first; Altivum Inc. stays listed.
+      expect(schema.worksFor).toEqual([
+        expect.objectContaining({ '@type': 'Organization', name: 'QDEV INC', url: 'https://quantumdev.io' }),
+        expect.objectContaining({ '@type': 'Organization', name: 'Altivum Inc.' }),
+      ]);
     });
 
     it('should include credentials and awards', () => {

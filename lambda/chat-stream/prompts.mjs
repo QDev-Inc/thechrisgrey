@@ -188,7 +188,7 @@ export function buildSystemPrompt(
   if (!retrievedContext) {
     return `${BASE_SYSTEM_PROMPT}${podcastEtiquette}${visitorContext}${memoryContext}${welcomeBack}${renderUiEtiquette}
 
-Note: No specific context was retrieved for this query. Answer based on general knowledge about Christian Perez as the Founder & CEO of Altivum Inc., a former Green Beret (18D), host of The Vector Podcast, and author of "Beyond the Assessment."`;
+Note: No specific context was retrieved for this query. Answer based on general knowledge about Christian Perez as the Founder & CEO of QDEV INC and Altivum Inc., a former Green Beret (18D), host of The Vector Podcast, and author of "Beyond the Assessment."`;
   }
 
   return `${BASE_SYSTEM_PROMPT}${podcastEtiquette}${visitorContext}${memoryContext}${welcomeBack}${renderUiEtiquette}

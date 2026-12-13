@@ -20,7 +20,7 @@ export interface AeoSummary {
 }
 
 const home =
-  'Christian Perez (@thechrisgrey) is the Founder & CEO of Altivum Inc., a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, host of The Vector Podcast, and author of Beyond the Assessment. This site is the hub for his writing, podcast, consulting work, and the AI tools he builds for veterans and small businesses.';
+  'Christian Perez (@thechrisgrey) is the Founder & CEO of QDEV INC and Altivum Inc., a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, host of The Vector Podcast, and author of Beyond the Assessment. This site is the hub for his writing, podcast, consulting work, and the AI tools he builds for veterans and small businesses.';
 
 const about =
   'Christian Perez is a former U.S. Army Special Forces Medic (18D) and Green Beret who served with 1st Special Forces Group (Airborne) and was awarded the Bronze Star for his deployment to Afghanistan with SFOD-A 1236. Today he is the Founder & CEO of QDEV INC and Altivum Inc., host of The Vector Podcast, and author of Beyond the Assessment.';
@@ -32,7 +32,7 @@ const foundation =
   'The Altivum Foundation is a 501(c)(3) nonprofit (EIN 41-4163272) founded by Christian Perez that funds U.S. military veterans pursuing education in cloud computing, artificial intelligence, robotics, and cybersecurity. Scholarships cover the full cost of certifications, degrees, and bootcamps at no cost to the scholar, and every contribution is tax-deductible.';
 
 const podcast =
-  'The Vector Podcast is hosted by Christian Perez, Founder & CEO of Altivum Inc. and a former Green Beret. Each episode features conversations at the intersection of veteran experience, emerging technology, and purposeful entrepreneurship, breaking down AI, cloud, and leadership into clear, actionable insights. Subscribe on Spotify, Apple Podcasts, and YouTube.';
+  'The Vector Podcast is hosted by Christian Perez, Founder & CEO of QDEV INC and Altivum Inc., and a former Green Beret. Each episode features conversations at the intersection of veteran experience, emerging technology, and purposeful entrepreneurship, breaking down AI, cloud, and leadership into clear, actionable insights. Subscribe on Spotify, Apple Podcasts, and YouTube.';
 
 const aws =
   'Christian Perez is an AWS Community Builder in the AI Engineering track, recognized for actively building and sharing production AI systems on Amazon Web Services. His work spans Amazon Bedrock, serverless architectures, Lambda, and RAG-powered conversational agents that translate complex cloud and AI capabilities into real-world impact for veterans and small businesses.';

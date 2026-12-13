@@ -29,16 +29,16 @@ const Home = () => {
     <div className="min-h-screen">
       <SEO
         title="Christian Perez"
-        description="Personal website of Christian Perez, Founder & CEO of Altivum Inc., Former Green Beret, Bronze Star Recipient, and Host of The Vector Podcast."
+        description="Personal website of Christian Perez, Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret, Bronze Star Recipient, and Host of The Vector Podcast."
         keywords="Christian Perez, thechrisgrey, Altivum Inc, Green Beret, The Vector Podcast, veteran entrepreneur, AI technology, cloud architecture"
         url="https://thechrisgrey.com"
-        imageAlt="Christian Perez — Founder & CEO of Altivum Inc., former Green Beret, host of The Vector Podcast"
+        imageAlt="Christian Perez — Founder & CEO of QDEV INC and Altivum Inc., former Green Beret, host of The Vector Podcast"
         faq={homeFAQs}
         structuredData={[
           buildWebPageSchema({
             name: 'Christian Perez - thechrisgrey',
             description:
-              'Personal website of Christian Perez, Founder & CEO of Altivum Inc., Former Green Beret, and Host of The Vector Podcast.',
+              'Personal website of Christian Perez, Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret, and Host of The Vector Podcast.',
             url: 'https://thechrisgrey.com',
           }),
         ]}
