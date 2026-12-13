@@ -27,9 +27,13 @@ export const SOCIAL_LINKS = {
   altivumLogicEmail: 'mailto:logic@altivum.ai',
 
   // Websites
+  qdev: 'https://quantumdev.io',
   altivum: 'https://altivum.ai',
   altivumLogic: 'https://logic.altivum.ai',
   vetroi: 'https://vetroi.altivum.ai',
+
+  // Public Claude profile: the artifacts Christian publishes with Claude.
+  claudeProfile: 'https://claude.ai/u/christianperez',
 
   // External
   amazonBook: 'https://a.co/d/iC9TEDW',

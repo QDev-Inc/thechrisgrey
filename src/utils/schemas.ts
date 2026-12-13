@@ -9,6 +9,7 @@ import { CREDENTIALS } from '../data/credentials';
 // Base URLs
 const SITE_URL = 'https://thechrisgrey.com';
 const ALTIVUM_URL = 'https://altivum.ai';
+const QDEV_URL = 'https://quantumdev.io';
 
 // Common Types
 interface FAQItem {
@@ -45,13 +46,22 @@ export const buildPersonSchema = (options?: { image?: string }) => ({
   url: SITE_URL,
   image: options?.image ?? `${SITE_URL}/og.png`,
   description:
-    'Founder & CEO of Altivum Inc., Former Green Beret (18D), Bronze Star Recipient, Host of The Vector Podcast, and Author of Beyond the Assessment.',
+    'Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret (18D), Bronze Star Recipient, Host of The Vector Podcast, and Author of Beyond the Assessment.',
   jobTitle: 'Founder & CEO',
-  worksFor: {
-    '@type': 'Organization',
-    name: 'Altivum Inc.',
-    '@id': `${ALTIVUM_URL}/#organization`,
-  },
+  // QDEV INC first: it is the primary company. Altivum Inc. stays listed.
+  worksFor: [
+    {
+      '@type': 'Organization',
+      name: 'QDEV INC',
+      url: QDEV_URL,
+      '@id': `${QDEV_URL}/#organization`,
+    },
+    {
+      '@type': 'Organization',
+      name: 'Altivum Inc.',
+      '@id': `${ALTIVUM_URL}/#organization`,
+    },
+  ],
   birthPlace: {
     '@type': 'Place',
     name: 'Guatemala City, Guatemala',
@@ -108,6 +118,7 @@ export const buildPersonSchema = (options?: { image?: string }) => ({
     'https://linktr.ee/thechrisgrey',
     'https://search.asu.edu/profile/3714457',
     'https://logic.altivum.ai',
+    'https://claude.ai/u/christianperez',
   ],
 });
 
@@ -183,7 +194,7 @@ export const buildWebSiteSchema = () => ({
   url: SITE_URL,
   name: 'Christian Perez - thechrisgrey',
   description:
-    'Personal website of Christian Perez, Founder of Altivum Inc., Former Green Beret, and Host of The Vector Podcast.',
+    'Personal website of Christian Perez, Founder of QDEV INC and Altivum Inc., Former Green Beret, and Host of The Vector Podcast.',
   publisher: {
     '@id': `${SITE_URL}/#person`,
   },
@@ -451,7 +462,12 @@ export const homeFAQs: FAQItem[] = [
   {
     question: 'Who is Christian Perez?',
     answer:
-      'Christian Perez is the Founder & CEO of Altivum Inc., a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, host of The Vector Podcast, and author of Beyond the Assessment. He combines military leadership experience with expertise in cloud architecture and AI to build technology solutions for veterans and businesses.',
+      'Christian Perez is the Founder & CEO of QDEV INC and Altivum Inc., a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, host of The Vector Podcast, and author of Beyond the Assessment. He combines military leadership experience with expertise in cloud architecture and AI to build technology solutions for veterans and businesses.',
+  },
+  {
+    question: 'What is QDEV INC?',
+    answer:
+      'QDEV INC is the company Christian Perez founded and leads as CEO. It builds software for quantum computing developers at quantumdev.io, including a free directory of cloud quantum computers, a catalog of quantum computing events, and a connector that lets AI assistants answer questions from both.',
   },
   {
     question: 'What is Altivum Inc.?',
@@ -510,7 +526,7 @@ export const podcastFAQs: FAQItem[] = [
   {
     question: 'Who hosts The Vector Podcast?',
     answer:
-      'The Vector Podcast is hosted by Christian Perez, Founder & CEO of Altivum Inc. and former Green Beret. Christian brings his unique perspective as a veteran entrepreneur to facilitate conversations with leaders in technology and business.',
+      'The Vector Podcast is hosted by Christian Perez, Founder & CEO of QDEV INC and Altivum Inc., and a former Green Beret. Christian brings his unique perspective as a veteran entrepreneur to facilitate conversations with leaders in technology and business.',
   },
   {
     question: 'Where can I listen to The Vector Podcast?',
@@ -538,7 +554,7 @@ export const bookFAQs: FAQItem[] = [
   {
     question: 'Who wrote Beyond the Assessment?',
     answer:
-      'Beyond the Assessment was written by Christian Perez, a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, and Founder of Altivum Inc. The book draws on his military experience and leadership journey.',
+      'Beyond the Assessment was written by Christian Perez, a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, and Founder of QDEV INC and Altivum Inc. The book draws on his military experience and leadership journey.',
   },
   {
     question: 'Where can I buy Beyond the Assessment?',

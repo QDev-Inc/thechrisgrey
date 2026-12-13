@@ -70,18 +70,24 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
         with:
-          role-to-assume: arn:aws:iam::205930636302:role/github-actions-error-insights
+          # Created by infra/github-error-insights-role.yaml in account 973662476023.
+          # It previously pointed at the retired account 205930636302, so every
+          # scheduled run failed here.
+          role-to-assume: arn:aws:iam::973662476023:role/github-actions-error-insights
           aws-region: us-east-1
 
       - name: Check CloudWatch alarm states
         id: alarms
         run: |
+          # No error suppression: a permissions or network failure must fail the
+          # run, not read as "no alarms".
           ALARMS=$(aws cloudwatch describe-alarms \
             --state-value ALARM \
             --alarm-name-prefix thechrisgrey \
             --query 'MetricAlarms[].AlarmName' \
             --output text \
-            --region us-east-1 2>/dev/null || echo "")
+            --region us-east-1)
+          [ "$ALARMS" = "None" ] && ALARMS=""
           if [ -n "$ALARMS" ]; then
             echo "alarms<<EOF" >> $GITHUB_OUTPUT
             echo "$ALARMS" >> $GITHUB_OUTPUT
@@ -103,16 +109,28 @@ jobs:
             "/aws/lambda/thechrisgrey-kb-sync" \
             "/aws/lambda/thechrisgrey-metrics" \
             "/aws/lambda/thechrisgrey-mcp-server" \
-            "/aws/lambda/thechrisgrey-session-token"; do
-            
-            COUNT=$(aws logs filter-log-events \
+            "/aws/lambda/thechrisgrey-session-token" \
+            "/aws/lambda/thechrisgrey-contact-email" \
+            "/aws/lambda/thechrisgrey-newsletter-subscription"; do
+
+            # A log group that does not exist yet (a function never invoked) is
+            # zero errors. Any other failure, such as access denied, fails the run.
+            if ! OUT=$(aws logs filter-log-events \
               --log-group-name "$log_group" \
               --filter-pattern '"level":"error"' \
               --start-time $(($(date +%s) - 86400))000 \
               --end-time $(date +%s)000 \
               --query 'events | length(@)' \
               --output text \
-              --region us-east-1 2>/dev/null || echo "0")
+              --region us-east-1 2>&1); then
+              if echo "$OUT" | grep -q ResourceNotFoundException; then
+                echo "No log group yet: ${log_group}"
+                continue
+              fi
+              echo "::error::Could not read ${log_group}: ${OUT}"
+              exit 1
+            fi
+            COUNT="$OUT"
             
             if [ "$COUNT" != "0" ] && [ -n "$COUNT" ]; then
               ERROR_COUNT=$((ERROR_COUNT + COUNT))

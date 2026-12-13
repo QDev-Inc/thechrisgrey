@@ -16,8 +16,8 @@ const Footer = () => {
               Christian Perez
             </h3>
             <p className="text-altivum-silver" style={typography.smallText}>
-              Founder & CEO of Altivum Inc., Former Green Beret, Bronze Star Recipient, Host of The Vector Podcast,
-              Author of Beyond the Assessment
+              Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret, Bronze Star Recipient, Host of The Vector
+              Podcast, Author of Beyond the Assessment
             </p>
           </div>
 

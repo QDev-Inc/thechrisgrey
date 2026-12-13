@@ -228,7 +228,7 @@ describe('BlogPost Page Integration', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Who is the Author?')).toBeInTheDocument();
-        expect(screen.getByText(/Christian Perez - Founder & CEO, Altivum Inc./i)).toBeInTheDocument();
+        expect(screen.getByText(/Christian Perez - Founder & CEO, QDEV INC and Altivum Inc./i)).toBeInTheDocument();
       });
     });
 

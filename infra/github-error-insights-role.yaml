@@ -1,0 +1,77 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Read-only role for the Error Insights GitHub workflow in QDev-Inc/thechrisgrey.
+  GitHub Actions assumes it through OpenID Connect, so no AWS keys are stored in
+  GitHub. It can list CloudWatch alarms and read the site's Lambda error logs,
+  and nothing else.
+
+  Deploy once, in account 973662476023, region us-east-1:
+    aws cloudformation deploy \
+      --template-file infra/github-error-insights-role.yaml \
+      --stack-name thechrisgrey-github-error-insights \
+      --capabilities CAPABILITY_NAMED_IAM \
+      --region us-east-1 --profile qdev-personal
+
+  If the account already has a GitHub OIDC provider
+  (token.actions.githubusercontent.com), the stack fails with "already exists".
+  Deploy again with --parameter-overrides CreateOidcProvider=false.
+
+Parameters:
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: Create the GitHub OIDC identity provider. Set false if the account already has one.
+  Repository:
+    Type: String
+    Default: QDev-Inc/thechrisgrey
+    Description: The only repository allowed to assume the role (owner/name, exact case).
+
+Conditions:
+  ShouldCreateOidcProvider: !Equals [!Ref CreateOidcProvider, 'true']
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: ShouldCreateOidcProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  ErrorInsightsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: github-actions-error-insights
+      Description: Read-only access for the Error Insights GitHub workflow (alarms and Lambda error logs).
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only the main branch: the scheduled and manual runs both use it.
+                token.actions.githubusercontent.com:sub: !Sub 'repo:${Repository}:ref:refs/heads/main'
+      Policies:
+        - PolicyName: error-insights-read
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ListAlarms
+                Effect: Allow
+                Action: cloudwatch:DescribeAlarms
+                Resource: '*'
+              - Sid: ReadSiteLambdaLogs
+                Effect: Allow
+                Action: logs:FilterLogEvents
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/thechrisgrey-*:*'
+
+Outputs:
+  RoleArn:
+    Description: Set as role-to-assume in .github/workflows/error-insights.yml.
+    Value: !GetAtt ErrorInsightsRole.Arn

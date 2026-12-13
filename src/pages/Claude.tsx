@@ -17,6 +17,7 @@ import ClaudeChangelog from '../components/claude/ClaudeChangelog';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
+import { SOCIAL_LINKS } from '../constants/links';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -190,6 +191,16 @@ const Claude = () => {
             </div>
             {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
             <DirectAnswerSummary text={AEO_SUMMARIES['/claude']} className="max-w-2xl mx-auto mt-6" />
+            {/* Public Claude profile: the artifacts Christian publishes with Claude. */}
+            <a
+              href={SOCIAL_LINKS.claudeProfile}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-8 inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-altivum-gold/60 px-5 text-sm font-medium text-altivum-gold transition-colors hover:bg-altivum-gold hover:text-altivum-dark active:scale-[0.98] touch-manipulation"
+            >
+              See my public Claude artifacts
+              <Icon name="north_east" />
+            </a>
           </div>
         </div>
       </section>

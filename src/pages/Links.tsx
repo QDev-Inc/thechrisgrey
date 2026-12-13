@@ -68,6 +68,12 @@ const SocialCard = ({ social, idPrefix }: { social: SocialLink; idPrefix: string
 const Links = () => {
   const websites = [
     {
+      name: 'QDEV INC',
+      url: SOCIAL_LINKS.qdev,
+      description: 'Software for quantum computing developers',
+      category: 'Company',
+    },
+    {
       name: 'Altivum Inc.',
       url: SOCIAL_LINKS.altivum,
       description: 'Cloud-native AI integration for small businesses',
@@ -95,6 +101,12 @@ const Links = () => {
   ];
 
   const personalSocials: SocialLink[] = [
+    {
+      name: 'Claude',
+      handle: 'Public artifacts · @christianperez',
+      url: SOCIAL_LINKS.claudeProfile,
+      icon: <Icon name="auto_awesome" className="text-2xl" />,
+    },
     {
       name: 'AWS Builder',
       handle: 'AWS Community Builder Profile',
@@ -164,8 +176,8 @@ const Links = () => {
     <div className="min-h-screen pt-20">
       <SEO
         title="Links & Resources"
-        description="Connect with Christian Perez across the web. Links to Altivum Inc., The Vector Podcast, social media profiles, and featured projects."
-        keywords="Christian Perez links, social media, Altivum links, podcast links, thechrisgrey socials"
+        description="Connect with Christian Perez across the web. Links to QDEV INC, Altivum Inc., The Vector Podcast, social media profiles, and featured projects."
+        keywords="Christian Perez links, social media, QDEV links, Altivum links, podcast links, thechrisgrey socials"
         url="https://thechrisgrey.com/links"
         imageAlt="All of Christian Perez's links — social profiles, projects, and contact"
         breadcrumbs={breadcrumbs}
