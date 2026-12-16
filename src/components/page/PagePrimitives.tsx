@@ -12,12 +12,12 @@ import { PAGE_CONTAINER } from './pageContainer';
  * opened each page on an empty screen in a second, unrelated type style.
  */
 
-const EYEBROW = 'text-xs font-medium uppercase tracking-[0.2em] text-altivum-gold';
+const EYEBROW = 'text-xs font-medium uppercase tracking-[0.2em] text-accent';
 
 const BAND_TONES = {
-  dark: 'bg-altivum-dark',
-  navy: 'bg-linear-to-b from-[#111827] to-[#141d2c] border-y border-white/[0.07]',
-  blue: 'bg-linear-to-b from-[#16263a] to-[#223a55]',
+  dark: 'bg-canvas',
+  navy: 'bg-surface border-y border-ink/[0.07]',
+  blue: 'bg-linear-to-b from-surface to-raised',
 } as const;
 
 interface SectionBandProps {
@@ -50,7 +50,7 @@ export const SectionHeading = ({ eyebrow, children, as: Tag = 'h2', id, classNam
     {eyebrow && <p className={`${EYEBROW} mb-3`}>{eyebrow}</p>}
     <Tag
       id={id ?? slugify(children)}
-      className="text-balance text-3xl font-semibold leading-[1.1] tracking-[-0.035em] text-white md:text-[2.5rem]"
+      className="text-balance font-display text-[2.125rem] font-normal leading-[1.08] tracking-[-0.03em] text-ink md:text-[2.5rem]"
     >
       {children}
     </Tag>
@@ -72,7 +72,7 @@ interface PhotoFrameProps {
 
 /** Rounded, bordered photo with the same muted grade as the homepage portrait. */
 export const PhotoFrame = ({ src, alt, sizes, className = '', caption, priority, position }: PhotoFrameProps) => (
-  <figure className={`relative overflow-hidden rounded-[1.5rem] border border-white/10 bg-altivum-navy ${className}`}>
+  <figure className={`relative overflow-hidden rounded-[1.5rem] border border-ink/10 bg-surface ${className}`}>
     <ResponsiveImage
       src={src}
       alt={alt}
@@ -82,7 +82,7 @@ export const PhotoFrame = ({ src, alt, sizes, className = '', caption, priority,
       style={position ? { objectPosition: position } : undefined}
     />
     {caption && (
-      <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-altivum-dark/95 to-transparent px-5 pb-4 pt-10 text-xs font-semibold uppercase leading-relaxed tracking-[0.18em] text-white">
+      <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-canvas/95 to-transparent px-5 pb-4 pt-10 text-xs font-semibold uppercase leading-relaxed tracking-[0.18em] text-ink">
         {caption}
       </figcaption>
     )}
@@ -125,14 +125,14 @@ export const PageHero = ({
   media,
   below,
 }: PageHeroProps) => (
-  <section className="relative overflow-hidden bg-[radial-gradient(900px_420px_at_85%_0%,rgba(46,74,107,0.5),transparent_70%)] pt-24 pb-10 md:pb-16">
+  <section className="relative overflow-hidden bg-[radial-gradient(900px_420px_at_85%_0%,color-mix(in_oklab,var(--color-raised)_50%,transparent),transparent_70%)] pt-24 pb-10 md:pb-16">
     <div className={PAGE_CONTAINER}>
       {/* Visible breadcrumb trail, mirroring the BreadcrumbList JSON-LD from <SEO>. */}
       <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
       <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-12">
         <div className="flex min-w-0 flex-col items-start gap-5">
           <p className={EYEBROW}>{eyebrow}</p>
-          <h1 className="text-balance text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-5xl xl:text-6xl">
+          <h1 className="text-balance font-display text-5xl font-normal leading-[1] tracking-[-0.03em] text-ink sm:text-6xl xl:text-7xl">
             {titlePrefix && <span className="sr-only">{titlePrefix} </span>}
             {title}
             {titleSuffix && <span className="sr-only"> {titleSuffix}</span>}
@@ -151,10 +151,10 @@ export const PageHero = ({
 
 /** Class strings for the two button styles used in heroes and cards. */
 export const BUTTON_OUTLINE =
-  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-altivum-gold/60 px-5 text-sm font-medium text-altivum-gold transition-colors hover:bg-altivum-gold hover:text-altivum-dark active:scale-[0.98] touch-manipulation';
+  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-accent/60 px-5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-canvas active:scale-[0.98] touch-manipulation';
 export const BUTTON_QUIET =
-  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-white/15 px-5 text-sm font-medium text-altivum-silver transition-colors hover:border-altivum-gold/50 hover:text-white active:scale-[0.98] touch-manipulation';
+  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-ink/15 px-5 text-sm font-medium text-muted transition-colors hover:border-accent/50 hover:text-ink active:scale-[0.98] touch-manipulation';
 export const BUTTON_SOLID =
-  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-altivum-gold bg-altivum-gold px-5 text-sm font-medium text-altivum-dark transition-shadow hover:shadow-[0_0_20px_rgba(197,165,114,0.3)] active:scale-[0.98] touch-manipulation';
-export const PANEL = 'rounded-[1.5rem] border border-white/10 bg-altivum-navy/70';
+  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-accent bg-accent px-5 text-sm font-medium text-canvas transition-shadow hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] touch-manipulation';
+export const PANEL = 'rounded-[1.5rem] border border-ink/10 bg-surface/70';
 export const EYEBROW_CLASS = EYEBROW;

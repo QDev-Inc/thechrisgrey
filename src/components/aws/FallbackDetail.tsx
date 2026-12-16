@@ -58,22 +58,22 @@ export function FallbackDetail({ cluster, allClusters, onClose }: FallbackDetail
       aria-modal="true"
       aria-labelledby={headingId}
       onKeyDown={handleFocusTrapKeyDown}
-      className="bg-altivum-navy/30 border border-altivum-slate/30 rounded-lg p-6 mt-4"
+      className="bg-surface/30 border border-edge/30 rounded-lg p-6 mt-4"
       style={{ overflow: 'hidden' }}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 id={headingId} style={typography.cardTitleSmall} className="text-white">
+          <h3 id={headingId} style={typography.cardTitleSmall} className="text-ink">
             {cluster.label}
           </h3>
-          <p style={typography.smallText} className="text-altivum-silver mt-1">
+          <p style={typography.smallText} className="text-muted mt-1">
             {cluster.services.length} service{cluster.services.length !== 1 ? 's' : ''}
           </p>
         </div>
         <button
           onClick={onClose}
-          className="text-altivum-silver hover:text-white transition-colors p-1"
+          className="text-muted hover:text-ink transition-colors p-1"
           aria-label="Close detail panel"
         >
           <Icon name="close" style={{ fontSize: 20 }} />
@@ -84,16 +84,16 @@ export function FallbackDetail({ cluster, allClusters, onClose }: FallbackDetail
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         {cluster.services.map((service) => (
           <div key={service.name} className="space-y-1">
-            <p style={typography.bodyText} className="text-white">
+            <p style={typography.bodyText} className="text-ink">
               {service.name}
             </p>
-            <p style={typography.smallText} className="text-altivum-gold">
+            <p style={typography.smallText} className="text-accent">
               {service.type}
             </p>
-            <p style={typography.smallText} className="text-altivum-silver/50">
+            <p style={typography.smallText} className="text-muted/50">
               {service.region}
             </p>
-            <p style={typography.smallText} className="text-altivum-silver">
+            <p style={typography.smallText} className="text-muted">
               {service.description}
             </p>
           </div>
@@ -102,12 +102,12 @@ export function FallbackDetail({ cluster, allClusters, onClose }: FallbackDetail
 
       {/* Connections */}
       {connectedClusterNames.length > 0 && (
-        <div className="pt-4 border-t border-altivum-slate/20">
-          <p style={typography.smallText} className="text-altivum-silver">
+        <div className="pt-4 border-t border-edge/20">
+          <p style={typography.smallText} className="text-muted">
             Connected to:{' '}
             {connectedClusterNames.map((name, i) => (
               <span key={name}>
-                <span className="text-altivum-gold">{name}</span>
+                <span className="text-accent">{name}</span>
                 {i < connectedClusterNames.length - 1 ? ', ' : ''}
               </span>
             ))}

@@ -438,7 +438,7 @@ const Blog = () => {
   });
 
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Blog"
         description="Essays and long-form writing from Christian Perez on leadership, technology, philosophy, history, and lessons from a life of service."
@@ -488,17 +488,17 @@ const Blog = () => {
       </div>
 
       {/* Hero Section */}
-      <section className="py-12 md:py-16 bg-altivum-dark">
+      <section className="py-12 md:py-16 bg-canvas">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="max-w-4xl">
-            <div className="inline-block px-4 py-2 bg-altivum-gold/10 rounded-md mb-6">
-              <span className="text-altivum-gold font-semibold text-sm uppercase tracking-wider">Blog</span>
+            <div className="inline-block px-4 py-2 bg-accent/10 rounded-md mb-6">
+              <span className="text-accent font-semibold text-sm uppercase tracking-wider">Blog</span>
             </div>
 
-            <h1 className="text-white mb-6" style={typography.heroHeader}>
+            <h1 className="text-ink mb-6" style={typography.heroHeader}>
               Essays & Reflections
             </h1>
-            <div className="h-px w-24 bg-altivum-gold mb-8"></div>
+            <div className="h-px w-24 bg-accent mb-8"></div>
 
             {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
             <DirectAnswerSummary text={AEO_SUMMARIES['/blog']} className="mb-2" />
@@ -507,7 +507,7 @@ const Blog = () => {
       </section>
 
       {/* Search and Categories */}
-      <section className="py-8 bg-altivum-dark">
+      <section className="py-8 bg-canvas">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             {/* Search Input — the visible search box that justifies the WebSite
@@ -522,18 +522,18 @@ const Blog = () => {
                 placeholder="Search articles..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 pl-10 bg-white/5 border border-white/10 rounded-full text-white placeholder-white/70 focus:outline-hidden focus:border-altivum-gold transition-colors"
+                className="w-full px-4 py-2 pl-10 bg-ink/5 border border-ink/10 rounded-full text-ink placeholder-ink/70 focus:outline-hidden focus:border-accent transition-colors"
               />
               <Icon
                 name="search"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-altivum-silver/50 text-lg"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted/50 text-lg"
                 aria-hidden="true"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-altivum-silver/50 hover:text-white transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted/50 hover:text-ink transition-colors"
                   aria-label="Clear search"
                 >
                   <Icon name="close" className="text-lg" aria-hidden="true" />
@@ -553,8 +553,8 @@ const Blog = () => {
                   aria-pressed={activeCategory === category}
                   className={`inline-flex items-center min-h-[44px] px-6 py-2 rounded-full text-sm font-medium transition-all duration-200 touch-manipulation ${
                     activeCategory === category
-                      ? 'bg-white text-altivum-dark'
-                      : 'bg-transparent text-altivum-silver border border-white/10 hover:border-altivum-gold hover:text-altivum-gold'
+                      ? 'bg-ink text-canvas'
+                      : 'bg-transparent text-muted border border-ink/10 hover:border-accent hover:text-accent'
                   }`}
                 >
                   {category}
@@ -564,10 +564,10 @@ const Blog = () => {
           </div>
         </div>
       </section>
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
 
       {/* Blog Posts */}
-      <section className="py-24 bg-altivum-dark">
+      <section className="py-24 bg-canvas">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           {/* Active Filters Display — every chip REMOVES its filter, so the verb
               lives in the accessible name. Without it the name is just the value
@@ -575,14 +575,14 @@ const Blog = () => {
               button that APPLIES that same filter. */}
           {(activeCategory !== 'All' || activeTag || activeSeries || searchQuery) && (
             <div className="flex flex-wrap items-center gap-2 mb-8">
-              <span className="text-altivum-silver text-sm">Active filters:</span>
+              <span className="text-muted text-sm">Active filters:</span>
 
               {activeCategory !== 'All' && (
                 <button
                   type="button"
                   onClick={() => setCategory('All')}
                   aria-label={`Remove category filter: ${activeCategory}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-accent/20 text-accent rounded-full text-sm hover:bg-accent/30 transition-colors touch-manipulation"
                 >
                   {activeCategory}
                   <Icon name="close" className="text-xs" />
@@ -594,7 +594,7 @@ const Blog = () => {
                   type="button"
                   onClick={() => updateParams((params) => params.delete('tag'))}
                   aria-label={`Remove tag filter: ${activeTag}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-accent/20 text-accent rounded-full text-sm hover:bg-accent/30 transition-colors touch-manipulation"
                 >
                   #{activeTag}
                   <Icon name="close" className="text-xs" />
@@ -606,7 +606,7 @@ const Blog = () => {
                   type="button"
                   onClick={() => updateParams((params) => params.delete('series'))}
                   aria-label={`Remove series filter: ${activeSeriesLabel}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-accent/20 text-accent rounded-full text-sm hover:bg-accent/30 transition-colors touch-manipulation"
                 >
                   <Icon name="library_books" className="text-xs" />
                   Series: {activeSeriesLabel}
@@ -619,7 +619,7 @@ const Blog = () => {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label={`Clear search: ${searchQuery}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-accent/20 text-accent rounded-full text-sm hover:bg-accent/30 transition-colors touch-manipulation"
                 >
                   "{searchQuery}"<Icon name="close" className="text-xs" />
                 </button>
@@ -628,7 +628,7 @@ const Blog = () => {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center min-h-[44px] px-2 ml-2 text-altivum-silver text-sm hover:text-white underline touch-manipulation"
+                className="inline-flex items-center min-h-[44px] px-2 ml-2 text-muted text-sm hover:text-ink underline touch-manipulation"
               >
                 Clear all
               </button>
@@ -636,17 +636,17 @@ const Blog = () => {
           )}
 
           {activeSeries && filteredPosts.length > 0 && filteredPosts[0]?.series && (
-            <div className="mb-10 p-6 bg-altivum-navy/30 rounded-lg border border-white/5">
+            <div className="mb-10 p-6 bg-surface/30 rounded-lg border border-ink/5">
               <div className="flex items-center gap-3 mb-2">
-                <Icon name="library_books" className="text-altivum-gold" />
-                <h2 id={slugify(filteredPosts[0].series.title)} className="text-white font-semibold text-lg">
+                <Icon name="library_books" className="text-accent" />
+                <h2 id={slugify(filteredPosts[0].series.title)} className="text-ink font-semibold text-lg">
                   {filteredPosts[0].series.title}
                 </h2>
               </div>
               {filteredPosts[0].series.description && (
-                <p className="text-altivum-silver text-sm ml-9">{filteredPosts[0].series.description}</p>
+                <p className="text-muted text-sm ml-9">{filteredPosts[0].series.description}</p>
               )}
-              <p className="text-altivum-silver text-xs ml-9 mt-2">
+              <p className="text-muted text-xs ml-9 mt-2">
                 {filteredPosts.length} {filteredPosts.length === 1 ? 'post' : 'posts'} in this series
               </p>
             </div>
@@ -669,11 +669,11 @@ const Blog = () => {
             </div>
           ) : fetchError ? (
             <div className="text-center py-20">
-              <Icon name="cloud_off" className="text-5xl text-altivum-silver mb-4 block" />
-              <p className="text-white mb-2" style={typography.cardTitleSmall}>
+              <Icon name="cloud_off" className="text-5xl text-muted mb-4 block" />
+              <p className="text-ink mb-2" style={typography.cardTitleSmall}>
                 Unable to load posts
               </p>
-              <p className="text-altivum-silver mb-6" style={typography.bodyText}>
+              <p className="text-muted mb-6" style={typography.bodyText}>
                 {fetchError.message}
               </p>
               {/* Only the transport-level failures get a retry. A 'malformed'
@@ -685,7 +685,7 @@ const Blog = () => {
                 <button
                   type="button"
                   onClick={fetchBlogData}
-                  className="inline-flex items-center px-6 py-3 bg-altivum-gold text-altivum-dark font-medium uppercase tracking-wider text-sm hover:bg-white transition-colors duration-300 touch-manipulation"
+                  className="inline-flex items-center px-6 py-3 bg-accent text-canvas font-medium uppercase tracking-wider text-sm hover:bg-ink transition-colors duration-300 touch-manipulation"
                 >
                   <Icon name="refresh" className="mr-2 text-sm" />
                   Try Again
@@ -694,16 +694,16 @@ const Blog = () => {
             </div>
           ) : posts.length === 0 ? (
             <div className="flex items-center justify-center py-20">
-              <div className="text-altivum-silver">No posts yet. Check back soon!</div>
+              <div className="text-muted">No posts yet. Check back soon!</div>
             </div>
           ) : filteredPosts.length === 0 ? (
             <div className="text-center py-20">
-              <Icon name="search_off" className="text-5xl text-altivum-silver mb-4 block" />
-              <p className="text-altivum-silver mb-4">No posts match your filters.</p>
+              <Icon name="search_off" className="text-5xl text-muted mb-4 block" />
+              <p className="text-muted mb-4">No posts match your filters.</p>
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center min-h-[44px] px-2 text-altivum-gold hover:underline touch-manipulation"
+                className="inline-flex items-center min-h-[44px] px-2 text-accent hover:underline touch-manipulation"
               >
                 Clear filters
               </button>

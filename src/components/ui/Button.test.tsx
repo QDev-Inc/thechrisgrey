@@ -117,7 +117,7 @@ describe('Button', () => {
     it('should apply primary variant classes by default', () => {
       renderWithRouter(<Button>Primary</Button>);
       const button = screen.getByRole('button');
-      expect(button.className).toContain('bg-altivum-gold');
+      expect(button.className).toContain('bg-accent');
     });
 
     it('should apply outline-solid variant classes', () => {

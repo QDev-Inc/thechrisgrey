@@ -174,13 +174,13 @@ const Podcast = () => {
           </a>
         ))}
         footnote={
-          <p className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-altivum-silver">
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-muted">
             <span>
-              <span className="font-semibold text-white">{PODCAST_EPISODES.length}</span> episodes
+              <span className="font-semibold text-ink">{PODCAST_EPISODES.length}</span> episodes
             </span>
             {LATEST_EPISODE_DATE && (
               <span>
-                Latest <span className="font-semibold text-white">{formatMonthYear(LATEST_EPISODE_DATE)}</span>
+                Latest <span className="font-semibold text-ink">{formatMonthYear(LATEST_EPISODE_DATE)}</span>
               </span>
             )}
           </p>
@@ -189,7 +189,7 @@ const Podcast = () => {
           featuredEpisode && (
             <div className={`${PANEL} p-3.5`}>
               {LATEST_VIDEO_ID ? (
-                <div className="relative aspect-video overflow-hidden rounded-2xl bg-altivum-navy">
+                <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface">
                   <YouTubeFacade
                     videoId={LATEST_VIDEO_ID}
                     title={featuredEpisode.title}
@@ -209,7 +209,7 @@ const Podcast = () => {
                 </p>
                 <h2
                   id={slugify(featuredEpisode.title)}
-                  className="text-lg font-medium leading-[1.3] tracking-[-0.02em] text-white"
+                  className="text-lg font-medium leading-[1.3] tracking-[-0.02em] text-ink"
                 >
                   {featuredEpisode.title}
                 </h2>
@@ -228,7 +228,7 @@ const Podcast = () => {
           {/* Episode descriptions run 150+ words; on phones that pushed the
               listen links more than a screen below the title. */}
           <MobileCollapse label="Read full description" size="short" fade="panel" className="max-w-[44em]">
-            <p className="text-altivum-silver" style={typography.readingText}>
+            <p className="text-muted" style={typography.readingText}>
               {featuredEpisode.description}
             </p>
           </MobileCollapse>
@@ -321,7 +321,7 @@ const Podcast = () => {
       <SectionBand>
         <p className={`${EYEBROW_CLASS} mb-4`}>Host</p>
         <div className={`${PANEL} flex max-w-3xl flex-col items-start gap-6 p-6 sm:flex-row sm:items-center`}>
-          <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-white/10">
+          <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-ink/10">
             <ResponsiveImage
               src={profileImage}
               alt="Christian Perez"
@@ -330,10 +330,10 @@ const Podcast = () => {
             />
           </div>
           <div className="min-w-0">
-            <h2 id="host" className="mb-2 text-2xl font-semibold tracking-[-0.03em] text-white">
+            <h2 id="host" className="mb-2 text-2xl font-semibold tracking-[-0.03em] text-ink">
               Christian Perez
             </h2>
-            <p className="mb-4 text-altivum-silver" style={typography.bodyText}>
+            <p className="mb-4 text-muted" style={typography.bodyText}>
               Former Green Beret, Founder &amp; CEO of QDEV INC and Altivum Inc., and passionate advocate for veteran
               entrepreneurship. Christian brings unique insights from his journey transitioning from Special Operations
               to tech leadership, exploring how emerging technology can empower individuals and organizations to adapt

@@ -29,12 +29,12 @@ describe('ChatMessage', () => {
     it('should render with white text class', () => {
       render(<ChatMessage role="user" content="User text" />);
       const textElement = screen.getByText('User text');
-      expect(textElement.className).toContain('text-white');
+      expect(textElement.className).toContain('text-ink');
     });
 
     it('should render with white border for user messages', () => {
       const { container } = render(<ChatMessage role="user" content="User message" />);
-      const messageDiv = container.querySelector('[class*="border-white"]');
+      const messageDiv = container.querySelector('[class*="border-ink"]');
       expect(messageDiv).not.toBeNull();
     });
 
@@ -61,12 +61,12 @@ describe('ChatMessage', () => {
     it('should render with gold text class', () => {
       render(<ChatMessage role="assistant" content="Assistant text" />);
       const textElement = screen.getByText('Assistant text');
-      expect(textElement.className).toContain('text-altivum-gold');
+      expect(textElement.className).toContain('text-accent');
     });
 
     it('should render with gold border for assistant messages', () => {
       const { container } = render(<ChatMessage role="assistant" content="Assistant message" />);
-      const messageDiv = container.querySelector('[class*="border-altivum-gold"]');
+      const messageDiv = container.querySelector('[class*="border-accent"]');
       expect(messageDiv).not.toBeNull();
     });
   });

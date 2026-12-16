@@ -39,21 +39,21 @@ const ClaudeChangelog = ({ items = changelog.items, limit = 6 }: ClaudeChangelog
   if (visible.length === 0) return null;
 
   return (
-    <section className="py-14 md:py-24 bg-altivum-navy/10" aria-labelledby="whats-new-in-claude">
+    <section className="py-14 md:py-24 bg-surface/10" aria-labelledby="whats-new-in-claude">
       <div className="max-w-4xl mx-auto px-6 lg:px-8">
         <div className="mb-10">
-          <div className="inline-block px-4 py-1 bg-altivum-gold/10 border border-altivum-gold/20 rounded-full mb-6">
-            <span className="text-altivum-gold text-xs uppercase tracking-widest font-medium">Claude changelog</span>
+          <div className="inline-block px-4 py-1 bg-accent/10 border border-accent/20 rounded-full mb-6">
+            <span className="text-accent text-xs uppercase tracking-widest font-medium">Claude changelog</span>
           </div>
           <QuestionHeading as="h2" id="whats-new-in-claude" className="mb-4">
             What's new in Claude?
           </QuestionHeading>
-          <p className="text-altivum-silver max-w-2xl" style={typography.bodyText}>
+          <p className="text-muted max-w-2xl" style={typography.bodyText}>
             The latest releases from Anthropic's public changelog for Claude.
           </p>
         </div>
 
-        <ul className="list-none divide-y divide-white/10 border-y border-white/10">
+        <ul className="list-none divide-y divide-ink/10 border-y border-ink/10">
           {visible.map((item) => (
             <li key={item.url}>
               <a
@@ -64,14 +64,14 @@ const ClaudeChangelog = ({ items = changelog.items, limit = 6 }: ClaudeChangelog
               >
                 <time
                   dateTime={item.publishedAt}
-                  className="shrink-0 text-xs font-medium uppercase tracking-wider text-altivum-gold sm:w-28"
+                  className="shrink-0 text-xs font-medium uppercase tracking-wider text-accent sm:w-28"
                 >
                   {DATE_FORMAT.format(new Date(item.publishedAt))}
                 </time>
-                <span className="flex-1 text-white group-hover:text-altivum-gold transition-colors">{item.title}</span>
+                <span className="flex-1 text-ink group-hover:text-accent transition-colors">{item.title}</span>
                 <Icon
                   name="north_east"
-                  className="hidden shrink-0 text-base text-altivum-silver group-hover:text-altivum-gold group-hover:translate-x-0.5 transition sm:inline-block"
+                  className="hidden shrink-0 text-base text-muted group-hover:text-accent group-hover:translate-x-0.5 transition sm:inline-block"
                 />
               </a>
             </li>
@@ -83,7 +83,7 @@ const ClaudeChangelog = ({ items = changelog.items, limit = 6 }: ClaudeChangelog
             href={changelog.changelogUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-altivum-gold/60 px-5 text-sm font-medium text-altivum-gold transition-colors hover:bg-altivum-gold hover:text-altivum-dark active:scale-[0.98] touch-manipulation"
+            className="inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-accent/60 px-5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-canvas active:scale-[0.98] touch-manipulation"
           >
             Full changelog <Icon name="north_east" />
           </a>
@@ -91,7 +91,7 @@ const ClaudeChangelog = ({ items = changelog.items, limit = 6 }: ClaudeChangelog
             href={changelog.feedUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-white/15 px-5 text-sm font-medium text-altivum-silver transition-colors hover:border-altivum-gold/50 hover:text-white active:scale-[0.98] touch-manipulation"
+            className="inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-ink/15 px-5 text-sm font-medium text-muted transition-colors hover:border-accent/50 hover:text-ink active:scale-[0.98] touch-manipulation"
           >
             RSS feed
           </a>

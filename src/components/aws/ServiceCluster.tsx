@@ -4,6 +4,7 @@ import { Text } from '@react-three/drei';
 import { configureTextBuilder } from 'troika-three-text';
 import * as THREE from 'three';
 import type { ClusterData } from '../../data/infrastructureTopology';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 /**
  * Self-hosted label font for the in-canvas <Text> labels.
@@ -33,6 +34,7 @@ interface ServiceClusterProps {
 }
 
 export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterProps) {
+  const colors = useThemeColors();
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
   const baseY = cluster.position[1];
@@ -66,14 +68,14 @@ export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterP
       {/* Wireframe sphere */}
       <mesh>
         <sphereGeometry args={[cluster.size, 16, 16]} />
-        <meshBasicMaterial wireframe color="#C5A572" transparent opacity={opacity} />
+        <meshBasicMaterial wireframe color={colors.accent} transparent opacity={opacity} />
       </mesh>
 
       {/* Cluster label */}
       <Text
         font={LABEL_FONT}
         position={[0, cluster.size + 0.15, 0]}
-        color={hovered || isSelected ? '#C5A572' : '#9BA6B8'}
+        color={hovered || isSelected ? colors.accent : colors.muted}
         fontSize={0.2}
         anchorX="center"
         anchorY="middle"
@@ -85,7 +87,7 @@ export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterP
       <Text
         font={LABEL_FONT}
         position={[0, cluster.size + 0.35, 0]}
-        color="#9BA6B8"
+        color={colors.muted}
         fontSize={0.12}
         anchorX="center"
         anchorY="middle"

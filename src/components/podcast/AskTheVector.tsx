@@ -136,17 +136,17 @@ const AskTheVector = () => {
   };
 
   return (
-    <section className="py-20 bg-altivum-dark">
+    <section className="py-20 bg-canvas">
       <div className="max-w-3xl mx-auto px-6 lg:px-8">
-        <div className="rounded-2xl border border-altivum-gold/20 bg-linear-to-b from-white/4 to-transparent p-6 sm:p-8">
+        <div className="rounded-2xl border border-accent/20 bg-linear-to-b from-ink/4 to-transparent p-6 sm:p-8">
           {/* Heading */}
           <div className="flex items-center gap-2 mb-2">
-            <Icon name="graphic_eq" className="text-altivum-gold/80 text-xl" aria-hidden="true" />
-            <h2 id={slugify('Ask The Vector')} className="text-white" style={typography.cardTitleSmall}>
+            <Icon name="graphic_eq" className="text-accent/80 text-xl" aria-hidden="true" />
+            <h2 id={slugify('Ask The Vector')} className="text-ink" style={typography.cardTitleSmall}>
               Ask The Vector
             </h2>
           </div>
-          <p className="text-altivum-silver mb-6" style={typography.smallText}>
+          <p className="text-muted mb-6" style={typography.smallText}>
             Search every episode by meaning. Ask a question and jump straight to the moment it was discussed.
           </p>
 
@@ -169,14 +169,14 @@ const AskTheVector = () => {
               aria-disabled={busy}
               maxLength={MAX_QUESTION_LENGTH}
               autoComplete="off"
-              className={`flex-1 min-h-[48px] px-4 rounded-lg bg-altivum-dark/60 border border-white/15 text-white placeholder:text-altivum-silver focus:outline-hidden focus-visible:border-altivum-gold/60 focus-visible:ring-1 focus-visible:ring-altivum-gold/40 transition-colors duration-200 ${busy ? 'opacity-50' : ''}`}
+              className={`flex-1 min-h-[48px] px-4 rounded-lg bg-canvas/60 border border-ink/15 text-ink placeholder:text-muted focus:outline-hidden focus-visible:border-accent/60 focus-visible:ring-1 focus-visible:ring-accent/40 transition-colors duration-200 ${busy ? 'opacity-50' : ''}`}
               style={typography.bodyText}
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
               aria-label="Search the podcast"
-              className="min-h-[48px] px-5 inline-flex items-center justify-center gap-2 rounded-lg bg-altivum-gold/10 text-altivum-gold border border-altivum-gold/40 hover:bg-altivum-gold/20 hover:shadow-[0_0_20px_rgba(197,165,114,0.3)] active:scale-[0.98] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none touch-manipulation"
+              className="min-h-[48px] px-5 inline-flex items-center justify-center gap-2 rounded-lg bg-accent/10 text-accent border border-accent/40 hover:bg-accent/20 hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none touch-manipulation"
             >
               <Icon name={busy ? 'hourglass_empty' : 'search'} className="text-xl leading-none" />
               <span className="hidden sm:inline text-sm">Ask</span>
@@ -186,7 +186,7 @@ const AskTheVector = () => {
           {/* Example prompts — shown until the first question */}
           {!hasConversation && (
             <div className="mt-5">
-              <p className="text-altivum-silver uppercase tracking-wider mb-3" style={typography.smallText}>
+              <p className="text-muted uppercase tracking-wider mb-3" style={typography.smallText}>
                 Try asking
               </p>
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
@@ -195,7 +195,7 @@ const AskTheVector = () => {
                     key={prompt}
                     type="button"
                     onClick={() => submit(prompt)}
-                    className="text-left px-3 py-2 rounded-lg border border-white/10 text-altivum-silver hover:border-altivum-gold/40 hover:text-white transition-colors duration-200 touch-manipulation"
+                    className="text-left px-3 py-2 rounded-lg border border-ink/10 text-muted hover:border-accent/40 hover:text-ink transition-colors duration-200 touch-manipulation"
                     style={typography.smallText}
                   >
                     {prompt}
@@ -211,34 +211,30 @@ const AskTheVector = () => {
               silent. `off` while the reply streams stops every chunk re-announcing the
               whole paragraph — the same contract TraceResponseBubble documents. */}
           <div
-            className={hasConversation ? 'mt-6 pt-6 border-t border-white/10 space-y-4' : undefined}
+            className={hasConversation ? 'mt-6 pt-6 border-t border-ink/10 space-y-4' : undefined}
             aria-live={busy ? 'off' : 'polite'}
             aria-busy={busy}
           >
             {question && (
-              <p className="text-altivum-silver/70 flex items-start gap-2" style={typography.smallText}>
-                <Icon
-                  name="help_outline"
-                  className="text-altivum-silver text-base mt-0.5 shrink-0"
-                  aria-hidden="true"
-                />
+              <p className="text-muted/70 flex items-start gap-2" style={typography.smallText}>
+                <Icon name="help_outline" className="text-muted text-base mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{question.content}</span>
               </p>
             )}
 
             {searching && (
-              <p className="text-altivum-silver flex items-center gap-2" style={typography.smallText}>
-                <Icon name="graphic_eq" className="text-altivum-gold/70 text-base animate-pulse" aria-hidden="true" />
+              <p className="text-muted flex items-center gap-2" style={typography.smallText}>
+                <Icon name="graphic_eq" className="text-accent/70 text-base animate-pulse" aria-hidden="true" />
                 <span>Searching the episodes…</span>
               </p>
             )}
 
             {answer?.content && (
-              <p className="text-altivum-gold" style={typography.bodyText}>
+              <p className="text-accent" style={typography.bodyText}>
                 {answer.content}
                 {answer.id === streamingMessageId && (
                   <span
-                    className="inline-block w-[2px] h-[1em] bg-altivum-gold ml-0.5 animate-pulse align-middle"
+                    className="inline-block w-[2px] h-[1em] bg-accent ml-0.5 animate-pulse align-middle"
                     aria-hidden="true"
                   />
                 )}
@@ -254,19 +250,15 @@ const AskTheVector = () => {
             )}
 
             {memoryEvents.map((event, idx) => (
-              <p
-                key={`memory-${idx}`}
-                className="text-altivum-silver/80 flex items-center gap-2"
-                style={typography.smallText}
-              >
-                <Icon name="bookmark_added" className="text-altivum-gold/70 text-base shrink-0" aria-hidden="true" />
+              <p key={`memory-${idx}`} className="text-muted/80 flex items-center gap-2" style={typography.smallText}>
+                <Icon name="bookmark_added" className="text-accent/70 text-base shrink-0" aria-hidden="true" />
                 <span>{event.action === 'remembered' ? 'Saved that for next time.' : 'Cleared what I had saved.'}</span>
               </p>
             ))}
 
             {notice && (
-              <p className="text-altivum-silver/80 flex items-start gap-2" style={typography.smallText}>
-                <Icon name="info" className="text-altivum-silver/60 text-base mt-0.5 shrink-0" aria-hidden="true" />
+              <p className="text-muted/80 flex items-start gap-2" style={typography.smallText}>
+                <Icon name="info" className="text-muted/60 text-base mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{notice.content}</span>
               </p>
             )}

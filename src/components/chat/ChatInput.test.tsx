@@ -108,7 +108,7 @@ describe('ChatInput', () => {
       fireEvent.change(textarea, { target: { value: longText } });
 
       const counter = screen.getByText(`${longText.length}/4,000`);
-      expect(counter.className).toContain('text-altivum-gold');
+      expect(counter.className).toContain('text-accent');
     });
   });
 

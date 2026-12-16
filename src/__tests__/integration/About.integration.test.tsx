@@ -80,7 +80,7 @@ describe('About Page Integration', () => {
 
     it('has one gold call to action, linking to contact', () => {
       const { container } = renderAbout();
-      expect(container.querySelectorAll('a.bg-altivum-gold')).toHaveLength(1);
+      expect(container.querySelectorAll('a.bg-accent')).toHaveLength(1);
       expect(screen.getByRole('link', { name: /start a conversation/i })).toHaveAttribute('href', '/contact');
     });
   });

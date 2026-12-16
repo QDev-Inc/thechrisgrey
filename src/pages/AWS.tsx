@@ -21,7 +21,7 @@ const breadcrumbs = [
 
 const AWS = () => {
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Amazon Web Services"
         description="Christian Perez is an AWS Community Builder in AI Engineering, building intelligent cloud-native systems with Amazon Bedrock and serverless architectures."
@@ -74,7 +74,7 @@ const AWS = () => {
                 src={awsHero}
                 alt="AWS - AI Engineering"
                 sizes="(min-width: 1024px) 1024px, 100vw"
-                className="w-full max-w-6xl mx-auto opacity-90"
+                className="w-full max-w-6xl mx-auto opacity-90 mono-on-light"
                 priority
               />
               <h1 className="sr-only">Amazon Web Services - AWS Community Builder in AI Engineering</h1>
@@ -94,8 +94,8 @@ const AWS = () => {
             sizes="100vw"
             className="w-full h-auto block"
           />
-          <div className="absolute inset-0 bg-linear-to-t from-altivum-dark via-transparent to-transparent" />
-          <div className="absolute inset-0 bg-linear-to-b from-altivum-dark/40 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-canvas via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-b from-canvas/40 via-transparent to-transparent" />
         </div>
       </section>
 
@@ -103,10 +103,10 @@ const AWS = () => {
       <section className="pb-24 md:pb-32 lg:pb-40 pt-16 md:pt-24">
         <div className="max-w-3xl mx-auto px-6 lg:px-8">
           <div className="mb-24 md:mb-32 text-center">
-            <p className="text-white" style={typography.sectionHeader}>
-              AWS <span className="text-altivum-gold">Community Builder</span>
+            <p className="text-ink" style={typography.sectionHeader}>
+              AWS <span className="text-accent">Community Builder</span>
             </p>
-            <p className="text-altivum-silver mt-6" style={typography.subtitle}>
+            <p className="text-muted mt-6" style={typography.subtitle}>
               AI Engineering
             </p>
           </div>
@@ -115,8 +115,8 @@ const AWS = () => {
             <QuestionHeading as="h2" className="mb-6">
               What is the AWS Community Builders program?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              The <span className="text-white">AWS Community Builders</span> program provides technical resources,
+            <p className="text-ink/80" style={typography.subtitle}>
+              The <span className="text-ink">AWS Community Builders</span> program provides technical resources,
               mentorship, and networking opportunities to AWS enthusiasts and emerging thought leaders who are
               passionate about sharing knowledge and connecting with the technical community.
             </p>
@@ -126,10 +126,10 @@ const AWS = () => {
             <QuestionHeading as="h2" className="mb-6">
               How did Christian join the AI Engineering track?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              I was accepted into the program under the <span className="text-altivum-gold">AI Engineering</span> track,
-              reflecting the work I do every day at <span className="text-white">Altivum Inc.</span> — building
-              production AI systems on AWS, from RAG-powered conversational agents to serverless inference pipelines and
+            <p className="text-ink/80" style={typography.subtitle}>
+              I was accepted into the program under the <span className="text-accent">AI Engineering</span> track,
+              reflecting the work I do every day at <span className="text-ink">Altivum Inc.</span> — building production
+              AI systems on AWS, from RAG-powered conversational agents to serverless inference pipelines and
               intelligent document processing.
             </p>
           </div>
@@ -138,9 +138,9 @@ const AWS = () => {
             <QuestionHeading as="h2" className="mb-6">
               What does being a Community Builder mean?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-ink/80" style={typography.subtitle}>
               This isn't a certification or a partnership. It's a{' '}
-              <span className="text-white">recognition of builders</span> — people who are actively creating, learning,
+              <span className="text-ink">recognition of builders</span> — people who are actively creating, learning,
               and sharing in the AWS ecosystem. For me, it's an extension of the same mission: translating complex cloud
               and AI capabilities into real-world impact.
             </p>
@@ -149,7 +149,7 @@ const AWS = () => {
       </section>
 
       {/* Infrastructure Topology */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
       <InfraTopology />
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={awsFAQs}>

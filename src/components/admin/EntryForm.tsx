@@ -36,31 +36,29 @@ function EntryForm({ initial, onSave, onCancel }: EntryFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="p-6 bg-altivum-navy/50 border border-white/10 rounded-lg space-y-6">
+    <form onSubmit={handleSubmit} className="p-6 bg-surface/50 border border-ink/10 rounded-lg space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-xs font-medium text-altivum-gold mb-2 uppercase tracking-widest">Title *</label>
+          <label className="block text-xs font-medium text-accent mb-2 uppercase tracking-widest">Title *</label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            className="w-full px-4 py-3 bg-white/5 border border-white/10 text-white rounded-sm focus:outline-hidden focus:border-altivum-gold transition-colors"
+            className="w-full px-4 py-3 bg-ink/5 border border-ink/10 text-ink rounded-sm focus:outline-hidden focus:border-accent transition-colors"
             placeholder="Entry title"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-altivum-gold mb-2 uppercase tracking-widest">
-            Category *
-          </label>
+          <label className="block text-xs font-medium text-accent mb-2 uppercase tracking-widest">Category *</label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as KbCategory)}
-            className="w-full px-4 py-3 bg-white/5 border border-white/10 text-white rounded-sm focus:outline-hidden focus:border-altivum-gold transition-colors"
+            className="w-full px-4 py-3 bg-ink/5 border border-ink/10 text-ink rounded-sm focus:outline-hidden focus:border-accent transition-colors"
           >
             {KB_CATEGORIES.map((cat) => (
-              <option key={cat.value} value={cat.value} className="bg-altivum-navy">
+              <option key={cat.value} value={cat.value} className="bg-surface">
                 {cat.label}
               </option>
             ))}
@@ -69,25 +67,25 @@ function EntryForm({ initial, onSave, onCancel }: EntryFormProps) {
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-altivum-gold mb-2 uppercase tracking-widest">Content *</label>
+        <label className="block text-xs font-medium text-accent mb-2 uppercase tracking-widest">Content *</label>
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
           required
           rows={8}
-          className="w-full px-4 py-3 bg-white/5 border border-white/10 text-white rounded-sm focus:outline-hidden focus:border-altivum-gold transition-colors resize-y"
+          className="w-full px-4 py-3 bg-ink/5 border border-ink/10 text-ink rounded-sm focus:outline-hidden focus:border-accent transition-colors resize-y"
           placeholder="Entry content (plain text)"
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-xs font-medium text-altivum-silver mb-2 uppercase tracking-widest">Date</label>
+          <label className="block text-xs font-medium text-muted mb-2 uppercase tracking-widest">Date</label>
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full px-4 py-3 bg-white/5 border border-white/10 text-white rounded-sm focus:outline-hidden focus:border-altivum-gold transition-colors"
+            className="w-full px-4 py-3 bg-ink/5 border border-ink/10 text-ink rounded-sm focus:outline-hidden focus:border-accent transition-colors"
           />
         </div>
 
@@ -97,9 +95,9 @@ function EntryForm({ initial, onSave, onCancel }: EntryFormProps) {
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="w-5 h-5 rounded-sm border-white/20 bg-white/5 text-altivum-gold focus:ring-altivum-gold"
+              className="w-5 h-5 rounded-sm border-ink/20 bg-ink/5 text-accent focus:ring-accent"
             />
-            <span className="text-altivum-silver text-sm">Active</span>
+            <span className="text-muted text-sm">Active</span>
           </label>
         </div>
       </div>
@@ -107,21 +105,19 @@ function EntryForm({ initial, onSave, onCancel }: EntryFormProps) {
       <button
         type="button"
         onClick={() => setShowAdvanced(!showAdvanced)}
-        className="text-altivum-silver text-xs uppercase tracking-wider hover:text-altivum-silver transition-colors"
+        className="text-muted text-xs uppercase tracking-wider hover:text-muted transition-colors"
       >
         {showAdvanced ? 'Hide' : 'Show'} Advanced
       </button>
 
       {showAdvanced && (
         <div>
-          <label className="block text-xs font-medium text-altivum-silver mb-2 uppercase tracking-widest">
-            Sort Order
-          </label>
+          <label className="block text-xs font-medium text-muted mb-2 uppercase tracking-widest">Sort Order</label>
           <input
             type="number"
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value ? parseInt(e.target.value, 10) : '')}
-            className="w-full max-w-xs px-4 py-3 bg-white/5 border border-white/10 text-white rounded-sm focus:outline-hidden focus:border-altivum-gold transition-colors"
+            className="w-full max-w-xs px-4 py-3 bg-ink/5 border border-ink/10 text-ink rounded-sm focus:outline-hidden focus:border-accent transition-colors"
             placeholder="Optional numeric order"
           />
         </div>
@@ -132,9 +128,7 @@ function EntryForm({ initial, onSave, onCancel }: EntryFormProps) {
           type="submit"
           disabled={isSaving}
           className={`px-8 py-3 font-medium uppercase tracking-wider text-sm transition-all duration-300 ${
-            isSaving
-              ? 'bg-altivum-slate/50 text-altivum-silver cursor-not-allowed'
-              : 'bg-altivum-gold text-altivum-dark hover:bg-white'
+            isSaving ? 'bg-edge/50 text-muted cursor-not-allowed' : 'bg-accent text-canvas hover:bg-ink'
           }`}
         >
           {isSaving ? 'Saving...' : initial ? 'Update' : 'Create'}
@@ -142,7 +136,7 @@ function EntryForm({ initial, onSave, onCancel }: EntryFormProps) {
         <button
           type="button"
           onClick={onCancel}
-          className="px-8 py-3 text-altivum-silver border border-white/10 uppercase tracking-wider text-sm hover:border-white/30 transition-colors"
+          className="px-8 py-3 text-muted border border-ink/10 uppercase tracking-wider text-sm hover:border-ink/30 transition-colors"
         >
           Cancel
         </button>

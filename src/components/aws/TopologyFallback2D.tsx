@@ -52,7 +52,7 @@ export function TopologyFallback2D() {
             y1={line.y1}
             x2={line.x2}
             y2={line.y2}
-            stroke="rgba(197,165,114,0.2)"
+            stroke="color-mix(in oklab, var(--color-accent) 20%, transparent)"
             strokeWidth={1}
             strokeDasharray="4 4"
           />

@@ -42,12 +42,12 @@ export function TraceInput({ onTrace, disabled }: TraceInputProps) {
           onKeyDown={handleKeyDown}
           placeholder="Ask Alti something..."
           disabled={disabled}
-          className="flex-1 bg-altivum-navy/30 border border-altivum-slate/30 rounded-lg px-4 py-3 text-altivum-silver text-sm placeholder:text-altivum-silver focus:outline-hidden focus:border-altivum-gold/50 transition-colors disabled:opacity-50"
+          className="flex-1 bg-surface/30 border border-edge/30 rounded-lg px-4 py-3 text-muted text-sm placeholder:text-muted focus:outline-hidden focus:border-accent/50 transition-colors disabled:opacity-50"
         />
         <button
           onClick={handleSubmit}
           disabled={isEmpty || disabled}
-          className="bg-altivum-gold text-altivum-dark font-semibold rounded-sm px-6 py-3 text-sm hover:bg-altivum-gold/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
+          className="bg-accent text-canvas font-semibold rounded-sm px-6 py-3 text-sm hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
         >
           Trace It
         </button>
@@ -59,7 +59,7 @@ export function TraceInput({ onTrace, disabled }: TraceInputProps) {
             <button
               key={suggestion}
               onClick={() => handleSuggestionClick(suggestion)}
-              className="px-3 py-1.5 border border-white/10 rounded-full text-altivum-silver hover:text-white hover:bg-white/5 transition-all duration-200 text-xs touch-manipulation"
+              className="px-3 py-1.5 border border-ink/10 rounded-full text-muted hover:text-ink hover:bg-ink/5 transition-all duration-200 text-xs touch-manipulation"
             >
               {suggestion}
             </button>

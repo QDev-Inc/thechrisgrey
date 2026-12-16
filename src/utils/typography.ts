@@ -1,29 +1,35 @@
 const baseFontFamily = '"Montserrat Variable", Montserrat, "Segoe UI", system-ui, sans-serif';
+// Headlines are set in Fraunces (self-hosted, see index.css); everything else
+// stays in Montserrat. The serif carries the page's character, so it is kept to
+// the three largest styles.
+const displayFontFamily = '"Fraunces Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif';
+const displayFontWeight = 420;
+const displayLetterSpacing = '-0.03em';
 const baseFontWeight = 500;
 const bodyFontWeight = 400;
 const baseLetterSpacing = '-0.025em';
 
 export const typography = {
   heroHeader: {
-    fontFamily: baseFontFamily,
-    fontWeight: baseFontWeight,
-    letterSpacing: baseLetterSpacing,
-    fontSize: 'clamp(2.25rem, 5vw, 4rem)',
-    lineHeight: 1.2,
+    fontFamily: displayFontFamily,
+    fontWeight: displayFontWeight,
+    letterSpacing: displayLetterSpacing,
+    fontSize: 'clamp(2.75rem, 1.9rem + 4.2vw, 4.75rem)',
+    lineHeight: 1.05,
   },
   sectionHeader: {
-    fontFamily: baseFontFamily,
-    fontWeight: baseFontWeight,
-    letterSpacing: baseLetterSpacing,
-    fontSize: 'clamp(1.75rem, 3.5vw, 2.75rem)',
-    lineHeight: 1.2,
+    fontFamily: displayFontFamily,
+    fontWeight: displayFontWeight,
+    letterSpacing: displayLetterSpacing,
+    fontSize: 'clamp(2rem, 1.5rem + 2.4vw, 3.25rem)',
+    lineHeight: 1.1,
   },
   cardTitleLarge: {
-    fontFamily: baseFontFamily,
-    fontWeight: baseFontWeight,
-    letterSpacing: baseLetterSpacing,
+    fontFamily: displayFontFamily,
+    fontWeight: displayFontWeight,
+    letterSpacing: displayLetterSpacing,
     fontSize: 'clamp(1.375rem, 2vw, 1.75rem)',
-    lineHeight: 1.3,
+    lineHeight: 1.2,
   },
   cardTitleSmall: {
     fontFamily: baseFontFamily,

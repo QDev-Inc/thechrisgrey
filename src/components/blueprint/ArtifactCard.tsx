@@ -48,24 +48,24 @@ export function ArtifactCard({ artifact }: ArtifactCardProps) {
   };
 
   return (
-    <article className="p-5 rounded-lg bg-altivum-navy/60 border border-white/5 hover:border-altivum-gold/20 transition-colors">
+    <article className="p-5 rounded-lg bg-surface/60 border border-ink/5 hover:border-accent/20 transition-colors">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-start gap-3 min-w-0">
           <Icon
             name={kindIcon[artifact.kind] ?? 'auto_awesome'}
-            className="text-altivum-gold shrink-0 mt-0.5"
+            className="text-accent shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-2 mb-1">
-              <h4 className="text-white truncate" style={typography.cardTitleSmall}>
+              <h4 className="text-ink truncate" style={typography.cardTitleSmall}>
                 {artifact.name}
               </h4>
-              <span className="text-altivum-gold uppercase tracking-wider" style={typography.smallText}>
+              <span className="text-accent uppercase tracking-wider" style={typography.smallText}>
                 {ARTIFACT_LABELS[artifact.kind] ?? artifact.kind}
               </span>
             </div>
-            <p className="text-altivum-silver" style={typography.bodyText}>
+            <p className="text-muted" style={typography.bodyText}>
               {artifact.description}
             </p>
           </div>
@@ -76,7 +76,7 @@ export function ArtifactCard({ artifact }: ArtifactCardProps) {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center px-3 py-1.5 rounded-md bg-altivum-gold/10 border border-altivum-gold/30 text-altivum-gold hover:bg-altivum-gold/20 transition-colors"
+          className="inline-flex items-center px-3 py-1.5 rounded-md bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20 transition-colors"
           style={typography.smallText}
         >
           <Icon name={copied ? 'check' : 'content_copy'} className="text-sm mr-1.5" aria-hidden="true" />
@@ -85,7 +85,7 @@ export function ArtifactCard({ artifact }: ArtifactCardProps) {
         <button
           type="button"
           onClick={handleDownload}
-          className="inline-flex items-center px-3 py-1.5 rounded-md border border-white/10 text-altivum-silver hover:border-altivum-gold/40 hover:text-white transition-colors"
+          className="inline-flex items-center px-3 py-1.5 rounded-md border border-ink/10 text-muted hover:border-accent/40 hover:text-ink transition-colors"
           style={typography.smallText}
         >
           <Icon name="download" className="text-sm mr-1.5" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function ArtifactCard({ artifact }: ArtifactCardProps) {
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="inline-flex items-center px-3 py-1.5 rounded-md border border-white/10 text-altivum-silver hover:border-altivum-gold/40 hover:text-white transition-colors"
+          className="inline-flex items-center px-3 py-1.5 rounded-md border border-ink/10 text-muted hover:border-accent/40 hover:text-ink transition-colors"
           style={typography.smallText}
           aria-expanded={expanded}
         >
@@ -105,7 +105,7 @@ export function ArtifactCard({ artifact }: ArtifactCardProps) {
 
       {expanded && (
         <pre
-          className="mt-2 p-4 rounded-md bg-altivum-dark border border-white/5 text-altivum-silver overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap"
+          className="mt-2 p-4 rounded-md bg-canvas border border-ink/5 text-muted overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap"
           style={typography.smallText}
         >
           {artifact.body}

@@ -19,7 +19,7 @@ const ChatSuggestions = memo(({ onSelect, suggestions }: ChatSuggestionsProps) =
         <button
           key={suggestion}
           onClick={() => onSelect(suggestion)}
-          className="px-4 py-2 border border-white/10 rounded-full text-altivum-silver hover:text-white hover:bg-white/5 transition-all duration-200 text-sm touch-manipulation"
+          className="px-4 py-2 border border-ink/10 rounded-full text-muted hover:text-ink hover:bg-ink/5 transition-all duration-200 text-sm touch-manipulation"
         >
           {suggestion}
         </button>

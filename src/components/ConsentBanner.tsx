@@ -62,11 +62,11 @@ const ConsentBanner = () => {
       ref={bannerRef}
       role="region"
       aria-label="Analytics consent"
-      className="fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-2xl z-[60] flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-5 rounded-lg border border-altivum-gold/20 bg-altivum-navy px-4 py-3 shadow-[0_8px_40px_rgba(0,0,0,0.45)]"
+      className="fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-2xl z-[60] flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-5 rounded-lg border border-accent/20 bg-surface px-4 py-3 shadow-[0_8px_40px_rgba(0,0,0,0.45)]"
     >
-      <p className="text-altivum-silver text-[13px] leading-[1.45] sm:flex-1">
+      <p className="text-muted text-[13px] leading-[1.45] sm:flex-1">
         Allow optional analytics? Messages and form fields are never recorded.{' '}
-        <ViewTransitionLink to="/privacy" className="text-altivum-gold/90 hover:text-altivum-gold underline">
+        <ViewTransitionLink to="/privacy" className="text-accent/90 hover:text-accent underline">
           Privacy policy
         </ViewTransitionLink>
       </p>
@@ -74,14 +74,14 @@ const ConsentBanner = () => {
         <button
           type="button"
           onClick={accept}
-          className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[40px] px-5 py-2 bg-altivum-gold text-altivum-dark text-sm font-medium rounded-md hover:shadow-[0_0_20px_rgba(197,165,114,0.3)] active:scale-[0.98] transition-all duration-200 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-altivum-gold focus-visible:outline-offset-2"
+          className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[40px] px-5 py-2 bg-accent text-canvas text-sm font-medium rounded-md hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-200 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
         >
           Accept
         </button>
         <button
           type="button"
           onClick={decline}
-          className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[40px] px-5 py-2 border border-white/15 text-altivum-silver text-sm rounded-md hover:bg-white/5 active:scale-[0.98] transition-all duration-200 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-altivum-gold focus-visible:outline-offset-2"
+          className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[40px] px-5 py-2 border border-ink/15 text-muted text-sm rounded-md hover:bg-ink/5 active:scale-[0.98] transition-all duration-200 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
         >
           Decline
         </button>

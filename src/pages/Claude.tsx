@@ -126,7 +126,7 @@ const Claude = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Claude"
         description="Christian Perez is an Applied AI Engineer building production systems with Claude. From RAG pipelines to AI-augmented development workflows."
@@ -184,7 +184,7 @@ const Claude = () => {
                 src={claudeHero}
                 alt="Applied — Claude by Anthropic"
                 sizes="(min-width: 768px) 768px, 100vw"
-                className="w-full max-w-3xl mx-auto opacity-90"
+                className="w-full max-w-3xl mx-auto opacity-90 mono-on-light"
                 priority
               />
               <h1 className="sr-only">Claude - Applied AI Engineer</h1>
@@ -196,7 +196,7 @@ const Claude = () => {
               href={SOCIAL_LINKS.claudeProfile}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-altivum-gold/60 px-5 text-sm font-medium text-altivum-gold transition-colors hover:bg-altivum-gold hover:text-altivum-dark active:scale-[0.98] touch-manipulation"
+              className="mt-8 inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-accent/60 px-5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-canvas active:scale-[0.98] touch-manipulation"
             >
               See my public Claude artifacts
               <Icon name="north_east" />
@@ -212,11 +212,10 @@ const Claude = () => {
             <QuestionHeading as="h2" className="mb-6">
               How does Christian use Claude in production?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-ink/80" style={typography.subtitle}>
               Claude isn't just a tool I use — it's the foundation of the{' '}
-              <span className="text-white">AI systems I build</span>. Every conversational interface, every RAG
-              pipeline, every intelligent automation at <span className="text-altivum-gold">Altivum Inc.</span> runs on
-              Claude.
+              <span className="text-ink">AI systems I build</span>. Every conversational interface, every RAG pipeline,
+              every intelligent automation at <span className="text-accent">Altivum Inc.</span> runs on Claude.
             </p>
           </div>
 
@@ -224,10 +223,10 @@ const Claude = () => {
             <QuestionHeading as="h2" className="mb-6">
               What AI systems run on Claude?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-ink/80" style={typography.subtitle}>
               From the AI chat on this site — powered by Claude Haiku 4.5 with retrieval-augmented generation — to the
               development workflows that built it, Claude is embedded in how I think about and deliver{' '}
-              <span className="text-white">production-grade AI applications</span>.
+              <span className="text-ink">production-grade AI applications</span>.
             </p>
           </div>
 
@@ -235,9 +234,9 @@ const Claude = () => {
             <QuestionHeading as="h2" className="mb-6">
               What is applied AI engineering?
             </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
+            <p className="text-ink/80" style={typography.subtitle}>
               This page represents the applied side of AI engineering:{' '}
-              <span className="text-white">building real systems</span> that are reliable, observable, and secure — not
+              <span className="text-ink">building real systems</span> that are reliable, observable, and secure — not
               proofs of concept, but software that people use every day.
             </p>
           </div>
@@ -245,22 +244,22 @@ const Claude = () => {
       </section>
 
       {/* Architecture X-Ray */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
       <ArchitectureXRay />
 
       {/* MCP Install Badge */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
       <McpInstallBadge />
 
       {/* Focus Areas */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
       <section className="py-24 md:py-32">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-20">
             <QuestionHeading as="h2" className="mb-4">
               What does Christian build with Claude?
             </QuestionHeading>
-            <p className="text-altivum-silver max-w-2xl mx-auto" style={typography.subtitle}>
+            <p className="text-muted max-w-2xl mx-auto" style={typography.subtitle}>
               Production systems powered by Claude
             </p>
           </div>
@@ -272,22 +271,22 @@ const Claude = () => {
                 className="opacity-0 animate-fade-in"
                 style={{ animationDelay: `${0.2 + index * 0.2}s` }}
               >
-                <div className="bg-altivum-navy/30 border border-altivum-slate/30 p-8 rounded-lg hover:border-altivum-gold/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 group h-full flex flex-col">
+                <div className="bg-surface/30 border border-edge/30 p-8 rounded-lg hover:border-accent/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 group h-full flex flex-col">
                   <h3
                     id={slugify(area.title)}
-                    className="text-white mb-4 group-hover:text-altivum-gold transition-colors duration-300"
+                    className="text-ink mb-4 group-hover:text-accent transition-colors duration-300"
                     style={typography.cardTitleLarge}
                   >
                     {area.title}
                   </h3>
-                  <p className="text-altivum-silver mb-6 grow" style={typography.bodyText}>
+                  <p className="text-muted mb-6 grow" style={typography.bodyText}>
                     {area.description}
                   </p>
-                  <div className="flex flex-wrap gap-2 border-t border-altivum-slate/20 pt-4">
+                  <div className="flex flex-wrap gap-2 border-t border-edge/20 pt-4">
                     {area.tools.map((tool) => (
                       <span
                         key={tool}
-                        className="text-xs text-altivum-gold/80 bg-altivum-gold/5 border border-altivum-gold/20 px-3 py-1 rounded-full"
+                        className="text-xs text-accent/80 bg-accent/5 border border-accent/20 px-3 py-1 rounded-full"
                       >
                         {tool}
                       </span>
@@ -301,8 +300,8 @@ const Claude = () => {
       </section>
 
       {/* How I Work */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-navy/10">
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
+      <section className="py-24 bg-surface/10">
         <div className="max-w-3xl mx-auto px-6 lg:px-8">
           <div className="text-center mb-16">
             <QuestionHeading as="h2" className="mb-4">
@@ -311,34 +310,34 @@ const Claude = () => {
           </div>
 
           <div className="space-y-8">
-            <div className="border-l border-altivum-slate/30 pl-8 relative group">
-              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300" />
-              <QuestionHeading as="h3" className="mb-2 group-hover:text-altivum-gold transition-colors duration-300">
+            <div className="border-l border-edge/30 pl-8 relative group">
+              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-edge/50 group-hover:bg-accent transition-colors duration-300" />
+              <QuestionHeading as="h3" className="mb-2 group-hover:text-accent transition-colors duration-300">
                 Why production first?
               </QuestionHeading>
-              <p className="text-altivum-silver" style={typography.bodyText}>
+              <p className="text-muted" style={typography.bodyText}>
                 Every system ships with guardrails, rate limiting, cost monitoring, and observability built in. AI in
                 production isn't a demo — it requires the same engineering rigor as any critical infrastructure.
               </p>
             </div>
 
-            <div className="border-l border-altivum-slate/30 pl-8 relative group">
-              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300" />
-              <QuestionHeading as="h3" className="mb-2 group-hover:text-altivum-gold transition-colors duration-300">
+            <div className="border-l border-edge/30 pl-8 relative group">
+              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-edge/50 group-hover:bg-accent transition-colors duration-300" />
+              <QuestionHeading as="h3" className="mb-2 group-hover:text-accent transition-colors duration-300">
                 Why keep humans in the loop?
               </QuestionHeading>
-              <p className="text-altivum-silver" style={typography.bodyText}>
+              <p className="text-muted" style={typography.bodyText}>
                 Claude augments decision-making — it doesn't replace it. The best AI systems are designed to make people
                 more effective, not to remove them from the process. Every system I build keeps humans at the center.
               </p>
             </div>
 
-            <div className="border-l border-altivum-slate/30 pl-8 relative group">
-              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300" />
-              <QuestionHeading as="h3" className="mb-2 group-hover:text-altivum-gold transition-colors duration-300">
+            <div className="border-l border-edge/30 pl-8 relative group">
+              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-edge/50 group-hover:bg-accent transition-colors duration-300" />
+              <QuestionHeading as="h3" className="mb-2 group-hover:text-accent transition-colors duration-300">
                 What does full-stack AI mean?
               </QuestionHeading>
-              <p className="text-altivum-silver" style={typography.bodyText}>
+              <p className="text-muted" style={typography.bodyText}>
                 From prompt engineering and system design to frontend streaming and infrastructure — I own the entire
                 stack. Claude Code accelerates every layer, from architecture planning to automated test generation.
               </p>
@@ -348,21 +347,21 @@ const Claude = () => {
       </section>
 
       {/* Anthropic Academy */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
       <section className="py-24">
         <div className="max-w-4xl mx-auto px-6 lg:px-8">
           <div className="text-center mb-16">
             <QuestionHeading as="h2" className="mb-4">
               What Anthropic Academy certifications does Christian hold?
             </QuestionHeading>
-            <div className="h-px w-24 bg-altivum-gold mx-auto mb-6"></div>
-            <p className="text-altivum-silver" style={typography.bodyText}>
+            <div className="h-px w-24 bg-accent mx-auto mb-6"></div>
+            <p className="text-muted" style={typography.bodyText}>
               Certifications completed through Anthropic's training program
             </p>
           </div>
 
           {/* Featured Certification */}
-          <div className="p-6 sm:p-8 rounded-lg border border-white/10 bg-white/5 mb-8">
+          <div className="p-6 sm:p-8 rounded-lg border border-ink/10 bg-ink/5 mb-8">
             <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center">
               <div className="w-full md:w-1/2 rounded-lg overflow-hidden shadow-lg shrink-0">
                 <ResponsiveImage
@@ -373,21 +372,19 @@ const Claude = () => {
                 />
               </div>
               <div className="flex-1 text-center md:text-left">
-                <div className="inline-block px-3 py-1 bg-altivum-gold/20 rounded-sm text-xs font-medium text-altivum-gold mb-3">
+                <div className="inline-block px-3 py-1 bg-accent/20 rounded-sm text-xs font-medium text-accent mb-3">
                   Featured
                 </div>
-                <h3 id={slugify(featuredCert.name)} className="text-white mb-1" style={typography.cardTitleLarge}>
+                <h3 id={slugify(featuredCert.name)} className="text-ink mb-1" style={typography.cardTitleLarge}>
                   {featuredCert.name}
                 </h3>
-                <p className="text-altivum-silver/60 text-sm mb-2">
-                  Where AWS Community Builder meets Applied AI Engineering
-                </p>
-                <p className="text-altivum-silver text-xs mb-4">Issued {featuredCert.issued}</p>
+                <p className="text-muted/60 text-sm mb-2">Where AWS Community Builder meets Applied AI Engineering</p>
+                <p className="text-muted text-xs mb-4">Issued {featuredCert.issued}</p>
                 <a
                   href={featuredCert.verifyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm text-altivum-gold/80 hover:text-altivum-gold border border-altivum-gold/20 hover:border-altivum-gold/40 rounded-sm transition-all duration-200"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm text-accent/80 hover:text-accent border border-accent/20 hover:border-accent/40 rounded-sm transition-all duration-200"
                 >
                   Verify
                   <Icon name="open_in_new" className="text-sm" />
@@ -401,8 +398,8 @@ const Claude = () => {
             {certGroups.map((group) => (
               <div key={group.label}>
                 <div className="flex items-center gap-4 mb-3">
-                  <span className="text-altivum-gold/70 text-[11px] uppercase tracking-[0.25em]">{group.label}</span>
-                  <div className="flex-1 h-px bg-altivum-slate/15" />
+                  <span className="text-accent/70 text-[11px] uppercase tracking-[0.25em]">{group.label}</span>
+                  <div className="flex-1 h-px bg-edge/15" />
                 </div>
 
                 <ul>
@@ -413,18 +410,18 @@ const Claude = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Verify ${cert.name} certification`}
-                        className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6 py-3.5 px-4 -mx-4 rounded-md group hover:bg-altivum-gold/4 transition-colors duration-200"
+                        className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6 py-3.5 px-4 -mx-4 rounded-md group hover:bg-accent/4 transition-colors duration-200"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-4 min-w-0">
                           <h4
-                            className="text-white/90 group-hover:text-altivum-gold transition-colors duration-200"
+                            className="text-ink/90 group-hover:text-accent transition-colors duration-200"
                             style={typography.cardTitleSmall}
                           >
                             {cert.name}
                           </h4>
-                          <span className="text-altivum-silver/40 text-xs shrink-0">Issued {cert.issued}</span>
+                          <span className="text-muted/40 text-xs shrink-0">Issued {cert.issued}</span>
                         </div>
-                        <span className="text-altivum-gold/50 group-hover:text-altivum-gold transition-colors duration-200 inline-flex items-center gap-1 text-xs shrink-0">
+                        <span className="text-accent/50 group-hover:text-accent transition-colors duration-200 inline-flex items-center gap-1 text-xs shrink-0">
                           Verify
                           <Icon name="open_in_new" style={{ fontSize: '12px' }} />
                         </span>
@@ -439,7 +436,7 @@ const Claude = () => {
       </section>
 
       {/* Latest entries from Anthropic's public Claude changelog (build-time feed) */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
       <ClaudeChangelog />
 
       <NewsletterCTA

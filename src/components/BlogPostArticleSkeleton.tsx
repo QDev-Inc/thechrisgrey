@@ -1,7 +1,7 @@
 import { isMotionDisabled } from '../utils/motion';
 
 const ShimmerBlock = ({ className }: { className: string }) => (
-  <div data-shimmer className={`bg-altivum-navy/50 rounded-sm ${className}`} aria-hidden="true" />
+  <div data-shimmer className={`bg-surface/50 rounded-sm ${className}`} aria-hidden="true" />
 );
 
 /**
@@ -26,10 +26,10 @@ const BlogPostArticleSkeleton = () => {
   const shimmer = isMotionDisabled() ? '' : '[&_[data-shimmer]]:animate-pulse';
 
   return (
-    <div className={`min-h-screen bg-altivum-dark ${shimmer}`} role="status" aria-label="Loading article">
+    <div className={`min-h-screen bg-canvas ${shimmer}`} role="status" aria-label="Loading article">
       {/* Hero */}
       <section className="relative pt-24 pb-12">
-        <div data-shimmer className="absolute inset-0 h-[50vh] bg-altivum-navy/30" aria-hidden="true" />
+        <div data-shimmer className="absolute inset-0 h-[50vh] bg-surface/30" aria-hidden="true" />
 
         <div className="relative max-w-4xl mx-auto px-6 lg:px-8 pt-16">
           {/* Breadcrumbs */}
@@ -62,7 +62,7 @@ const BlogPostArticleSkeleton = () => {
           </div>
 
           {/* Share row */}
-          <div className="flex items-center gap-4 pb-8 border-b border-white/10">
+          <div className="flex items-center gap-4 pb-8 border-b border-ink/10">
             <ShimmerBlock className="h-9 w-32" />
             <ShimmerBlock className="h-10 w-10" />
             <ShimmerBlock className="h-10 w-10" />

@@ -19,7 +19,7 @@ const ChatWidgetPanel = lazy(() => import('./ChatWidgetPanel'));
 // chunk fetch or a render throw occupies exactly the box the dialog will. Keep
 // in sync with ChatWidgetPanel's container.
 const PANEL_SHELL =
-  'fixed bottom-[calc(6rem+var(--consent-bottom,0px))] right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] h-[calc(100dvh-11rem-var(--consent-bottom,0px))] sm:w-[400px] sm:h-[560px] bg-altivum-navy border border-white/10 rounded-2xl shadow-2xl';
+  'fixed bottom-[calc(6rem+var(--consent-bottom,0px))] right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] h-[calc(100dvh-11rem-var(--consent-bottom,0px))] sm:w-[400px] sm:h-[560px] bg-surface border border-ink/10 rounded-2xl shadow-2xl';
 
 // The sessionStorage key owned by useChatEngine (CHAT_STORAGE_KEY), mirrored here
 // as a literal on purpose: importing it would pull the chat engine — and with it
@@ -34,7 +34,7 @@ const CHAT_TRANSCRIPT_KEY = 'chat-messages';
 const PanelLoadingFallback = () => (
   <div className={`${PANEL_SHELL} flex items-center justify-center`} role="status" aria-label="Loading chat">
     <div
-      className={`w-8 h-8 border-2 border-altivum-gold/30 border-t-altivum-gold rounded-full ${
+      className={`w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full ${
         isMotionDisabled() ? '' : 'animate-spin'
       }`}
       aria-hidden="true"
@@ -47,13 +47,13 @@ const PanelLoadingFallback = () => (
 // 400x560 widget.
 const PanelErrorFallback = ({ onRestart }: { onRestart: () => void }) => (
   <div className={`${PANEL_SHELL} flex flex-col items-center justify-center gap-4 px-6 text-center`} role="alert">
-    <Icon name="chat" className="text-altivum-gold text-3xl" aria-hidden="true" />
-    <p className="text-altivum-silver" style={typography.smallText}>
+    <Icon name="chat" className="text-accent text-3xl" aria-hidden="true" />
+    <p className="text-muted" style={typography.smallText}>
       Chat is unavailable right now. Starting fresh usually fixes it.
     </p>
     <button
       onClick={onRestart}
-      className="px-5 py-2 bg-altivum-gold text-altivum-dark font-medium uppercase tracking-wider text-xs hover:bg-white transition-colors duration-300"
+      className="px-5 py-2 bg-accent text-canvas font-medium uppercase tracking-wider text-xs hover:bg-ink transition-colors duration-300"
     >
       Start fresh
     </button>

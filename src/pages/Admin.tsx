@@ -59,15 +59,15 @@ function AdminDashboard({ logout, getAccessToken }: Pick<ReturnType<typeof useAu
   const inactiveCount = entries.length - activeCount;
 
   return (
-    <div className="min-h-screen bg-altivum-dark pt-24 pb-16">
+    <div className="min-h-screen bg-canvas pt-24 pb-16">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
           <div>
-            <h1 className="text-white mb-1" style={typography.sectionHeader}>
+            <h1 className="text-ink mb-1" style={typography.sectionHeader}>
               Knowledge Base
             </h1>
-            <p className="text-altivum-silver" style={typography.bodyText}>
+            <p className="text-muted" style={typography.bodyText}>
               Manage AI chat knowledge entries
             </p>
           </div>
@@ -77,15 +77,15 @@ function AdminDashboard({ logout, getAccessToken }: Pick<ReturnType<typeof useAu
               disabled={isPublishing || entries.length === 0}
               className={`px-6 py-3 font-medium uppercase tracking-wider text-sm transition-all duration-300 ${
                 isPublishing || entries.length === 0
-                  ? 'bg-altivum-slate/50 text-altivum-silver cursor-not-allowed'
-                  : 'bg-altivum-gold text-altivum-dark hover:bg-white'
+                  ? 'bg-edge/50 text-muted cursor-not-allowed'
+                  : 'bg-accent text-canvas hover:bg-ink'
               }`}
             >
               {isPublishing ? 'Publishing...' : 'Publish to KB'}
             </button>
             <button
               onClick={logout}
-              className="px-4 py-3 text-altivum-silver border border-white/10 text-sm hover:border-white/30 transition-colors"
+              className="px-4 py-3 text-muted border border-ink/10 text-sm hover:border-ink/30 transition-colors"
             >
               Logout
             </button>
@@ -102,17 +102,17 @@ function AdminDashboard({ logout, getAccessToken }: Pick<ReturnType<typeof useAu
 
         {/* Stats bar */}
         <div className="grid grid-cols-3 gap-4 mb-8">
-          <div className="p-4 bg-altivum-navy/30 border border-white/5 rounded-sm">
-            <div className="text-2xl text-white font-semibold">{entries.length}</div>
-            <div className="text-xs text-altivum-silver uppercase tracking-wider">Total Entries</div>
+          <div className="p-4 bg-surface/30 border border-ink/5 rounded-sm">
+            <div className="text-2xl text-ink font-semibold">{entries.length}</div>
+            <div className="text-xs text-muted uppercase tracking-wider">Total Entries</div>
           </div>
-          <div className="p-4 bg-altivum-navy/30 border border-white/5 rounded-sm">
+          <div className="p-4 bg-surface/30 border border-ink/5 rounded-sm">
             <div className="text-2xl text-green-400 font-semibold">{activeCount}</div>
-            <div className="text-xs text-altivum-silver uppercase tracking-wider">Active</div>
+            <div className="text-xs text-muted uppercase tracking-wider">Active</div>
           </div>
-          <div className="p-4 bg-altivum-navy/30 border border-white/5 rounded-sm">
-            <div className="text-2xl text-altivum-silver font-semibold">{inactiveCount}</div>
-            <div className="text-xs text-altivum-silver uppercase tracking-wider">Inactive</div>
+          <div className="p-4 bg-surface/30 border border-ink/5 rounded-sm">
+            <div className="text-2xl text-muted font-semibold">{inactiveCount}</div>
+            <div className="text-xs text-muted uppercase tracking-wider">Inactive</div>
           </div>
         </div>
 
@@ -127,7 +127,7 @@ function AdminDashboard({ logout, getAccessToken }: Pick<ReturnType<typeof useAu
         {/* Add entry button / form */}
         {showForm ? (
           <div className="mb-8">
-            <h2 className="text-white mb-4" style={typography.cardTitleLarge}>
+            <h2 className="text-ink mb-4" style={typography.cardTitleLarge}>
               New Entry
             </h2>
             <EntryForm onSave={handleCreate} onCancel={() => setShowForm(false)} />
@@ -135,7 +135,7 @@ function AdminDashboard({ logout, getAccessToken }: Pick<ReturnType<typeof useAu
         ) : editingEntry ? null : (
           <button
             onClick={() => setShowForm(true)}
-            className="mb-8 inline-flex items-center gap-2 px-6 py-3 bg-white/5 border border-white/10 text-altivum-silver text-sm hover:border-altivum-gold hover:text-altivum-gold transition-colors"
+            className="mb-8 inline-flex items-center gap-2 px-6 py-3 bg-ink/5 border border-ink/10 text-muted text-sm hover:border-accent hover:text-accent transition-colors"
           >
             <Icon name="add" className="text-lg" />
             Add Entry
@@ -182,8 +182,8 @@ const Admin = () => {
         noindex
       />
       {isLoading ? (
-        <div className="min-h-screen bg-altivum-dark flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-altivum-gold/30 border-t-altivum-gold rounded-full animate-spin" />
+        <div className="min-h-screen bg-canvas flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
         </div>
       ) : !isAuthenticated ? (
         <AdminLogin

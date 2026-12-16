@@ -3,7 +3,7 @@ import Icon from '../icons/Icon';
 
 /**
  * The composer. Silver text here never goes below /80 — same floor CapabilityIntro
- * documents: on this surface altivum-silver/80 clears 4.5:1 while /70 lands near
+ * documents: on this surface muted/80 clears 4.5:1 while /70 lands near
  * 4.3:1 and /50 near 2.8:1, and both the placeholder and the character counter are
  * smallText. The disabled send icon is exempt (WCAG excuses inactive controls).
  */
@@ -77,7 +77,7 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
   const hasValue = value.trim().length > 0;
 
   return (
-    <div className="border-t border-white/10 bg-altivum-navy/50 backdrop-blur-xs p-4">
+    <div className="border-t border-ink/10 bg-surface/50 backdrop-blur-xs p-4">
       <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
         <div className="relative">
           {/* The composer is deliberately NOT `disabled` while a response is in
@@ -100,7 +100,7 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
             aria-busy={disabled}
             rows={1}
             maxLength={4000}
-            className="w-full pl-4 pr-12 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-altivum-silver/80 focus:outline-hidden focus:border-altivum-gold transition-colors duration-200 resize-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none"
+            className="w-full pl-4 pr-12 py-3 bg-ink/5 border border-ink/10 rounded-xl text-ink placeholder-muted/80 focus:outline-hidden focus:border-accent transition-colors duration-200 resize-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none"
             style={{
               minHeight: '48px',
               maxHeight: '200px',
@@ -110,7 +110,7 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
             type="submit"
             disabled={!hasValue || disabled}
             className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors duration-200 ${
-              hasValue && !disabled ? 'text-altivum-gold hover:text-white' : 'text-altivum-silver/50 cursor-not-allowed'
+              hasValue && !disabled ? 'text-accent hover:text-ink' : 'text-muted/50 cursor-not-allowed'
             }`}
             aria-label="Send message"
           >
@@ -121,7 +121,7 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
           <div className="mt-1 text-right pr-1">
             <span
               className={`text-xs tabular-nums transition-colors duration-200 ${
-                value.length > 3600 ? 'text-altivum-gold' : 'text-altivum-silver/80'
+                value.length > 3600 ? 'text-accent' : 'text-muted/80'
               }`}
             >
               {value.length}/4,000

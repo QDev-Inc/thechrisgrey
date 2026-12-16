@@ -55,7 +55,7 @@ const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCode
   return (
     <div className="my-6">
       {filename && (
-        <div className="bg-altivum-navy/80 px-4 py-2 text-xs text-altivum-silver border-b border-white/10 rounded-t-lg font-mono">
+        <div className="bg-surface/80 px-4 py-2 text-xs text-muted border-b border-ink/10 rounded-t-lg font-mono">
           {filename}
         </div>
       )}
@@ -63,21 +63,21 @@ const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCode
         // Safe: Shiki generates HTML from its own tokenizer on CMS-authored code strings.
         // No user-supplied content flows through this path.
         <div
-          className={`[&>pre]:bg-altivum-navy/50 [&>pre]:p-4 [&>pre]:overflow-x-auto [&>pre]:text-sm [&>pre]:font-mono ${
+          className={`[&>pre]:bg-surface/50 [&>pre]:p-4 [&>pre]:overflow-x-auto [&>pre]:text-sm [&>pre]:font-mono ${
             filename ? '[&>pre]:rounded-b-lg [&>pre]:rounded-t-none' : '[&>pre]:rounded-lg'
           }`}
           dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         />
       ) : (
         <pre
-          className={`bg-altivum-navy/50 p-4 overflow-x-auto text-sm text-altivum-silver font-mono ${
+          className={`bg-surface/50 p-4 overflow-x-auto text-sm text-muted font-mono ${
             filename ? 'rounded-b-lg' : 'rounded-lg'
           }`}
         >
           <code>{code}</code>
         </pre>
       )}
-      {language && <div className="text-right text-xs text-altivum-silver mt-1">{language}</div>}
+      {language && <div className="text-right text-xs text-muted mt-1">{language}</div>}
     </div>
   );
 });

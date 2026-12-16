@@ -342,7 +342,7 @@ export function ArchitectureXRay() {
           <QuestionHeading as="h2" className="mb-4">
             What is the architecture behind Alti?
           </QuestionHeading>
-          <p className="text-altivum-silver" style={typography.subtitle}>
+          <p className="text-muted" style={typography.subtitle}>
             How the Alti chat pipeline works
           </p>
         </div>

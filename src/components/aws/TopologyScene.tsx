@@ -9,6 +9,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { ServiceCluster } from './ServiceCluster';
 import { ClusterEdge } from './ClusterEdge';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 2, 8);
 
@@ -54,6 +55,7 @@ function SceneContent({
   setFrameloopMode,
   controlRef,
 }: SceneContentProps) {
+  const colors = useThemeColors();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera, invalidate } = useThree();
 
@@ -215,7 +217,7 @@ function SceneContent({
     <>
       <PerspectiveCamera makeDefault position={[0, 2, 8]} fov={50} />
       <ambientLight intensity={0.4} />
-      <pointLight position={[0, 4, 0]} intensity={0.6} color="#C5A572" />
+      <pointLight position={[0, 4, 0]} intensity={0.6} color={colors.accent} />
 
       <OrbitControls
         ref={controlsRef}
@@ -274,6 +276,7 @@ export function TopologyScene({
   onSelectCluster: externalOnSelect,
   controlRef,
 }: TopologySceneProps = {}) {
+  const colors = useThemeColors();
   const [internalId, setInternalId] = useState<string | null>(null);
   const [frameloopMode, setFrameloopMode] = useState<'always' | 'demand' | 'never'>('always');
 
@@ -290,7 +293,7 @@ export function TopologyScene({
   return (
     <Canvas
       frameloop={docVisible ? frameloopMode : 'never'}
-      style={{ width: '100%', height: '100%', background: '#0A0F1C' }}
+      style={{ width: '100%', height: '100%', background: colors.canvas }}
     >
       <Suspense fallback={null}>
         <SceneContent

@@ -22,25 +22,25 @@ const Testimonials = ({
   if (!items || items.length === 0) return null;
 
   return (
-    <section className="cv-below-fold py-20 sm:py-24 border-t border-white/5">
+    <section className="cv-below-fold py-20 sm:py-24 border-t border-ink/5">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="inline-block px-4 py-1 bg-altivum-gold/10 border border-altivum-gold/20 rounded-full mb-6">
-            <span className="text-altivum-gold text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
+          <div className="inline-block px-4 py-1 bg-accent/10 border border-accent/20 rounded-full mb-6">
+            <span className="text-accent text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
           </div>
-          <h2 id={slugify(heading)} className="text-white" style={typography.cardTitleLarge}>
+          <h2 id={slugify(heading)} className="text-ink" style={typography.cardTitleLarge}>
             {heading}
           </h2>
         </div>
         <div className={`grid gap-6 ${items.length > 1 ? 'md:grid-cols-2' : 'max-w-2xl mx-auto'}`}>
           {items.map((t, i) => (
-            <figure key={`${t.author}-${i}`} className="border-l-2 border-altivum-gold/40 pl-5 py-1">
-              <blockquote className="text-altivum-silver mb-4" style={typography.bodyText}>
+            <figure key={`${t.author}-${i}`} className="border-l-2 border-accent/40 pl-5 py-1">
+              <blockquote className="text-muted mb-4" style={typography.bodyText}>
                 &ldquo;{t.quote}&rdquo;
               </blockquote>
               <figcaption style={typography.smallText}>
-                <span className="text-white font-medium">{t.author}</span>
-                {t.role ? <span className="text-altivum-silver/70"> · {t.role}</span> : null}
+                <span className="text-ink font-medium">{t.author}</span>
+                {t.role ? <span className="text-muted/70"> · {t.role}</span> : null}
               </figcaption>
             </figure>
           ))}

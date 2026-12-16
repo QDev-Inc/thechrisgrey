@@ -17,14 +17,14 @@ const CORNER_RADIUS = 8;
 
 const stateStyles: Record<NodeState, { stroke: string; strokeOpacity: number; fill: string }> = {
   dim: {
-    stroke: '#4A5A73',
+    stroke: 'var(--color-edge)',
     strokeOpacity: 0.5,
-    fill: 'rgba(26,35,50,0.2)',
+    fill: 'color-mix(in oklab, var(--color-surface) 20%, transparent)',
   },
   active: {
-    stroke: '#C5A572',
+    stroke: 'var(--color-accent)',
     strokeOpacity: 1,
-    fill: 'rgba(197,165,114,0.1)',
+    fill: 'color-mix(in oklab, var(--color-accent) 10%, transparent)',
   },
   warning: {
     stroke: '#F59E0B',
@@ -72,7 +72,7 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
         y={y - 6}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#FFFFFF"
+        fill="var(--color-ink)"
         fontSize={13}
         fontFamily='"SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif'
         fontWeight={300}
@@ -84,7 +84,7 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
         y={y + 14}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#9BA6B8"
+        fill="var(--color-muted)"
         fontSize={10}
         fontFamily='"SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif'
         fontWeight={200}

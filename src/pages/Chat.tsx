@@ -85,7 +85,7 @@ const ChatContent = () => {
     // data-lenis-prevent lets it take the wheel/touch gesture natively rather than
     // having site-wide Lenis hijack it.
     <div
-      className="h-[calc(100dvh-var(--consent-bottom,0px))] pt-20 flex flex-col bg-altivum-dark overflow-y-auto"
+      className="h-[calc(100dvh-var(--consent-bottom,0px))] pt-20 flex flex-col bg-canvas overflow-y-auto"
       data-lenis-prevent
     >
       <SEO
@@ -98,17 +98,17 @@ const ChatContent = () => {
       />
 
       {/* Header */}
-      <div className="border-b border-white/10 bg-altivum-dark/80 backdrop-blur-xs">
+      <div className="border-b border-ink/10 bg-canvas/80 backdrop-blur-xs">
         <div className="max-w-4xl mx-auto px-6 py-6 flex items-start justify-between">
           <div>
             {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD
                 emitted by <SEO> above. Sits above the Alti heading so the
                 current-page crumb anchors the visitor within the site. */}
             <Breadcrumbs items={breadcrumbs} className="mb-3" />
-            <h1 className="text-white mb-2" style={typography.cardTitleLarge}>
+            <h1 className="text-ink mb-2" style={typography.cardTitleLarge}>
               Alti<sup className="text-xs">TM</sup>
             </h1>
-            <p className="text-altivum-silver" style={typography.smallText}>
+            <p className="text-muted" style={typography.smallText}>
               Ask me anything about Christian, Altivum, the podcast, or his book.
             </p>
           </div>
@@ -116,7 +116,7 @@ const ChatContent = () => {
             {hasUserMessages && (
               <button
                 onClick={handleClearConversation}
-                className="flex items-center gap-2 px-4 py-2 text-altivum-silver hover:text-white border border-white/20 hover:border-white/40 rounded-sm transition-colors duration-200 text-sm"
+                className="flex items-center gap-2 px-4 py-2 text-muted hover:text-ink border border-ink/20 hover:border-ink/40 rounded-sm transition-colors duration-200 text-sm"
                 aria-label="Clear conversation"
               >
                 <Icon name="refresh" className="text-base" />
@@ -128,7 +128,7 @@ const ChatContent = () => {
             <button
               onClick={onForget}
               disabled={isForgetting}
-              className="flex items-center gap-2 px-4 py-2 text-altivum-silver hover:text-white border border-white/20 hover:border-white/40 rounded-sm transition-colors duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-altivum-silver"
+              className="flex items-center gap-2 px-4 py-2 text-muted hover:text-ink border border-ink/20 hover:border-ink/40 rounded-sm transition-colors duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-muted"
               aria-label="Forget what I told Alti"
             >
               <Icon name="delete_sweep" className="text-base" />

@@ -22,15 +22,15 @@ const NewsletterCTA = ({
   heading = 'Stay in the loop',
   blurb = 'Field notes on AI, cloud, and leadership — straight to your inbox. No spam; unsubscribe anytime.',
 }: NewsletterCTAProps) => (
-  <section className="py-20 sm:py-24 border-t border-white/5">
+  <section className="py-20 sm:py-24 border-t border-ink/5">
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-      <div className="inline-block px-4 py-1 bg-altivum-gold/10 border border-altivum-gold/20 rounded-full mb-6">
-        <span className="text-altivum-gold text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
+      <div className="inline-block px-4 py-1 bg-accent/10 border border-accent/20 rounded-full mb-6">
+        <span className="text-accent text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
       </div>
-      <h2 id={slugify(heading)} className="text-white mb-4" style={typography.cardTitleLarge}>
+      <h2 id={slugify(heading)} className="text-ink mb-4" style={typography.cardTitleLarge}>
         {heading}
       </h2>
-      <p className="text-altivum-silver mb-8 max-w-xl mx-auto" style={typography.bodyText}>
+      <p className="text-muted mb-8 max-w-xl mx-auto" style={typography.bodyText}>
         {blurb}
       </p>
       <NewsletterForm variant="compact" source={source} />

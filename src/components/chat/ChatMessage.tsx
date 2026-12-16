@@ -92,10 +92,10 @@ function CopyMessageButton({ text }: { text: string }) {
         onClick={handleCopy}
         aria-label="Copy message"
         title="Copy message"
-        className={`inline-flex items-center justify-center -ml-1 min-h-[32px] min-w-[32px] rounded-md transition-all duration-200 touch-manipulation active:scale-[0.98] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-altivum-gold focus-visible:outline-offset-2 ${
+        className={`inline-flex items-center justify-center -ml-1 min-h-[32px] min-w-[32px] rounded-md transition-all duration-200 touch-manipulation active:scale-[0.98] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 ${
           state === 'idle'
-            ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 text-altivum-silver/40 hover:text-altivum-gold'
-            : 'opacity-100 text-altivum-gold'
+            ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 text-muted/40 hover:text-accent'
+            : 'opacity-100 text-accent'
         }`}
       >
         <Icon name={icon} className="text-base leading-none" aria-hidden="true" />
@@ -173,7 +173,7 @@ function processContentWithLinks(content: string): ReactNode[] {
           href={earliestMatch.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline decoration-altivum-gold/50 hover:decoration-altivum-gold transition-colors"
+          className="underline decoration-accent/50 hover:decoration-accent transition-colors"
         >
           {earliestMatch.keyword}
         </a>,
@@ -218,9 +218,9 @@ const ChatMessage = memo(
     if (isSystem) {
       return (
         <div className="flex justify-center animate-fade-in">
-          <div className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-white/5 border border-white/10 rounded-xl">
-            <p className="text-altivum-silver flex items-start gap-2" style={typography.bodyText}>
-              <Icon name="info" className="text-altivum-silver/60 text-lg mt-0.5 shrink-0" />
+          <div className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-ink/5 border border-ink/10 rounded-xl">
+            <p className="text-muted flex items-start gap-2" style={typography.bodyText}>
+              <Icon name="info" className="text-muted/60 text-lg mt-0.5 shrink-0" />
               <span>{content}</span>
             </p>
           </div>
@@ -235,12 +235,12 @@ const ChatMessage = memo(
         <div className="group flex flex-col gap-3 max-w-full" style={{ maxWidth: '100%' }}>
           {!isUser && activeTool ? (
             <div
-              className="max-w-[90%] md:max-w-[80%] px-3 py-2 bg-white/5 border border-altivum-gold/20 rounded-xl"
+              className="max-w-[90%] md:max-w-[80%] px-3 py-2 bg-ink/5 border border-accent/20 rounded-xl"
               role="status"
               aria-live="polite"
             >
-              <p className="text-altivum-silver flex items-center gap-2" style={typography.smallText}>
-                <Icon name="hourglass_empty" className="text-altivum-gold/70 text-sm animate-pulse" />
+              <p className="text-muted flex items-center gap-2" style={typography.smallText}>
+                <Icon name="hourglass_empty" className="text-accent/70 text-sm animate-pulse" />
                 <span>Alti is {toolLabel(activeTool.tool)}…</span>
               </p>
             </div>
@@ -255,15 +255,15 @@ const ChatMessage = memo(
               aria-busy={isStreaming}
               className={`max-w-[90%] md:max-w-[80%] px-5 py-4 ${
                 isUser
-                  ? 'bg-white/5 border border-white/30 rounded-2xl rounded-br-sm'
-                  : 'bg-white/5 border border-altivum-gold/30 rounded-2xl rounded-bl-sm'
+                  ? 'bg-ink/5 border border-ink/30 rounded-2xl rounded-br-sm'
+                  : 'bg-ink/5 border border-accent/30 rounded-2xl rounded-bl-sm'
               }`}
             >
-              <p className={isUser ? 'text-white' : 'text-altivum-gold'} style={typography.bodyText}>
+              <p className={isUser ? 'text-ink' : 'text-accent'} style={typography.bodyText}>
                 {displayContent}
                 {isStreaming && (
                   <span
-                    className="inline-block w-[2px] h-[1em] bg-altivum-gold ml-0.5 animate-pulse align-middle"
+                    className="inline-block w-[2px] h-[1em] bg-accent ml-0.5 animate-pulse align-middle"
                     aria-hidden="true"
                   />
                 )}
@@ -281,11 +281,11 @@ const ChatMessage = memo(
             ? memoryEvents.map((evt, idx) => (
                 <div
                   key={`mem-${idx}`}
-                  className="max-w-[90%] md:max-w-[80%] px-3 py-2 bg-white/5 border border-white/10 rounded-xl"
+                  className="max-w-[90%] md:max-w-[80%] px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl"
                   role="status"
                 >
-                  <p className="text-altivum-silver flex items-center gap-2" style={typography.smallText}>
-                    <Icon name="bookmark_added" className="text-altivum-gold/70 text-sm" />
+                  <p className="text-muted flex items-center gap-2" style={typography.smallText}>
+                    <Icon name="bookmark_added" className="text-accent/70 text-sm" />
                     <span>
                       {evt.action === 'remembered' ? 'Saved that for next time.' : 'Cleared what I had saved.'}
                     </span>

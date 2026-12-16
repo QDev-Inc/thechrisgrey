@@ -21,7 +21,7 @@ const breadcrumbs = [
 
 const BeyondTheAssessment = () => {
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Beyond the Assessment"
         description="Beyond the Assessment: A book by Christian Perez exploring leadership, resilience, and the intangible qualities that define success in high-stakes environments."
@@ -50,7 +50,7 @@ const BeyondTheAssessment = () => {
                 src={btaLogo}
                 alt="Beyond the Assessment"
                 sizes="(min-width: 768px) 768px, 100vw"
-                className="w-full max-w-3xl mx-auto opacity-90"
+                className="w-full max-w-3xl mx-auto opacity-90 mono-on-light"
                 priority
               />
               <h1 className="sr-only">Beyond the Assessment - A Book by Christian Perez</h1>
@@ -67,8 +67,8 @@ const BeyondTheAssessment = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             {/* Image Column */}
             <div className="relative opacity-0 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <div className="relative rounded-lg overflow-hidden shadow-2xl border border-altivum-silver/10 group">
-                <div className="absolute inset-0 bg-altivum-blue/10 group-hover:bg-transparent transition-colors duration-500"></div>
+              <div className="relative rounded-lg overflow-hidden shadow-2xl border border-muted/10 group">
+                <div className="absolute inset-0 bg-raised/10 group-hover:bg-transparent transition-colors duration-500"></div>
                 <ResponsiveImage
                   src={readingImage}
                   alt="Christian Perez reading Beyond the Assessment"
@@ -77,11 +77,11 @@ const BeyondTheAssessment = () => {
                 />
               </div>
               {/* Decorative Quote Card */}
-              <div className="hidden lg:block absolute -bottom-12 -right-12 max-w-xs bg-altivum-navy p-6 rounded-lg border border-altivum-gold/20 shadow-xl">
-                <p className="text-altivum-gold italic text-sm leading-relaxed" style={typography.bodyText}>
+              <div className="hidden lg:block absolute -bottom-12 -right-12 max-w-xs bg-surface p-6 rounded-lg border border-accent/20 shadow-xl">
+                <p className="text-accent italic text-sm leading-relaxed" style={typography.bodyText}>
                   “Control the controllable. Influence the variables.”
                 </p>
-                <p className="text-white/60 text-xs mt-3 uppercase tracking-wider">— Christian Perez</p>
+                <p className="text-ink/60 text-xs mt-3 uppercase tracking-wider">— Christian Perez</p>
               </div>
             </div>
 
@@ -91,7 +91,7 @@ const BeyondTheAssessment = () => {
                 What is Beyond the Assessment about?
               </QuestionHeading>
 
-              <div className="space-y-6 text-white/80" style={typography.subtitle}>
+              <div className="space-y-6 text-ink/80" style={typography.subtitle}>
                 <p>
                   “Men, congratulations on the success you have achieved here after a challenging 21 days. Own it. Enjoy
                   it. Celebrate it. You’ve earned that much.”
@@ -101,7 +101,7 @@ const BeyondTheAssessment = () => {
                   knee-buckling job interview shrouded in secrecy. But the most important lesson wasn’t about the
                   physical feat; it was the warning that followed:
                 </p>
-                <p className="text-white font-medium border-l-2 border-altivum-gold pl-4 italic">
+                <p className="text-ink font-medium border-l-2 border-accent pl-4 italic">
                   “Do not make the catastrophic mistake of forgetting the following: you are always being assessed.”
                 </p>
                 <p>
@@ -118,7 +118,7 @@ const BeyondTheAssessment = () => {
                   rel="noopener noreferrer"
                   aria-label="Get the book — order Beyond the Assessment on Amazon"
                   onClick={() => trackEvent('Book Amazon Click')}
-                  className="inline-flex items-center justify-center px-8 py-4 bg-altivum-gold hover:bg-altivum-gold/90 text-altivum-dark font-bold rounded-lg transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg hover:shadow-altivum-gold/20 active:scale-[0.98] touch-manipulation min-h-[48px] min-w-[200px]"
+                  className="inline-flex items-center justify-center px-8 py-4 bg-accent hover:bg-accent/90 text-canvas font-bold rounded-lg transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg hover:shadow-accent/20 active:scale-[0.98] touch-manipulation min-h-[48px] min-w-[200px]"
                 >
                   <span>Get the book</span>
                   <svg

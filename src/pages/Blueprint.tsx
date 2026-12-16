@@ -38,16 +38,16 @@ const HIGHLIGHT_ITEMS: Array<{ icon: string; title: string; body: string }> = [
 function BlueprintHero() {
   return (
     <section className="text-center space-y-5">
-      <div className="inline-flex items-center gap-2 px-3 py-1 bg-altivum-gold/10 border border-altivum-gold/30 rounded-full">
-        <Icon name="architecture" className="text-altivum-gold text-sm" aria-hidden="true" />
-        <span className="text-altivum-gold uppercase tracking-wider" style={typography.smallText}>
+      <div className="inline-flex items-center gap-2 px-3 py-1 bg-accent/10 border border-accent/30 rounded-full">
+        <Icon name="architecture" className="text-accent text-sm" aria-hidden="true" />
+        <span className="text-accent uppercase tracking-wider" style={typography.smallText}>
           thechrisgrey Blueprint
         </span>
       </div>
-      <h1 className="text-white" style={typography.heroHeader}>
-        AWS architecture, <span className="text-altivum-gold">on demand.</span>
+      <h1 className="text-ink" style={typography.heroHeader}>
+        AWS architecture, <span className="text-accent">on demand.</span>
       </h1>
-      <p className="text-altivum-silver max-w-2xl mx-auto" style={typography.subtitle}>
+      <p className="text-muted max-w-2xl mx-auto" style={typography.subtitle}>
         Describe what you want to build and get an architecture, diagram, IaC scaffold, cost estimate, and ready-to-use
         Claude Code artifacts.
       </p>
@@ -61,15 +61,15 @@ function HighlightsGrid() {
       {HIGHLIGHT_ITEMS.map((item) => (
         <div
           key={item.title}
-          className="p-5 rounded-lg bg-altivum-navy/40 border border-white/5 hover:border-altivum-gold/20 transition-colors"
+          className="p-5 rounded-lg bg-surface/40 border border-ink/5 hover:border-accent/20 transition-colors"
         >
           <div className="flex items-center gap-2 mb-2">
-            <Icon name={item.icon} className="text-altivum-gold" aria-hidden="true" />
-            <h3 className="text-white" style={typography.cardTitleSmall}>
+            <Icon name={item.icon} className="text-accent" aria-hidden="true" />
+            <h3 className="text-ink" style={typography.cardTitleSmall}>
               {item.title}
             </h3>
           </div>
-          <p className="text-altivum-silver" style={typography.smallText}>
+          <p className="text-muted" style={typography.smallText}>
             {item.body}
           </p>
         </div>
@@ -89,7 +89,7 @@ function WaitlistPlaceholder() {
           subheading="We're opening access gradually. Join the waitlist and we'll email you when it's ready."
         />
       </div>
-      <p className="text-center text-altivum-silver/60" style={typography.smallText}>
+      <p className="text-center text-muted/60" style={typography.smallText}>
         Launching soon.
       </p>
     </div>
@@ -121,7 +121,7 @@ export default function Blueprint() {
 
   if (!blueprintEnabled) {
     return (
-      <div className="min-h-screen bg-altivum-dark pt-28">
+      <div className="min-h-screen bg-canvas pt-28">
         <SEO
           title="Blueprint — Coming soon"
           description="thechrisgrey Blueprint turns a short spec into a production-ready AWS architecture, IaC, IAM guidance, cost estimate, and Claude Code artifacts. Join the waitlist."
@@ -145,7 +145,7 @@ export default function Blueprint() {
   const showForm = !isGenerating && !showResult && !isRateLimited;
 
   return (
-    <div className="min-h-screen bg-altivum-dark pt-28 pb-24">
+    <div className="min-h-screen bg-canvas pt-28 pb-24">
       <SEO
         title="Blueprint"
         description="Describe what you want to build and receive an AWS architecture blueprint: Mermaid diagram, IaC scaffold, IAM highlights, cost estimate, and Claude Code artifacts."
@@ -163,15 +163,15 @@ export default function Blueprint() {
         <BlueprintHero />
         <HighlightsGrid />
 
-        <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+        <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
 
         {showForm && (
           <section aria-labelledby="form-heading" className="space-y-4">
             <div>
-              <h2 id="form-heading" className="text-white mb-2" style={typography.sectionHeader}>
+              <h2 id="form-heading" className="text-ink mb-2" style={typography.sectionHeader}>
                 Describe your project
               </h2>
-              <p className="text-altivum-silver" style={typography.bodyText}>
+              <p className="text-muted" style={typography.bodyText}>
                 Keep it short and specific. You get more useful blueprints when you name constraints (budget, latency,
                 compliance) up front.
               </p>
@@ -182,7 +182,7 @@ export default function Blueprint() {
 
         {isGenerating && (
           <section aria-labelledby="loading-heading" className="space-y-4">
-            <h2 id="loading-heading" className="text-white" style={typography.sectionHeader}>
+            <h2 id="loading-heading" className="text-ink" style={typography.sectionHeader}>
               Working on your blueprint…
             </h2>
             <LoadingSkeleton />
@@ -198,7 +198,7 @@ export default function Blueprint() {
             <div className="flex items-start gap-3">
               <Icon name="error_outline" className="text-rose-300 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <h2 id="error-heading" className="text-white mb-1" style={typography.cardTitleSmall}>
+                <h2 id="error-heading" className="text-ink mb-1" style={typography.cardTitleSmall}>
                   {error.kind === 'timeout'
                     ? 'Generation took too long.'
                     : error.kind === 'validation_failed'
@@ -209,14 +209,14 @@ export default function Blueprint() {
                           ? 'Blueprint is not configured in this environment.'
                           : 'Something went wrong.'}
                 </h2>
-                <p className="text-altivum-silver" style={typography.bodyText}>
+                <p className="text-muted" style={typography.bodyText}>
                   {error.message}
                 </p>
                 <div className="mt-3">
                   <button
                     type="button"
                     onClick={reset}
-                    className="inline-flex items-center px-3 py-2 rounded-md border border-white/10 text-altivum-silver hover:border-altivum-gold/40 hover:text-white transition-colors"
+                    className="inline-flex items-center px-3 py-2 rounded-md border border-ink/10 text-muted hover:border-accent/40 hover:text-ink transition-colors"
                     style={typography.smallText}
                   >
                     <Icon name="refresh" className="text-sm mr-1" aria-hidden="true" />

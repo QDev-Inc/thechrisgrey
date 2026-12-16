@@ -4,7 +4,7 @@ import { typography } from '../utils/typography';
 
 const NotFound = () => {
   return (
-    <div className="min-h-screen pt-20 flex items-center justify-center bg-altivum-dark">
+    <div className="min-h-screen pt-20 flex items-center justify-center bg-canvas">
       <SEO
         title="Page Not Found"
         description="The page you're looking for doesn't exist."
@@ -17,7 +17,7 @@ const NotFound = () => {
         <div className="mb-8">
           <span
             aria-hidden="true"
-            className="text-altivum-gold opacity-20"
+            className="text-accent opacity-20"
             style={{
               fontSize: 'clamp(120px, 25vw, 200px)',
               fontWeight: 200,
@@ -30,10 +30,10 @@ const NotFound = () => {
         </div>
 
         {/* Message */}
-        <h1 className="text-white mb-4" style={typography.sectionHeader}>
+        <h1 className="text-ink mb-4" style={typography.sectionHeader}>
           Page Not Found
         </h1>
-        <p className="text-altivum-silver mb-12" style={typography.bodyText}>
+        <p className="text-muted mb-12" style={typography.bodyText}>
           Looks like this page went off the grid. Let's get you back on track.
         </p>
 
@@ -41,21 +41,21 @@ const NotFound = () => {
         <div className="flex flex-wrap justify-center gap-4 mb-12">
           <ViewTransitionLink
             to="/"
-            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 bg-altivum-gold text-altivum-dark font-medium rounded-lg hover:bg-altivum-gold/90 hover:shadow-[0_0_20px_rgba(197,165,114,0.3)] active:scale-[0.98] transition-all duration-300 touch-manipulation"
+            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 bg-accent text-canvas font-medium rounded-lg hover:bg-accent/90 hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-300 touch-manipulation"
             style={typography.bodyText}
           >
             Go Home
           </ViewTransitionLink>
           <ViewTransitionLink
             to="/blog"
-            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 border border-altivum-gold text-altivum-gold rounded-lg hover:bg-altivum-gold/10 active:scale-[0.98] transition-all duration-300 touch-manipulation"
+            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 border border-accent text-accent rounded-lg hover:bg-accent/10 active:scale-[0.98] transition-all duration-300 touch-manipulation"
             style={typography.bodyText}
           >
             Read the Blog
           </ViewTransitionLink>
           <ViewTransitionLink
             to="/contact"
-            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 border border-white/20 text-white rounded-lg hover:bg-white/5 active:scale-[0.98] transition-all duration-300 touch-manipulation"
+            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 border border-ink/20 text-ink rounded-lg hover:bg-ink/5 active:scale-[0.98] transition-all duration-300 touch-manipulation"
             style={typography.bodyText}
           >
             Get in Touch
@@ -63,42 +63,42 @@ const NotFound = () => {
         </div>
 
         {/* Quick Links */}
-        <div className="pt-8 border-t border-white/10">
-          <p className="text-altivum-silver mb-4" style={typography.smallText}>
+        <div className="pt-8 border-t border-ink/10">
+          <p className="text-muted mb-4" style={typography.smallText}>
             Or check out these pages:
           </p>
           <div className="flex flex-wrap justify-center gap-x-6">
             <ViewTransitionLink
               to="/about"
-              className="inline-flex items-center min-h-[44px] px-2 text-altivum-silver hover:text-altivum-gold transition-colors touch-manipulation"
+              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
               style={typography.smallText}
             >
               About
             </ViewTransitionLink>
             <ViewTransitionLink
               to="/altivum"
-              className="inline-flex items-center min-h-[44px] px-2 text-altivum-silver hover:text-altivum-gold transition-colors touch-manipulation"
+              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
               style={typography.smallText}
             >
               Altivum Inc.
             </ViewTransitionLink>
             <ViewTransitionLink
               to="/podcast"
-              className="inline-flex items-center min-h-[44px] px-2 text-altivum-silver hover:text-altivum-gold transition-colors touch-manipulation"
+              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
               style={typography.smallText}
             >
               Podcast
             </ViewTransitionLink>
             <ViewTransitionLink
               to="/beyond-the-assessment"
-              className="inline-flex items-center min-h-[44px] px-2 text-altivum-silver hover:text-altivum-gold transition-colors touch-manipulation"
+              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
               style={typography.smallText}
             >
               Book
             </ViewTransitionLink>
             <ViewTransitionLink
               to="/chat"
-              className="inline-flex items-center min-h-[44px] px-2 text-altivum-silver hover:text-altivum-gold transition-colors touch-manipulation"
+              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
               style={typography.smallText}
             >
               AI Chat

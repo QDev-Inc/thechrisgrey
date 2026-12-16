@@ -42,7 +42,7 @@ export function InfraTopology() {
         <QuestionHeading as="h2" className="mb-2 text-center">
           What is the infrastructure stack?
         </QuestionHeading>
-        <p style={typography.subtitle} className="text-altivum-silver text-center">
+        <p style={typography.subtitle} className="text-muted text-center">
           Infrastructure powering thechrisgrey.com
         </p>
       </div>
@@ -58,7 +58,7 @@ export function InfraTopology() {
 
             {/* Interaction hint -- fades out after first interaction or 5s */}
             {hintVisible && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-altivum-navy/70 backdrop-blur-xs border border-altivum-slate/20 rounded-full px-4 py-2 text-altivum-silver text-sm transition-opacity duration-500 pointer-events-none">
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-surface/70 backdrop-blur-xs border border-edge/20 rounded-full px-4 py-2 text-muted text-sm transition-opacity duration-500 pointer-events-none">
                 Drag to rotate. Click a cluster to explore.
               </div>
             )}
@@ -87,8 +87,8 @@ export function InfraTopology() {
                   type="button"
                   className={`px-4 py-2 text-sm rounded-full border transition-all duration-200 ${
                     selectedClusterId === cluster.id
-                      ? 'bg-altivum-gold/15 border-altivum-gold/50 text-altivum-gold'
-                      : 'bg-altivum-navy/30 border-altivum-slate/20 text-altivum-silver hover:border-altivum-gold/30 hover:text-altivum-gold'
+                      ? 'bg-accent/15 border-accent/50 text-accent'
+                      : 'bg-surface/30 border-edge/20 text-muted hover:border-accent/30 hover:text-accent'
                   }`}
                   onClick={() => {
                     if (selectedClusterId === cluster.id) {

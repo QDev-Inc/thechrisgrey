@@ -37,7 +37,7 @@ const STYLE_BY_TAG = {
  */
 const QuestionHeading = ({ children, as = 'h2', id, className = '' }: QuestionHeadingProps) => {
   const derivedId = id ?? slugify(textFromChildren(children));
-  const classNames = `text-white ${className}`;
+  const classNames = `text-ink ${className}`;
   if (as === 'h3') {
     return (
       <h3 id={derivedId} className={classNames} style={STYLE_BY_TAG.h3}>

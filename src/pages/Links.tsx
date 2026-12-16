@@ -41,25 +41,25 @@ const SocialCard = ({ social, idPrefix }: { social: SocialLink; idPrefix: string
     href={social.url}
     target="_blank"
     rel="noopener noreferrer"
-    className="block p-6 rounded-lg border border-white/10 hover:border-altivum-gold/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 group bg-transparent"
+    className="block p-6 rounded-lg border border-ink/10 hover:border-accent/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 group bg-transparent"
   >
     <div className="flex items-center gap-4">
-      <div className="w-10 h-10 flex items-center justify-center text-altivum-gold/70 group-hover:text-altivum-gold transition-all shrink-0">
+      <div className="w-10 h-10 flex items-center justify-center text-accent/70 group-hover:text-accent transition-all shrink-0">
         {social.icon}
       </div>
       <div className="flex-1 min-w-0">
         <h3
           id={`${idPrefix}${slugify(social.name)}`}
-          className="text-white group-hover:text-altivum-gold transition-colors"
+          className="text-ink group-hover:text-accent transition-colors"
           style={typography.cardTitleSmall}
         >
           {social.name}
         </h3>
-        <p className="text-altivum-silver/60 text-xs truncate">{social.handle}</p>
+        <p className="text-muted/60 text-xs truncate">{social.handle}</p>
       </div>
       <Icon
         name="arrow_forward"
-        className="text-altivum-silver/30 group-hover:text-altivum-gold group-hover:translate-x-1 transition-all shrink-0 text-sm"
+        className="text-muted/30 group-hover:text-accent group-hover:translate-x-1 transition-all shrink-0 text-sm"
       />
     </div>
   </a>
@@ -200,16 +200,16 @@ const Links = () => {
         <Breadcrumbs items={breadcrumbs} />
       </div>
       {/* Hero Section */}
-      <section className="py-32 bg-altivum-dark">
+      <section className="py-32 bg-canvas">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-block px-4 py-2 bg-altivum-gold/10 rounded-md mb-6">
-              <span className="text-altivum-gold font-semibold text-sm uppercase tracking-wider">@thechrisgrey</span>
+            <div className="inline-block px-4 py-2 bg-accent/10 rounded-md mb-6">
+              <span className="text-accent font-semibold text-sm uppercase tracking-wider">@thechrisgrey</span>
             </div>
-            <h1 className="text-white mb-6" style={typography.heroHeader}>
+            <h1 className="text-ink mb-6" style={typography.heroHeader}>
               All My Links
             </h1>
-            <div className="h-px w-24 bg-altivum-gold mx-auto mb-8"></div>
+            <div className="h-px w-24 bg-accent mx-auto mb-8"></div>
 
             {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
             <DirectAnswerSummary text={AEO_SUMMARIES['/links']} className="max-w-2xl mx-auto" />
@@ -224,19 +224,19 @@ const Links = () => {
       />
 
       {/* AWS Builder Section with QR Code */}
-      <section className="py-24 bg-altivum-dark">
+      <section className="py-24 bg-canvas">
         <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="p-8 md:p-12 rounded-lg border border-white/10 bg-white/5">
+          <div className="p-8 md:p-12 rounded-lg border border-ink/10 bg-ink/5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
               <div>
-                <div className="inline-block px-3 py-1 bg-altivum-gold/20 rounded-sm text-xs font-medium text-altivum-gold mb-4">
+                <div className="inline-block px-3 py-1 bg-accent/20 rounded-sm text-xs font-medium text-accent mb-4">
                   Featured
                 </div>
-                <h2 id={slugify('AWS Community Builder')} className="text-white mb-4" style={typography.sectionHeader}>
+                <h2 id={slugify('AWS Community Builder')} className="text-ink mb-4" style={typography.sectionHeader}>
                   AWS Community Builder
                 </h2>
-                <div className="h-px w-16 bg-altivum-gold mb-6"></div>
-                <p className="text-altivum-silver mb-8" style={typography.bodyText}>
+                <div className="h-px w-16 bg-accent mb-6"></div>
+                <p className="text-muted mb-8" style={typography.bodyText}>
                   Connect with me on AWS Builder to explore my cloud architecture projects, technical insights, and
                   contributions to the AWS community.
                 </p>
@@ -244,14 +244,14 @@ const Links = () => {
                   href="https://builder.aws.com/profile"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center px-8 py-4 bg-white text-altivum-dark font-medium hover:bg-altivum-gold transition-all duration-200"
+                  className="inline-flex items-center px-8 py-4 bg-ink text-canvas font-medium hover:bg-accent transition-all duration-200"
                 >
                   View Profile
                   <Icon name="open_in_new" className="ml-2 text-sm" />
                 </a>
               </div>
               <div className="flex justify-center">
-                <div className="bg-white p-4 rounded-lg shadow-2xl">
+                <div className="bg-ink p-4 rounded-lg shadow-2xl">
                   <img
                     src={builderQR}
                     alt="AWS Builder Profile QR Code"
@@ -261,7 +261,7 @@ const Links = () => {
                     decoding="async"
                     className="w-64 h-64 md:w-72 md:h-72"
                   />
-                  <p className="text-center text-xs text-altivum-dark mt-4 font-medium uppercase tracking-widest">
+                  <p className="text-center text-xs text-canvas mt-4 font-medium uppercase tracking-widest">
                     Scan to connect
                   </p>
                 </div>
@@ -271,16 +271,16 @@ const Links = () => {
         </div>
       </section>
 
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
 
       {/* Websites Section */}
-      <section className="py-24 bg-altivum-dark">
+      <section className="py-24 bg-canvas">
         <div className="max-w-5xl mx-auto px-6 lg:px-8">
           <div className="mb-12">
-            <h2 id={slugify('Websites & Projects')} className="text-white mb-4" style={typography.sectionHeader}>
+            <h2 id={slugify('Websites & Projects')} className="text-ink mb-4" style={typography.sectionHeader}>
               Websites & Projects
             </h2>
-            <div className="h-px w-16 bg-altivum-gold"></div>
+            <div className="h-px w-16 bg-accent"></div>
           </div>
 
           <div className="space-y-4">
@@ -290,28 +290,28 @@ const Links = () => {
                 href={site.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block p-6 rounded-lg border border-white/10 hover:border-altivum-gold/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 group bg-transparent"
+                className="block p-6 rounded-lg border border-ink/10 hover:border-accent/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 group bg-transparent"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <h3
                         id={slugify(site.name)}
-                        className="text-white group-hover:text-altivum-gold transition-colors"
+                        className="text-ink group-hover:text-accent transition-colors"
                         style={typography.cardTitleLarge}
                       >
                         {site.name}
                       </h3>
-                      <span className="px-2 py-1 bg-white/5 rounded-sm text-xs font-medium text-altivum-silver border border-white/10">
+                      <span className="px-2 py-1 bg-ink/5 rounded-sm text-xs font-medium text-muted border border-ink/10">
                         {site.category}
                       </span>
                     </div>
-                    <p className="text-altivum-silver text-sm mb-2">{site.description}</p>
-                    <p className="text-altivum-gold/70 text-xs font-mono">{site.url}</p>
+                    <p className="text-muted text-sm mb-2">{site.description}</p>
+                    <p className="text-accent/70 text-xs font-mono">{site.url}</p>
                   </div>
                   <Icon
                     name="open_in_new"
-                    className="text-altivum-silver/30 group-hover:text-altivum-gold group-hover:translate-x-1 transition-all shrink-0 ml-4"
+                    className="text-muted/30 group-hover:text-accent group-hover:translate-x-1 transition-all shrink-0 ml-4"
                   />
                 </div>
               </a>
@@ -321,14 +321,14 @@ const Links = () => {
       </section>
 
       {/* Personal Social Media Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-dark">
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
+      <section className="py-24 bg-canvas">
         <div className="max-w-5xl mx-auto px-6 lg:px-8">
           <div className="mb-12">
-            <h2 id={slugify('Personal - Social Media')} className="text-white mb-4" style={typography.sectionHeader}>
+            <h2 id={slugify('Personal - Social Media')} className="text-ink mb-4" style={typography.sectionHeader}>
               Personal - Social Media
             </h2>
-            <div className="h-px w-16 bg-altivum-gold"></div>
+            <div className="h-px w-16 bg-accent"></div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -340,14 +340,14 @@ const Links = () => {
       </section>
 
       {/* Company Social Media Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-dark">
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
+      <section className="py-24 bg-canvas">
         <div className="max-w-5xl mx-auto px-6 lg:px-8">
           <div className="mb-12">
-            <h2 id={slugify('Company - Social Media')} className="text-white mb-4" style={typography.sectionHeader}>
+            <h2 id={slugify('Company - Social Media')} className="text-ink mb-4" style={typography.sectionHeader}>
               Company - Social Media
             </h2>
-            <div className="h-px w-16 bg-altivum-gold"></div>
+            <div className="h-px w-16 bg-accent"></div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -359,25 +359,25 @@ const Links = () => {
       </section>
 
       {/* Contact CTA */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-dark">
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
+      <section className="py-24 bg-canvas">
         <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-          <h2 id={slugify('Want to Work Together?')} className="text-white mb-6" style={typography.sectionHeader}>
+          <h2 id={slugify('Want to Work Together?')} className="text-ink mb-6" style={typography.sectionHeader}>
             Want to Work Together?
           </h2>
-          <p className="text-altivum-silver mb-10" style={typography.bodyText}>
+          <p className="text-muted mb-10" style={typography.bodyText}>
             Whether you're interested in cloud services, AI integration, or veteran programs, let's connect.
           </p>
           <div className="flex flex-col sm:flex-row gap-6 justify-center">
             <ViewTransitionLink
               to="/contact"
-              className="inline-block px-10 py-4 bg-white text-altivum-dark font-medium hover:bg-altivum-gold transition-all duration-200"
+              className="inline-block px-10 py-4 bg-ink text-canvas font-medium hover:bg-accent transition-all duration-200"
             >
               Get in Touch
             </ViewTransitionLink>
             <a
               href="tel:+16152199425"
-              className="inline-block px-10 py-4 bg-transparent border border-white/20 text-white font-medium hover:border-altivum-gold hover:text-altivum-gold transition-all duration-200"
+              className="inline-block px-10 py-4 bg-transparent border border-ink/20 text-ink font-medium hover:border-accent hover:text-accent transition-all duration-200"
             >
               Call (615) 219-9425
             </a>

@@ -33,12 +33,21 @@ describe('Home Page Integration', () => {
   });
 
   describe('Hero section', () => {
-    it('renders the bento hero without the retired video dependency', () => {
+    it('renders the hero without the retired video dependency', () => {
       const { container } = renderHome();
       expect(container.querySelector('section video')).toBeNull();
       expect(screen.getByText(/founder.*operator.*builder/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
-      expect(screen.getByRole('link', { name: /start a conversation/i })).toHaveAttribute('href', '/contact');
+      expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
+    });
+
+    it('puts QDEV INC ahead of every other company on the page', () => {
+      renderHome();
+      const headings = screen.getAllByRole('heading').map((h) => h.textContent?.replace(/\s+/g, ' ').trim());
+      expect(headings.indexOf('QDEV INC')).toBeGreaterThan(-1);
+      expect(headings.indexOf('QDEV INC')).toBeLessThan(headings.indexOf('Altivum Inc'));
+      const qdevLinks = screen.getAllByRole('link').filter((l) => l.getAttribute('href') === 'https://quantumdev.io');
+      expect(qdevLinks.length).toBeGreaterThanOrEqual(2);
     });
 
     it('renders an accessible h1 heading for screen readers', () => {
@@ -52,7 +61,7 @@ describe('Home Page Integration', () => {
   });
 
   describe('Summary section with key points', () => {
-    it('renders all 5 key points with correct titles', () => {
+    it('renders the key points with correct titles', () => {
       renderHome();
       // Work cards follow the section heading in the document outline.
       const headings = screen.getAllByRole('heading', { level: 3 });
@@ -64,12 +73,12 @@ describe('Home Page Integration', () => {
       expect(titles).toContain('Amazon Web Services');
     });
 
-    it('renders all 5 key points with correct subtitles', () => {
+    it('renders the key points with correct subtitles', () => {
       renderHome();
-      expect(screen.getAllByText('Christian Perez')).toHaveLength(2);
+      expect(screen.getByText('Christian Perez')).toBeInTheDocument();
       expect(screen.getByText('Founder & CEO')).toBeInTheDocument();
       expect(screen.getByText('Host')).toBeInTheDocument();
-      expect(screen.getByText('Author')).toBeInTheDocument();
+      expect(screen.getAllByText('Author').length).toBeGreaterThan(0);
       expect(screen.getByText('AWS Community Builder (AI Engineering)')).toBeInTheDocument();
     });
 

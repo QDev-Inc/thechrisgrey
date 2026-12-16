@@ -48,7 +48,7 @@ const EVENT_FORMATS = ['Keynote', 'Panel discussion', 'Workshop', 'Podcast recor
 const EMPTY_EVENT_DETAILS = { organization: '', eventDate: '', audienceSize: '', eventFormat: '' };
 
 const SELECT_CLASS =
-  'w-full px-0 py-4 bg-transparent border-b-2 border-white/10 text-white focus:border-altivum-gold focus:outline-hidden transition-all duration-300 rounded-none appearance-none cursor-pointer';
+  'w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink focus:border-accent focus:outline-hidden transition-all duration-300 rounded-none appearance-none cursor-pointer';
 
 type ContactChannel = {
   href: string;
@@ -332,13 +332,13 @@ const Contact = () => {
         <Breadcrumbs items={breadcrumbs} />
       </div>
       {/* Hero Section */}
-      <section className="pt-8 pb-8 md:pt-12 md:pb-10 bg-altivum-dark">
+      <section className="pt-8 pb-8 md:pt-12 md:pb-10 bg-canvas">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="max-w-4xl">
-            <h1 className="text-white mb-6" style={typography.heroHeader}>
+            <h1 className="text-ink mb-6" style={typography.heroHeader}>
               Let's Connect
             </h1>
-            <div className="h-px w-24 bg-altivum-gold mb-8"></div>
+            <div className="h-px w-24 bg-accent mb-8"></div>
 
             {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
             <DirectAnswerSummary text={AEO_SUMMARIES['/contact']} className="max-w-2xl" />
@@ -347,19 +347,19 @@ const Contact = () => {
       </section>
 
       {/* Contact Form Section */}
-      <section className="pt-4 pb-16 bg-altivum-dark">
+      <section className="pt-4 pb-16 bg-canvas">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
             {/* Contact Form */}
             <div>
-              <h2 id={slugify('Send a Message')} className="text-white mb-8" style={typography.sectionHeader}>
+              <h2 id={slugify('Send a Message')} className="text-ink mb-8" style={typography.sectionHeader}>
                 Send a Message
               </h2>
               <form className="space-y-6" onSubmit={handleSubmit} noValidate>
                 <div className="group">
                   <label
                     htmlFor="intent"
-                    className="block text-xs font-medium text-altivum-silver mb-3 uppercase tracking-widest"
+                    className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
                   >
                     I'm Reaching Out About
                   </label>
@@ -371,7 +371,7 @@ const Contact = () => {
                     className={SELECT_CLASS}
                   >
                     {CONTACT_INTENTS.map((option) => (
-                      <option key={option.value} value={option.value} className="bg-altivum-navy">
+                      <option key={option.value} value={option.value} className="bg-surface">
                         {option.label}
                       </option>
                     ))}
@@ -379,14 +379,14 @@ const Contact = () => {
                 </div>
 
                 {intent === 'speaking' && (
-                  <fieldset className="space-y-8 border border-altivum-gold/20 p-6">
-                    <legend className="px-2 text-xs font-medium text-altivum-gold uppercase tracking-widest">
+                  <fieldset className="space-y-8 border border-accent/20 p-6">
+                    <legend className="px-2 text-xs font-medium text-accent uppercase tracking-widest">
                       Event Details
                     </legend>
                     <div className="group">
                       <label
                         htmlFor="organization"
-                        className="block text-xs font-medium text-altivum-silver mb-3 uppercase tracking-widest"
+                        className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
                       >
                         Organization
                       </label>
@@ -397,7 +397,7 @@ const Contact = () => {
                         value={eventDetails.organization}
                         onChange={handleEventDetailChange}
                         maxLength={200}
-                        className="w-full px-0 py-4 bg-transparent border-b-2 border-white/10 text-white placeholder-white/70 focus:border-altivum-gold transition-all duration-300 rounded-none"
+                        className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
                         placeholder="Who's hosting the event?"
                       />
                     </div>
@@ -405,7 +405,7 @@ const Contact = () => {
                       <div className="group">
                         <label
                           htmlFor="eventDate"
-                          className="block text-xs font-medium text-altivum-silver mb-3 uppercase tracking-widest"
+                          className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
                         >
                           Event Date
                         </label>
@@ -415,13 +415,13 @@ const Contact = () => {
                           name="eventDate"
                           value={eventDetails.eventDate}
                           onChange={handleEventDetailChange}
-                          className="w-full px-0 py-4 bg-transparent border-b-2 border-white/10 text-white focus:border-altivum-gold transition-all duration-300 rounded-none [color-scheme:dark]"
+                          className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink focus:border-accent transition-all duration-300 rounded-none [color-scheme:dark]"
                         />
                       </div>
                       <div className="group">
                         <label
                           htmlFor="audienceSize"
-                          className="block text-xs font-medium text-altivum-silver mb-3 uppercase tracking-widest"
+                          className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
                         >
                           Audience Size
                         </label>
@@ -432,11 +432,11 @@ const Contact = () => {
                           onChange={handleEventDetailChange}
                           className={SELECT_CLASS}
                         >
-                          <option value="" className="bg-altivum-navy">
+                          <option value="" className="bg-surface">
                             Select a range
                           </option>
                           {AUDIENCE_SIZES.map((size) => (
-                            <option key={size} value={size} className="bg-altivum-navy">
+                            <option key={size} value={size} className="bg-surface">
                               {size}
                             </option>
                           ))}
@@ -446,7 +446,7 @@ const Contact = () => {
                     <div className="group">
                       <label
                         htmlFor="eventFormat"
-                        className="block text-xs font-medium text-altivum-silver mb-3 uppercase tracking-widest"
+                        className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
                       >
                         Event Format
                       </label>
@@ -457,11 +457,11 @@ const Contact = () => {
                         onChange={handleEventDetailChange}
                         className={SELECT_CLASS}
                       >
-                        <option value="" className="bg-altivum-navy">
+                        <option value="" className="bg-surface">
                           Select a format
                         </option>
                         {EVENT_FORMATS.map((format) => (
-                          <option key={format} value={format} className="bg-altivum-navy">
+                          <option key={format} value={format} className="bg-surface">
                             {format}
                           </option>
                         ))}
@@ -473,7 +473,7 @@ const Contact = () => {
                 <div className="group">
                   <label
                     htmlFor="name"
-                    className="block text-xs font-medium text-altivum-gold mb-3 uppercase tracking-widest"
+                    className="block text-xs font-medium text-accent mb-3 uppercase tracking-widest"
                   >
                     Name *
                   </label>
@@ -488,7 +488,7 @@ const Contact = () => {
                     maxLength={100}
                     aria-invalid={fieldErrors.name ? true : undefined}
                     aria-describedby={fieldErrors.name ? 'name-error' : undefined}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-white/10 text-white placeholder-white/70 focus:border-altivum-gold transition-all duration-300 rounded-none"
+                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
                     placeholder="Your name"
                   />
                   {fieldErrors.name && (
@@ -501,7 +501,7 @@ const Contact = () => {
                 <div className="group">
                   <label
                     htmlFor="email"
-                    className="block text-xs font-medium text-altivum-gold mb-3 uppercase tracking-widest"
+                    className="block text-xs font-medium text-accent mb-3 uppercase tracking-widest"
                   >
                     Email *
                   </label>
@@ -515,7 +515,7 @@ const Contact = () => {
                     maxLength={255}
                     aria-invalid={fieldErrors.email ? true : undefined}
                     aria-describedby={fieldErrors.email ? 'email-error' : undefined}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-white/10 text-white placeholder-white/70 focus:border-altivum-gold transition-all duration-300 rounded-none"
+                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
                     placeholder="your@email.com"
                   />
                   {fieldErrors.email && (
@@ -528,7 +528,7 @@ const Contact = () => {
                 <div className="group">
                   <label
                     htmlFor="subject"
-                    className="block text-xs font-medium text-altivum-silver mb-3 uppercase tracking-widest"
+                    className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
                   >
                     Subject
                   </label>
@@ -539,7 +539,7 @@ const Contact = () => {
                     value={formData.subject}
                     onChange={handleChange}
                     maxLength={200}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-white/10 text-white placeholder-white/70 focus:border-altivum-gold transition-all duration-300 rounded-none"
+                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
                     placeholder="What's this about?"
                   />
                 </div>
@@ -547,7 +547,7 @@ const Contact = () => {
                 <div className="group">
                   <label
                     htmlFor="message"
-                    className="block text-xs font-medium text-altivum-gold mb-3 uppercase tracking-widest"
+                    className="block text-xs font-medium text-accent mb-3 uppercase tracking-widest"
                   >
                     Message *
                   </label>
@@ -562,7 +562,7 @@ const Contact = () => {
                     rows={6}
                     aria-invalid={fieldErrors.message ? true : undefined}
                     aria-describedby={fieldErrors.message ? 'message-error' : undefined}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-white/10 text-white placeholder-white/70 focus:border-altivum-gold transition-all duration-300 resize-none rounded-none"
+                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 resize-none rounded-none"
                     placeholder="Tell me what you're thinking..."
                   ></textarea>
                   {fieldErrors.message && (
@@ -595,7 +595,7 @@ const Contact = () => {
                     className={`p-5 rounded-xs backdrop-blur-xs transition-all duration-300 ${
                       formStatus.type === 'error'
                         ? 'bg-red-900/30 border-l-4 border-red-500 text-red-300'
-                        : 'bg-altivum-blue/30 border-l-4 border-altivum-gold text-altivum-gold'
+                        : 'bg-raised/30 border-l-4 border-accent text-accent'
                     }`}
                     role="alert"
                   >
@@ -608,13 +608,13 @@ const Contact = () => {
                   disabled={formStatus.type === 'loading'}
                   className={`group relative px-12 py-5 font-medium uppercase tracking-wider text-sm overflow-hidden transition-all duration-300 ${
                     formStatus.type === 'loading'
-                      ? 'bg-altivum-slate/50 text-altivum-silver cursor-not-allowed'
-                      : 'bg-altivum-gold text-altivum-dark hover:bg-white hover:shadow-[0_0_30px_rgba(197,165,114,0.3)]'
+                      ? 'bg-edge/50 text-muted cursor-not-allowed'
+                      : 'bg-accent text-canvas hover:bg-ink hover:shadow-[0_0_30px_color-mix(in oklab, var(--color-accent) 30%, transparent)]'
                   }`}
                 >
                   <span className="relative z-10">{formStatus.type === 'loading' ? 'Sending...' : 'Send Message'}</span>
                   {formStatus.type !== 'loading' && (
-                    <span className="absolute inset-0 bg-white transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
+                    <span className="absolute inset-0 bg-ink transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
                   )}
                 </button>
               </form>
@@ -623,10 +623,10 @@ const Contact = () => {
             {/* Contact Information */}
             <div className="space-y-12 lg:pt-20">
               <div>
-                <h2 id={slugify('Other Ways to Connect')} className="text-white mb-6" style={typography.cardTitleLarge}>
+                <h2 id={slugify('Other Ways to Connect')} className="text-ink mb-6" style={typography.cardTitleLarge}>
                   Other Ways to Connect
                 </h2>
-                <p className="text-altivum-silver" style={typography.bodyText}>
+                <p className="text-muted" style={typography.bodyText}>
                   Prefer a different communication method? I'm available through various channels and typically respond
                   within 24-48 hours.
                 </p>
@@ -642,7 +642,7 @@ const Contact = () => {
                     className="block group"
                   >
                     <div className="flex items-start gap-6">
-                      <div className="w-12 h-12 flex items-center justify-center text-altivum-gold/50 group-hover:text-altivum-gold transition-colors">
+                      <div className="w-12 h-12 flex items-center justify-center text-accent/50 group-hover:text-accent transition-colors">
                         {channel.kind === 'icon' ? (
                           <Icon name={channel.icon} className="text-3xl" />
                         ) : (
@@ -652,12 +652,12 @@ const Contact = () => {
                       <div>
                         <h3
                           id={slugify(channel.title)}
-                          className="text-white mb-1 group-hover:text-altivum-gold transition-colors"
+                          className="text-ink mb-1 group-hover:text-accent transition-colors"
                           style={typography.cardTitleSmall}
                         >
                           {channel.title}
                         </h3>
-                        <p className="text-altivum-silver text-sm">{channel.detail}</p>
+                        <p className="text-muted text-sm">{channel.detail}</p>
                       </div>
                     </div>
                   </a>
@@ -666,27 +666,30 @@ const Contact = () => {
 
               {/* Location & Availability */}
               <div
-                className="pt-8 border-t border-white/3"
-                style={{ borderImage: 'linear-gradient(to right, transparent, rgba(197,165,114,0.15), transparent) 1' }}
+                className="pt-8 border-t border-ink/3"
+                style={{
+                  borderImage:
+                    'linear-gradient(to right, transparent, color-mix(in oklab, var(--color-accent) 15%, transparent), transparent) 1',
+                }}
               >
-                <h3 id={slugify('Availability')} className="text-white mb-4" style={typography.cardTitleSmall}>
+                <h3 id={slugify('Availability')} className="text-ink mb-4" style={typography.cardTitleSmall}>
                   Availability
                 </h3>
                 <ul className="space-y-3">
-                  <li className="flex items-center text-altivum-silver">
-                    <Icon name="check_circle" className="text-altivum-gold mr-3 text-sm" />
+                  <li className="flex items-center text-muted">
+                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
                     Virtual consultations available
                   </li>
-                  <li className="flex items-center text-altivum-silver">
-                    <Icon name="check_circle" className="text-altivum-gold mr-3 text-sm" />
+                  <li className="flex items-center text-muted">
+                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
                     Speaking engagements
                   </li>
-                  <li className="flex items-center text-altivum-silver">
-                    <Icon name="check_circle" className="text-altivum-gold mr-3 text-sm" />
+                  <li className="flex items-center text-muted">
+                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
                     Podcast guest appearances
                   </li>
-                  <li className="flex items-center text-altivum-silver">
-                    <Icon name="check_circle" className="text-altivum-gold mr-3 text-sm" />
+                  <li className="flex items-center text-muted">
+                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
                     Strategic consulting
                   </li>
                 </ul>
@@ -697,16 +700,16 @@ const Contact = () => {
       </section>
 
       {/* Speaking & Media Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-20 bg-altivum-navy/30">
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
+      <section className="py-20 bg-surface/30">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
             {/* Speaking Topics */}
             <div>
-              <h2 id={slugify('Speaking & Media')} className="text-white mb-6" style={typography.sectionHeader}>
+              <h2 id={slugify('Speaking & Media')} className="text-ink mb-6" style={typography.sectionHeader}>
                 Speaking & Media
               </h2>
-              <p className="text-altivum-silver mb-8" style={typography.bodyText}>
+              <p className="text-muted mb-8" style={typography.bodyText}>
                 Available for keynotes, panels, podcasts, and media appearances on topics including:
               </p>
 
@@ -719,13 +722,13 @@ const Contact = () => {
                 ].map((topic) => (
                   <div
                     key={topic.title}
-                    className="p-5 bg-altivum-dark/50 border border-white/5 hover:border-altivum-gold/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300"
+                    className="p-5 bg-canvas/50 border border-ink/5 hover:border-accent/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300"
                   >
-                    <Icon name={topic.icon} className="text-altivum-gold mb-3 block" />
-                    <h3 id={slugify(topic.title)} className="text-white text-sm font-medium mb-1">
+                    <Icon name={topic.icon} className="text-accent mb-3 block" />
+                    <h3 id={slugify(topic.title)} className="text-ink text-sm font-medium mb-1">
                       {topic.title}
                     </h3>
-                    <p className="text-altivum-silver text-xs">{topic.desc}</p>
+                    <p className="text-muted text-xs">{topic.desc}</p>
                   </div>
                 ))}
               </div>
@@ -733,7 +736,7 @@ const Contact = () => {
 
             {/* Event Types & Press Kit */}
             <div className="lg:pt-16">
-              <h3 id={slugify('Event Types')} className="text-white mb-6" style={typography.cardTitleLarge}>
+              <h3 id={slugify('Event Types')} className="text-ink mb-6" style={typography.cardTitleLarge}>
                 Event Types
               </h3>
               <ul className="space-y-3 mb-10">
@@ -745,25 +748,25 @@ const Contact = () => {
                   'Media interviews',
                   'Veteran organization events',
                 ].map((item) => (
-                  <li key={item} className="flex items-center text-altivum-silver">
-                    <Icon name="arrow_forward" className="text-altivum-gold mr-3 text-sm" />
+                  <li key={item} className="flex items-center text-muted">
+                    <Icon name="arrow_forward" className="text-accent mr-3 text-sm" />
                     {item}
                   </li>
                 ))}
               </ul>
 
               {/* Press Kit Download */}
-              <div className="p-6 bg-altivum-dark border border-altivum-gold/20">
-                <h4 className="text-white mb-2" style={typography.cardTitleSmall}>
+              <div className="p-6 bg-canvas border border-accent/20">
+                <h4 className="text-ink mb-2" style={typography.cardTitleSmall}>
                   For Event Organizers
                 </h4>
-                <p className="text-altivum-silver text-sm mb-4">
+                <p className="text-muted text-sm mb-4">
                   Download press materials including bio and headshots for promotional use.
                 </p>
                 <a
                   href="/press-kit.zip"
                   download
-                  className="inline-flex items-center gap-2 px-5 py-3 bg-altivum-gold/10 border border-altivum-gold text-altivum-gold text-sm font-medium uppercase tracking-wider hover:bg-altivum-gold hover:text-altivum-dark transition-all duration-300"
+                  className="inline-flex items-center gap-2 px-5 py-3 bg-accent/10 border border-accent text-accent text-sm font-medium uppercase tracking-wider hover:bg-accent hover:text-canvas transition-all duration-300"
                 >
                   <Icon name="download" className="text-lg" />
                   Download Press Kit
@@ -773,7 +776,7 @@ const Contact = () => {
           </div>
         </div>
       </section>
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
 
       {/* Social proof for speaking/consulting (renders only once real testimonials exist) */}
       <Testimonials eyebrow="Trusted by" heading="What clients and partners say" />
@@ -795,32 +798,32 @@ const Contact = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="contact-modal-title"
-            className="relative bg-linear-to-br from-altivum-navy to-altivum-blue max-w-md w-full p-8 border-2 border-altivum-gold/30 shadow-[0_0_60px_rgba(197,165,114,0.2)]"
+            className="relative bg-linear-to-br from-surface to-raised max-w-md w-full p-8 border-2 border-accent/30 shadow-[0_0_60px_color-mix(in oklab, var(--color-accent) 20%, transparent)]"
           >
             <button
               onClick={() => setShowSuccessModal(false)}
-              className="absolute top-4 right-4 text-altivum-silver hover:text-white transition-colors"
+              className="absolute top-4 right-4 text-muted hover:text-ink transition-colors"
               aria-label="Close"
             >
               <Icon name="close" className="text-2xl" />
             </button>
 
             <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-altivum-gold/10 border-2 border-altivum-gold mb-6">
-                <Icon name="check_circle" className="text-altivum-gold text-4xl" />
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-accent/10 border-2 border-accent mb-6">
+                <Icon name="check_circle" className="text-accent text-4xl" />
               </div>
 
-              <h3 id="contact-modal-title" className="text-white mb-4" style={typography.cardTitleLarge}>
+              <h3 id="contact-modal-title" className="text-ink mb-4" style={typography.cardTitleLarge}>
                 Thank You!
               </h3>
 
-              <p className="text-altivum-silver mb-8" style={typography.bodyText} role="status" aria-live="polite">
+              <p className="text-muted mb-8" style={typography.bodyText} role="status" aria-live="polite">
                 Thanks for contacting me. I'll reach back as soon as possible.
               </p>
 
               <button
                 onClick={() => setShowSuccessModal(false)}
-                className="px-8 py-3 bg-altivum-gold text-altivum-dark font-medium uppercase tracking-wider text-sm hover:bg-white transition-colors duration-300"
+                className="px-8 py-3 bg-accent text-canvas font-medium uppercase tracking-wider text-sm hover:bg-ink transition-colors duration-300"
               >
                 Close
               </button>

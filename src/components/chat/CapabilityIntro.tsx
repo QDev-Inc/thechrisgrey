@@ -12,7 +12,7 @@ import Icon from '../icons/Icon';
  * the parent's handler — it does NOT auto-send. The visitor reads what they
  * are about to ask, edits if they want, then sends.
  *
- * Silver text here never goes below /80. On altivum-dark, altivum-silver/80 is
+ * Silver text here never goes below /80. On canvas, muted/80 is
  * about 5.4:1 but /70 is about 4.3:1 and /50 about 2.8:1 — under the 4.5:1 AA
  * floor these smallText sizes need. The tint is the whole cause; full-strength
  * silver is about 7.8:1.
@@ -77,27 +77,27 @@ const CapabilityIntro = memo(function CapabilityIntro({
   const [expanded, setExpanded] = useState(initiallyExpanded);
 
   return (
-    <section aria-label="What Alti can do" className="border-b border-white/10 bg-altivum-dark/60 backdrop-blur-xs">
+    <section aria-label="What Alti can do" className="border-b border-ink/10 bg-canvas/60 backdrop-blur-xs">
       <div className="max-w-4xl mx-auto px-6">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls="capability-intro-content"
-          className="w-full flex items-center justify-between py-3 -mx-2 px-2 rounded-md hover:bg-white/2 transition-colors duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-altivum-gold focus-visible:outline-offset-2"
+          className="w-full flex items-center justify-between py-3 -mx-2 px-2 rounded-md hover:bg-ink/2 transition-colors duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
         >
           <span className="flex items-center gap-2.5">
-            <Icon name="auto_awesome" className="text-altivum-gold/70 text-base leading-none" aria-hidden="true" />
-            <span className="text-white" style={typography.bodyText}>
+            <Icon name="auto_awesome" className="text-accent/70 text-base leading-none" aria-hidden="true" />
+            <span className="text-ink" style={typography.bodyText}>
               What Alti can do
             </span>
-            <span className="text-altivum-silver/80 hidden sm:inline" style={typography.smallText}>
+            <span className="text-muted/80 hidden sm:inline" style={typography.smallText}>
               &middot; search, draft, navigate, remember
             </span>
           </span>
           <Icon
             name="expand_more"
-            className={`text-altivum-silver/70 leading-none transition-transform duration-300 ease-out ${
+            className={`text-muted/70 leading-none transition-transform duration-300 ease-out ${
               expanded ? 'rotate-180' : ''
             }`}
             aria-hidden="true"
@@ -113,7 +113,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
         >
           <div className="overflow-hidden">
             <div className="pt-1 pb-5">
-              <p className="text-altivum-silver/80 mb-4" style={typography.smallText}>
+              <p className="text-muted/80 mb-4" style={typography.smallText}>
                 Alti is more than a chat &mdash; he has tools. Try asking him to&hellip;
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -124,23 +124,23 @@ const CapabilityIntro = memo(function CapabilityIntro({
                     onClick={() => onUseExample(cap.example)}
                     tabIndex={expanded ? 0 : -1}
                     aria-label={`Drop into message: ${cap.example}`}
-                    className="group text-left px-4 py-3.5 rounded-xl border border-white/8 hover:border-altivum-gold/40 hover:bg-white/3 transition-all duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-altivum-gold focus-visible:outline-offset-2 active:scale-[0.99]"
+                    className="group text-left px-4 py-3.5 rounded-xl border border-ink/8 hover:border-accent/40 hover:bg-ink/3 transition-all duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 active:scale-[0.99]"
                   >
                     <div className="flex items-center gap-2 mb-1.5">
                       <Icon
                         name={cap.icon}
-                        className="text-altivum-gold/70 group-hover:text-altivum-gold text-base leading-none transition-colors duration-200"
+                        className="text-accent/70 group-hover:text-accent text-base leading-none transition-colors duration-200"
                         aria-hidden="true"
                       />
-                      <span className="text-white" style={typography.bodyText}>
+                      <span className="text-ink" style={typography.bodyText}>
                         {cap.title}
                       </span>
                     </div>
-                    <p className="text-altivum-silver/80 mb-2.5" style={typography.smallText}>
+                    <p className="text-muted/80 mb-2.5" style={typography.smallText}>
                       {cap.description}
                     </p>
                     <p
-                      className="text-altivum-gold/75 italic group-hover:text-altivum-gold flex items-start gap-1.5 transition-colors duration-200"
+                      className="text-accent/75 italic group-hover:text-accent flex items-start gap-1.5 transition-colors duration-200"
                       style={typography.smallText}
                     >
                       <Icon name="north_east" className="text-xs leading-tight mt-0.5 shrink-0" aria-hidden="true" />
@@ -149,7 +149,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
                   </button>
                 ))}
               </div>
-              <p className="text-altivum-silver/80 mt-4 text-center" style={typography.smallText}>
+              <p className="text-muted/80 mt-4 text-center" style={typography.smallText}>
                 Tap a card to drop it into your message. Results deep-link to the page, post, or moment &mdash; and you
                 can ask Alti to forget you anytime.
               </p>

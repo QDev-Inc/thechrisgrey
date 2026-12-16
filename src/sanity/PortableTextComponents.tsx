@@ -18,8 +18,8 @@ import Icon from '../components/icons/Icon';
 // Callout icons and styles based on type
 const calloutStyles = {
   note: {
-    bg: 'bg-altivum-blue/20',
-    border: 'border-altivum-blue',
+    bg: 'bg-raised/20',
+    border: 'border-raised',
     icon: 'info',
     label: 'Note',
   },
@@ -69,9 +69,7 @@ export const portableTextComponents: PortableTextComponents = {
               className="w-full h-full object-cover rounded-lg"
             />
           </div>
-          {value.caption && (
-            <figcaption className="text-center text-sm text-altivum-silver/70 mt-3">{value.caption}</figcaption>
-          )}
+          {value.caption && <figcaption className="text-center text-sm text-muted/70 mt-3">{value.caption}</figcaption>}
         </figure>
       );
     },
@@ -89,8 +87,8 @@ export const portableTextComponents: PortableTextComponents = {
           <div className="flex items-start gap-3">
             <Icon name={style.icon} className="text-xl mt-0.5" />
             <div>
-              <div className="font-semibold text-white mb-1">{style.label}</div>
-              <p className="text-altivum-silver text-sm leading-relaxed">{value.text}</p>
+              <div className="font-semibold text-ink mb-1">{style.label}</div>
+              <p className="text-muted text-sm leading-relaxed">{value.text}</p>
             </div>
           </div>
         </div>
@@ -103,12 +101,10 @@ export const portableTextComponents: PortableTextComponents = {
       if (!videoId) return null;
       return (
         <figure className="my-8">
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-altivum-navy">
+          <div className="relative aspect-video rounded-lg overflow-hidden bg-surface">
             <YouTubeFacade videoId={videoId} title={value.caption || 'YouTube video'} />
           </div>
-          {value.caption && (
-            <figcaption className="text-center text-sm text-altivum-silver/70 mt-3">{value.caption}</figcaption>
-          )}
+          {value.caption && <figcaption className="text-center text-sm text-muted/70 mt-3">{value.caption}</figcaption>}
         </figure>
       );
     },
@@ -124,26 +120,26 @@ export const portableTextComponents: PortableTextComponents = {
       if (style === 'dots') {
         return (
           <div className="my-10 flex justify-center gap-3" aria-hidden="true">
-            <span className="w-1.5 h-1.5 rounded-full bg-altivum-gold/60" />
-            <span className="w-1.5 h-1.5 rounded-full bg-altivum-gold/60" />
-            <span className="w-1.5 h-1.5 rounded-full bg-altivum-gold/60" />
+            <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
+            <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
+            <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
           </div>
         );
       }
 
       // Default: line
-      return <hr className="my-10 border-0 h-px bg-linear-to-r from-transparent via-altivum-gold/40 to-transparent" />;
+      return <hr className="my-10 border-0 h-px bg-linear-to-r from-transparent via-accent/40 to-transparent" />;
     },
 
     // Pull quotes - prominent callout for key insights
     pullQuote: ({ value }: { value: PullQuote }) => {
       return (
-        <figure className="my-10 px-6 py-8 border-l-4 border-r-4 border-altivum-gold/60 bg-altivum-navy/30 rounded-lg">
-          <blockquote className="text-xl md:text-2xl text-white font-light leading-relaxed text-center italic">
+        <figure className="my-10 px-6 py-8 border-l-4 border-r-4 border-accent/60 bg-surface/30 rounded-lg">
+          <blockquote className="text-xl md:text-2xl text-ink font-light leading-relaxed text-center italic">
             "{value.quote}"
           </blockquote>
           {value.attribution && (
-            <figcaption className="mt-4 text-center text-altivum-silver text-sm">— {value.attribution}</figcaption>
+            <figcaption className="mt-4 text-center text-muted text-sm">— {value.attribution}</figcaption>
           )}
         </figure>
       );
@@ -152,7 +148,7 @@ export const portableTextComponents: PortableTextComponents = {
     // Book references - cards for recommended reading
     bookReference: ({ value }: { value: BookReference }) => {
       const content = (
-        <div className="my-8 flex gap-5 p-5 bg-altivum-navy/40 border border-altivum-blue/30 rounded-lg hover:border-altivum-gold/40 transition-colors">
+        <div className="my-8 flex gap-5 p-5 bg-surface/40 border border-raised/30 rounded-lg hover:border-accent/40 transition-colors">
           {isRenderableImageSource(value.cover) && (
             <div className="shrink-0">
               <SanityResponsiveImage
@@ -166,10 +162,10 @@ export const portableTextComponents: PortableTextComponents = {
             </div>
           )}
           <div className="flex flex-col justify-center">
-            <div className="text-xs uppercase tracking-wider text-altivum-gold mb-1">Recommended Reading</div>
-            <h4 className="text-lg font-semibold text-white mb-1">{value.title}</h4>
-            <p className="text-sm text-altivum-silver mb-2">by {value.author}</p>
-            {value.description && <p className="text-sm text-altivum-silver/80 leading-relaxed">{value.description}</p>}
+            <div className="text-xs uppercase tracking-wider text-accent mb-1">Recommended Reading</div>
+            <h4 className="text-lg font-semibold text-ink mb-1">{value.title}</h4>
+            <p className="text-sm text-muted mb-2">by {value.author}</p>
+            {value.description && <p className="text-sm text-muted/80 leading-relaxed">{value.description}</p>}
           </div>
         </div>
       );
@@ -200,17 +196,17 @@ export const portableTextComponents: PortableTextComponents = {
     // site. (h4 rides `subtitle`: the scale has no fourth display step, and it
     // still separates from h3 where a fourth heading level realistically appears.)
     h2: ({ children }) => (
-      <h2 id={slugify(textFromChildren(children))} className="text-white mt-10 mb-4" style={typography.cardTitleLarge}>
+      <h2 id={slugify(textFromChildren(children))} className="text-ink mt-10 mb-4" style={typography.cardTitleLarge}>
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 id={slugify(textFromChildren(children))} className="text-white mt-8 mb-3" style={typography.cardTitleSmall}>
+      <h3 id={slugify(textFromChildren(children))} className="text-ink mt-8 mb-3" style={typography.cardTitleSmall}>
         {children}
       </h3>
     ),
     h4: ({ children }) => (
-      <h4 className="text-white mt-6 mb-2" style={typography.subtitle}>
+      <h4 className="text-ink mt-6 mb-2" style={typography.subtitle}>
         {children}
       </h4>
     ),
@@ -218,28 +214,24 @@ export const portableTextComponents: PortableTextComponents = {
     // (`readingText`: 17px on phones, 19px on desktop, line-height 1.7), the same
     // one the biography paragraphs use, so prose reads the same on every page.
     normal: ({ children }) => (
-      <p className="text-altivum-silver mb-6" style={typography.readingText}>
+      <p className="text-muted mb-6" style={typography.readingText}>
         {children}
       </p>
     ),
     // Blockquote
     blockquote: ({ children }) => (
-      <blockquote className="border-l-4 border-altivum-gold pl-6 my-6 italic text-altivum-silver/90">
-        {children}
-      </blockquote>
+      <blockquote className="border-l-4 border-accent pl-6 my-6 italic text-muted/90">{children}</blockquote>
     ),
   },
 
   marks: {
     // Text formatting
-    strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+    strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
     em: ({ children }) => <em className="italic">{children}</em>,
     underline: ({ children }) => <span className="underline">{children}</span>,
     'strike-through': ({ children }) => <span className="line-through">{children}</span>,
     code: ({ children }) => (
-      <code className="bg-altivum-navy/50 px-1.5 py-0.5 rounded-sm text-sm font-mono text-altivum-gold">
-        {children}
-      </code>
+      <code className="bg-surface/50 px-1.5 py-0.5 rounded-sm text-sm font-mono text-accent">{children}</code>
     ),
     // Links
     link: ({ children, value }) => {
@@ -261,7 +253,7 @@ export const portableTextComponents: PortableTextComponents = {
         return (
           <ViewTransitionLink
             to={internalPath}
-            className="text-altivum-gold hover:text-white underline underline-offset-2 transition-colors"
+            className="text-accent hover:text-ink underline underline-offset-2 transition-colors"
           >
             {children}
           </ViewTransitionLink>
@@ -273,7 +265,7 @@ export const portableTextComponents: PortableTextComponents = {
           href={href}
           target={opensInNewTab ? '_blank' : undefined}
           rel={opensInNewTab ? 'noopener noreferrer' : undefined}
-          className="text-altivum-gold hover:text-white underline underline-offset-2 transition-colors"
+          className="text-accent hover:text-ink underline underline-offset-2 transition-colors"
         >
           {children}
         </a>
@@ -282,10 +274,8 @@ export const portableTextComponents: PortableTextComponents = {
   },
 
   list: {
-    bullet: ({ children }) => <ul className="list-disc list-inside mb-6 space-y-2 text-altivum-silver">{children}</ul>,
-    number: ({ children }) => (
-      <ol className="list-decimal list-inside mb-6 space-y-2 text-altivum-silver">{children}</ol>
-    ),
+    bullet: ({ children }) => <ul className="list-disc list-inside mb-6 space-y-2 text-muted">{children}</ul>,
+    number: ({ children }) => <ol className="list-decimal list-inside mb-6 space-y-2 text-muted">{children}</ol>,
   },
 
   listItem: {

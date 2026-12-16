@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { typography } from '../../utils/typography';
 import Icon from '../icons/Icon';
+import { getTheme, themeColor } from '../../utils/theme';
 
 interface MermaidDiagramProps {
   source: string;
@@ -33,20 +34,20 @@ export function MermaidDiagram({ source }: MermaidDiagramProps) {
         ]);
         mermaid.initialize({
           startOnLoad: false,
-          theme: 'dark',
+          theme: getTheme() === 'light' ? 'neutral' : 'dark',
           securityLevel: 'strict',
           htmlLabels: false,
           fontFamily: typography.bodyText.fontFamily,
           themeVariables: {
-            primaryColor: '#1A2332',
-            primaryTextColor: '#FFFFFF',
-            primaryBorderColor: '#C5A572',
-            lineColor: '#C5A572',
-            secondaryColor: '#2E4A6B',
-            tertiaryColor: '#0A0F1C',
-            background: '#0A0F1C',
-            mainBkg: '#1A2332',
-            nodeBorder: '#C5A572',
+            primaryColor: themeColor('surface'),
+            primaryTextColor: themeColor('ink'),
+            primaryBorderColor: themeColor('accent'),
+            lineColor: themeColor('accent'),
+            secondaryColor: themeColor('raised'),
+            tertiaryColor: themeColor('canvas'),
+            background: themeColor('canvas'),
+            mainBkg: themeColor('surface'),
+            nodeBorder: themeColor('accent'),
           },
         });
         const id = `blueprint-mermaid-${renderIdCounter++}`;
@@ -74,15 +75,15 @@ export function MermaidDiagram({ source }: MermaidDiagramProps) {
   const { svg, error } = render;
 
   return (
-    <div className="rounded-lg bg-altivum-navy/60 border border-white/5 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 bg-altivum-dark/50 border-b border-white/5">
-        <span className="text-altivum-silver" style={typography.smallText}>
+    <div className="rounded-lg bg-surface/60 border border-ink/5 overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2 bg-canvas/50 border-b border-ink/5">
+        <span className="text-muted" style={typography.smallText}>
           Architecture diagram
         </span>
         <button
           type="button"
           onClick={() => setShowSource((v) => !v)}
-          className="inline-flex items-center text-altivum-silver hover:text-altivum-gold transition-colors"
+          className="inline-flex items-center text-muted hover:text-accent transition-colors"
           style={typography.smallText}
           aria-expanded={showSource}
         >
@@ -92,25 +93,25 @@ export function MermaidDiagram({ source }: MermaidDiagramProps) {
       </div>
 
       {showSource ? (
-        <pre className="p-4 text-altivum-silver overflow-x-auto" style={typography.smallText}>
+        <pre className="p-4 text-muted overflow-x-auto" style={typography.smallText}>
           {source}
         </pre>
       ) : (
         <div ref={containerRef} className="p-4 overflow-x-auto" aria-live="polite">
           {error ? (
-            <div className="text-altivum-silver/80" style={typography.smallText}>
+            <div className="text-muted/80" style={typography.smallText}>
               <span className="text-rose-300">Diagram render failed.</span> You can still read the Mermaid source below.
-              <pre className="mt-2 text-altivum-silver overflow-x-auto">{source}</pre>
+              <pre className="mt-2 text-muted overflow-x-auto">{source}</pre>
             </div>
           ) : svg === null ? (
             <div
-              className="flex items-center justify-center h-32 text-altivum-silver/70"
+              className="flex items-center justify-center h-32 text-muted/70"
               style={typography.smallText}
               role="status"
               aria-label="Rendering diagram"
             >
               <span
-                className="w-5 h-5 mr-2 border-2 border-altivum-gold/30 border-t-altivum-gold rounded-full animate-spin"
+                className="w-5 h-5 mr-2 border-2 border-accent/30 border-t-accent rounded-full animate-spin"
                 aria-hidden="true"
               />
               Rendering diagram…

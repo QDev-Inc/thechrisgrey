@@ -78,7 +78,7 @@ const ReadingProgressBar = () => {
   return (
     <div
       ref={barRef}
-      className="fixed top-20 left-0 w-full h-[3px] bg-altivum-gold origin-left z-40 transition-none"
+      className="fixed top-20 left-0 w-full h-[3px] bg-accent origin-left z-40 transition-none"
       style={{
         transform: 'scaleX(0)',
         willChange: 'transform',

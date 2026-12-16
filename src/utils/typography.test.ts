@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { typography } from './typography';
 
+const DISPLAY_KEYS: readonly string[] = ['heroHeader', 'sectionHeader', 'cardTitleLarge'];
+
 describe('typography', () => {
   const expectedKeys = [
     'heroHeader',
@@ -34,9 +36,11 @@ describe('typography', () => {
       expect(typography[key]).toHaveProperty(prop);
     });
 
-    it('should have fontFamily as a string containing Montserrat', () => {
+    it('should use one of the two self-hosted families', () => {
       expect(typeof typography[key].fontFamily).toBe('string');
-      expect(typography[key].fontFamily).toContain('Montserrat');
+      expect(typography[key].fontFamily).toMatch(
+        DISPLAY_KEYS.includes(key) ? /Fraunces Variable/ : /Montserrat Variable/,
+      );
     });
 
     it('should have fontWeight as a number', () => {
@@ -72,11 +76,12 @@ describe('typography', () => {
       });
     });
 
-    it('should use the same font family for all styles', () => {
-      const firstFamily = typography.heroHeader.fontFamily;
+    it('sets only the three largest styles in the display serif', () => {
       expectedKeys.forEach((key) => {
-        expect(typography[key].fontFamily).toBe(firstFamily);
+        const expected = DISPLAY_KEYS.includes(key) ? typography.heroHeader.fontFamily : typography.bodyText.fontFamily;
+        expect(typography[key].fontFamily).toBe(expected);
       });
+      expect(typography.heroHeader.fontFamily).not.toBe(typography.bodyText.fontFamily);
     });
   });
 

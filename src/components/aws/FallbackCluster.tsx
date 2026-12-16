@@ -34,8 +34,12 @@ export function FallbackCluster({ cluster, isExpanded, onClick, cx, cy }: Fallba
         cx={cx}
         cy={cy}
         r={radius}
-        fill={isExpanded ? 'rgba(197,165,114,0.1)' : 'rgba(26,35,50,0.3)'}
-        stroke={isExpanded ? '#C5A572' : 'rgba(197,165,114,0.3)'}
+        fill={
+          isExpanded
+            ? 'color-mix(in oklab, var(--color-accent) 10%, transparent)'
+            : 'color-mix(in oklab, var(--color-surface) 30%, transparent)'
+        }
+        stroke={isExpanded ? 'var(--color-accent)' : 'color-mix(in oklab, var(--color-accent) 30%, transparent)'}
         strokeWidth={1.5}
       />
 
@@ -45,7 +49,7 @@ export function FallbackCluster({ cluster, isExpanded, onClick, cx, cy }: Fallba
         y={cy}
         textAnchor="middle"
         dominantBaseline="central"
-        fill="white"
+        fill="var(--color-ink)"
         fontSize={12}
         fontFamily='"SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif'
         fontWeight={200}
@@ -59,8 +63,8 @@ export function FallbackCluster({ cluster, isExpanded, onClick, cx, cy }: Fallba
         cx={cx}
         cy={cy + radius + 12}
         r={8}
-        fill="rgba(26,35,50,0.6)"
-        stroke="rgba(197,165,114,0.2)"
+        fill="color-mix(in oklab, var(--color-surface) 60%, transparent)"
+        stroke="color-mix(in oklab, var(--color-accent) 20%, transparent)"
         strokeWidth={1}
       />
       <text
@@ -68,7 +72,7 @@ export function FallbackCluster({ cluster, isExpanded, onClick, cx, cy }: Fallba
         y={cy + radius + 12}
         textAnchor="middle"
         dominantBaseline="central"
-        fill="#9BA6B8"
+        fill="var(--color-muted)"
         fontSize={10}
         fontFamily='"SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif'
         fontWeight={200}

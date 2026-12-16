@@ -117,15 +117,15 @@ function SeriesNavigation({ seriesPosts, currentId }: { seriesPosts: SanitySerie
   if (!prevPost && !nextPost) return null;
 
   return (
-    <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-4">
+    <div className="mt-4 pt-4 border-t border-ink/10 flex items-center justify-between gap-4">
       {prevPost ? (
         <ViewTransitionLink
           to={`/blog/${prevPost.slug.current}`}
-          className="group flex items-center gap-2 text-altivum-silver hover:text-altivum-gold transition-colors text-sm min-w-0"
+          className="group flex items-center gap-2 text-muted hover:text-accent transition-colors text-sm min-w-0"
         >
           <Icon name="arrow_back" className="text-sm shrink-0 group-hover:-translate-x-1 transition-transform" />
           <div className="min-w-0">
-            <div className="text-xs text-altivum-silver uppercase tracking-wider mb-0.5">
+            <div className="text-xs text-muted uppercase tracking-wider mb-0.5">
               {prevPost.seriesOrder != null ? `Part ${prevPost.seriesOrder}` : 'Previous'}
             </div>
             <div className="truncate">{prevPost.title}</div>
@@ -137,10 +137,10 @@ function SeriesNavigation({ seriesPosts, currentId }: { seriesPosts: SanitySerie
       {nextPost ? (
         <ViewTransitionLink
           to={`/blog/${nextPost.slug.current}`}
-          className="group flex items-center gap-2 text-altivum-silver hover:text-altivum-gold transition-colors text-sm text-right min-w-0"
+          className="group flex items-center gap-2 text-muted hover:text-accent transition-colors text-sm text-right min-w-0"
         >
           <div className="min-w-0">
-            <div className="text-xs text-altivum-silver uppercase tracking-wider mb-0.5">
+            <div className="text-xs text-muted uppercase tracking-wider mb-0.5">
               {nextPost.seriesOrder != null ? `Part ${nextPost.seriesOrder}` : 'Next'}
             </div>
             <div className="truncate">{nextPost.title}</div>
@@ -274,7 +274,7 @@ const BlogPost = () => {
   // Fetch error state
   if (fetchError) {
     return (
-      <div className="min-h-screen bg-altivum-dark">
+      <div className="min-h-screen bg-canvas">
         {/* Withheld under the prerender crawl: <SEO> is what sets
             window.__PRERENDER_READY__, the crawl's only readiness gate, so
             rendering it here would bake this noindex error page into
@@ -291,11 +291,11 @@ const BlogPost = () => {
         )}
         <div className="pt-32 pb-24">
           <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-            <Icon name="cloud_off" className="text-6xl text-altivum-silver mb-6" />
-            <h1 className="text-white mb-4" style={typography.sectionHeader}>
+            <Icon name="cloud_off" className="text-6xl text-muted mb-6" />
+            <h1 className="text-ink mb-4" style={typography.sectionHeader}>
               Unable to Load Article
             </h1>
-            <p className="text-altivum-silver mb-8" style={typography.bodyText}>
+            <p className="text-muted mb-8" style={typography.bodyText}>
               {fetchError.message}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -307,7 +307,7 @@ const BlogPost = () => {
               {isRetryableSanityError(fetchError.kind) && (
                 <button
                   onClick={fetchPost}
-                  className="inline-flex items-center px-6 py-3 bg-altivum-gold text-altivum-dark font-medium uppercase tracking-wider text-sm hover:bg-white transition-colors duration-300"
+                  className="inline-flex items-center px-6 py-3 bg-accent text-canvas font-medium uppercase tracking-wider text-sm hover:bg-ink transition-colors duration-300"
                 >
                   <Icon name="refresh" className="mr-2 text-sm" />
                   Try Again
@@ -315,7 +315,7 @@ const BlogPost = () => {
               )}
               <ViewTransitionLink
                 to="/blog"
-                className="inline-flex items-center px-6 py-3 border border-altivum-gold text-altivum-gold font-medium uppercase tracking-wider text-sm hover:bg-altivum-gold hover:text-altivum-dark transition-colors duration-300"
+                className="inline-flex items-center px-6 py-3 border border-accent text-accent font-medium uppercase tracking-wider text-sm hover:bg-accent hover:text-canvas transition-colors duration-300"
               >
                 <Icon name="arrow_back" className="mr-2 text-sm" />
                 Back to Blog
@@ -330,7 +330,7 @@ const BlogPost = () => {
   // 404 state
   if (notFound || !post) {
     return (
-      <div className="min-h-screen bg-altivum-dark">
+      <div className="min-h-screen bg-canvas">
         {/* Withheld under the prerender crawl for the same reason as the fetch
             error branch above — a build-time Sanity blip must not snapshot a
             noindex "Article Not Found" page over a real post. */}
@@ -344,16 +344,16 @@ const BlogPost = () => {
         )}
         <div className="pt-32 pb-24">
           <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-            <Icon name="article" className="text-6xl text-altivum-silver mb-6" />
-            <h1 className="text-white mb-4" style={typography.sectionHeader}>
+            <Icon name="article" className="text-6xl text-muted mb-6" />
+            <h1 className="text-ink mb-4" style={typography.sectionHeader}>
               Article Not Found
             </h1>
-            <p className="text-altivum-silver mb-8" style={typography.bodyText}>
+            <p className="text-muted mb-8" style={typography.bodyText}>
               The article you're looking for doesn't exist or has been moved.
             </p>
             <ViewTransitionLink
               to="/blog"
-              className="inline-flex items-center px-6 py-3 bg-altivum-gold text-altivum-dark font-semibold hover:bg-white transition-colors"
+              className="inline-flex items-center px-6 py-3 bg-accent text-canvas font-semibold hover:bg-ink transition-colors"
             >
               <Icon name="arrow_back" className="mr-2 text-sm" />
               Back to Blog
@@ -384,7 +384,7 @@ const BlogPost = () => {
     : 'https://thechrisgrey.com/og.png';
 
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <ReadingProgressBar />
       <SEO
         title={post.seoTitle || post.title}
@@ -433,7 +433,7 @@ const BlogPost = () => {
               priority
               className="w-full h-full object-cover opacity-30"
             />
-            <div className="absolute inset-0 bg-linear-to-b from-altivum-dark/50 via-altivum-dark/80 to-altivum-dark"></div>
+            <div className="absolute inset-0 bg-linear-to-b from-canvas/50 via-canvas/80 to-canvas"></div>
           </div>
         )}
 
@@ -446,27 +446,27 @@ const BlogPost = () => {
           {/* Back link */}
           <ViewTransitionLink
             to="/blog"
-            className="inline-flex items-center text-altivum-silver hover:text-altivum-gold transition-colors mb-8"
+            className="inline-flex items-center text-muted hover:text-accent transition-colors mb-8"
           >
             <Icon name="arrow_back" className="mr-2 text-sm" />
             Back to Blog
           </ViewTransitionLink>
 
           {/* Meta info */}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-altivum-gold uppercase tracking-wider font-medium mb-6">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-accent uppercase tracking-wider font-medium mb-6">
             <span>{post.category}</span>
-            <span className="text-altivum-silver">-</span>
+            <span className="text-muted">-</span>
             <span>{formatDate(post.publishedAt)}</span>
             {post.readingTime && (
               <>
-                <span className="text-altivum-silver">-</span>
+                <span className="text-muted">-</span>
                 <span>{post.readingTime} min read</span>
               </>
             )}
           </div>
 
           {/* Title */}
-          <h1 className="text-white mb-6" style={typography.heroHeader}>
+          <h1 className="text-ink mb-6" style={typography.heroHeader}>
             {post.title}
           </h1>
 
@@ -483,7 +483,7 @@ const BlogPost = () => {
                 <ViewTransitionLink
                   key={tag._id}
                   to={`/blog?tag=${tag.slug.current}`}
-                  className="px-3 py-1 text-sm bg-altivum-gold/10 text-altivum-gold rounded-sm hover:bg-altivum-gold/20 transition-colors"
+                  className="px-3 py-1 text-sm bg-accent/10 text-accent rounded-sm hover:bg-accent/20 transition-colors"
                 >
                   {tag.title}
                 </ViewTransitionLink>
@@ -492,11 +492,11 @@ const BlogPost = () => {
           )}
 
           {/* Share buttons */}
-          <div className="flex items-center gap-4 pb-8 border-b border-white/10">
-            <span className="text-altivum-silver text-sm">Share:</span>
+          <div className="flex items-center gap-4 pb-8 border-b border-ink/10">
+            <span className="text-muted text-sm">Share:</span>
             <button
               onClick={copyToClipboard}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-sm hover:border-altivum-gold hover:text-altivum-gold transition-colors text-altivum-silver text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-ink/5 border border-ink/10 rounded-sm hover:border-accent hover:text-accent transition-colors text-muted text-sm"
               title="Copy link"
             >
               <Icon name={copied ? 'check' : 'link'} className="text-sm" />
@@ -504,14 +504,14 @@ const BlogPost = () => {
             </button>
             <button
               onClick={shareToTwitter}
-              className="flex items-center justify-center w-10 h-10 bg-white/5 border border-white/10 rounded-sm hover:border-altivum-gold hover:text-altivum-gold transition-colors text-altivum-silver"
+              className="flex items-center justify-center w-10 h-10 bg-ink/5 border border-ink/10 rounded-sm hover:border-accent hover:text-accent transition-colors text-muted"
               title="Share on X (Twitter)"
             >
               <SocialIcon platform="twitter" className="w-4 h-4" />
             </button>
             <button
               onClick={shareToLinkedIn}
-              className="flex items-center justify-center w-10 h-10 bg-white/5 border border-white/10 rounded-sm hover:border-altivum-gold hover:text-altivum-gold transition-colors text-altivum-silver"
+              className="flex items-center justify-center w-10 h-10 bg-ink/5 border border-ink/10 rounded-sm hover:border-accent hover:text-accent transition-colors text-muted"
               title="Share on LinkedIn"
             >
               <SocialIcon platform="linkedin" className="w-4 h-4" />
@@ -530,7 +530,7 @@ const BlogPost = () => {
             // portableTextComponents, which is where it should be changed.
             <PortableText value={post.body} components={portableTextComponents} />
           ) : (
-            <p className="text-altivum-silver" style={typography.bodyText}>
+            <p className="text-muted" style={typography.bodyText}>
               {post.excerpt}
             </p>
           )}
@@ -543,15 +543,15 @@ const BlogPost = () => {
               card at all rather than a download button pointing at
               `javascript:`/`data:`. */}
           {post.pdfUrl && isAllowedHref(post.pdfUrl) && (
-            <div className="mt-16 pt-8 border-t border-white/10">
-              <div className="bg-white/5 rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-6 border border-white/5 hover:border-altivum-gold/30 transition-colors">
+            <div className="mt-16 pt-8 border-t border-ink/10">
+              <div className="bg-ink/5 rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-6 border border-ink/5 hover:border-accent/30 transition-colors">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-altivum-gold/10 rounded-lg flex items-center justify-center text-altivum-gold">
+                  <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center text-accent">
                     <Icon name="picture_as_pdf" className="text-3xl" />
                   </div>
                   <div>
-                    <h4 className="text-white font-medium text-lg">Download Article PDF</h4>
-                    <p className="text-altivum-silver text-sm">Read the full article offline</p>
+                    <h4 className="text-ink font-medium text-lg">Download Article PDF</h4>
+                    <p className="text-muted text-sm">Read the full article offline</p>
                   </div>
                 </div>
                 <a
@@ -559,7 +559,7 @@ const BlogPost = () => {
                   download
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-6 py-3 bg-altivum-gold text-altivum-dark font-semibold rounded-lg hover:bg-white transition-colors flex items-center gap-2 whitespace-nowrap"
+                  className="px-6 py-3 bg-accent text-canvas font-semibold rounded-lg hover:bg-ink transition-colors flex items-center gap-2 whitespace-nowrap"
                 >
                   Download PDF
                   <Icon name="download" className="text-sm" />
@@ -572,22 +572,22 @@ const BlogPost = () => {
 
       {/* Series Navigation */}
       {post.series && (
-        <section className="py-12 border-t border-white/10">
+        <section className="py-12 border-t border-ink/10">
           <div className="max-w-3xl mx-auto px-6 lg:px-8">
-            <div className="bg-altivum-navy/30 rounded-xl p-6 border border-white/5">
+            <div className="bg-surface/30 rounded-xl p-6 border border-ink/5">
               <div className="flex items-center gap-3 mb-4">
-                <Icon name="library_books" className="text-altivum-gold" />
+                <Icon name="library_books" className="text-accent" />
                 <div>
-                  <p className="text-altivum-silver text-sm">Part of series</p>
-                  <h3 id={slugify(post.series.title)} className="text-white font-medium">
+                  <p className="text-muted text-sm">Part of series</p>
+                  <h3 id={slugify(post.series.title)} className="text-ink font-medium">
                     {post.series.title}
                   </h3>
                 </div>
               </div>
-              {post.series.description && <p className="text-altivum-silver/70 text-sm">{post.series.description}</p>}
+              {post.series.description && <p className="text-muted/70 text-sm">{post.series.description}</p>}
               <ViewTransitionLink
                 to={`/blog?series=${post.series.slug.current}`}
-                className="inline-flex items-center mt-4 text-altivum-gold text-sm hover:underline"
+                className="inline-flex items-center mt-4 text-accent text-sm hover:underline"
               >
                 View all posts in this series
                 <Icon name="arrow_forward" className="text-sm ml-1" />
@@ -599,29 +599,27 @@ const BlogPost = () => {
       )}
 
       {/* Author Bio Section */}
-      <section className="py-12 border-t border-white/10">
+      <section className="py-12 border-t border-ink/10">
         <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-start gap-6 p-6 bg-altivum-navy/30 rounded-lg border border-white/5">
+          <div className="flex flex-col sm:flex-row items-start gap-6 p-6 bg-surface/30 rounded-lg border border-ink/5">
             <ResponsiveImage
               src={profileImage}
               alt="Christian Perez"
               sizes="80px"
-              className="w-20 h-20 rounded-full object-cover border-2 border-altivum-gold/30 shrink-0"
+              className="w-20 h-20 rounded-full object-cover border-2 border-accent/30 shrink-0"
             />
             <div>
-              <h3 id={slugify('Who is the Author?')} className="text-white font-semibold text-lg mb-1">
+              <h3 id={slugify('Who is the Author?')} className="text-ink font-semibold text-lg mb-1">
                 Who is the Author?
               </h3>
-              <p className="text-altivum-gold text-sm mb-3">
-                Christian Perez - Founder & CEO, QDEV INC and Altivum Inc.
-              </p>
-              <p className="text-altivum-silver text-sm leading-relaxed mb-4">
+              <p className="text-accent text-sm mb-3">Christian Perez - Founder & CEO, QDEV INC and Altivum Inc.</p>
+              <p className="text-muted text-sm leading-relaxed mb-4">
                 Former Green Beret, host of The Vector Podcast, and author of "Beyond the Assessment." Christian writes
                 about AI adoption, veteran entrepreneurship, and lessons learned from a decade in Special Operations.
               </p>
               <ViewTransitionLink
                 to="/about"
-                className="text-altivum-gold text-sm hover:text-white transition-colors inline-flex items-center gap-1"
+                className="text-accent text-sm hover:text-ink transition-colors inline-flex items-center gap-1"
               >
                 Learn more about Christian
                 <Icon name="arrow_forward" className="text-sm" />
@@ -633,9 +631,9 @@ const BlogPost = () => {
 
       {/* Related Posts */}
       {post.relatedPosts && post.relatedPosts.length > 0 && (
-        <section className="py-16 border-t border-white/10">
+        <section className="py-16 border-t border-ink/10">
           <div className="max-w-5xl mx-auto px-6 lg:px-8">
-            <h2 id={slugify('What Should You Read Next?')} className="text-white mb-8" style={typography.sectionHeader}>
+            <h2 id={slugify('What Should You Read Next?')} className="text-ink mb-8" style={typography.sectionHeader}>
               What Should You Read Next?
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -648,12 +646,12 @@ const BlogPost = () => {
       )}
 
       {/* Newsletter & CTA */}
-      <section className="py-16 bg-linear-to-b from-altivum-dark to-altivum-navy/30 border-t border-white/10">
+      <section className="py-16 bg-linear-to-b from-canvas to-surface/30 border-t border-ink/10">
         <div className="max-w-3xl mx-auto px-6 lg:px-8 text-center">
-          <h3 id={slugify('Enjoyed this article?')} className="text-white mb-4" style={typography.cardTitleLarge}>
+          <h3 id={slugify('Enjoyed this article?')} className="text-ink mb-4" style={typography.cardTitleLarge}>
             Enjoyed this article?
           </h3>
-          <p className="text-altivum-silver mb-8" style={typography.bodyText}>
+          <p className="text-muted mb-8" style={typography.bodyText}>
             Subscribe to get new articles delivered directly to your inbox.
           </p>
 
@@ -662,7 +660,7 @@ const BlogPost = () => {
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
             <ViewTransitionLink
               to="/blog"
-              className="inline-flex items-center justify-center px-6 py-3 bg-white/5 border border-white/10 text-white font-medium hover:border-altivum-gold hover:text-altivum-gold transition-colors"
+              className="inline-flex items-center justify-center px-6 py-3 bg-ink/5 border border-ink/10 text-ink font-medium hover:border-accent hover:text-accent transition-colors"
             >
               <Icon name="arrow_back" className="mr-2 text-sm" />
               More Articles
@@ -671,7 +669,7 @@ const BlogPost = () => {
               href={SOCIAL_LINKS.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center px-6 py-3 bg-white/5 border border-white/10 text-white font-medium hover:border-altivum-gold hover:text-altivum-gold transition-colors"
+              className="inline-flex items-center justify-center px-6 py-3 bg-ink/5 border border-ink/10 text-ink font-medium hover:border-accent hover:text-accent transition-colors"
             >
               Connect on LinkedIn
               <Icon name="open_in_new" className="ml-2 text-sm" />

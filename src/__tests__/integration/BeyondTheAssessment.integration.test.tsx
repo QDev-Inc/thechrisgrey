@@ -61,8 +61,8 @@ describe('Beyond the Assessment Page Integration', () => {
     it('is styled as the primary (gold) call-to-action', () => {
       renderPage();
       const cta = screen.getByRole('link', { name: /get the book/i });
-      expect(cta.className).toContain('bg-altivum-gold');
-      expect(cta.className).toContain('text-altivum-dark');
+      expect(cta.className).toContain('bg-accent');
+      expect(cta.className).toContain('text-canvas');
     });
   });
 

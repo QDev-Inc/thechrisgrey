@@ -98,16 +98,14 @@ export function Waitlist({
   const padding = compact ? 'p-5' : 'p-6';
 
   return (
-    <div
-      className={`rounded-lg border border-altivum-gold/20 bg-linear-to-br from-altivum-navy/80 to-altivum-blue/40 ${padding}`}
-    >
+    <div className={`rounded-lg border border-accent/20 bg-linear-to-br from-surface/80 to-raised/40 ${padding}`}>
       {heading && (
-        <h3 className="text-white mb-2" style={compact ? typography.cardTitleSmall : typography.cardTitleLarge}>
+        <h3 className="text-ink mb-2" style={compact ? typography.cardTitleSmall : typography.cardTitleLarge}>
           {heading}
         </h3>
       )}
       {subheading && (
-        <p className="text-altivum-silver mb-4" style={typography.bodyText}>
+        <p className="text-muted mb-4" style={typography.bodyText}>
           {subheading}
         </p>
       )}
@@ -133,7 +131,7 @@ export function Waitlist({
             placeholder="you@example.com"
             disabled={isLoading}
             required
-            className="flex-1 px-4 py-2.5 bg-altivum-dark border border-white/10 rounded-md text-white placeholder:text-altivum-silver/60 focus:outline-hidden focus:border-altivum-gold/50 focus:ring-1 focus:ring-altivum-gold/30 transition-colors disabled:opacity-60"
+            className="flex-1 px-4 py-2.5 bg-canvas border border-ink/10 rounded-md text-ink placeholder:text-muted/60 focus:outline-hidden focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors disabled:opacity-60"
             aria-invalid={status.kind === 'error'}
             aria-describedby={status.kind === 'error' ? 'blueprint-waitlist-error' : undefined}
           />
@@ -142,14 +140,14 @@ export function Waitlist({
             disabled={isLoading}
             className={`inline-flex items-center justify-center px-5 py-2.5 rounded-md border transition-colors ${
               isLoading
-                ? 'border-white/10 bg-altivum-slate/40 text-altivum-silver cursor-not-allowed'
-                : 'border-altivum-gold/60 bg-altivum-gold text-altivum-dark hover:bg-white hover:border-white'
+                ? 'border-ink/10 bg-edge/40 text-muted cursor-not-allowed'
+                : 'border-accent/60 bg-accent text-canvas hover:bg-ink hover:border-ink'
             }`}
             style={typography.smallText}
           >
             {isLoading && (
               <span
-                className="w-4 h-4 mr-2 border-2 border-altivum-dark/40 border-t-altivum-dark rounded-full animate-spin"
+                className="w-4 h-4 mr-2 border-2 border-canvas/40 border-t-canvas rounded-full animate-spin"
                 aria-hidden="true"
               />
             )}

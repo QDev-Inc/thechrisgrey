@@ -93,13 +93,13 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
         role="dialog"
         aria-modal="true"
         aria-label="Alti - Altivum's AI Agent"
-        className="fixed bottom-[calc(6rem+var(--consent-bottom,0px))] right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] h-[calc(100dvh-11rem-var(--consent-bottom,0px))] sm:w-[400px] sm:h-[560px] bg-altivum-navy border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-widget-open"
+        className="fixed bottom-[calc(6rem+var(--consent-bottom,0px))] right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] h-[calc(100dvh-11rem-var(--consent-bottom,0px))] sm:w-[400px] sm:h-[560px] bg-surface border border-ink/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-widget-open"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-altivum-dark/60 backdrop-blur-xs shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-ink/10 bg-canvas/60 backdrop-blur-xs shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="text-white text-sm" style={typography.smallText}>
+            <span className="text-ink text-sm" style={typography.smallText}>
               Alti<sup className="text-[8px]">TM</sup>
             </span>
           </div>
@@ -115,7 +115,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
             <button
               onClick={onForgetMe}
               disabled={isForgetting}
-              className="p-1.5 text-altivum-silver hover:text-white rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-altivum-silver"
+              className="p-1.5 text-muted hover:text-ink rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-muted"
               aria-label="Forget me"
               title="Forget me — delete everything Alti has saved about you"
             >
@@ -124,7 +124,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
             {hasUserMessages && (
               <button
                 onClick={handleClearConversation}
-                className="p-1.5 text-altivum-silver hover:text-white rounded-sm transition-colors duration-200"
+                className="p-1.5 text-muted hover:text-ink rounded-sm transition-colors duration-200"
                 aria-label="Clear conversation"
               >
                 <Icon name="refresh" className="text-lg" />
@@ -132,14 +132,14 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
             )}
             <button
               onClick={handleExpand}
-              className="p-1.5 text-altivum-silver hover:text-white rounded-sm transition-colors duration-200"
+              className="p-1.5 text-muted hover:text-ink rounded-sm transition-colors duration-200"
               aria-label="Open full chat"
             >
               <Icon name="open_in_full" className="text-lg" />
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-altivum-silver hover:text-white rounded-sm transition-colors duration-200"
+              className="p-1.5 text-muted hover:text-ink rounded-sm transition-colors duration-200"
               aria-label="Close chat"
             >
               <Icon name="close" className="text-lg" />
@@ -185,7 +185,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
               <div className="px-4 pt-4">
                 <button
                   onClick={() => handleSuggestionSelect(MEMORY_INSPECTION_PROMPT)}
-                  className="w-full px-4 py-2 border border-altivum-gold/40 rounded-full text-altivum-gold hover:bg-altivum-gold/10 transition-all duration-200 text-sm touch-manipulation flex items-center justify-center gap-2"
+                  className="w-full px-4 py-2 border border-accent/40 rounded-full text-accent hover:bg-accent/10 transition-all duration-200 text-sm touch-manipulation flex items-center justify-center gap-2"
                 >
                   <Icon name="psychology" className="text-sm" aria-hidden="true" />
                   <span>{MEMORY_INSPECTION_PROMPT}</span>

@@ -45,22 +45,22 @@ const Altivum = () => {
       preview: "Why Altivum exists and the future I'm building",
       content: (
         <div className="space-y-4">
-          <p className="text-altivum-silver" style={typography.bodyText}>
+          <p className="text-muted" style={typography.bodyText}>
             Altivum™ Inc. is a veteran-founded technology firm building intelligent, cloud-native architectures that
             integrate AI at the core of their operations. Our mission is to engineer artificial intelligence systems
             that empower people and organizations to adapt and excel.
           </p>
-          <p className="text-altivum-silver" style={typography.bodyText}>
+          <p className="text-muted" style={typography.bodyText}>
             From local business enablement to national mission alignment, we translate real-world experience into
             transformative digital solutions. Designed to operate at speed, serve with integrity, and endure.
           </p>
-          <p className="text-altivum-silver" style={typography.bodyText}>
+          <p className="text-muted" style={typography.bodyText}>
             Our technology bridges military precision with civilian innovation, creating systems that empower veterans
             to lead in any environment. We transform experience into advantage through intelligence, structure, and
             measurable impact.
           </p>
-          <div className="mt-6 p-4 bg-altivum-navy/30 rounded-lg border-l-4 border-altivum-gold">
-            <p className="text-altivum-gold italic" style={typography.bodyText}>
+          <div className="mt-6 p-4 bg-surface/30 rounded-lg border-l-4 border-accent">
+            <p className="text-accent italic" style={typography.bodyText}>
               "We deploy AI into high-stakes, real-world environments, not just to test performance, but to expand its
               frontier by solving problems that matter."
             </p>
@@ -73,24 +73,24 @@ const Altivum = () => {
       preview: 'Three imperatives that drive everything we build',
       content: (
         <div className="space-y-4">
-          <p className="text-altivum-silver" style={typography.bodyText}>
+          <p className="text-muted" style={typography.bodyText}>
             In February 2025, I made a deliberate choice: Altivum would be a Public Benefit Corporation because
             profitability and public benefit are not mutually exclusive.
           </p>
-          <h4 className="text-white mt-6" style={typography.cardTitleSmall}>
+          <h4 className="text-ink mt-6" style={typography.cardTitleSmall}>
             Our Imperatives
           </h4>
           <ul className="space-y-3">
             {IMPERATIVES.map((imperative) => (
-              <li key={imperative.title} className="flex items-start text-altivum-silver" style={typography.bodyText}>
-                <span className="text-altivum-gold mr-3 mt-1">→</span>
+              <li key={imperative.title} className="flex items-start text-muted" style={typography.bodyText}>
+                <span className="text-accent mr-3 mt-1">→</span>
                 <div>
-                  <span className="font-semibold text-white">{imperative.title}:</span> {imperative.description}
+                  <span className="font-semibold text-ink">{imperative.title}:</span> {imperative.description}
                 </div>
               </li>
             ))}
           </ul>
-          <p className="text-altivum-silver mt-6" style={typography.bodyText}>
+          <p className="text-muted mt-6" style={typography.bodyText}>
             These imperatives guide every line of code, every deployment, and every partnership. They define who we are
             and what we're building.
           </p>
@@ -102,59 +102,59 @@ const Altivum = () => {
       preview: 'Operational excellence criteria that define our standard',
       content: (
         <div className="space-y-4">
-          <p className="text-altivum-silver" style={typography.bodyText}>
+          <p className="text-muted" style={typography.bodyText}>
             The goal is to be the hub of Cloud and AI architecture, inference, and data in Clarksville and the
             surrounding areas. We're building the technical infrastructure and talent pipeline that positions this
             region as a center of excellence for intelligent systems and cloud-native solutions.
           </p>
-          <h4 className="text-white mt-6" style={typography.cardTitleSmall}>
+          <h4 className="text-ink mt-6" style={typography.cardTitleSmall}>
             Operational Excellence Criteria
           </h4>
           <ul className="space-y-3">
-            <li className="flex items-start text-altivum-silver" style={typography.bodyText}>
-              <span className="text-altivum-gold mr-3 mt-1">→</span>
+            <li className="flex items-start text-muted" style={typography.bodyText}>
+              <span className="text-accent mr-3 mt-1">→</span>
               <div>
-                <span className="font-semibold text-white">Accuracy:</span> Every system must deliver reliable,
-                verifiable outputs, whether it's a semantic summary, alignment score, or chatbot response.
+                <span className="font-semibold text-ink">Accuracy:</span> Every system must deliver reliable, verifiable
+                outputs, whether it's a semantic summary, alignment score, or chatbot response.
               </div>
             </li>
-            <li className="flex items-start text-altivum-silver" style={typography.bodyText}>
-              <span className="text-altivum-gold mr-3 mt-1">→</span>
+            <li className="flex items-start text-muted" style={typography.bodyText}>
+              <span className="text-accent mr-3 mt-1">→</span>
               <div>
-                <span className="font-semibold text-white">Effectiveness:</span> Features must produce meaningful
-                outcomes for the user. If it doesn't move the mission forward, it doesn't ship.
+                <span className="font-semibold text-ink">Effectiveness:</span> Features must produce meaningful outcomes
+                for the user. If it doesn't move the mission forward, it doesn't ship.
               </div>
             </li>
-            <li className="flex items-start text-altivum-silver" style={typography.bodyText}>
-              <span className="text-altivum-gold mr-3 mt-1">→</span>
+            <li className="flex items-start text-muted" style={typography.bodyText}>
+              <span className="text-accent mr-3 mt-1">→</span>
               <div>
-                <span className="font-semibold text-white">Efficient Use of Resources:</span> Infrastructure, compute,
-                and development time must be optimized. Lean execution is not optional. It's a principle.
+                <span className="font-semibold text-ink">Efficient Use of Resources:</span> Infrastructure, compute, and
+                development time must be optimized. Lean execution is not optional. It's a principle.
               </div>
             </li>
-            <li className="flex items-start text-altivum-silver" style={typography.bodyText}>
-              <span className="text-altivum-gold mr-3 mt-1">→</span>
+            <li className="flex items-start text-muted" style={typography.bodyText}>
+              <span className="text-accent mr-3 mt-1">→</span>
               <div>
-                <span className="font-semibold text-white">Security:</span> From data handling to IAM policies, all
+                <span className="font-semibold text-ink">Security:</span> From data handling to IAM policies, all
                 systems must be secure by design. Veterans entrust Altivum with sensitive transitions. That trust must
                 be earned and defended.
               </div>
             </li>
-            <li className="flex items-start text-altivum-silver" style={typography.bodyText}>
-              <span className="text-altivum-gold mr-3 mt-1">→</span>
+            <li className="flex items-start text-muted" style={typography.bodyText}>
+              <span className="text-accent mr-3 mt-1">→</span>
               <div>
-                <span className="font-semibold text-white">Scalability:</span> Every feature must be architected to
-                grow, from a single veteran to an enterprise or federal deployment, without rework.
+                <span className="font-semibold text-ink">Scalability:</span> Every feature must be architected to grow,
+                from a single veteran to an enterprise or federal deployment, without rework.
               </div>
             </li>
           </ul>
-          <div className="mt-6 p-4 bg-altivum-gold/10 rounded-lg border border-altivum-gold/30">
-            <p className="text-altivum-silver" style={typography.bodyText}>
-              <span className="font-semibold text-white">My Legacy:</span> Empowerment. Emblematic of the first SOF
-              Truth, Altivum is built on the principle that humans are more important than hardware. People—not
-              equipment—make the critical difference. The right people, highly trained and working as a team, will
-              accomplish the mission with the equipment available. The best technology in the world cannot compensate
-              for a lack of the right people.
+          <div className="mt-6 p-4 bg-accent/10 rounded-lg border border-accent/30">
+            <p className="text-muted" style={typography.bodyText}>
+              <span className="font-semibold text-ink">My Legacy:</span> Empowerment. Emblematic of the first SOF Truth,
+              Altivum is built on the principle that humans are more important than hardware. People—not equipment—make
+              the critical difference. The right people, highly trained and working as a team, will accomplish the
+              mission with the equipment available. The best technology in the world cannot compensate for a lack of the
+              right people.
             </p>
           </div>
         </div>
@@ -163,7 +163,7 @@ const Altivum = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Altivum Inc."
         description="Altivum Inc. is a veteran-founded public benefit corporation building intelligent, cloud-native architectures. Three divisions: Vanguard, Logic, and Press."
@@ -190,7 +190,7 @@ const Altivum = () => {
                 src={altivumLogo}
                 alt="Altivum Inc."
                 sizes="(min-width: 768px) 768px, 100vw"
-                className="w-full max-w-3xl mx-auto opacity-90"
+                className="w-full max-w-3xl mx-auto opacity-90 mono-on-light"
                 priority
               />
               <h1 className="sr-only">Altivum Inc. - Veteran-Founded AI Technology Company</h1>
@@ -216,10 +216,10 @@ const Altivum = () => {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Veteran Business of the Month — Clarksville Chamber, December 2025 (opens in new tab)"
-          className="absolute bottom-8 left-8 z-20 text-xs text-altivum-silver/60 hover:text-altivum-gold transition-colors"
+          className="absolute bottom-8 left-8 z-20 text-xs text-muted/60 hover:text-accent transition-colors"
         >
           Veteran Business of the Month
-          <span className="block text-[10px] text-altivum-silver/40">Clarksville Chamber - Dec 2025</span>
+          <span className="block text-[10px] text-muted/40">Clarksville Chamber - Dec 2025</span>
         </a>
       </section>
 
@@ -230,27 +230,27 @@ const Altivum = () => {
             <QuestionHeading as="h2" className="mb-4">
               What is the Altivum ecosystem?
             </QuestionHeading>
-            <p className="text-altivum-silver max-w-2xl mx-auto" style={typography.subtitle}>
+            <p className="text-muted max-w-2xl mx-auto" style={typography.subtitle}>
               A unified structure designed for impact
             </p>
           </div>
 
           <div className="relative">
             {/* Connecting Lines (Desktop) */}
-            <div className="hidden md:block absolute top-12 left-1/2 -translate-x-1/2 w-3/4 h-24 border-t border-l border-r border-altivum-gold/30 rounded-t-3xl -z-10"></div>
-            <div className="hidden md:block absolute top-12 left-1/2 -translate-x-1/2 w-px h-12 bg-altivum-gold/30 -z-10"></div>
+            <div className="hidden md:block absolute top-12 left-1/2 -translate-x-1/2 w-3/4 h-24 border-t border-l border-r border-accent/30 rounded-t-3xl -z-10"></div>
+            <div className="hidden md:block absolute top-12 left-1/2 -translate-x-1/2 w-px h-12 bg-accent/30 -z-10"></div>
 
             {/* HQ Node */}
             <div className="flex justify-center mb-16 md:mb-24 relative z-10">
-              <div className="bg-altivum-dark border border-altivum-gold/50 px-8 py-6 rounded-lg text-center min-w-[200px] shadow-[0_0_30px_rgba(197,165,114,0.1)]">
+              <div className="bg-canvas border border-accent/50 px-8 py-6 rounded-lg text-center min-w-[200px] shadow-[0_0_30px_color-mix(in_oklab,var(--color-accent)_10%,transparent)]">
                 <h3
                   id="altivum-hq"
-                  className="text-altivum-gold font-semibold tracking-widest uppercase"
+                  className="text-accent font-semibold tracking-widest uppercase"
                   style={typography.cardTitleSmall}
                 >
                   Altivum HQ
                 </h3>
-                <p className="text-altivum-silver mt-2" style={typography.smallText}>
+                <p className="text-muted mt-2" style={typography.smallText}>
                   Strategic Core
                 </p>
               </div>
@@ -260,47 +260,43 @@ const Altivum = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-4 lg:gap-8">
               {/* Vanguard */}
               <div className="flex flex-col items-center opacity-0 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                <div className="hidden md:block w-px h-12 bg-altivum-gold/30 mb-4"></div>
-                <div className="bg-altivum-navy/30 border border-altivum-slate/30 p-6 rounded-lg w-full max-w-sm hover:border-altivum-gold/30 transition-colors duration-300 group">
+                <div className="hidden md:block w-px h-12 bg-accent/30 mb-4"></div>
+                <div className="bg-surface/30 border border-edge/30 p-6 rounded-lg w-full max-w-sm hover:border-accent/30 transition-colors duration-300 group">
                   <h4
-                    className="text-white mb-3 group-hover:text-altivum-gold transition-colors"
+                    className="text-ink mb-3 group-hover:text-accent transition-colors"
                     style={typography.cardTitleSmall}
                   >
                     Altivum Vanguard
                   </h4>
-                  <p className="text-altivum-silver mb-4" style={typography.bodyText}>
-                    Serving the <span className="text-white">veteran population</span>. Empowering those who served with
+                  <p className="text-muted mb-4" style={typography.bodyText}>
+                    Serving the <span className="text-ink">veteran population</span>. Empowering those who served with
                     technology and opportunity.
                   </p>
-                  <ul
-                    className="text-altivum-silver/70 space-y-1 border-t border-altivum-slate/20 pt-3"
-                    style={typography.smallText}
-                  >
+                  <ul className="text-muted/70 space-y-1 border-t border-edge/20 pt-3" style={typography.smallText}>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>
                       <a
                         href="https://vetroi.altivum.ai"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hover:text-altivum-gold transition-colors"
+                        className="hover:text-accent transition-colors"
                       >
                         VetROI™
                       </a>
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>
                       <a
                         href="https://elo.altivum.ai"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hover:text-altivum-gold transition-colors"
+                        className="hover:text-accent transition-colors"
                       >
                         Elo™
                       </a>
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>NextMission.ai on Amazon
-                      PartyRock
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>NextMission.ai on Amazon PartyRock
                     </li>
                   </ul>
                 </div>
@@ -308,33 +304,30 @@ const Altivum = () => {
 
               {/* Logic */}
               <div className="flex flex-col items-center opacity-0 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-                <div className="hidden md:block w-px h-12 bg-altivum-gold/30 mb-4"></div>
-                <div className="bg-altivum-navy/30 border border-altivum-slate/30 p-6 rounded-lg w-full max-w-sm hover:border-altivum-gold/30 transition-colors duration-300 group">
+                <div className="hidden md:block w-px h-12 bg-accent/30 mb-4"></div>
+                <div className="bg-surface/30 border border-edge/30 p-6 rounded-lg w-full max-w-sm hover:border-accent/30 transition-colors duration-300 group">
                   <h4
-                    className="text-white mb-3 group-hover:text-altivum-gold transition-colors"
+                    className="text-ink mb-3 group-hover:text-accent transition-colors"
                     style={typography.cardTitleSmall}
                   >
                     Altivum Logic
                   </h4>
-                  <p className="text-altivum-silver mb-4" style={typography.bodyText}>
-                    Serving <span className="text-white">small businesses</span>. Democratizing access to
-                    enterprise-grade cloud & AI solutions.
+                  <p className="text-muted mb-4" style={typography.bodyText}>
+                    Serving <span className="text-ink">small businesses</span>. Democratizing access to enterprise-grade
+                    cloud & AI solutions.
                   </p>
-                  <ul
-                    className="text-altivum-silver/70 space-y-1 border-t border-altivum-slate/20 pt-3"
-                    style={typography.smallText}
-                  >
+                  <ul className="text-muted/70 space-y-1 border-t border-edge/20 pt-3" style={typography.smallText}>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>Web Design
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>Web Design
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>SEO and AEO
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>SEO and AEO
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>Cloud Migration
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>Cloud Migration
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>AI Integration
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>AI Integration
                     </li>
                   </ul>
                 </div>
@@ -342,32 +335,29 @@ const Altivum = () => {
 
               {/* Press */}
               <div className="flex flex-col items-center opacity-0 animate-fade-in" style={{ animationDelay: '0.6s' }}>
-                <div className="hidden md:block w-px h-12 bg-altivum-gold/30 mb-4"></div>
-                <div className="bg-altivum-navy/30 border border-altivum-slate/30 p-6 rounded-lg w-full max-w-sm hover:border-altivum-gold/30 transition-colors duration-300 group">
+                <div className="hidden md:block w-px h-12 bg-accent/30 mb-4"></div>
+                <div className="bg-surface/30 border border-edge/30 p-6 rounded-lg w-full max-w-sm hover:border-accent/30 transition-colors duration-300 group">
                   <h4
-                    className="text-white mb-3 group-hover:text-altivum-gold transition-colors"
+                    className="text-ink mb-3 group-hover:text-accent transition-colors"
                     style={typography.cardTitleSmall}
                   >
                     Altivum Press
                   </h4>
-                  <p className="text-altivum-silver mb-4" style={typography.bodyText}>
+                  <p className="text-muted mb-4" style={typography.bodyText}>
                     The media arm amplifying our message.
                   </p>
-                  <ul
-                    className="text-altivum-silver/70 space-y-1 border-t border-altivum-slate/20 pt-3"
-                    style={typography.smallText}
-                  >
+                  <ul className="text-muted/70 space-y-1 border-t border-edge/20 pt-3" style={typography.smallText}>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>Social Media
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>Social Media
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>Publications & Books
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>Publications & Books
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>Blogs
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>Blogs
                     </li>
                     <li className="flex items-center">
-                      <span className="w-1 h-1 bg-altivum-gold rounded-full mr-2"></span>The Vector Podcast
+                      <span className="w-1 h-1 bg-accent rounded-full mr-2"></span>The Vector Podcast
                     </li>
                   </ul>
                 </div>
@@ -386,11 +376,11 @@ const Altivum = () => {
           className="w-full h-full object-cover block opacity-60"
           style={{ objectPosition: 'center 90%' }}
         />
-        <div className="absolute inset-0 bg-linear-to-t from-altivum-dark via-transparent to-transparent"></div>
+        <div className="absolute inset-0 bg-linear-to-t from-canvas via-transparent to-transparent"></div>
       </section>
 
       {/* Founder Timeline */}
-      <section className="py-14 md:py-24 bg-altivum-dark">
+      <section className="py-14 md:py-24 bg-canvas">
         <div className="max-w-3xl mx-auto px-6 lg:px-8">
           <div className="text-center mb-16">
             <QuestionHeading as="h2" className="mb-4">
@@ -403,22 +393,19 @@ const Altivum = () => {
           <MobileCollapse label="Show full timeline" size="tall">
             <div className="space-y-8">
               {timelineItems.map((item, index) => (
-                <div key={index} className="border-l border-altivum-slate/30 pl-8 relative group">
-                  <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300"></div>
+                <div key={index} className="border-l border-edge/30 pl-8 relative group">
+                  <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-edge/50 group-hover:bg-accent transition-colors duration-300"></div>
 
                   <div className="mb-4">
-                    <QuestionHeading
-                      as="h3"
-                      className="mb-2 group-hover:text-altivum-gold transition-colors duration-300"
-                    >
+                    <QuestionHeading as="h3" className="mb-2 group-hover:text-accent transition-colors duration-300">
                       {item.title}
                     </QuestionHeading>
-                    <p className="text-altivum-silver/80 italic" style={typography.bodyText}>
+                    <p className="text-muted/80 italic" style={typography.bodyText}>
                       {item.preview}
                     </p>
                   </div>
 
-                  <div className="text-altivum-silver/70" style={typography.bodyText}>
+                  <div className="text-muted/70" style={typography.bodyText}>
                     {item.content}
                   </div>
                 </div>
@@ -435,7 +422,7 @@ const Altivum = () => {
             <QuestionHeading as="h2" className="mb-6">
               What is Altivum's mission?
             </QuestionHeading>
-            <p className="text-altivum-silver" style={typography.subtitle}>
+            <p className="text-muted" style={typography.subtitle}>
               To engineer artificial intelligence systems that empower people and organizations to adapt and excel. From
               local business enablement to national mission alignment, we translate real-world experience into
               transformative digital solutions.
@@ -443,19 +430,19 @@ const Altivum = () => {
           </div>
 
           <div className="max-w-4xl mx-auto mb-16">
-            <QuestionHeading as="h3" className="text-white mb-8 text-center">
+            <QuestionHeading as="h3" className="text-ink mb-8 text-center">
               What are Altivum's imperatives?
             </QuestionHeading>
             <div className="space-y-6">
               {IMPERATIVES.map((imperative) => (
                 <div
                   key={imperative.title}
-                  className="p-6 border border-altivum-slate/20 rounded-lg hover:border-altivum-gold/30 transition-colors duration-300"
+                  className="p-6 border border-edge/20 rounded-lg hover:border-accent/30 transition-colors duration-300"
                 >
-                  <h4 className="text-white mb-3" style={typography.cardTitleSmall}>
+                  <h4 className="text-ink mb-3" style={typography.cardTitleSmall}>
                     {imperative.title}
                   </h4>
-                  <p className="text-altivum-silver/70" style={typography.smallText}>
+                  <p className="text-muted/70" style={typography.smallText}>
                     {imperative.description}
                   </p>
                 </div>
@@ -466,7 +453,7 @@ const Altivum = () => {
       </section>
 
       {/* Learn More Section */}
-      <section className="py-14 md:py-24 bg-altivum-navy/10">
+      <section className="py-14 md:py-24 bg-surface/10">
         <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
           <QuestionHeading as="h2" className="mb-6">
             Want to learn more about Altivum?
@@ -476,13 +463,13 @@ const Altivum = () => {
               href="https://altivum.ai"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block px-8 py-4 bg-altivum-gold text-altivum-dark font-semibold rounded-sm hover:bg-altivum-gold/90 hover:shadow-[0_0_20px_rgba(197,165,114,0.3)] active:scale-[0.98] transition-all duration-300 touch-manipulation min-h-[48px]"
+              className="inline-block px-8 py-4 bg-accent text-canvas font-semibold rounded-sm hover:bg-accent/90 hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-300 touch-manipulation min-h-[48px]"
             >
               Visit Altivum.ai
             </a>
             <ViewTransitionLink
               to="/contact"
-              className="inline-block px-8 py-4 bg-transparent border border-altivum-gold text-altivum-gold font-semibold rounded-sm hover:bg-altivum-gold/10 active:scale-[0.98] transition-all duration-300 touch-manipulation min-h-[48px]"
+              className="inline-block px-8 py-4 bg-transparent border border-accent text-accent font-semibold rounded-sm hover:bg-accent/10 active:scale-[0.98] transition-all duration-300 touch-manipulation min-h-[48px]"
             >
               Get in Touch
             </ViewTransitionLink>

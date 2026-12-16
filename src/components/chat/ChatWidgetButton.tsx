@@ -14,14 +14,16 @@ interface ChatWidgetButtonProps {
 
 const PLATFORM_IDLE: React.CSSProperties = {
   background:
-    'radial-gradient(ellipse at center, rgba(197,165,114,0.5) 0%, rgba(197,165,114,0.15) 50%, transparent 100%)',
-  boxShadow: '0 0 12px 4px rgba(197,165,114,0.2), 0 0 24px 8px rgba(197,165,114,0.08)',
+    'radial-gradient(ellipse at center, color-mix(in oklab, var(--color-accent) 50%, transparent) 0%, color-mix(in oklab, var(--color-accent) 15%, transparent) 50%, transparent 100%)',
+  boxShadow:
+    '0 0 12px 4px color-mix(in oklab, var(--color-accent) 20%, transparent), 0 0 24px 8px color-mix(in oklab, var(--color-accent) 8%, transparent)',
 };
 
 const PLATFORM_ACTIVE: React.CSSProperties = {
   background:
-    'radial-gradient(ellipse at center, rgba(197,165,114,0.7) 0%, rgba(197,165,114,0.3) 50%, transparent 100%)',
-  boxShadow: '0 0 16px 6px rgba(197,165,114,0.4), 0 0 32px 12px rgba(197,165,114,0.15)',
+    'radial-gradient(ellipse at center, color-mix(in oklab, var(--color-accent) 70%, transparent) 0%, color-mix(in oklab, var(--color-accent) 30%, transparent) 50%, transparent 100%)',
+  boxShadow:
+    '0 0 16px 6px color-mix(in oklab, var(--color-accent) 40%, transparent), 0 0 32px 12px color-mix(in oklab, var(--color-accent) 15%, transparent)',
 };
 
 // Static, WebGL-free stand-in for the 3D mascot: shown on unsupported GPUs,
@@ -32,7 +34,7 @@ const PLATFORM_ACTIVE: React.CSSProperties = {
 // whichever one is on screen.
 const MascotFallback = ({ isOpen }: { isOpen: boolean }) => (
   <div data-testid="alti-fallback" className="w-full h-full flex items-center justify-center">
-    <Icon name={isOpen ? 'close' : 'support_agent'} className="text-altivum-gold text-3xl" />
+    <Icon name={isOpen ? 'close' : 'support_agent'} className="text-accent text-3xl" />
   </div>
 );
 
@@ -74,7 +76,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
         aria-label={isOpen ? 'Close chat' : 'Open chat with Alti'}
         aria-expanded={isOpen}
         aria-describedby={isOpen ? undefined : 'chat-widget-tooltip'}
-        className="peer flex flex-col items-center cursor-pointer bg-transparent border-none p-0 transition-transform duration-200 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-altivum-gold focus-visible:ring-offset-2 focus-visible:ring-offset-altivum-dark"
+        className="peer flex flex-col items-center cursor-pointer bg-transparent border-none p-0 transition-transform duration-200 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       >
         {/* Fixed 64px slot for whichever branch renders. The launcher is
             bottom-anchored with a content-driven height, so letting the taller
@@ -101,7 +103,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
               legible glyph says it for both branches at once. */}
           {isOpen && showMascot && (
             <span className="absolute inset-0 flex items-center justify-center">
-              <Icon name="close" className="text-altivum-silver text-xl" />
+              <Icon name="close" className="text-muted text-xl" />
             </span>
           )}
         </span>
@@ -122,7 +124,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
       <span
         id="chat-widget-tooltip"
         role="tooltip"
-        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-altivum-navy px-3 py-1.5 text-sm text-altivum-silver opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity duration-200 group-hover:opacity-100 peer-focus-visible:opacity-100"
+        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-surface px-3 py-1.5 text-sm text-muted opacity-0 shadow-lg ring-1 ring-ink/10 transition-opacity duration-200 group-hover:opacity-100 peer-focus-visible:opacity-100"
       >
         {tooltipText}
       </span>

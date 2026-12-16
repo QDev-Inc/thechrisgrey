@@ -111,7 +111,7 @@ describe('PortableText link mark', () => {
   it('renders the link with the gold link styling', () => {
     renderLink({ href: '/internal' });
     const link = screen.getByRole('link', { name: /link text/i });
-    expect(link.className).toContain('text-altivum-gold');
+    expect(link.className).toContain('text-accent');
   });
 
   it('treats a protocol-relative href as EXTERNAL, not as an in-app route', () => {

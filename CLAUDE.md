@@ -64,9 +64,9 @@ npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph,
 
 ### Design System
 
-**Colors** (`@theme` block in `src/index.css`, Tailwind v4 CSS-first config — no more `tailwind.config.js`): `altivum-dark` #0A0F1C, `altivum-navy` #1A2332, `altivum-blue` #2E4A6B, `altivum-slate` #4A5A73, `altivum-silver` #9BA6B8, `altivum-gold` #C5A572
+**Colors** (`@theme` block in `src/index.css`, Tailwind v4 CSS-first config): colour tokens are roles, never raw hexes: `canvas` (page), `surface` (cards/bands), `raised` (hover/emphasis fill), `edge` (hairlines), `muted` (secondary text), `ink` (primary text), `accent` (links/actions/focus). Dark theme (default): field green-black `#0B110E`, bone `#F3EFE6`, signal orange `#FF7A45`. Light theme (`:root[data-theme='light']`): bone paper `#F4F0E6`, ink `#111A15`, accent `#B53D0D`. `public/theme-init.js` sets `data-theme` before first paint (saved choice, else the system setting); `ThemeToggle` in the nav flips it via `src/utils/theme.ts`. Text over photographs uses literal `text-white` / `bg-black/..` so it stays readable in both themes. WebGL/canvas code reads resolved values through `useThemeColors()`. White wordmark images take the `mono-on-light` class. The OG share images (`scripts/generate-og-images.mjs`) still use the previous palette.
 
-**Typography** (`src/utils/typography.ts`): Montserrat Variable (self-hosted; headings 500, body 400), fluid `clamp()` sizing. 9 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, leadText (page summaries, max 20px), readingText (long-form prose: biography and blog bodies, 17-19px), bodyText (UI copy), smallText. Usage: `<h1 style={typography.heroHeader}>`. NEVER use Google Fonts.
+**Typography** (`src/utils/typography.ts`): Fraunces Variable for the three largest heading styles (heroHeader, sectionHeader, cardTitleLarge) and Montserrat Variable for everything else, both self-hosted, fluid `clamp()` sizing. 9 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, leadText (page summaries, max 20px), readingText (long-form prose: biography and blog bodies, 17-19px), bodyText (UI copy), smallText. Usage: `<h1 style={typography.heroHeader}>`. NEVER use Google Fonts.
 
 **Icons:** Material Icons via CDN (`<span className="material-icons">name</span>`). Brand logos = inline SVG.
 
@@ -80,18 +80,18 @@ npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph,
 
 **Micro-interactions:**
 
-- Card hover: `hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300`
+- Card hover: `hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300`
 - Button press: `active:scale-[0.98]`
-- CTA glow: `hover:shadow-[0_0_20px_rgba(197,165,114,0.3)]`
+- CTA glow: `hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)]`
 - Arrow nudge: `group-hover:translate-x-1`
 - Animated underlines: `.link-underline` class in `index.css`
-- Gradient dividers: `h-px bg-gradient-to-r from-transparent via-altivum-gold/15 to-transparent`
+- Gradient dividers: `h-px bg-gradient-to-r from-transparent via-accent/15 to-transparent`
 
 **Gotcha:** Gradient div + section inside conditionals need `<>` fragment wrapper.
 
 ### Home Page Scroll
 
-`src/pages/Home.tsx`: Hero (100vh) → Summary (675vh mobile / 840vh desktop, sticky profile + 8 scroll-triggered key points) → CTA. Key points animate via GSAP ScrollTrigger (`SplitReveal` for titles, `FadeReveal` for subtitles), each triggered at staggered positions (5%+11%*index) within the section's scroll range. No manual scroll listener — ScrollTrigger handles everything. Nav transparency threshold: `window.innerHeight * 10`.
+`src/pages/Home.tsx`: `HomeHero` (name, summary, portrait, credentials row, then the QDEV INC accent band) → numbered index of the other work (Altivum listed after the personal and media entries) → FAQ → newsletter CTA. QDEV INC leads every company reference on the page.
 
 ### Navigation
 

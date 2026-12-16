@@ -57,13 +57,13 @@ const FAQSection = ({
 
   return (
     <section
-      className={`py-20 sm:py-24 border-t border-white/5 ${className}`}
+      className={`py-20 sm:py-24 border-t border-ink/5 ${className}`}
       aria-labelledby="frequently-asked-questions"
       data-aio-faq
     >
       <div className={align === 'page' ? PAGE_CONTAINER : 'max-w-3xl mx-auto px-4 sm:px-6 lg:px-8'}>
         <div className={align === 'page' ? 'max-w-3xl' : undefined}>
-          <h2 id="frequently-asked-questions" className="text-white mb-8" style={typography.sectionHeader}>
+          <h2 id="frequently-asked-questions" className="text-ink mb-8" style={typography.sectionHeader}>
             {heading}
           </h2>
           {/* Each answer folds closed behind its question. A list of five to eight
@@ -81,17 +81,17 @@ const FAQSection = ({
               const questionId = `faq-${slugify(faq.question)}`;
               return (
                 <li key={questionId || faq.question} className="block">
-                  <details className="group rounded-2xl border border-white/10 bg-altivum-navy/40 open:border-altivum-gold/30 transition-colors">
-                    <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 touch-manipulation rounded-2xl focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-altivum-gold focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
-                      <h3 id={questionId} className="text-white" style={FAQ_QUESTION_STYLE}>
+                  <details className="group rounded-2xl border border-ink/10 bg-surface/40 open:border-accent/30 transition-colors">
+                    <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 touch-manipulation rounded-2xl focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+                      <h3 id={questionId} className="text-ink" style={FAQ_QUESTION_STYLE}>
                         {faq.question}
                       </h3>
                       <Icon
                         name="expand_more"
-                        className="shrink-0 text-xl text-altivum-gold transition-transform duration-200 group-open:rotate-180"
+                        className="shrink-0 text-xl text-accent transition-transform duration-200 group-open:rotate-180"
                       />
                     </summary>
-                    <p className="px-5 pb-5 text-altivum-silver" style={typography.bodyText} data-aio-answer>
+                    <p className="px-5 pb-5 text-muted" style={typography.bodyText} data-aio-answer>
                       {faq.answer}
                     </p>
                   </details>

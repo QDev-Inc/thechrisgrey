@@ -54,7 +54,7 @@ function CardCover({
 }) {
   if (!isRenderableImageSource(post.image)) {
     return (
-      <div className="w-full h-full bg-altivum-navy flex items-center justify-center">
+      <div className="w-full h-full bg-surface flex items-center justify-center">
         <Icon name="article" className={iconClassName} />
       </div>
     );
@@ -95,19 +95,19 @@ const BlogPostCard = ({
     return (
       <ViewTransitionLink to={href} className="group">
         <div className="relative overflow-hidden rounded-lg mb-4 aspect-video">
-          <div className="absolute inset-0 bg-altivum-navy/20 group-hover:bg-transparent transition-colors duration-300 z-10"></div>
+          <div className="absolute inset-0 bg-surface/20 group-hover:bg-transparent transition-colors duration-300 z-10"></div>
           <CardCover
             post={post}
             widths={[320, 400, 640]}
             sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
             quality={75}
-            iconClassName="text-3xl text-altivum-silver"
+            iconClassName="text-3xl text-muted"
           />
         </div>
-        <div className="text-xs text-altivum-gold uppercase tracking-wider font-medium mb-2">{post.category}</div>
+        <div className="text-xs text-accent uppercase tracking-wider font-medium mb-2">{post.category}</div>
         <h3
           id={slugify(post.title)}
-          className="text-white group-hover:text-altivum-gold transition-colors"
+          className="text-ink group-hover:text-accent transition-colors"
           style={typography.cardTitleSmall}
         >
           {post.title}
@@ -138,16 +138,16 @@ const BlogPostCard = ({
             compact ? 'w-28 shrink-0 md:w-auto md:mb-6' : 'mb-6'
           }`}
         >
-          <div className="absolute inset-0 bg-altivum-navy/20 group-hover:bg-transparent transition-colors duration-300 z-10"></div>
+          <div className="absolute inset-0 bg-surface/20 group-hover:bg-transparent transition-colors duration-300 z-10"></div>
           <CardCover
             post={post}
             widths={[320, 480, 640]}
             sizes={compact ? '(max-width: 768px) 112px, 50vw' : '(max-width: 768px) 100vw, 50vw'}
-            iconClassName={compact ? 'text-2xl md:text-4xl text-altivum-silver' : 'text-4xl text-altivum-silver'}
+            iconClassName={compact ? 'text-2xl md:text-4xl text-muted' : 'text-4xl text-muted'}
           />
           {post.isFeatured && (
             <div
-              className={`absolute top-4 left-4 z-20 px-3 py-1 bg-altivum-gold text-altivum-dark text-xs font-semibold uppercase tracking-wider rounded-sm${
+              className={`absolute top-4 left-4 z-20 px-3 py-1 bg-accent text-canvas text-xs font-semibold uppercase tracking-wider rounded-sm${
                 compact ? ' max-md:hidden' : ''
               }`}
             >
@@ -157,7 +157,7 @@ const BlogPostCard = ({
         </div>
         <div className={compact ? 'min-w-0 space-y-1.5 md:space-y-3' : 'space-y-3'}>
           <div
-            className={`flex items-center text-xs text-altivum-gold uppercase tracking-wider font-medium ${
+            className={`flex items-center text-xs text-accent uppercase tracking-wider font-medium ${
               compact ? 'flex-wrap gap-x-2 gap-y-0.5 md:gap-4' : 'gap-4'
             }`}
           >
@@ -173,15 +173,12 @@ const BlogPostCard = ({
           </div>
           <h3
             id={slugify(post.title)}
-            className="text-white group-hover:text-altivum-gold transition-colors"
+            className="text-ink group-hover:text-accent transition-colors"
             style={typography.cardTitleLarge}
           >
             {post.title}
           </h3>
-          <p
-            className={`text-altivum-silver line-clamp-3${compact ? ' max-md:hidden' : ''}`}
-            style={typography.bodyText}
-          >
+          <p className={`text-muted line-clamp-3${compact ? ' max-md:hidden' : ''}`} style={typography.bodyText}>
             {post.excerpt}
           </p>
         </div>
@@ -193,7 +190,7 @@ const BlogPostCard = ({
             <ViewTransitionLink
               key={tag._id}
               to={`/blog?tag=${tag.slug.current}`}
-              className="inline-flex items-center min-h-[44px] px-2 py-1 text-xs bg-altivum-gold/10 text-altivum-gold rounded-sm hover:bg-altivum-gold/20 transition-colors touch-manipulation"
+              className="inline-flex items-center min-h-[44px] px-2 py-1 text-xs bg-accent/10 text-accent rounded-sm hover:bg-accent/20 transition-colors touch-manipulation"
             >
               {tag.title}
             </ViewTransitionLink>
@@ -208,7 +205,7 @@ const BlogPostCard = ({
         to={href}
         aria-hidden="true"
         tabIndex={-1}
-        className={`inline-flex items-center text-altivum-gold text-sm font-medium mt-3 group-hover:translate-x-2 transition-transform${
+        className={`inline-flex items-center text-accent text-sm font-medium mt-3 group-hover:translate-x-2 transition-transform${
           compact ? ' max-md:hidden' : ''
         }`}
       >

@@ -29,8 +29,8 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
         >
           <div
             className={`
-            px-5 py-4 border border-white/10 bg-white/5
-            hover:border-altivum-gold/30 hover:bg-white/10 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5
+            px-5 py-4 border border-ink/10 bg-ink/5
+            hover:border-accent/30 hover:bg-ink/10 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5
             transition-all duration-300
             ${isExpanded ? 'rounded-t-lg border-b-0' : 'rounded-lg'}
           `}
@@ -38,14 +38,14 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0 flex-1">
                 {/* Episode number */}
-                <span className="text-altivum-gold text-sm font-medium whitespace-nowrap">
+                <span className="text-accent text-sm font-medium whitespace-nowrap">
                   {episode.episodeNumber ? `Ep ${episode.episodeNumber}` : ''}
                 </span>
 
                 {/* Title */}
                 <h3
                   id={slugify(episode.title)}
-                  className="text-white text-sm font-medium truncate group-hover:text-altivum-gold transition-colors"
+                  className="text-ink text-sm font-medium truncate group-hover:text-accent transition-colors"
                 >
                   {episode.title}
                 </h3>
@@ -53,15 +53,15 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
 
               <div className="flex items-center gap-4 shrink-0">
                 {/* Duration */}
-                <span className="text-altivum-silver text-xs hidden sm:block">{episode.duration}</span>
+                <span className="text-muted text-xs hidden sm:block">{episode.duration}</span>
 
                 {/* Date */}
-                <span className="text-altivum-silver text-xs hidden md:block">{formatDate(episode.publishedAt)}</span>
+                <span className="text-muted text-xs hidden md:block">{formatDate(episode.publishedAt)}</span>
 
                 {/* Expand icon */}
                 <Icon
                   name="expand_more"
-                  className={`text-altivum-silver text-xl transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                  className={`text-muted text-xl transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                 />
               </div>
             </div>
@@ -70,16 +70,16 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
 
         {/* Expanded content */}
         {isExpanded && (
-          <div id={panelId} className="px-5 py-5 border border-t-0 border-white/10 bg-white/5 rounded-b-lg">
+          <div id={panelId} className="px-5 py-5 border border-t-0 border-ink/10 bg-ink/5 rounded-b-lg">
             {/* Mobile meta (shown when expanded) */}
-            <div className="flex flex-wrap items-center gap-3 text-xs text-altivum-silver mb-4 sm:hidden">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted mb-4 sm:hidden">
               <span>{episode.duration}</span>
-              <span className="text-altivum-silver">|</span>
+              <span className="text-muted">|</span>
               <span>{formatDate(episode.publishedAt)}</span>
             </div>
 
             {/* Description */}
-            <p className="text-altivum-silver text-sm mb-4 leading-relaxed">{episode.description}</p>
+            <p className="text-muted text-sm mb-4 leading-relaxed">{episode.description}</p>
 
             {/* Listen Links */}
             <div className="flex flex-wrap gap-2">
@@ -130,26 +130,26 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
     <article className={`group ${isFeatured ? 'col-span-full' : ''}`}>
       <div
         className={`
-        p-6 sm:p-8 rounded-lg border border-white/10 bg-white/5
-        hover:border-altivum-gold/30 hover:bg-white/10 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5
+        p-6 sm:p-8 rounded-lg border border-ink/10 bg-ink/5
+        hover:border-accent/30 hover:bg-ink/10 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5
         transition-all duration-300
         ${isFeatured ? 'lg:flex lg:gap-10' : ''}
       `}
       >
         {/* Thumbnail */}
         {isFeatured && (
-          <div className="relative overflow-hidden rounded-lg mb-6 lg:w-2/5 lg:mb-0 aspect-video bg-linear-to-br from-altivum-navy to-altivum-dark flex items-center justify-center">
+          <div className="relative overflow-hidden rounded-lg mb-6 lg:w-2/5 lg:mb-0 aspect-video bg-linear-to-br from-surface to-canvas flex items-center justify-center">
             {episode.thumbnail ? (
               <img src={episode.thumbnail} alt={episode.title} className="w-full h-full object-cover" loading="lazy" />
             ) : (
               <div className="text-center p-6">
-                <Icon name="podcasts" className="text-6xl text-altivum-gold/50 mb-2" />
-                <div className="text-altivum-gold font-medium">
+                <Icon name="podcasts" className="text-6xl text-accent/50 mb-2" />
+                <div className="text-accent font-medium">
                   S{episode.seasonNumber} E{episode.episodeNumber}
                 </div>
               </div>
             )}
-            <div className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/70 rounded-sm text-sm text-white font-medium">
+            <div className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/70 rounded-sm text-sm text-ink font-medium">
               {episode.duration}
             </div>
           </div>
@@ -160,16 +160,16 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
           {/* Meta */}
           <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider font-medium mb-4">
             {episode.episodeNumber && (
-              <span className="text-altivum-gold">
+              <span className="text-accent">
                 {episode.seasonNumber ? `S${episode.seasonNumber} ` : ''}Episode {episode.episodeNumber}
               </span>
             )}
-            <span className="text-altivum-silver">|</span>
-            <span className="text-altivum-silver">{formatDate(episode.publishedAt)}</span>
+            <span className="text-muted">|</span>
+            <span className="text-muted">{formatDate(episode.publishedAt)}</span>
             {!isFeatured && (
               <>
-                <span className="text-altivum-silver">|</span>
-                <span className="text-altivum-silver">{episode.duration}</span>
+                <span className="text-muted">|</span>
+                <span className="text-muted">{episode.duration}</span>
               </>
             )}
           </div>
@@ -177,14 +177,14 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
           {/* Title */}
           <h3
             id={slugify(episode.title)}
-            className="text-white mb-4 group-hover:text-altivum-gold transition-colors"
+            className="text-ink mb-4 group-hover:text-accent transition-colors"
             style={isFeatured ? typography.cardTitleLarge : typography.cardTitleSmall}
           >
             {episode.title}
           </h3>
 
           {/* Description */}
-          <p className={`text-altivum-silver mb-5 ${isFeatured ? '' : 'line-clamp-3'}`} style={typography.bodyText}>
+          <p className={`text-muted mb-5 ${isFeatured ? '' : 'line-clamp-3'}`} style={typography.bodyText}>
             {episode.description}
           </p>
 

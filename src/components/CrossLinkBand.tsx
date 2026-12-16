@@ -39,13 +39,13 @@ const CrossLinkBand = ({ heading = 'Explore more', eyebrow = 'Keep exploring', l
   if (!links || links.length === 0) return null;
 
   return (
-    <section className="py-20 sm:py-24 border-t border-white/5" aria-labelledby="cross-link-band-heading">
+    <section className="py-20 sm:py-24 border-t border-ink/5" aria-labelledby="cross-link-band-heading">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="inline-block px-4 py-1 bg-altivum-gold/10 border border-altivum-gold/20 rounded-full mb-6">
-            <span className="text-altivum-gold text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
+          <div className="inline-block px-4 py-1 bg-accent/10 border border-accent/20 rounded-full mb-6">
+            <span className="text-accent text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
           </div>
-          <h2 id="cross-link-band-heading" className="text-white" style={typography.cardTitleLarge}>
+          <h2 id="cross-link-band-heading" className="text-ink" style={typography.cardTitleLarge}>
             {heading}
           </h2>
         </div>
@@ -54,23 +54,23 @@ const CrossLinkBand = ({ heading = 'Explore more', eyebrow = 'Keep exploring', l
             <ViewTransitionLink
               key={link.to}
               to={link.to}
-              className="group block p-6 rounded-lg border border-white/10 hover:border-altivum-gold/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 bg-white/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-altivum-gold focus-visible:ring-offset-2 focus-visible:ring-offset-altivum-dark touch-manipulation min-h-[48px]"
+              className="group block p-6 rounded-lg border border-ink/10 hover:border-accent/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 bg-ink/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas touch-manipulation min-h-[48px]"
             >
               <div className="flex items-start justify-between gap-3">
                 <h3
                   id={slugify(link.label)}
-                  className="text-white group-hover:text-altivum-gold transition-colors"
+                  className="text-ink group-hover:text-accent transition-colors"
                   style={typography.cardTitleSmall}
                 >
                   {link.label}
                 </h3>
                 <Icon
                   name="arrow_forward"
-                  className="text-altivum-silver/40 group-hover:text-altivum-gold group-hover:translate-x-1 transition-all shrink-0"
+                  className="text-muted/40 group-hover:text-accent group-hover:translate-x-1 transition-all shrink-0"
                   aria-hidden="true"
                 />
               </div>
-              <p className="text-altivum-silver/70 mt-3" style={typography.smallText}>
+              <p className="text-muted/70 mt-3" style={typography.smallText}>
                 {link.description}
               </p>
             </ViewTransitionLink>

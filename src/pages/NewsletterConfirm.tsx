@@ -49,23 +49,23 @@ export default function NewsletterConfirm() {
         url="https://thechrisgrey.com/newsletter/confirm"
         noindex
       />
-      <h1 className="text-white mb-6" style={typography.sectionHeader}>
+      <h1 className="text-ink mb-6" style={typography.sectionHeader}>
         {status === 'success' ? 'You’re confirmed' : 'Confirm your subscription'}
       </h1>
-      <p className="text-altivum-silver mb-8" style={typography.bodyText} role="status">
+      <p className="text-muted mb-8" style={typography.bodyText} role="status">
         {token ? message : 'Open the confirmation link from your email to finish subscribing.'}
       </p>
       {token && (status === 'idle' || status === 'loading') && (
         <button
           onClick={confirm}
           disabled={status === 'loading'}
-          className="min-h-12 rounded-lg bg-altivum-gold px-6 py-3 font-medium text-altivum-dark disabled:opacity-60"
+          className="min-h-12 rounded-lg bg-accent px-6 py-3 font-medium text-canvas disabled:opacity-60"
         >
           {status === 'loading' ? 'Confirming…' : 'Confirm subscription'}
         </button>
       )}
       {(status === 'success' || status === 'error' || !token) && (
-        <ViewTransitionLink to="/" className="text-altivum-gold underline">
+        <ViewTransitionLink to="/" className="text-accent underline">
           Return home
         </ViewTransitionLink>
       )}
