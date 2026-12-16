@@ -7,7 +7,7 @@ import { PAGE_CONTAINER } from '../page/pageContainer';
 // tighter line height rather than the large one the open list used.
 const FAQ_QUESTION_STYLE = {
   ...typography.cardTitleSmall,
-  fontSize: 'clamp(1rem, 0.95rem + 0.25vw, 1.125rem)',
+  fontSize: 'clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem)',
   lineHeight: 1.35,
 };
 
@@ -57,13 +57,17 @@ const FAQSection = ({
 
   return (
     <section
-      className={`py-20 sm:py-24 border-t border-ink/5 ${className}`}
+      className={`border-t border-ink/15 py-16 md:py-24 ${className}`}
       aria-labelledby="frequently-asked-questions"
       data-aio-faq
     >
-      <div className={align === 'page' ? PAGE_CONTAINER : 'max-w-3xl mx-auto px-4 sm:px-6 lg:px-8'}>
-        <div className={align === 'page' ? 'max-w-3xl' : undefined}>
-          <h2 id="frequently-asked-questions" className="text-ink mb-8" style={typography.sectionHeader}>
+      <div className={align === 'page' ? PAGE_CONTAINER : 'px-5 sm:px-8 lg:px-12'}>
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+          <h2
+            id="frequently-asked-questions"
+            className="text-ink lg:col-span-5"
+            style={{ ...typography.sectionHeader, fontSize: 'clamp(2.25rem, 1.4rem + 3vw, 4rem)' }}
+          >
             {heading}
           </h2>
           {/* Each answer folds closed behind its question. A list of five to eight
@@ -71,8 +75,8 @@ const FAQSection = ({
             <details> keeps every answer in the DOM and the prerendered HTML, so
             the FAQPage JSON-LD still matches visible text (VAL-AEO-004), works
             without JavaScript, and is opened by find-in-page. */}
-          <ul className="space-y-2.5 list-none">
-            {faqs.map((faq) => {
+          <ul className="list-none border-t border-ink/20 lg:col-span-7">
+            {faqs.map((faq, index) => {
               // Prefix with `faq-` so FAQ question IDs never collide with
               // page-level QuestionHeading IDs that use the same question text
               // (e.g. /aws has both a section "What is the AWS Community Builders
@@ -80,18 +84,21 @@ const FAQSection = ({
               // slug-form so VAL-AEO-005's slug check still passes.
               const questionId = `faq-${slugify(faq.question)}`;
               return (
-                <li key={questionId || faq.question} className="block">
-                  <details className="group rounded-2xl border border-ink/10 bg-surface/40 open:border-accent/30 transition-colors">
-                    <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 touch-manipulation rounded-2xl focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
-                      <h3 id={questionId} className="text-ink" style={FAQ_QUESTION_STYLE}>
+                <li key={questionId || faq.question} className="block border-b border-ink/20">
+                  <details className="group">
+                    <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-4 py-4 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+                      <span aria-hidden="true" className="label-mono w-7 shrink-0 text-accent">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <h3 id={questionId} className="flex-1 text-ink" style={FAQ_QUESTION_STYLE}>
                         {faq.question}
                       </h3>
                       <Icon
-                        name="expand_more"
-                        className="shrink-0 text-xl text-accent transition-transform duration-200 group-open:rotate-180"
+                        name="add"
+                        className="shrink-0 text-2xl text-ink transition-transform duration-300 group-open:rotate-45"
                       />
                     </summary>
-                    <p className="px-5 pb-5 text-muted" style={typography.bodyText} data-aio-answer>
+                    <p className="max-w-2xl pb-6 pl-11 text-muted" style={typography.bodyText} data-aio-answer>
                       {faq.answer}
                     </p>
                   </details>

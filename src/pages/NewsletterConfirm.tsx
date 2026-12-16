@@ -3,6 +3,9 @@ import { SEO } from '../components/SEO';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { typography } from '../utils/typography';
 import { withTraceId } from '../utils/traceId';
+import Icon from '../components/icons/Icon';
+import { BUTTON_OUTLINE, BUTTON_SOLID } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
 
 export default function NewsletterConfirm() {
   const [token] = useState(() => window.location.hash.slice(1));
@@ -41,34 +44,62 @@ export default function NewsletterConfirm() {
     }
   };
 
+  const confirmed = status === 'success';
+
   return (
-    <section className="min-h-[70vh] px-6 pt-36 pb-20 max-w-2xl mx-auto">
+    <section className="relative overflow-hidden border-b border-ink/15 bg-canvas pt-28 pb-16 md:pt-36 md:pb-24">
       <SEO
         title="Confirm your subscription"
         description="Confirm your newsletter or Blueprint waitlist subscription."
         url="https://thechrisgrey.com/newsletter/confirm"
         noindex
       />
-      <h1 className="text-ink mb-6" style={typography.sectionHeader}>
-        {status === 'success' ? 'You’re confirmed' : 'Confirm your subscription'}
-      </h1>
-      <p className="text-muted mb-8" style={typography.bodyText} role="status">
-        {token ? message : 'Open the confirmation link from your email to finish subscribing.'}
-      </p>
-      {token && (status === 'idle' || status === 'loading') && (
-        <button
-          onClick={confirm}
-          disabled={status === 'loading'}
-          className="min-h-12 rounded-lg bg-accent px-6 py-3 font-medium text-canvas disabled:opacity-60"
-        >
-          {status === 'loading' ? 'Confirming…' : 'Confirm subscription'}
-        </button>
-      )}
-      {(status === 'success' || status === 'error' || !token) && (
-        <ViewTransitionLink to="/" className="text-accent underline">
-          Return home
-        </ViewTransitionLink>
-      )}
+      <div className={`${PAGE_CONTAINER} grid min-h-[52svh] gap-x-10 gap-y-14 lg:grid-cols-12 lg:items-end`}>
+        <div className="lg:col-span-8">
+          <p className="label-mono mb-6 flex items-center gap-3 text-accent">
+            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            Newsletter
+          </p>
+          <h1
+            className="type-display text-balance text-[clamp(3.25rem,1rem+9.5vw,10.5rem)] text-ink"
+            style={{ lineHeight: 0.82 }}
+          >
+            {confirmed ? 'You’re confirmed' : 'Confirm your subscription'}
+          </h1>
+          <p className="mt-8 max-w-xl text-muted" style={typography.leadText} role="status">
+            {token ? message : 'Open the confirmation link from your email to finish subscribing.'}
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-2.5">
+            {token && (status === 'idle' || status === 'loading') && (
+              <button
+                type="button"
+                onClick={confirm}
+                disabled={status === 'loading'}
+                className={`${BUTTON_SOLID} min-h-14 justify-between gap-8 px-6 disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {status === 'loading' ? 'Confirming…' : 'Confirm subscription'}
+                <Icon name="arrow_forward" className="text-base" />
+              </button>
+            )}
+            {(status === 'success' || status === 'error' || !token) && (
+              <ViewTransitionLink to="/" className={BUTTON_OUTLINE}>
+                Return home
+                <Icon name="arrow_forward" className="text-base" />
+              </ViewTransitionLink>
+            )}
+          </div>
+        </div>
+
+        {/* The state of the request, as the page's graphic: a red block that
+            turns to a tick once the subscription is confirmed. */}
+        <div aria-hidden="true" className="relative hidden lg:col-span-3 lg:col-start-10 lg:block">
+          <div className="plus-grid absolute -bottom-10 -right-10 left-1/4 top-1/3" />
+          <div className="band-signal relative flex aspect-square flex-col justify-between p-6">
+            <span className="label-mono text-ink">{confirmed ? 'Confirmed' : 'Pending'}</span>
+            <Icon name={confirmed ? 'check' : 'mail'} className="self-end text-[7rem] text-ink" />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

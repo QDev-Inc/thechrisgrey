@@ -113,75 +113,80 @@ const NewsletterForm = ({ variant = 'full', source }: NewsletterFormProps) => {
   return (
     <>
       {variant === 'full' ? (
-        <section className="py-32 bg-linear-to-b from-canvas via-surface to-canvas border-t border-ink/5">
-          <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-            <div className="mb-8">
-              <div className="inline-block px-4 py-1 bg-accent/10 border border-accent/20 rounded-full mb-6">
-                <span className="text-accent text-xs uppercase tracking-widest font-medium">Newsletter</span>
-              </div>
-              <h2 id={slugify('Stay Informed')} className="text-ink mb-6" style={typography.sectionHeader}>
-                Stay Informed
+        <section className="band-signal">
+          <div className="grid gap-10 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-12 lg:items-end lg:px-12">
+            <div className="lg:col-span-7">
+              <p className="label-mono mb-6 flex items-center gap-3 text-ink">
+                <span aria-hidden="true" className="h-px w-8 bg-ink" />
+                Newsletter
+              </p>
+              <h2
+                id={slugify('Stay Informed')}
+                className="type-display text-[clamp(3.5rem,11.5vw,11rem)] text-ink"
+                style={{ lineHeight: 0.8 }}
+              >
+                Stay <span className="block">Informed</span>
               </h2>
-              <p className="text-muted mb-12 max-w-2xl mx-auto" style={typography.bodyText}>
+            </div>
+            <div className="lg:col-span-5">
+              <p className="mb-8 max-w-xl text-ink" style={typography.leadText}>
                 Subscribe to receive new articles directly to your inbox. No spam, just valuable insights on leadership,
                 technology, and growth.
               </p>
-            </div>
 
-            <form className="flex flex-col sm:flex-row gap-4 max-w-2xl mx-auto mb-8" onSubmit={handleSubscribe}>
-              <div className="flex-1 relative group">
-                <input
-                  id={inputId}
-                  type="email"
-                  placeholder="Enter your email address"
-                  value={subscribeEmail}
-                  onChange={(e) => {
-                    setSubscribeEmail(e.target.value);
-                    if (subscribeStatus.type === 'error') {
-                      setSubscribeStatus({ type: 'idle', message: '' });
-                    }
-                  }}
-                  required
+              <form className="mb-6 flex flex-col gap-3 sm:flex-row" onSubmit={handleSubscribe}>
+                <div className="flex-1 relative group">
+                  <input
+                    id={inputId}
+                    type="email"
+                    placeholder="Enter your email address"
+                    value={subscribeEmail}
+                    onChange={(e) => {
+                      setSubscribeEmail(e.target.value);
+                      if (subscribeStatus.type === 'error') {
+                        setSubscribeStatus({ type: 'idle', message: '' });
+                      }
+                    }}
+                    required
+                    disabled={subscribeStatus.type === 'loading'}
+                    className="w-full min-h-14 px-5 bg-ink/10 border border-ink/40 text-ink placeholder-ink/80 focus:outline-hidden focus:border-ink focus:bg-ink/15 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  />
+                </div>
+                <button
+                  type="submit"
                   disabled={subscribeStatus.type === 'loading'}
-                  className="w-full px-6 py-5 bg-ink/5 border-2 border-ink/10 text-ink placeholder-ink/70 focus:outline-hidden focus:border-accent focus:bg-ink/10 transition-all duration-300 rounded-xs disabled:opacity-50 disabled:cursor-not-allowed"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={subscribeStatus.type === 'loading'}
-                className={`group relative px-10 py-5 font-medium uppercase tracking-wider text-sm overflow-hidden transition-all duration-300 whitespace-nowrap ${
-                  subscribeStatus.type === 'loading'
-                    ? 'bg-edge/50 text-muted cursor-not-allowed'
-                    : 'bg-accent text-canvas hover:bg-ink hover:shadow-[0_0_30px_color-mix(in_oklab,var(--color-accent)_30%,transparent)]'
-                }`}
-              >
-                <span className="relative z-10">
-                  {subscribeStatus.type === 'loading' ? 'Subscribing...' : 'Subscribe'}
-                </span>
-                {subscribeStatus.type !== 'loading' && (
-                  <span className="absolute inset-0 bg-ink transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
-                )}
-              </button>
-            </form>
+                  className={`label-mono group relative min-h-14 px-8 overflow-hidden transition-colors duration-300 whitespace-nowrap ${
+                    subscribeStatus.type === 'loading'
+                      ? 'bg-edge/50 text-muted cursor-not-allowed'
+                      : 'bg-accent text-on-accent hover:text-canvas'
+                  }`}
+                >
+                  <span className="relative z-10">
+                    {subscribeStatus.type === 'loading' ? 'Subscribing...' : 'Subscribe'}
+                  </span>
+                  {subscribeStatus.type !== 'loading' && (
+                    <span className="absolute inset-0 bg-ink transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
+                  )}
+                </button>
+              </form>
 
-            {subscribeStatus.message && (
-              <div
-                className={`mt-8 p-5 rounded-xs backdrop-blur-xs max-w-2xl mx-auto transition-all duration-300 ${
-                  subscribeStatus.type === 'success'
-                    ? 'bg-green-900/30 border-l-4 border-green-500 text-green-300'
-                    : subscribeStatus.type === 'error'
-                      ? 'bg-red-900/30 border-l-4 border-red-500 text-red-300'
-                      : 'bg-raised/30 border-l-4 border-accent text-accent'
-                }`}
-                role="alert"
-              >
-                {subscribeStatus.message}
-              </div>
-            )}
+              {subscribeStatus.message && (
+                <div
+                  className={`mb-6 p-4 transition-all duration-300 ${
+                    subscribeStatus.type === 'success'
+                      ? 'bg-black/25 border-l-4 border-ink text-ink'
+                      : subscribeStatus.type === 'error'
+                        ? 'bg-black/25 border-l-4 border-ink text-ink'
+                        : 'bg-black/25 border-l-4 border-ink text-ink'
+                  }`}
+                  role="alert"
+                >
+                  {subscribeStatus.message}
+                </div>
+              )}
 
-            <p className="text-xs text-muted/50 mt-8 uppercase tracking-wider">
-              We respect your privacy. Unsubscribe at any time.
-            </p>
+              <p className="label-mono text-muted">We respect your privacy. Unsubscribe at any time.</p>
+            </div>
           </div>
         </section>
       ) : (
@@ -201,16 +206,16 @@ const NewsletterForm = ({ variant = 'full', source }: NewsletterFormProps) => {
                 }}
                 required
                 disabled={subscribeStatus.type === 'loading'}
-                className="w-full px-5 py-3 bg-ink/5 border border-ink/10 text-ink placeholder-ink/70 focus:outline-hidden focus:border-accent focus:bg-ink/10 transition-all duration-300 rounded-xs disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                className="w-full min-h-12 px-4 bg-ink/10 border border-ink/40 text-ink placeholder-ink/80 focus:outline-hidden focus:border-ink focus:bg-ink/15 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-base"
               />
             </div>
             <button
               type="submit"
               disabled={subscribeStatus.type === 'loading'}
-              className={`px-8 py-3 font-medium uppercase tracking-wider text-sm transition-all duration-300 whitespace-nowrap ${
+              className={`label-mono min-h-12 px-7 transition-colors duration-300 whitespace-nowrap ${
                 subscribeStatus.type === 'loading'
                   ? 'bg-edge/50 text-muted cursor-not-allowed'
-                  : 'bg-accent text-canvas hover:bg-ink'
+                  : 'bg-accent text-on-accent hover:bg-ink hover:text-canvas'
               }`}
             >
               {subscribeStatus.type === 'loading' ? 'Subscribing...' : 'Subscribe'}
@@ -221,8 +226,8 @@ const NewsletterForm = ({ variant = 'full', source }: NewsletterFormProps) => {
             <div
               className={`mt-4 p-3 rounded-xs text-sm max-w-lg mx-auto transition-all duration-300 ${
                 subscribeStatus.type === 'error'
-                  ? 'bg-red-900/30 border-l-4 border-red-500 text-red-300'
-                  : 'bg-raised/30 border-l-4 border-accent text-accent'
+                  ? 'bg-black/25 border-l-4 border-ink text-ink'
+                  : 'bg-black/25 border-l-4 border-ink text-ink'
               }`}
               role="alert"
             >

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { typography } from './typography';
 
-const DISPLAY_KEYS: readonly string[] = ['heroHeader', 'sectionHeader', 'cardTitleLarge'];
+const DISPLAY_KEYS = ['heroHeader', 'sectionHeader', 'cardTitleLarge'] as const;
 
 describe('typography', () => {
   const expectedKeys = [
@@ -36,11 +36,9 @@ describe('typography', () => {
       expect(typography[key]).toHaveProperty(prop);
     });
 
-    it('should use one of the two self-hosted families', () => {
+    it('should use the self-hosted family', () => {
       expect(typeof typography[key].fontFamily).toBe('string');
-      expect(typography[key].fontFamily).toMatch(
-        DISPLAY_KEYS.includes(key) ? /Fraunces Variable/ : /Montserrat Variable/,
-      );
+      expect(typography[key].fontFamily).toMatch(/Archivo Variable/);
     });
 
     it('should have fontWeight as a number', () => {
@@ -76,12 +74,13 @@ describe('typography', () => {
       });
     });
 
-    it('sets only the three largest styles in the display serif', () => {
+    it('sets every style in the one family and condenses only the three largest', () => {
       expectedKeys.forEach((key) => {
-        const expected = DISPLAY_KEYS.includes(key) ? typography.heroHeader.fontFamily : typography.bodyText.fontFamily;
-        expect(typography[key].fontFamily).toBe(expected);
+        expect(typography[key].fontFamily).toBe(typography.bodyText.fontFamily);
       });
-      expect(typography.heroHeader.fontFamily).not.toBe(typography.bodyText.fontFamily);
+      DISPLAY_KEYS.forEach((key) => {
+        expect(parseFloat(String(typography[key].fontStretch))).toBeLessThan(100);
+      });
     });
   });
 
@@ -94,9 +93,9 @@ describe('typography', () => {
   });
 
   describe('line height values', () => {
-    it('should have lineHeight between 1 and 2 for all styles', () => {
+    it('keeps lineHeight between 0.85 (poster headings) and 2', () => {
       expectedKeys.forEach((key) => {
-        expect(typography[key].lineHeight).toBeGreaterThanOrEqual(1);
+        expect(typography[key].lineHeight).toBeGreaterThanOrEqual(0.85);
         expect(typography[key].lineHeight).toBeLessThanOrEqual(2);
       });
     });

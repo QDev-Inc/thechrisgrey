@@ -18,11 +18,11 @@ const ThemeToggle = ({ className = '' }: { className?: string }) => {
       onClick={() => setTheme(next)}
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
-      className={`inline-flex size-11 items-center justify-center rounded-full border border-ink/15 text-muted transition-colors duration-200 hover:border-accent/60 hover:text-accent touch-manipulation active:scale-[0.96] ${className}`}
+      className={`inline-flex size-11 items-center justify-center border border-ink/25 text-ink transition-colors duration-200 hover:bg-ink hover:text-canvas touch-manipulation active:scale-[0.96] ${className}`}
     >
       <svg
         viewBox="0 0 24 24"
-        className="size-5"
+        className="size-[1.125rem]"
         fill="none"
         stroke="currentColor"
         strokeWidth={1.75}

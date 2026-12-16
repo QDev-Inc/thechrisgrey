@@ -20,59 +20,50 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
   if (isCompact) {
     const panelId = `episode-panel-${episode.id}`;
     return (
-      <article className="group">
+      <article className="group border-b border-ink/15">
         <button
           onClick={() => setIsExpanded(!isExpanded)}
-          className="w-full text-left"
+          className="w-full text-left touch-manipulation"
           aria-expanded={isExpanded}
           aria-controls={panelId}
         >
-          <div
-            className={`
-            px-5 py-4 border border-ink/10 bg-ink/5
-            hover:border-accent/30 hover:bg-ink/10 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5
-            transition-all duration-300
-            ${isExpanded ? 'rounded-t-lg border-b-0' : 'rounded-lg'}
-          `}
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0 flex-1">
-                {/* Episode number */}
-                <span className="text-accent text-sm font-medium whitespace-nowrap">
-                  {episode.episodeNumber ? `Ep ${episode.episodeNumber}` : ''}
-                </span>
+          <div className="flex min-h-16 items-center justify-between gap-4 py-4 transition-colors duration-200 group-hover:text-accent sm:gap-8">
+            <div className="flex min-w-0 flex-1 items-baseline gap-4 sm:gap-8">
+              {/* Episode number */}
+              <span className="label-mono w-12 shrink-0 whitespace-nowrap text-accent">
+                {episode.episodeNumber ? `Ep ${episode.episodeNumber}` : ''}
+              </span>
 
-                {/* Title */}
-                <h3
-                  id={slugify(episode.title)}
-                  className="text-ink text-sm font-medium truncate group-hover:text-accent transition-colors"
-                >
-                  {episode.title}
-                </h3>
-              </div>
+              {/* Title */}
+              <h3
+                id={slugify(episode.title)}
+                className="truncate text-base font-semibold tracking-[-0.01em] text-ink transition-colors group-hover:text-accent sm:text-lg"
+              >
+                {episode.title}
+              </h3>
+            </div>
 
-              <div className="flex items-center gap-4 shrink-0">
-                {/* Duration */}
-                <span className="text-muted text-xs hidden sm:block">{episode.duration}</span>
+            <div className="flex shrink-0 items-center gap-6">
+              {/* Duration */}
+              <span className="label-mono hidden text-muted sm:block">{episode.duration}</span>
 
-                {/* Date */}
-                <span className="text-muted text-xs hidden md:block">{formatDate(episode.publishedAt)}</span>
+              {/* Date */}
+              <span className="label-mono hidden text-muted md:block">{formatDate(episode.publishedAt)}</span>
 
-                {/* Expand icon */}
-                <Icon
-                  name="expand_more"
-                  className={`text-muted text-xl transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-                />
-              </div>
+              {/* Expand icon */}
+              <Icon
+                name="add"
+                className={`text-xl text-ink transition-transform duration-200 ${isExpanded ? 'rotate-45' : ''}`}
+              />
             </div>
           </div>
         </button>
 
         {/* Expanded content */}
         {isExpanded && (
-          <div id={panelId} className="px-5 py-5 border border-t-0 border-ink/10 bg-ink/5 rounded-b-lg">
+          <div id={panelId} className="max-w-[46em] pb-6 sm:pl-20">
             {/* Mobile meta (shown when expanded) */}
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted mb-4 sm:hidden">
+            <div className="label-mono mb-4 flex flex-wrap items-center gap-3 text-muted sm:hidden">
               <span>{episode.duration}</span>
               <span className="text-muted">|</span>
               <span>{formatDate(episode.publishedAt)}</span>
@@ -89,7 +80,7 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF0000]/10 text-[#FF0000] rounded-full text-xs font-medium hover:bg-[#FF0000]/20 transition-colors"
+                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
                 >
                   <YouTubeIcon className="w-3.5 h-3.5" />
                   YouTube
@@ -101,7 +92,7 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1DB954]/10 text-[#1DB954] rounded-full text-xs font-medium hover:bg-[#1DB954]/20 transition-colors"
+                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
                 >
                   <SpotifyIcon className="w-3.5 h-3.5" />
                   Spotify
@@ -113,7 +104,7 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#872EC4]/10 text-[#872EC4] rounded-full text-xs font-medium hover:bg-[#872EC4]/20 transition-colors"
+                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
                 >
                   <ApplePodcastIcon className="w-3.5 h-3.5" />
                   Apple
@@ -195,7 +186,7 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
                 href={episode.links.spotify}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#1DB954]/10 text-[#1DB954] rounded-full text-sm font-medium hover:bg-[#1DB954]/20 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#1DB954]/10 text-[#1DB954] text-sm font-medium hover:bg-[#1DB954]/20 transition-colors"
               >
                 <SpotifyIcon className="w-4 h-4" />
                 Spotify
@@ -206,7 +197,7 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
                 href={episode.links.apple}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#872EC4]/10 text-[#872EC4] rounded-full text-sm font-medium hover:bg-[#872EC4]/20 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#872EC4]/10 text-[#872EC4] text-sm font-medium hover:bg-[#872EC4]/20 transition-colors"
               >
                 <ApplePodcastIcon className="w-4 h-4" />
                 Apple
@@ -217,7 +208,7 @@ const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
                 href={episode.links.youtube}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#FF0000]/10 text-[#FF0000] rounded-full text-sm font-medium hover:bg-[#FF0000]/20 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#FF0000]/10 text-[#FF0000] text-sm font-medium hover:bg-[#FF0000]/20 transition-colors"
               >
                 <YouTubeIcon className="w-4 h-4" />
                 YouTube

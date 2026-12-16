@@ -14,7 +14,6 @@ import {
   BUTTON_OUTLINE,
   BUTTON_QUIET,
   EYEBROW_CLASS,
-  PANEL,
   PageHero,
   PhotoFrame,
   SectionBand,
@@ -87,13 +86,16 @@ const About = () => {
           />
         }
         below={
-          <ul className="mt-8 grid list-none grid-cols-2 gap-2.5 md:grid-cols-4">
-            {FACTS.map((fact) => (
-              <li key={fact.title} className={`${PANEL} px-4 py-3.5`}>
-                <span className="block text-[0.9375rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
+          <ul className="mt-12 grid list-none grid-cols-2 border-t border-ink/20 md:mt-16 md:grid-cols-4">
+            {FACTS.map((fact, index) => (
+              <li key={fact.title} className="border-b border-ink/20 py-5 pr-4 md:border-b-0">
+                <span aria-hidden="true" className="label-mono block text-accent">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="type-display mt-3 block text-[clamp(1.5rem,1rem+1.6vw,2.5rem)] text-ink">
                   {fact.title}
                 </span>
-                <span className="mt-1 block text-[0.8125rem] leading-snug text-muted">{fact.detail}</span>
+                <span className="label-mono mt-2 block normal-case tracking-[0.04em] text-muted">{fact.detail}</span>
               </li>
             ))}
           </ul>
@@ -187,16 +189,17 @@ const About = () => {
         </div>
       </SectionBand>
 
-      {/* Core mission, with the page's one gold call to action */}
-      <SectionBand tone="navy">
+      {/* Core mission, on the red field, with the page's one call to action */}
+      <SectionBand tone="blue">
         <div className="grid items-start gap-8 md:grid-cols-2 md:gap-14">
           <div className="min-w-0">
             <p className={`${EYEBROW_CLASS} mb-3`}>What drives me</p>
             <h2
               id="what-drives-me"
-              className="mb-6 text-balance text-[2rem] font-semibold leading-[1.08] tracking-[-0.04em] text-ink md:text-[3.25rem]"
+              className="type-display mb-6 text-balance text-[clamp(2.75rem,1.5rem+5vw,6rem)] text-ink"
             >
-              At my core, I'm a <span className="text-accent">builder</span>.
+              At my core, I'm a{' '}
+              <em className="font-serif font-normal normal-case italic tracking-normal text-accent">builder</em>.
             </h2>
             <p className={`${PROSE} mb-5`} style={typography.readingText}>
               I create systems that turn experience into opportunity. I work with veterans, students, and small
@@ -211,14 +214,14 @@ const About = () => {
           </div>
           <ViewTransitionLink
             to="/contact"
-            className="group flex flex-col gap-4 rounded-[1.5rem] bg-accent p-6 text-left transition duration-300 hover:bg-ink"
+            className="group flex flex-col gap-5 bg-accent p-7 text-left text-on-accent transition-colors duration-300 hover:bg-ink hover:text-canvas md:p-9"
           >
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-canvas/70">Connect</span>
-            <span className="text-balance text-2xl font-semibold leading-[1.15] tracking-[-0.035em] text-canvas md:text-[1.75rem]">
+            <span className="label-mono">Connect</span>
+            <span className="type-display text-balance text-[clamp(2rem,1.2rem+2.4vw,3.25rem)]">
               Speaking, consulting, and thoughtful collaborations.
             </span>
-            <span className="text-canvas/80">Tell me what you have in mind.</span>
-            <span className="inline-flex min-h-12 items-center gap-2.5 self-start rounded-full bg-canvas px-5 text-sm font-medium text-accent transition duration-300 group-hover:scale-[1.03]">
+            <span>Tell me what you have in mind.</span>
+            <span className="label-mono inline-flex min-h-12 items-center gap-2.5 self-start border border-current px-5">
               Start a conversation <Icon name="north_east" />
             </span>
           </ViewTransitionLink>

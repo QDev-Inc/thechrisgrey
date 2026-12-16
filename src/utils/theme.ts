@@ -6,7 +6,7 @@
 export type Theme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'tcg-theme';
-const THEME_COLOR: Record<Theme, string> = { light: '#f4f0e6', dark: '#0b110e' };
+const THEME_COLOR: Record<Theme, string> = { light: '#f3f2ee', dark: '#0a0a0a' };
 const THEME_EVENT = 'tcg-theme-change';
 
 const isTheme = (value: unknown): value is Theme => value === 'light' || value === 'dark';

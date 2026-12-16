@@ -13,5 +13,5 @@
   }
   document.documentElement.setAttribute('data-theme', theme);
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f0e6' : '#0b110e');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f2ee' : '#0a0a0a');
 })();

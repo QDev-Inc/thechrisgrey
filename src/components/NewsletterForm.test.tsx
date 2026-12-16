@@ -34,7 +34,7 @@ describe('NewsletterForm', () => {
   describe('full variant (default)', () => {
     it('should render the subscribe heading', () => {
       render(<NewsletterForm />);
-      expect(screen.getByText('Stay Informed')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Stay Informed' })).toBeInTheDocument();
     });
 
     it('should render an email input and submit button', () => {
@@ -202,7 +202,7 @@ describe('NewsletterForm', () => {
   describe('compact variant', () => {
     it('should render a simpler form without the heading', () => {
       render(<NewsletterForm variant="compact" />);
-      expect(screen.queryByText('Stay Informed')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Stay Informed' })).not.toBeInTheDocument();
       expect(screen.getByPlaceholderText('Enter your email address')).toBeInTheDocument();
     });
   });

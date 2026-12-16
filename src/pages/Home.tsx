@@ -1,6 +1,9 @@
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { SEO } from '../components/SEO';
-import HomeHero, { QdevBand } from '../components/home/HomeHero';
+import HomeHero from '../components/home/HomeHero';
+import QdevBand from '../components/home/QdevBand';
+import CredentialMarquee from '../components/home/CredentialMarquee';
+import WorkIndex from '../components/home/WorkIndex';
 import { typography } from '../utils/typography';
 import { homeFAQs, buildWebPageSchema } from '../utils/schemas';
 import { SOCIAL_LINKS } from '../constants/links';
@@ -12,22 +15,8 @@ import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
-
-/**
- * The index under the hero. QDEV INC has its own band in HomeHero, directly
- * above this list, so it is not repeated here. Altivum stays listed, after the
- * personal and media work.
- */
-const keyPoints = [
-  { title: 'Personal Biography', subtitle: 'Christian Perez', link: '/about' },
-  { title: 'The Vector Podcast', subtitle: 'Host', link: '/podcast' },
-  { title: 'Beyond the Assessment', subtitle: 'Author', link: '/beyond-the-assessment' },
-  { title: 'Claude', subtitle: 'Applied AI Engineer', link: '/claude' },
-  { title: 'Amazon Web Services', subtitle: 'AWS Community Builder (AI Engineering)', link: '/aws' },
-  { title: 'Altivum Inc', subtitle: 'Founder & CEO', link: '/altivum' },
-  { title: 'The Altivum Foundation', subtitle: 'Founder & President', link: '/foundation' },
-  { title: 'thechrisgrey Blueprint', subtitle: 'Architect', link: '/blueprint' },
-] as const;
+import casualSmall from '../assets/portrait-casual-480.jpg';
+import casualLarge from '../assets/portrait-casual-900.jpg';
 
 const Home = () => {
   return (
@@ -49,56 +38,84 @@ const Home = () => {
         ]}
       />
       <HomeHero />
-      <div className="sr-only">
-        {/* Direct-answer summary — first in DOM order, before the first H2
-            (VAL-AEO-001, VAL-AEO-002), which is what the build-time [seo-gate]
-            and AI answer engines read.
-            Deliberately sr-only: the hero already gives sighted visitors
-            the concise introduction, while this fuller summary remains in the
-            accessible DOM and is visible again in the scroll section below. */}
-        <DirectAnswerSummary text={AEO_SUMMARIES['/']} className="sr-only" />
-      </div>
+      <CredentialMarquee />
+
+      {/* Profile, on paper. The paragraph is the page's direct-answer summary:
+          first in DOM order ahead of the first H2 (VAL-AEO-001, VAL-AEO-002),
+          which is what the build-time [seo-gate] and AI answer engines read. */}
+      <section className="band-paper relative overflow-hidden">
+        <div className="mx-auto grid max-w-[100rem] gap-x-10 gap-y-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-12 lg:px-12 lg:py-32">
+          <div aria-hidden="true" className="hidden lg:col-span-1 lg:flex lg:flex-col lg:items-center lg:gap-5">
+            <span className="h-14 w-px bg-accent" />
+            <span className="vertical-label label-mono text-ink">thechrisgrey</span>
+          </div>
+
+          <div className="lg:col-span-6 lg:pt-4">
+            <p className="label-mono mb-6 flex items-center gap-3 text-accent md:mb-8">
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
+              Profile
+            </p>
+            <div
+              className="[&_[data-aio-summary]]:text-ink"
+              style={{ ['--summary-size' as string]: 'clamp(1.5rem, 1rem + 2vw, 2.625rem)' }}
+            >
+              <DirectAnswerSummary
+                text={AEO_SUMMARIES['/']}
+                className="!text-[length:var(--summary-size)] !font-medium !leading-[1.12] !tracking-[-0.03em] text-balance"
+              />
+            </div>
+            <ViewTransitionLink
+              to="/about"
+              className="group label-mono mt-8 inline-flex min-h-12 items-center gap-4 border-b border-ink pb-1 text-ink transition-colors hover:border-accent hover:text-accent md:mt-10 touch-manipulation"
+            >
+              Read the biography
+              <Icon
+                name="arrow_forward"
+                className="text-base transition-transform duration-300 group-hover:translate-x-1"
+              />
+            </ViewTransitionLink>
+          </div>
+
+          <figure className="relative mx-auto w-full max-w-sm lg:col-span-4 lg:col-start-9 lg:max-w-none">
+            <div aria-hidden="true" className="plus-grid absolute -bottom-10 -right-6 left-1/4 top-1/3 lg:-right-12" />
+            <div aria-hidden="true" className="absolute -left-3 -top-3 h-24 w-24 bg-accent" />
+            <img
+              src={casualLarge}
+              srcSet={`${casualSmall} 480w, ${casualLarge} 900w`}
+              sizes="(min-width: 1024px) 30vw, 24rem"
+              width={900}
+              height={1088}
+              alt="Christian Perez seated in a leather chair, hands clasped, looking off to one side"
+              loading="lazy"
+              decoding="async"
+              className="relative aspect-[5/6] w-full object-cover shadow-[0_30px_70px_rgba(0,0,0,0.25)]"
+            />
+            <figcaption className="label-mono relative mt-4 flex justify-between text-muted">
+              <span>Christian Perez</span>
+              <span>@thechrisgrey</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
       <QdevBand />
 
-      <section id="work" className="bg-canvas py-16 md:py-24 scroll-mt-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-12">
-          <div className="mb-8 md:mb-12 lg:flex lg:items-end lg:justify-between lg:gap-12">
-            <h2 id="work-service-ideas" className="text-ink" style={typography.sectionHeader}>
-              Work, service <em className="italic text-accent">&amp;</em> ideas
-            </h2>
-            <p className="mt-4 max-w-md text-muted lg:mt-0" style={typography.bodyText}>
-              The companies, community work, and conversations that connect my experience in service with the systems I
-              build today.
-            </p>
-          </div>
-          <ol className="grid border-t border-ink/15 md:grid-cols-2 md:gap-x-12">
-            {keyPoints.map((point, index) => (
-              <li key={point.link} className="border-b border-ink/15">
-                <ViewTransitionLink
-                  to={point.link}
-                  className="group flex min-h-24 items-center gap-5 py-5 transition-colors duration-300 touch-manipulation"
-                >
-                  <span aria-hidden="true" className="w-7 shrink-0 text-xs font-medium tabular-nums text-accent">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <h3
-                      id={slugify(point.title)}
-                      className="text-ink transition-colors duration-300 group-hover:text-accent"
-                      style={typography.cardTitleLarge}
-                    >
-                      {point.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-muted">{point.subtitle}</p>
-                  </span>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-ink/15 text-ink transition duration-300 group-hover:border-accent group-hover:bg-accent group-hover:text-canvas">
-                    <Icon name="north_east" className="text-base" />
-                  </span>
-                </ViewTransitionLink>
-              </li>
-            ))}
-          </ol>
+      <section id="work" className="scroll-mt-24 bg-canvas pt-16 md:pt-24">
+        <div className="mb-10 grid gap-6 px-5 sm:px-8 md:mb-14 lg:grid-cols-12 lg:items-end lg:px-12">
+          <h2
+            id="work-service-ideas"
+            className="type-display text-[clamp(3rem,10.5vw,10rem)] text-ink lg:col-span-8"
+            style={{ lineHeight: 0.84 }}
+          >
+            Work, service{' '}
+            <em className="font-serif font-normal normal-case italic tracking-normal text-accent">&amp;</em> ideas
+          </h2>
+          <p className="max-w-md text-muted lg:col-span-4 lg:justify-self-end" style={typography.bodyText}>
+            The companies, community work, and conversations that connect my experience in service with the systems I
+            build today.
+          </p>
         </div>
+        <WorkIndex />
       </section>
 
       {/* Social proof (renders only once real testimonials exist) */}
@@ -108,70 +125,82 @@ const Home = () => {
           so the DOM text and structured data agree (VAL-AEO-004). Below-fold:
           content-visibility: auto skips render until scrolled near
           (VAL-PERF-010). */}
-      <FAQSection faqs={homeFAQs} className="cv-below-fold" />
+      <FAQSection faqs={homeFAQs} className="cv-below-fold bg-canvas" />
 
       {/* CTA Section. Below-fold: content-visibility: auto skips render until
           scrolled near (VAL-PERF-010). */}
-      <section className="cv-below-fold bg-linear-to-br from-surface to-raised py-16 md:py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 id={slugify("Let's Connect")} className="text-ink mb-4 sm:mb-6" style={typography.sectionHeader}>
-            Let's Connect
-          </h2>
-          <p className="text-muted mb-8 sm:mb-10 max-w-2xl mx-auto" style={typography.subtitle}>
-            Field notes on AI, cloud, and leadership — plus the occasional dispatch on what I'm building. Straight to
-            your inbox, no noise.
-          </p>
-
-          {/* Primary: owned-audience capture */}
-          <div className="mb-10 sm:mb-12">
-            <NewsletterForm variant="compact" source="home" />
+      <section className="band-signal cv-below-fold relative overflow-hidden">
+        <div className="grid gap-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-12 lg:gap-10 lg:px-12">
+          <div className="lg:col-span-7">
+            <p className="label-mono mb-6 flex items-center gap-3 text-ink">
+              <span aria-hidden="true" className="h-px w-8 bg-ink" />
+              Newsletter
+            </p>
+            <h2
+              id={slugify("Let's Connect")}
+              className="type-display text-[clamp(3.75rem,12vw,11.5rem)] text-ink"
+              style={{ lineHeight: 0.8 }}
+            >
+              Let&apos;s <span className="block">Connect</span>
+            </h2>
           </div>
 
-          {/* Secondary: explore the work */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-10">
-            <ViewTransitionLink
-              to="/podcast"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-3 bg-accent text-canvas font-semibold rounded-md hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-300 touch-manipulation min-h-[48px]"
-            >
-              <Icon name="podcasts" className="text-xl" aria-hidden="true" />
-              Listen to the Podcast
-            </ViewTransitionLink>
-            <ViewTransitionLink
-              to="/beyond-the-assessment"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-3 bg-transparent border-2 border-accent text-accent font-semibold rounded-md hover:bg-accent/10 active:scale-[0.98] transition-all duration-300 touch-manipulation min-h-[48px]"
-            >
-              <Icon name="menu_book" className="text-xl" aria-hidden="true" />
-              Get the Book
-            </ViewTransitionLink>
-          </div>
+          <div className="flex flex-col justify-end lg:col-span-5">
+            <p className="mb-8 max-w-xl text-ink" style={typography.leadText}>
+              Field notes on AI, cloud, and leadership — plus the occasional dispatch on what I&apos;m building.
+              Straight to your inbox, no noise.
+            </p>
 
-          {/* Tertiary: socials, demoted */}
-          <div className="flex items-center justify-center gap-6">
-            <a
-              href={SOCIAL_LINKS.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="LinkedIn"
-              className="text-muted hover:text-accent transition-colors touch-manipulation"
-            >
-              <SocialIcon platform="linkedin" className="w-6 h-6" />
-            </a>
-            <a
-              href={SOCIAL_LINKS.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              className="text-muted hover:text-accent transition-colors touch-manipulation"
-            >
-              <SocialIcon platform="instagram" className="w-6 h-6" />
-            </a>
-            <ViewTransitionLink
-              to="/links"
-              className="text-muted hover:text-ink underline transition-colors touch-manipulation"
-              style={typography.smallText}
-            >
-              All links
-            </ViewTransitionLink>
+            {/* Primary: owned-audience capture */}
+            <div className="mb-8 [&_form]:mx-0 [&_form]:max-w-none">
+              <NewsletterForm variant="compact" source="home" />
+            </div>
+
+            {/* Secondary: explore the work */}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <ViewTransitionLink
+                to="/podcast"
+                className="label-mono inline-flex min-h-12 flex-1 items-center justify-between gap-3 bg-accent px-5 text-white transition-colors duration-300 hover:bg-ink hover:text-canvas active:scale-[0.98] touch-manipulation"
+              >
+                Listen to the Podcast
+                <Icon name="podcasts" className="text-lg" aria-hidden="true" />
+              </ViewTransitionLink>
+              <ViewTransitionLink
+                to="/beyond-the-assessment"
+                className="label-mono inline-flex min-h-12 flex-1 items-center justify-between gap-3 border border-ink px-5 text-ink transition-colors duration-300 hover:bg-ink hover:text-canvas active:scale-[0.98] touch-manipulation"
+              >
+                Get the Book
+                <Icon name="menu_book" className="text-lg" aria-hidden="true" />
+              </ViewTransitionLink>
+            </div>
+
+            {/* Tertiary: socials, demoted */}
+            <div className="mt-8 flex items-center gap-6 border-t border-ink/30 pt-6">
+              <a
+                href={SOCIAL_LINKS.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink transition-opacity hover:opacity-70 touch-manipulation"
+              >
+                <SocialIcon platform="linkedin" className="h-6 w-6" />
+              </a>
+              <a
+                href={SOCIAL_LINKS.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink transition-opacity hover:opacity-70 touch-manipulation"
+              >
+                <SocialIcon platform="instagram" className="h-6 w-6" />
+              </a>
+              <ViewTransitionLink
+                to="/links"
+                className="label-mono ml-auto inline-flex min-h-11 items-center text-ink underline underline-offset-4 transition-opacity hover:opacity-70 touch-manipulation"
+              >
+                All links
+              </ViewTransitionLink>
+            </div>
           </div>
         </div>
       </section>

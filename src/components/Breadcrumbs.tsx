@@ -1,5 +1,4 @@
 import ViewTransitionLink from './ViewTransitionLink';
-import { typography } from '../utils/typography';
 
 interface BreadcrumbItem {
   name: string;
@@ -50,24 +49,24 @@ const Breadcrumbs = ({ items, className = '' }: BreadcrumbsProps) => {
 
   return (
     <nav aria-label="Breadcrumb" className={className}>
-      <ol className="flex flex-wrap items-center gap-1.5 text-muted/70" style={typography.smallText}>
+      <ol className="label-mono flex flex-wrap items-center gap-1.5 text-muted">
         {items.map((item, index) => {
           const isCurrent = index === lastIndex;
           return (
             <li key={`${item.url}-${index}`} className="flex items-center gap-1.5 min-h-[28px]">
               {isCurrent ? (
-                <span aria-current="page" className="text-muted truncate max-w-[60vw] sm:max-w-none">
+                <span aria-current="page" className="text-ink truncate max-w-[60vw] sm:max-w-none">
                   {item.name}
                 </span>
               ) : (
                 <>
                   <ViewTransitionLink
                     to={toPath(item.url)}
-                    className="text-muted/70 hover:text-accent underline-offset-2 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas rounded-sm"
+                    className="text-muted hover:text-accent underline-offset-2 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas rounded-sm"
                   >
                     {item.name}
                   </ViewTransitionLink>
-                  <span className="text-edge/60 select-none" aria-hidden="true">
+                  <span className="text-edge select-none" aria-hidden="true">
                     /
                   </span>
                 </>

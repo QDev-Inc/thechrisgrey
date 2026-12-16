@@ -6,18 +6,17 @@ import { slugify } from '../../utils/slugify';
 import { PAGE_CONTAINER } from './pageContainer';
 
 /**
- * Building blocks for inner pages, in the homepage's visual language
- * (HeroBento): tight semibold display type, rounded bordered panels, one left
- * edge for every section. They replace the full-height wordmark heroes, which
- * opened each page on an empty screen in a second, unrelated type style.
+ * Building blocks for inner pages, in the homepage's visual language:
+ * condensed uppercase display type, mono captions, square hairline panels,
+ * black-and-white photographs, one left edge for every section.
  */
 
-const EYEBROW = 'text-xs font-medium uppercase tracking-[0.2em] text-accent';
+const EYEBROW = 'label-mono text-accent';
 
 const BAND_TONES = {
   dark: 'bg-canvas',
-  navy: 'bg-surface border-y border-ink/[0.07]',
-  blue: 'bg-linear-to-b from-surface to-raised',
+  navy: 'band-inverse',
+  blue: 'band-signal',
 } as const;
 
 interface SectionBandProps {
@@ -50,7 +49,7 @@ export const SectionHeading = ({ eyebrow, children, as: Tag = 'h2', id, classNam
     {eyebrow && <p className={`${EYEBROW} mb-3`}>{eyebrow}</p>}
     <Tag
       id={id ?? slugify(children)}
-      className="text-balance font-display text-[2.125rem] font-normal leading-[1.08] tracking-[-0.03em] text-ink md:text-[2.5rem]"
+      className="type-display text-balance text-[2.5rem] leading-[0.92] text-ink md:text-[3.5rem]"
     >
       {children}
     </Tag>
@@ -72,17 +71,17 @@ interface PhotoFrameProps {
 
 /** Rounded, bordered photo with the same muted grade as the homepage portrait. */
 export const PhotoFrame = ({ src, alt, sizes, className = '', caption, priority, position }: PhotoFrameProps) => (
-  <figure className={`relative overflow-hidden rounded-[1.5rem] border border-ink/10 bg-surface ${className}`}>
+  <figure className={`relative overflow-hidden bg-surface ${className}`}>
     <ResponsiveImage
       src={src}
       alt={alt}
       sizes={sizes}
       priority={priority}
-      className="h-full w-full object-cover saturate-[0.8] contrast-105 brightness-90"
+      className="h-full w-full object-cover grayscale contrast-[1.08]"
       style={position ? { objectPosition: position } : undefined}
     />
     {caption && (
-      <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-canvas/95 to-transparent px-5 pb-4 pt-10 text-xs font-semibold uppercase leading-relaxed tracking-[0.18em] text-ink">
+      <figcaption className="absolute inset-x-0 bottom-0 label-mono bg-linear-to-t from-black/85 to-transparent px-5 pb-4 pt-12 text-white">
         {caption}
       </figcaption>
     )}
@@ -103,8 +102,10 @@ interface PageHeroProps {
   actions?: ReactNode;
   /** Anything else under the actions in the copy column, e.g. stats. */
   footnote?: ReactNode;
-  /** Right-hand column on desktop, below the copy on phones. */
-  media: ReactNode;
+  /** Right-hand column on desktop, below the copy on phones. Omit for a full-width title. */
+  media?: ReactNode;
+  /** Rotated caption down the hero's left edge on wide screens (defaults to the eyebrow). */
+  edgeLabel?: string;
   /** Full-width row under the two columns. */
   below?: ReactNode;
 }
@@ -123,16 +124,32 @@ export const PageHero = ({
   actions,
   footnote,
   media,
+  edgeLabel,
   below,
 }: PageHeroProps) => (
-  <section className="relative overflow-hidden bg-[radial-gradient(900px_420px_at_85%_0%,color-mix(in_oklab,var(--color-raised)_50%,transparent),transparent_70%)] pt-24 pb-10 md:pb-16">
+  <section className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16">
+    <span
+      aria-hidden="true"
+      className="vertical-label label-mono absolute bottom-16 left-4 hidden text-muted min-[100rem]:block"
+    >
+      {edgeLabel ?? eyebrow}
+    </span>
     <div className={PAGE_CONTAINER}>
       {/* Visible breadcrumb trail, mirroring the BreadcrumbList JSON-LD from <SEO>. */}
       <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
-      <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-12">
-        <div className="flex min-w-0 flex-col items-start gap-5">
-          <p className={EYEBROW}>{eyebrow}</p>
-          <h1 className="text-balance font-display text-5xl font-normal leading-[1] tracking-[-0.03em] text-ink sm:text-6xl xl:text-7xl">
+      <div
+        className={`grid items-end gap-10 ${media ? 'md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:gap-14' : ''}`}
+      >
+        <div className="flex min-w-0 flex-col items-start gap-6">
+          <p className={`${EYEBROW} flex items-center gap-3`}>
+            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            {eyebrow}
+          </p>
+          <h1
+            className={`type-display text-balance text-ink ${
+              media ? 'text-[clamp(3.25rem,1.5rem+6.2vw,7.5rem)]' : 'text-[clamp(3.5rem,1rem+11vw,13rem)]'
+            }`}
+          >
             {titlePrefix && <span className="sr-only">{titlePrefix} </span>}
             {title}
             {titleSuffix && <span className="sr-only"> {titleSuffix}</span>}
@@ -142,7 +159,20 @@ export const PageHero = ({
           {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
           {footnote}
         </div>
-        <div className="min-w-0">{media}</div>
+        {media && (
+          <div className="relative min-w-0">
+            {/* Red corner block and a field of plus marks behind the picture. */}
+            <div
+              aria-hidden="true"
+              className="absolute -left-3 -top-3 size-20 bg-accent md:-left-4 md:-top-4 md:size-28"
+            />
+            <div
+              aria-hidden="true"
+              className="plus-grid absolute -bottom-8 -right-8 left-1/3 top-1/2 hidden md:block"
+            />
+            <div className="relative">{media}</div>
+          </div>
+        )}
       </div>
       {below}
     </div>
@@ -151,10 +181,10 @@ export const PageHero = ({
 
 /** Class strings for the two button styles used in heroes and cards. */
 export const BUTTON_OUTLINE =
-  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-accent/60 px-5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-canvas active:scale-[0.98] touch-manipulation';
+  'label-mono inline-flex min-h-12 items-center gap-2.5 border border-ink px-5 text-ink transition-colors hover:bg-ink hover:text-canvas active:scale-[0.98] touch-manipulation';
 export const BUTTON_QUIET =
-  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-ink/15 px-5 text-sm font-medium text-muted transition-colors hover:border-accent/50 hover:text-ink active:scale-[0.98] touch-manipulation';
+  'label-mono inline-flex min-h-12 items-center gap-2.5 border border-ink/25 px-5 text-muted transition-colors hover:border-ink hover:text-ink active:scale-[0.98] touch-manipulation';
 export const BUTTON_SOLID =
-  'inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-accent bg-accent px-5 text-sm font-medium text-canvas transition-shadow hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] touch-manipulation';
-export const PANEL = 'rounded-[1.5rem] border border-ink/10 bg-surface/70';
+  'label-mono inline-flex min-h-12 items-center gap-2.5 border border-accent bg-accent px-5 text-canvas transition-colors hover:border-ink hover:bg-ink active:scale-[0.98] touch-manipulation';
+export const PANEL = 'border border-ink/15 bg-surface';
 export const EYEBROW_CLASS = EYEBROW;

@@ -239,7 +239,7 @@ const Podcast = () => {
                   href={featuredEpisode.links.spotify}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1DB954]/10 px-4 text-sm font-medium text-[#1DB954] transition-colors hover:bg-[#1DB954]/20"
+                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
                 >
                   <SpotifyIcon className="h-4 w-4" />
                   Spotify
@@ -250,7 +250,7 @@ const Podcast = () => {
                   href={featuredEpisode.links.apple}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#872EC4]/15 px-4 text-sm font-medium text-[#b98be0] transition-colors hover:bg-[#872EC4]/25"
+                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
                 >
                   <ApplePodcastIcon className="h-4 w-4" />
                   Apple
@@ -261,7 +261,7 @@ const Podcast = () => {
                   href={featuredEpisode.links.youtube}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#FF0000]/10 px-4 text-sm font-medium text-[#ff5c5c] transition-colors hover:bg-[#FF0000]/20"
+                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
                 >
                   <YouTubeIcon className="h-4 w-4" />
                   YouTube
@@ -277,7 +277,7 @@ const Podcast = () => {
 
       {/* Spotify player */}
       <SectionBand tone="navy" className="!py-12 md:!py-16">
-        <div className="max-w-3xl overflow-hidden rounded-xl">
+        <div className="max-w-4xl overflow-hidden">
           <SpotifyFacade embedUrl={SPOTIFY_EMBED_URL} title="The Vector Podcast" />
         </div>
       </SectionBand>
@@ -288,7 +288,7 @@ const Podcast = () => {
           <SectionHeading eyebrow="Episodes" className="mb-8">
             All episodes
           </SectionHeading>
-          <div className="flex max-w-4xl flex-col gap-2">
+          <div className="border-t border-ink/15">
             {displayedEpisodes.map((episode) => (
               <EpisodeCard key={episode.id} episode={episode} variant="compact" />
             ))}
@@ -319,21 +319,24 @@ const Podcast = () => {
 
       {/* Host */}
       <SectionBand>
-        <p className={`${EYEBROW_CLASS} mb-4`}>Host</p>
-        <div className={`${PANEL} flex max-w-3xl flex-col items-start gap-6 p-6 sm:flex-row sm:items-center`}>
-          <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-ink/10">
-            <ResponsiveImage
-              src={profileImage}
-              alt="Christian Perez"
-              sizes="112px"
-              className="h-full w-full object-cover"
-            />
+        <p className={`${EYEBROW_CLASS} mb-6`}>Host</p>
+        <div className="grid items-end gap-8 md:grid-cols-12 md:gap-12">
+          <div className="relative w-40 md:col-span-3 md:w-full">
+            <div aria-hidden="true" className="absolute -bottom-3 -left-3 h-2/3 w-2/3 bg-accent" />
+            <div className="relative aspect-[4/5] overflow-hidden">
+              <ResponsiveImage
+                src={profileImage}
+                alt="Christian Perez"
+                sizes="(min-width: 768px) 22vw, 160px"
+                className="h-full w-full object-cover grayscale contrast-[1.08]"
+              />
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 id="host" className="mb-2 text-2xl font-semibold tracking-[-0.03em] text-ink">
-              Christian Perez
+          <div className="min-w-0 md:col-span-9">
+            <h2 id="host" className="type-display mb-6 text-[clamp(2.75rem,8vw,7.5rem)] leading-[0.86] text-ink">
+              Christian <span className="text-accent">Perez</span>
             </h2>
-            <p className="mb-4 text-muted" style={typography.bodyText}>
+            <p className="mb-6 max-w-[44em] text-muted" style={typography.leadText}>
               Former Green Beret, Founder &amp; CEO of QDEV INC and Altivum Inc., and passionate advocate for veteran
               entrepreneurship. Christian brings unique insights from his journey transitioning from Special Operations
               to tech leadership, exploring how emerging technology can empower individuals and organizations to adapt

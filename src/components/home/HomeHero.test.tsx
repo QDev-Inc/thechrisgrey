@@ -1,21 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import HomeHero, { QdevBand } from './HomeHero';
+import HomeHero from './HomeHero';
+import QdevBand from './QdevBand';
 
-vi.mock('gsap', () => ({
-  default: {
-    registerPlugin: vi.fn(),
-    context: (callback: () => void) => {
-      callback();
-      return { revert: vi.fn() };
-    },
-    timeline: () => ({ to: vi.fn() }),
-    utils: { toArray: () => [] },
-  },
-}));
-
-vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: {} }));
+vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 
 const renderHero = () =>
   render(
@@ -40,12 +30,12 @@ describe('HomeHero', () => {
     const { container } = renderHero();
 
     expect(screen.getByRole('heading', { level: 1, name: /christian perez/i })).toBeInTheDocument();
-    expect(screen.getByText(/founder.*operator.*builder/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/founder.*operator.*builder/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
     expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
     expect(screen.getByRole('img', { name: 'Christian Perez' })).toHaveAttribute(
       'src',
-      expect.stringContaining('hero-portrait-960.jpg'),
+      expect.stringContaining('portrait-cutout-1200.webp'),
     );
     expect(container.querySelector('video, canvas')).toBeNull();
   });

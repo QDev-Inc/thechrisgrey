@@ -74,7 +74,7 @@ const ConsentBanner = () => {
         <button
           type="button"
           onClick={accept}
-          className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[40px] px-5 py-2 bg-accent text-canvas text-sm font-medium rounded-md hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-200 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+          className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[40px] px-5 py-2 bg-accent text-on-accent text-sm font-medium rounded-md hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-200 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
         >
           Accept
         </button>

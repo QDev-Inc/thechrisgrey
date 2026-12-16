@@ -16,6 +16,19 @@ vi.mock('../../assets/foundation.webp?responsive', () => ({
   },
 }));
 
+// GSAP drives the page's entrance and scroll motion; jsdom has no layout or
+// scroll, so it is stubbed (the same stub HomeHero.test.tsx uses). The page
+// renders its final state without it.
+vi.mock('gsap', () => ({
+  default: {
+    registerPlugin: vi.fn(),
+    context: () => ({ revert: vi.fn() }),
+    timeline: () => ({ fromTo: vi.fn(), kill: vi.fn(), scrollTrigger: { kill: vi.fn() } }),
+    utils: { toArray: () => [] },
+  },
+}));
+vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: {} }));
+
 // Mock prefetchRoute (consumed by ViewTransitionLink in the cross-link band).
 vi.mock('../../utils/routeManifest', () => ({
   prefetchRoute: vi.fn(),

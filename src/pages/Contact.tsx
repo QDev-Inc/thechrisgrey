@@ -1,5 +1,4 @@
 import { SEO } from '../components/SEO';
-import Breadcrumbs from '../components/Breadcrumbs';
 import { typography } from '../utils/typography';
 import { isValidEmail } from '../utils/validators';
 import { useState, useEffect, FormEvent } from 'react';
@@ -13,7 +12,8 @@ import Testimonials from '../components/Testimonials';
 import { createLogger } from '../utils/logger';
 import { withTraceId } from '../utils/traceId';
 import { getTurnstileToken } from '../utils/turnstile';
-import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
+import { PageHero, BUTTON_SOLID } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
@@ -47,8 +47,39 @@ const EVENT_FORMATS = ['Keynote', 'Panel discussion', 'Workshop', 'Podcast recor
 
 const EMPTY_EVENT_DETAILS = { organization: '', eventDate: '', audienceSize: '', eventFormat: '' };
 
-const SELECT_CLASS =
-  'w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink focus:border-accent focus:outline-hidden transition-all duration-300 rounded-none appearance-none cursor-pointer';
+const LABEL_CLASS = 'label-mono mb-2 block text-muted';
+const REQUIRED_LABEL_CLASS = 'label-mono mb-2 block text-accent';
+const FIELD_CLASS =
+  'w-full min-h-12 rounded-none border-b-2 border-ink/25 bg-transparent px-0 py-3 text-ink placeholder:text-muted/80 transition-colors duration-300 focus:border-accent focus:outline-hidden';
+const SELECT_CLASS = `${FIELD_CLASS} cursor-pointer appearance-none`;
+const FIELD_ERROR_CLASS = 'label-mono mt-2 normal-case tracking-[0.02em] text-accent';
+
+const ROW_TEXT_FLIP = 'transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent';
+
+const number = (index: number) => String(index + 1).padStart(2, '0');
+
+const SPEAKING_TOPICS = [
+  { icon: 'cloud', title: 'Cloud & AI Strategy', desc: 'Enterprise transformation and emerging tech' },
+  { icon: 'military_tech', title: 'Veteran Transition', desc: 'Military to civilian career success' },
+  { icon: 'rocket_launch', title: 'Entrepreneurship', desc: 'Building veteran-owned businesses' },
+  { icon: 'psychology', title: 'Leadership', desc: 'Special Operations lessons for business' },
+];
+
+const EVENT_TYPES = [
+  'Keynote presentations',
+  'Panel discussions',
+  'Podcast guest appearances',
+  'Corporate workshops',
+  'Media interviews',
+  'Veteran organization events',
+];
+
+const AVAILABILITY = [
+  'Virtual consultations available',
+  'Speaking engagements',
+  'Podcast guest appearances',
+  'Strategic consulting',
+];
 
 type ContactChannel = {
   href: string;
@@ -312,7 +343,7 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-screen pt-20">
+    <div className="min-h-screen">
       <SEO
         title="Contact & Speaking"
         description="Book Christian Perez for speaking engagements, podcasts, or media interviews. Topics include cloud & AI strategy, veteran entrepreneurship, and leadership."
@@ -324,51 +355,44 @@ const Contact = () => {
         structuredData={[buildContactPageSchema()]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". The wrapper's `pt-20` clears the fixed
-          nav, so this bar only adds bottom spacing before the hero. */}
-      <div className="pb-3 max-w-7xl mx-auto px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
-      {/* Hero Section */}
-      <section className="pt-8 pb-8 md:pt-12 md:pb-10 bg-canvas">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="max-w-4xl">
-            <h1 className="text-ink mb-6" style={typography.heroHeader}>
-              Let's Connect
-            </h1>
-            <div className="h-px w-24 bg-accent mb-8"></div>
+      {/* Hero: breadcrumb trail (mirrors the BreadcrumbList JSON-LD), the giant
+          title, and the direct-answer summary ahead of the first H2
+          (VAL-AEO-001, VAL-AEO-002). */}
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="Contact & Speaking"
+        title="Let's Connect"
+        summary={AEO_SUMMARIES['/contact']}
+      />
 
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/contact']} className="max-w-2xl" />
-          </div>
-        </div>
-      </section>
-
-      {/* Contact Form Section */}
-      <section className="pt-4 pb-16 bg-canvas">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-            {/* Contact Form */}
-            <div>
-              <h2 id={slugify('Send a Message')} className="text-ink mb-8" style={typography.sectionHeader}>
-                Send a Message
-              </h2>
-              <form className="space-y-6" onSubmit={handleSubmit} noValidate>
-                <div className="group">
-                  <label
-                    htmlFor="intent"
-                    className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
-                  >
-                    I'm Reaching Out About
-                  </label>
+      {/* Contact form, on the inverse ground, with the direct channels beside it */}
+      <section className="band-inverse relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-16 py-16 md:py-24 lg:grid-cols-12`}>
+          {/* Contact Form */}
+          <div className="lg:col-span-7">
+            <p aria-hidden="true" className="label-mono mb-5 flex items-center gap-3 text-accent">
+              <span className="h-px w-8 bg-accent" />
+              01
+            </p>
+            <h2
+              id={slugify('Send a Message')}
+              className="type-display mb-10 text-[clamp(2.75rem,1rem+7vw,7rem)] text-ink md:mb-14"
+              style={{ lineHeight: 0.84 }}
+            >
+              Send a Message
+            </h2>
+            <form className="space-y-8" onSubmit={handleSubmit} noValidate>
+              <div>
+                <label htmlFor="intent" className={LABEL_CLASS}>
+                  I'm Reaching Out About
+                </label>
+                <div className="relative">
                   <select
                     id="intent"
                     name="intent"
                     value={intent}
                     onChange={(e) => setIntent(e.target.value as ContactIntent)}
-                    className={SELECT_CLASS}
+                    className={`${SELECT_CLASS} pr-8`}
                   >
                     {CONTACT_INTENTS.map((option) => (
                       <option key={option.value} value={option.value} className="bg-surface">
@@ -376,55 +400,50 @@ const Contact = () => {
                       </option>
                     ))}
                   </select>
+                  <Icon
+                    name="expand_more"
+                    className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-xl text-ink"
+                  />
                 </div>
+              </div>
 
-                {intent === 'speaking' && (
-                  <fieldset className="space-y-8 border border-accent/20 p-6">
-                    <legend className="px-2 text-xs font-medium text-accent uppercase tracking-widest">
-                      Event Details
-                    </legend>
-                    <div className="group">
-                      <label
-                        htmlFor="organization"
-                        className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
-                      >
-                        Organization
+              {intent === 'speaking' && (
+                <fieldset className="space-y-8 border border-ink/25 p-5 sm:p-7">
+                  <legend className="label-mono px-2 text-accent">Event Details</legend>
+                  <div>
+                    <label htmlFor="organization" className={LABEL_CLASS}>
+                      Organization
+                    </label>
+                    <input
+                      type="text"
+                      id="organization"
+                      name="organization"
+                      value={eventDetails.organization}
+                      onChange={handleEventDetailChange}
+                      maxLength={200}
+                      className={FIELD_CLASS}
+                      placeholder="Who's hosting the event?"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="eventDate" className={LABEL_CLASS}>
+                        Event Date
                       </label>
                       <input
-                        type="text"
-                        id="organization"
-                        name="organization"
-                        value={eventDetails.organization}
+                        type="date"
+                        id="eventDate"
+                        name="eventDate"
+                        value={eventDetails.eventDate}
                         onChange={handleEventDetailChange}
-                        maxLength={200}
-                        className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
-                        placeholder="Who's hosting the event?"
+                        className={FIELD_CLASS}
                       />
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                      <div className="group">
-                        <label
-                          htmlFor="eventDate"
-                          className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
-                        >
-                          Event Date
-                        </label>
-                        <input
-                          type="date"
-                          id="eventDate"
-                          name="eventDate"
-                          value={eventDetails.eventDate}
-                          onChange={handleEventDetailChange}
-                          className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink focus:border-accent transition-all duration-300 rounded-none [color-scheme:dark]"
-                        />
-                      </div>
-                      <div className="group">
-                        <label
-                          htmlFor="audienceSize"
-                          className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
-                        >
-                          Audience Size
-                        </label>
+                    <div>
+                      <label htmlFor="audienceSize" className={LABEL_CLASS}>
+                        Audience Size
+                      </label>
+                      <div className="relative">
                         <select
                           id="audienceSize"
                           name="audienceSize"
@@ -441,15 +460,18 @@ const Contact = () => {
                             </option>
                           ))}
                         </select>
+                        <Icon
+                          name="expand_more"
+                          className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-xl text-ink"
+                        />
                       </div>
                     </div>
-                    <div className="group">
-                      <label
-                        htmlFor="eventFormat"
-                        className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
-                      >
-                        Event Format
-                      </label>
+                  </div>
+                  <div>
+                    <label htmlFor="eventFormat" className={LABEL_CLASS}>
+                      Event Format
+                    </label>
+                    <div className="relative">
                       <select
                         id="eventFormat"
                         name="eventFormat"
@@ -466,15 +488,18 @@ const Contact = () => {
                           </option>
                         ))}
                       </select>
+                      <Icon
+                        name="expand_more"
+                        className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-xl text-ink"
+                      />
                     </div>
-                  </fieldset>
-                )}
+                  </div>
+                </fieldset>
+              )}
 
-                <div className="group">
-                  <label
-                    htmlFor="name"
-                    className="block text-xs font-medium text-accent mb-3 uppercase tracking-widest"
-                  >
+              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="name" className={REQUIRED_LABEL_CLASS}>
                     Name *
                   </label>
                   <input
@@ -488,21 +513,18 @@ const Contact = () => {
                     maxLength={100}
                     aria-invalid={fieldErrors.name ? true : undefined}
                     aria-describedby={fieldErrors.name ? 'name-error' : undefined}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
+                    className={FIELD_CLASS}
                     placeholder="Your name"
                   />
                   {fieldErrors.name && (
-                    <p id="name-error" className="mt-2 text-sm text-red-400" role="alert">
+                    <p id="name-error" className={FIELD_ERROR_CLASS} role="alert">
                       {fieldErrors.name}
                     </p>
                   )}
                 </div>
 
-                <div className="group">
-                  <label
-                    htmlFor="email"
-                    className="block text-xs font-medium text-accent mb-3 uppercase tracking-widest"
-                  >
+                <div>
+                  <label htmlFor="email" className={REQUIRED_LABEL_CLASS}>
                     Email *
                   </label>
                   <input
@@ -515,319 +537,337 @@ const Contact = () => {
                     maxLength={255}
                     aria-invalid={fieldErrors.email ? true : undefined}
                     aria-describedby={fieldErrors.email ? 'email-error' : undefined}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
+                    className={FIELD_CLASS}
                     placeholder="your@email.com"
                   />
                   {fieldErrors.email && (
-                    <p id="email-error" className="mt-2 text-sm text-red-400" role="alert">
+                    <p id="email-error" className={FIELD_ERROR_CLASS} role="alert">
                       {fieldErrors.email}
                     </p>
                   )}
                 </div>
-
-                <div className="group">
-                  <label
-                    htmlFor="subject"
-                    className="block text-xs font-medium text-muted mb-3 uppercase tracking-widest"
-                  >
-                    Subject
-                  </label>
-                  <input
-                    type="text"
-                    id="subject"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    maxLength={200}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 rounded-none"
-                    placeholder="What's this about?"
-                  />
-                </div>
-
-                <div className="group">
-                  <label
-                    htmlFor="message"
-                    className="block text-xs font-medium text-accent mb-3 uppercase tracking-widest"
-                  >
-                    Message *
-                  </label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    required
-                    minLength={10}
-                    maxLength={5000}
-                    rows={6}
-                    aria-invalid={fieldErrors.message ? true : undefined}
-                    aria-describedby={fieldErrors.message ? 'message-error' : undefined}
-                    className="w-full px-0 py-4 bg-transparent border-b-2 border-ink/10 text-ink placeholder-ink/70 focus:border-accent transition-all duration-300 resize-none rounded-none"
-                    placeholder="Tell me what you're thinking..."
-                  ></textarea>
-                  {fieldErrors.message && (
-                    <p id="message-error" className="mt-2 text-sm text-red-400" role="alert">
-                      {fieldErrors.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* Honeypot field - hidden from users */}
-                <div
-                  style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
-                  aria-hidden="true"
-                >
-                  <label htmlFor="website">Website (leave blank)</label>
-                  <input
-                    type="text"
-                    id="website"
-                    name="website"
-                    value={formData.website}
-                    onChange={handleChange}
-                    tabIndex={-1}
-                    autoComplete="off"
-                  />
-                </div>
-
-                {/* Status Message */}
-                {formStatus.message && (
-                  <div
-                    className={`p-5 rounded-xs backdrop-blur-xs transition-all duration-300 ${
-                      formStatus.type === 'error'
-                        ? 'bg-red-900/30 border-l-4 border-red-500 text-red-300'
-                        : 'bg-raised/30 border-l-4 border-accent text-accent'
-                    }`}
-                    role="alert"
-                  >
-                    {formStatus.message}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={formStatus.type === 'loading'}
-                  className={`group relative px-12 py-5 font-medium uppercase tracking-wider text-sm overflow-hidden transition-all duration-300 ${
-                    formStatus.type === 'loading'
-                      ? 'bg-edge/50 text-muted cursor-not-allowed'
-                      : 'bg-accent text-canvas hover:bg-ink hover:shadow-[0_0_30px_color-mix(in oklab, var(--color-accent) 30%, transparent)]'
-                  }`}
-                >
-                  <span className="relative z-10">{formStatus.type === 'loading' ? 'Sending...' : 'Send Message'}</span>
-                  {formStatus.type !== 'loading' && (
-                    <span className="absolute inset-0 bg-ink transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
-                  )}
-                </button>
-              </form>
-            </div>
-
-            {/* Contact Information */}
-            <div className="space-y-12 lg:pt-20">
-              <div>
-                <h2 id={slugify('Other Ways to Connect')} className="text-ink mb-6" style={typography.cardTitleLarge}>
-                  Other Ways to Connect
-                </h2>
-                <p className="text-muted" style={typography.bodyText}>
-                  Prefer a different communication method? I'm available through various channels and typically respond
-                  within 24-48 hours.
-                </p>
               </div>
 
-              {/* Contact Cards */}
-              <div className="space-y-6">
-                {CONTACT_CHANNELS.map((channel) => (
+              <div>
+                <label htmlFor="subject" className={LABEL_CLASS}>
+                  Subject
+                </label>
+                <input
+                  type="text"
+                  id="subject"
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  maxLength={200}
+                  className={FIELD_CLASS}
+                  placeholder="What's this about?"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="message" className={REQUIRED_LABEL_CLASS}>
+                  Message *
+                </label>
+                <textarea
+                  id="message"
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  required
+                  minLength={10}
+                  maxLength={5000}
+                  rows={6}
+                  aria-invalid={fieldErrors.message ? true : undefined}
+                  aria-describedby={fieldErrors.message ? 'message-error' : undefined}
+                  className={`${FIELD_CLASS} resize-none`}
+                  placeholder="Tell me what you're thinking..."
+                ></textarea>
+                {fieldErrors.message && (
+                  <p id="message-error" className={FIELD_ERROR_CLASS} role="alert">
+                    {fieldErrors.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Honeypot field - hidden from users */}
+              <div
+                style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
+                aria-hidden="true"
+              >
+                <label htmlFor="website">Website (leave blank)</label>
+                <input
+                  type="text"
+                  id="website"
+                  name="website"
+                  value={formData.website}
+                  onChange={handleChange}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
+
+              {/* Status Message */}
+              {formStatus.message && (
+                <div
+                  className={`border-l-4 border-accent bg-surface p-5 ${
+                    formStatus.type === 'error' ? 'text-ink' : 'text-muted'
+                  }`}
+                  style={typography.bodyText}
+                  role="alert"
+                >
+                  {formStatus.message}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={formStatus.type === 'loading'}
+                className={`group label-mono inline-flex min-h-14 w-full items-center justify-between gap-6 border px-6 transition-colors duration-300 touch-manipulation sm:w-auto sm:min-w-[18rem] ${
+                  formStatus.type === 'loading'
+                    ? 'cursor-not-allowed border-ink/25 bg-raised text-muted'
+                    : 'border-accent bg-accent text-on-accent hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98]'
+                }`}
+              >
+                <span>{formStatus.type === 'loading' ? 'Sending...' : 'Send Message'}</span>
+                <Icon
+                  name="arrow_forward"
+                  className="text-lg transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </button>
+            </form>
+          </div>
+
+          {/* Contact Information */}
+          <div className="lg:col-span-4 lg:col-start-9">
+            <p aria-hidden="true" className="label-mono mb-5 flex items-center gap-3 text-accent">
+              <span className="h-px w-8 bg-accent" />
+              02
+            </p>
+            <h2
+              id={slugify('Other Ways to Connect')}
+              className="type-display mb-5 text-[clamp(2rem,1.4rem+2vw,3.25rem)] text-ink"
+              style={{ lineHeight: 0.9 }}
+            >
+              Other Ways to Connect
+            </h2>
+            <p className="mb-8 text-muted" style={typography.bodyText}>
+              Prefer a different communication method? I'm available through various channels and typically respond
+              within 24-48 hours.
+            </p>
+
+            {/* Contact channels: numbered hairline rows */}
+            <ol className="border-t border-ink/20">
+              {CONTACT_CHANNELS.map((channel, index) => (
+                <li key={channel.title} className="border-b border-ink/20">
                   <a
-                    key={channel.title}
                     href={channel.href}
                     {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className="block group"
+                    className="group relative grid min-h-[4.5rem] grid-cols-[1.75rem_1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-3.5 touch-manipulation"
                   >
-                    <div className="flex items-start gap-6">
-                      <div className="w-12 h-12 flex items-center justify-center text-accent/50 group-hover:text-accent transition-colors">
-                        {channel.kind === 'icon' ? (
-                          <Icon name={channel.icon} className="text-3xl" />
-                        ) : (
-                          <SocialIcon platform={channel.platform} />
-                        )}
-                      </div>
-                      <div>
-                        <h3
-                          id={slugify(channel.title)}
-                          className="text-ink mb-1 group-hover:text-accent transition-colors"
-                          style={typography.cardTitleSmall}
-                        >
-                          {channel.title}
-                        </h3>
-                        <p className="text-muted text-sm">{channel.detail}</p>
-                      </div>
-                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
+                    />
+                    <span aria-hidden="true" className={`label-mono relative text-accent ${ROW_TEXT_FLIP}`}>
+                      {number(index)}
+                    </span>
+                    <span
+                      className={`relative flex size-7 items-center justify-center text-ink [&_svg]:size-5 ${ROW_TEXT_FLIP}`}
+                    >
+                      {channel.kind === 'icon' ? (
+                        <Icon name={channel.icon} className="text-xl" />
+                      ) : (
+                        <SocialIcon platform={channel.platform} />
+                      )}
+                    </span>
+                    <span className="relative min-w-0">
+                      <h3
+                        id={slugify(channel.title)}
+                        className={`type-display text-[1.375rem] text-ink ${ROW_TEXT_FLIP}`}
+                        style={{ lineHeight: 1 }}
+                      >
+                        {channel.title}
+                      </h3>
+                      <p
+                        className={`label-mono mt-1 truncate normal-case tracking-[0.04em] text-muted ${ROW_TEXT_FLIP}`}
+                      >
+                        {channel.detail}
+                      </p>
+                    </span>
+                    <Icon
+                      name="north_east"
+                      className="relative text-lg text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                    />
                   </a>
-                ))}
-              </div>
+                </li>
+              ))}
+            </ol>
 
-              {/* Location & Availability */}
-              <div
-                className="pt-8 border-t border-ink/3"
-                style={{
-                  borderImage:
-                    'linear-gradient(to right, transparent, color-mix(in oklab, var(--color-accent) 15%, transparent), transparent) 1',
-                }}
-              >
-                <h3 id={slugify('Availability')} className="text-ink mb-4" style={typography.cardTitleSmall}>
-                  Availability
-                </h3>
-                <ul className="space-y-3">
-                  <li className="flex items-center text-muted">
-                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
-                    Virtual consultations available
+            {/* Location & Availability */}
+            <div className="mt-12">
+              <h3 id={slugify('Availability')} className="label-mono mb-4 text-accent">
+                Availability
+              </h3>
+              <ul className="border-t border-ink/20">
+                {AVAILABILITY.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-center gap-3 border-b border-ink/20 py-3 text-ink"
+                    style={typography.bodyText}
+                  >
+                    <span aria-hidden="true" className="size-1.5 shrink-0 bg-accent" />
+                    {item}
                   </li>
-                  <li className="flex items-center text-muted">
-                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
-                    Speaking engagements
-                  </li>
-                  <li className="flex items-center text-muted">
-                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
-                    Podcast guest appearances
-                  </li>
-                  <li className="flex items-center text-muted">
-                    <Icon name="check_circle" className="text-accent mr-3 text-sm" />
-                    Strategic consulting
-                  </li>
-                </ul>
-              </div>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
       {/* Speaking & Media Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
-      <section className="py-20 bg-surface/30">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-            {/* Speaking Topics */}
-            <div>
-              <h2 id={slugify('Speaking & Media')} className="text-ink mb-6" style={typography.sectionHeader}>
-                Speaking & Media
-              </h2>
-              <p className="text-muted mb-8" style={typography.bodyText}>
-                Available for keynotes, panels, podcasts, and media appearances on topics including:
-              </p>
+      <section className="relative overflow-hidden bg-canvas">
+        <div className={`${PAGE_CONTAINER} py-16 md:py-24`}>
+          <div className="mb-10 grid gap-6 md:mb-14 lg:grid-cols-12 lg:items-end">
+            <h2
+              id={slugify('Speaking & Media')}
+              className="type-display text-[clamp(3rem,1rem+9.5vw,10rem)] text-ink lg:col-span-8"
+              style={{ lineHeight: 0.82 }}
+            >
+              Speaking <em className="font-serif font-normal normal-case italic tracking-normal text-accent">&amp;</em>{' '}
+              Media
+            </h2>
+            <p className="max-w-md text-muted lg:col-span-4 lg:justify-self-end" style={typography.leadText}>
+              Available for keynotes, panels, podcasts, and media appearances on topics including:
+            </p>
+          </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  { icon: 'cloud', title: 'Cloud & AI Strategy', desc: 'Enterprise transformation and emerging tech' },
-                  { icon: 'military_tech', title: 'Veteran Transition', desc: 'Military to civilian career success' },
-                  { icon: 'rocket_launch', title: 'Entrepreneurship', desc: 'Building veteran-owned businesses' },
-                  { icon: 'psychology', title: 'Leadership', desc: 'Special Operations lessons for business' },
-                ].map((topic) => (
-                  <div
-                    key={topic.title}
-                    className="p-5 bg-canvas/50 border border-ink/5 hover:border-accent/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300"
-                  >
-                    <Icon name={topic.icon} className="text-accent mb-3 block" />
-                    <h3 id={slugify(topic.title)} className="text-ink text-sm font-medium mb-1">
+          <div className="grid gap-x-10 gap-y-14 lg:grid-cols-12">
+            {/* Speaking Topics */}
+            <ol className="border-t border-ink/20 lg:col-span-7">
+              {SPEAKING_TOPICS.map((topic, index) => (
+                <li
+                  key={topic.title}
+                  className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-ink/20 py-5 md:grid-cols-[3.5rem_minmax(0,1fr)_auto] md:py-9"
+                >
+                  <span aria-hidden="true" className="label-mono self-start pt-[0.5em] text-accent">
+                    {number(index)}
+                  </span>
+                  <div className="min-w-0">
+                    <h3
+                      id={slugify(topic.title)}
+                      className="type-display text-[clamp(1.75rem,1rem+3vw,3.5rem)] text-ink"
+                      style={{ lineHeight: 0.92 }}
+                    >
                       {topic.title}
                     </h3>
-                    <p className="text-muted text-xs">{topic.desc}</p>
+                    <p className="label-mono mt-2 text-muted">{topic.desc}</p>
                   </div>
-                ))}
-              </div>
-            </div>
+                  <Icon name={topic.icon} className="text-2xl text-accent md:text-3xl" />
+                </li>
+              ))}
+            </ol>
 
             {/* Event Types & Press Kit */}
-            <div className="lg:pt-16">
-              <h3 id={slugify('Event Types')} className="text-ink mb-6" style={typography.cardTitleLarge}>
+            <div className="lg:col-span-4 lg:col-start-9">
+              <h3 id={slugify('Event Types')} className="label-mono mb-4 text-accent">
                 Event Types
               </h3>
-              <ul className="space-y-3 mb-10">
-                {[
-                  'Keynote presentations',
-                  'Panel discussions',
-                  'Podcast guest appearances',
-                  'Corporate workshops',
-                  'Media interviews',
-                  'Veteran organization events',
-                ].map((item) => (
-                  <li key={item} className="flex items-center text-muted">
-                    <Icon name="arrow_forward" className="text-accent mr-3 text-sm" />
+              <ul className="mb-10 border-t border-ink/20">
+                {EVENT_TYPES.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-center gap-3 border-b border-ink/20 py-3 text-ink"
+                    style={typography.bodyText}
+                  >
+                    <span aria-hidden="true" className="size-1.5 shrink-0 bg-accent" />
                     {item}
                   </li>
                 ))}
               </ul>
 
-              {/* Press Kit Download */}
-              <div className="p-6 bg-canvas border border-accent/20">
-                <h4 className="text-ink mb-2" style={typography.cardTitleSmall}>
-                  For Event Organizers
-                </h4>
-                <p className="text-muted text-sm mb-4">
-                  Download press materials including bio and headshots for promotional use.
-                </p>
-                <a
-                  href="/press-kit.zip"
-                  download
-                  className="inline-flex items-center gap-2 px-5 py-3 bg-accent/10 border border-accent text-accent text-sm font-medium uppercase tracking-wider hover:bg-accent hover:text-canvas transition-all duration-300"
-                >
-                  <Icon name="download" className="text-lg" />
-                  Download Press Kit
-                </a>
+              {/* Press Kit Download: the page's one red block */}
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="plus-grid absolute -bottom-8 -right-8 left-1/3 top-1/2 hidden md:block"
+                />
+                <div className="band-signal relative p-6 sm:p-8">
+                  <h4
+                    className="type-display mb-3 text-[clamp(2rem,1.5rem+1.5vw,2.75rem)] text-ink"
+                    style={{ lineHeight: 0.9 }}
+                  >
+                    For Event Organizers
+                  </h4>
+                  <p className="mb-6 text-ink" style={typography.bodyText}>
+                    Download press materials including bio and headshots for promotional use.
+                  </p>
+                  <a
+                    href="/press-kit.zip"
+                    download
+                    className="group label-mono inline-flex min-h-12 w-full items-center justify-between gap-4 bg-accent px-5 text-on-accent transition-colors duration-300 hover:bg-ink hover:text-canvas active:scale-[0.98] touch-manipulation"
+                  >
+                    Download Press Kit
+                    <Icon
+                      name="download"
+                      className="text-lg transition-transform duration-300 group-hover:translate-y-0.5"
+                    />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
-      <div className="h-px bg-linear-to-r from-transparent via-accent/15 to-transparent" />
 
       {/* Social proof for speaking/consulting (renders only once real testimonials exist) */}
       <Testimonials eyebrow="Trusted by" heading="What clients and partners say" />
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={contactFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004). */}
-      <FAQSection faqs={contactFAQs} />
+      <FAQSection faqs={contactFAQs} className="bg-canvas" />
 
       {/* Success Modal */}
       {showSuccessModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div
-            className="absolute inset-0 bg-black/80 backdrop-blur-xs"
-            onClick={() => setShowSuccessModal(false)}
-          ></div>
+          <div className="absolute inset-0 bg-black/80" onClick={() => setShowSuccessModal(false)}></div>
           <div
             ref={modalRef}
             onKeyDown={handleModalKeyDown}
             role="dialog"
             aria-modal="true"
             aria-labelledby="contact-modal-title"
-            className="relative bg-linear-to-br from-surface to-raised max-w-md w-full p-8 border-2 border-accent/30 shadow-[0_0_60px_color-mix(in oklab, var(--color-accent) 20%, transparent)]"
+            className="relative w-full max-w-md border border-ink/25 bg-canvas p-7 sm:p-9"
           >
+            <span aria-hidden="true" className="absolute -left-3 -top-3 -z-10 size-20 bg-accent" />
             <button
               onClick={() => setShowSuccessModal(false)}
-              className="absolute top-4 right-4 text-muted hover:text-ink transition-colors"
+              className="absolute right-2 top-2 inline-flex size-11 items-center justify-center text-muted transition-colors hover:text-ink touch-manipulation"
               aria-label="Close"
             >
               <Icon name="close" className="text-2xl" />
             </button>
 
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-accent/10 border-2 border-accent mb-6">
-                <Icon name="check_circle" className="text-accent text-4xl" />
-              </div>
+            <p aria-hidden="true" className="label-mono mb-5 flex items-center gap-3 text-accent">
+              <Icon name="check_circle" className="text-base" />
+              Sent
+            </p>
 
-              <h3 id="contact-modal-title" className="text-ink mb-4" style={typography.cardTitleLarge}>
-                Thank You!
-              </h3>
+            <h3
+              id="contact-modal-title"
+              className="type-display mb-5 text-[clamp(3rem,2rem+4vw,4.5rem)] text-ink"
+              style={{ lineHeight: 0.86 }}
+            >
+              Thank You!
+            </h3>
 
-              <p className="text-muted mb-8" style={typography.bodyText} role="status" aria-live="polite">
-                Thanks for contacting me. I'll reach back as soon as possible.
-              </p>
+            <p className="mb-8 text-muted" style={typography.bodyText} role="status" aria-live="polite">
+              Thanks for contacting me. I'll reach back as soon as possible.
+            </p>
 
-              <button
-                onClick={() => setShowSuccessModal(false)}
-                className="px-8 py-3 bg-accent text-canvas font-medium uppercase tracking-wider text-sm hover:bg-ink transition-colors duration-300"
-              >
-                Close
-              </button>
-            </div>
+            <button onClick={() => setShowSuccessModal(false)} className={BUTTON_SOLID}>
+              Close
+            </button>
           </div>
         </div>
       )}

@@ -8,37 +8,8 @@ import { HelmetProvider } from 'react-helmet-async';
 // fires after jsdom teardown and throws "requestAnimationFrame is not defined",
 // surfacing as an Unhandled Error that fails CI even though every test passed.
 // Matches the pattern in FadeReveal.test.tsx and AWS.integration.test.tsx.
-vi.mock('gsap', () => ({
-  default: {
-    registerPlugin: vi.fn(),
-    context: (callback: () => void) => {
-      callback();
-      return { revert: vi.fn() };
-    },
-    timeline: vi.fn(() => ({
-      fromTo: vi.fn(),
-      to: vi.fn(),
-      scrollTrigger: { kill: vi.fn() },
-      kill: vi.fn(),
-    })),
-    utils: { toArray: () => [] },
-  },
-  gsap: {
-    registerPlugin: vi.fn(),
-    context: (callback: () => void) => {
-      callback();
-      return { revert: vi.fn() };
-    },
-    timeline: vi.fn(() => ({
-      fromTo: vi.fn(),
-      to: vi.fn(),
-      scrollTrigger: { kill: vi.fn() },
-      kill: vi.fn(),
-    })),
-    utils: { toArray: () => [] },
-  },
-}));
-vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: {} }));
+vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 
 // Mock responsive image imports (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Each mock returns the ResponsiveImageSource shape.

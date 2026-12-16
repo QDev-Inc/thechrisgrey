@@ -6,6 +6,7 @@ import type { DraftActionPodcastCitation } from '../../utils/chatEvents';
 import ToolDraftCard from '../chat/ToolDraftCard';
 import { slugify } from '../../utils/slugify';
 import Icon from '../icons/Icon';
+import { PAGE_CONTAINER } from '../page/pageContainer';
 
 const PODCAST_ASK_STORAGE_KEY = 'podcast-ask-messages';
 
@@ -136,20 +137,25 @@ const AskTheVector = () => {
   };
 
   return (
-    <section className="py-20 bg-canvas">
-      <div className="max-w-3xl mx-auto px-6 lg:px-8">
-        <div className="rounded-2xl border border-accent/20 bg-linear-to-b from-ink/4 to-transparent p-6 sm:p-8">
+    <section className="band-ink py-16 md:py-24">
+      <div className={`${PAGE_CONTAINER} grid gap-10 lg:grid-cols-12 lg:gap-12`}>
+        <div className="lg:col-span-5">
           {/* Heading */}
-          <div className="flex items-center gap-2 mb-2">
-            <Icon name="graphic_eq" className="text-accent/80 text-xl" aria-hidden="true" />
-            <h2 id={slugify('Ask The Vector')} className="text-ink" style={typography.cardTitleSmall}>
-              Ask The Vector
-            </h2>
-          </div>
-          <p className="text-muted mb-6" style={typography.smallText}>
+          <p className="label-mono mb-5 flex items-center gap-2 text-accent">
+            <Icon name="graphic_eq" className="text-base" aria-hidden="true" />
+            Search the show
+          </p>
+          <h2
+            id={slugify('Ask The Vector')}
+            className="type-display mb-6 text-[clamp(2.75rem,7vw,6.5rem)] leading-[0.86] text-ink"
+          >
+            Ask The Vector
+          </h2>
+          <p className="max-w-[26em] text-muted" style={typography.bodyText}>
             Search every episode by meaning. Ask a question and jump straight to the moment it was discussed.
           </p>
-
+        </div>
+        <div className="lg:col-span-7 lg:pt-10">
           {/* Input */}
           <form onSubmit={onSubmit} className="flex items-stretch gap-2">
             <label htmlFor="ask-the-vector-input" className="sr-only">
@@ -169,33 +175,31 @@ const AskTheVector = () => {
               aria-disabled={busy}
               maxLength={MAX_QUESTION_LENGTH}
               autoComplete="off"
-              className={`flex-1 min-h-[48px] px-4 rounded-lg bg-canvas/60 border border-ink/15 text-ink placeholder:text-muted focus:outline-hidden focus-visible:border-accent/60 focus-visible:ring-1 focus-visible:ring-accent/40 transition-colors duration-200 ${busy ? 'opacity-50' : ''}`}
+              className={`flex-1 min-h-14 px-4 bg-transparent border border-ink/30 text-ink placeholder:text-muted focus:outline-hidden focus-visible:border-accent/60 focus-visible:ring-1 focus-visible:ring-accent/40 transition-colors duration-200 ${busy ? 'opacity-50' : ''}`}
               style={typography.bodyText}
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
               aria-label="Search the podcast"
-              className="min-h-[48px] px-5 inline-flex items-center justify-center gap-2 rounded-lg bg-accent/10 text-accent border border-accent/40 hover:bg-accent/20 hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none touch-manipulation"
+              className="label-mono min-h-14 px-6 inline-flex items-center justify-center gap-2 bg-accent text-on-accent border border-accent hover:bg-ink hover:border-ink hover:text-canvas active:scale-[0.98] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none touch-manipulation"
             >
               <Icon name={busy ? 'hourglass_empty' : 'search'} className="text-xl leading-none" />
-              <span className="hidden sm:inline text-sm">Ask</span>
+              <span className="hidden sm:inline">Ask</span>
             </button>
           </form>
 
           {/* Example prompts — shown until the first question */}
           {!hasConversation && (
             <div className="mt-5">
-              <p className="text-muted uppercase tracking-wider mb-3" style={typography.smallText}>
-                Try asking
-              </p>
+              <p className="label-mono mb-3 text-muted">Try asking</p>
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                 {EXAMPLE_PROMPTS.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     onClick={() => submit(prompt)}
-                    className="text-left px-3 py-2 rounded-lg border border-ink/10 text-muted hover:border-accent/40 hover:text-ink transition-colors duration-200 touch-manipulation"
+                    className="min-h-11 text-left px-3 py-2 border border-ink/20 text-muted hover:border-accent hover:text-ink transition-colors duration-200 touch-manipulation"
                     style={typography.smallText}
                   >
                     {prompt}
@@ -211,7 +215,7 @@ const AskTheVector = () => {
               silent. `off` while the reply streams stops every chunk re-announcing the
               whole paragraph — the same contract TraceResponseBubble documents. */}
           <div
-            className={hasConversation ? 'mt-6 pt-6 border-t border-ink/10 space-y-4' : undefined}
+            className={hasConversation ? 'mt-6 pt-6 border-t border-ink/15 space-y-4' : undefined}
             aria-live={busy ? 'off' : 'polite'}
             aria-busy={busy}
           >
@@ -230,7 +234,7 @@ const AskTheVector = () => {
             )}
 
             {answer?.content && (
-              <p className="text-accent" style={typography.bodyText}>
+              <p className="text-ink" style={typography.leadText}>
                 {answer.content}
                 {answer.id === streamingMessageId && (
                   <span

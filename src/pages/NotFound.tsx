@@ -1,10 +1,58 @@
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import gsap from 'gsap';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { SEO } from '../components/SEO';
+import Icon from '../components/icons/Icon';
 import { typography } from '../utils/typography';
+import { isMotionDisabled } from '../utils/motion';
 
+const CTA_BASE =
+  'label-mono inline-flex min-h-[48px] items-center justify-between gap-6 border px-5 transition-colors duration-300 active:scale-[0.98] touch-manipulation';
+
+const QUICK_LINKS = [
+  { to: '/about', label: 'About' },
+  { to: '/altivum', label: 'Altivum Inc.' },
+  { to: '/podcast', label: 'Podcast' },
+  { to: '/beyond-the-assessment', label: 'Book' },
+  { to: '/chat', label: 'AI Chat' },
+];
+
+const number = (index: number) => String(index + 1).padStart(2, '0');
+
+/**
+ * The 404 as a poster: a red field, the numerals in black running off the
+ * sheet, the message set over them in white. For visitors with a mouse the
+ * numerals drift a little against the pointer (GSAP `quickTo`); with reduced
+ * motion, on touch, and in the prerender they simply sit still.
+ */
 const NotFound = () => {
+  const { pathname } = useLocation();
+  const posterRef = useRef<HTMLElement>(null);
+  const numeralRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const poster = posterRef.current;
+    const numeral = numeralRef.current;
+    if (!poster || !numeral || isMotionDisabled()) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    const moveX = gsap.quickTo(numeral, 'x', { duration: 0.9, ease: 'power3.out' });
+    const moveY = gsap.quickTo(numeral, 'y', { duration: 0.9, ease: 'power3.out' });
+    const onMove = (event: PointerEvent) => {
+      const bounds = poster.getBoundingClientRect();
+      moveX(((event.clientX - bounds.left) / bounds.width - 0.5) * -48);
+      moveY(((event.clientY - bounds.top) / bounds.height - 0.5) * -28);
+    };
+    poster.addEventListener('pointermove', onMove);
+    return () => {
+      poster.removeEventListener('pointermove', onMove);
+      gsap.killTweensOf(numeral);
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen pt-20 flex items-center justify-center bg-canvas">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Page Not Found"
         description="The page you're looking for doesn't exist."
@@ -12,100 +60,108 @@ const NotFound = () => {
         noindex={true}
       />
 
-      <div className="max-w-2xl mx-auto px-6 text-center">
+      <section
+        ref={posterRef}
+        className="band-signal relative isolate flex min-h-[86svh] flex-col justify-end overflow-hidden px-5 pb-12 pt-28 sm:px-8 md:pb-16 lg:px-12"
+      >
         {/* 404 Number */}
-        <div className="mb-8">
-          <span
-            aria-hidden="true"
-            className="text-accent opacity-20"
-            style={{
-              fontSize: 'clamp(120px, 25vw, 200px)',
-              fontWeight: 200,
-              lineHeight: 1,
-              fontFamily: typography.heroHeader.fontFamily,
-            }}
-          >
-            404
-          </span>
-        </div>
+        <span
+          ref={numeralRef}
+          aria-hidden="true"
+          className="type-display pointer-events-none absolute -right-[3vw] top-14 -z-10 select-none text-[clamp(15rem,54vw,52rem)] text-accent md:top-6"
+          style={{ lineHeight: 0.78 }}
+        >
+          404
+        </span>
+        <span
+          aria-hidden="true"
+          className="vertical-label label-mono absolute right-4 top-28 hidden text-ink min-[100rem]:block"
+        >
+          Off the grid
+        </span>
 
-        {/* Message */}
-        <h1 className="text-ink mb-4" style={typography.sectionHeader}>
-          Page Not Found
-        </h1>
-        <p className="text-muted mb-12" style={typography.bodyText}>
-          Looks like this page went off the grid. Let's get you back on track.
+        <p className="label-mono mb-5 flex max-w-full items-center gap-3 text-ink md:mb-7">
+          <span aria-hidden="true" className="h-px w-8 shrink-0 bg-ink" />
+          <span aria-hidden="true">Error</span>
+          <span className="truncate normal-case tracking-[0.04em]">{pathname}</span>
         </p>
 
-        {/* Navigation Links */}
-        <div className="flex flex-wrap justify-center gap-4 mb-12">
-          <ViewTransitionLink
-            to="/"
-            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 bg-accent text-canvas font-medium rounded-lg hover:bg-accent/90 hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] active:scale-[0.98] transition-all duration-300 touch-manipulation"
-            style={typography.bodyText}
-          >
-            Go Home
-          </ViewTransitionLink>
-          <ViewTransitionLink
-            to="/blog"
-            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 border border-accent text-accent rounded-lg hover:bg-accent/10 active:scale-[0.98] transition-all duration-300 touch-manipulation"
-            style={typography.bodyText}
-          >
-            Read the Blog
-          </ViewTransitionLink>
-          <ViewTransitionLink
-            to="/contact"
-            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 border border-ink/20 text-ink rounded-lg hover:bg-ink/5 active:scale-[0.98] transition-all duration-300 touch-manipulation"
-            style={typography.bodyText}
-          >
-            Get in Touch
-          </ViewTransitionLink>
-        </div>
+        {/* Message */}
+        <h1 className="type-display text-[clamp(4rem,1rem+13vw,14rem)] text-ink" style={{ lineHeight: 0.8 }}>
+          Page Not Found
+        </h1>
 
-        {/* Quick Links */}
-        <div className="pt-8 border-t border-ink/10">
-          <p className="text-muted mb-4" style={typography.smallText}>
-            Or check out these pages:
+        <div className="mt-8 grid gap-8 md:mt-10 lg:grid-cols-12 lg:items-end">
+          <p className="max-w-md text-ink lg:col-span-5" style={typography.leadText}>
+            Looks like this page went off the grid. Let's get you back on track.
           </p>
-          <div className="flex flex-wrap justify-center gap-x-6">
+
+          {/* Navigation Links */}
+          <div className="flex flex-col gap-2.5 sm:flex-row lg:col-span-7 lg:justify-end">
             <ViewTransitionLink
-              to="/about"
-              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
-              style={typography.smallText}
+              to="/"
+              className={`${CTA_BASE} group border-ink bg-ink text-accent hover:border-accent hover:bg-accent hover:text-on-accent`}
             >
-              About
+              Go Home
+              <Icon
+                name="arrow_forward"
+                className="text-base transition-transform duration-300 group-hover:translate-x-1"
+              />
             </ViewTransitionLink>
             <ViewTransitionLink
-              to="/altivum"
-              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
-              style={typography.smallText}
+              to="/blog"
+              className={`${CTA_BASE} border-ink bg-canvas text-ink hover:bg-ink hover:text-accent`}
             >
-              Altivum Inc.
+              Read the Blog
             </ViewTransitionLink>
             <ViewTransitionLink
-              to="/podcast"
-              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
-              style={typography.smallText}
+              to="/contact"
+              className={`${CTA_BASE} border-ink bg-canvas text-ink hover:bg-ink hover:text-accent`}
             >
-              Podcast
-            </ViewTransitionLink>
-            <ViewTransitionLink
-              to="/beyond-the-assessment"
-              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
-              style={typography.smallText}
-            >
-              Book
-            </ViewTransitionLink>
-            <ViewTransitionLink
-              to="/chat"
-              className="inline-flex items-center min-h-[44px] px-2 text-muted hover:text-accent transition-colors touch-manipulation"
-              style={typography.smallText}
-            >
-              AI Chat
+              Get in Touch
             </ViewTransitionLink>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Quick Links */}
+      <section className="bg-canvas pt-12 md:pt-16">
+        <p className="label-mono mb-6 flex items-center gap-3 px-5 text-muted sm:px-8 lg:px-12">
+          <span aria-hidden="true" className="h-px w-8 bg-accent" />
+          Or check out these pages:
+        </p>
+        <ol className="border-t border-ink/20">
+          {QUICK_LINKS.map((link, index) => (
+            <li key={link.to} className="border-b border-ink/20">
+              <ViewTransitionLink
+                to={link.to}
+                className="group relative grid min-h-[44px] grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-5 py-4 touch-manipulation sm:px-8 md:grid-cols-[3.5rem_minmax(0,1fr)_auto] md:gap-x-6 md:py-5 lg:px-12"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
+                />
+                <span
+                  aria-hidden="true"
+                  className="label-mono relative text-accent transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                >
+                  {number(index)}
+                </span>
+                <span
+                  className="type-display relative text-[clamp(1.9rem,1rem+4.5vw,4.75rem)] text-ink transition-[color,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:text-on-accent group-focus-visible:text-on-accent md:group-hover:translate-x-4"
+                  style={{ lineHeight: 0.9 }}
+                >
+                  {link.label}
+                </span>
+                <Icon
+                  name="north_east"
+                  className="relative text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent md:text-3xl"
+                />
+              </ViewTransitionLink>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 };

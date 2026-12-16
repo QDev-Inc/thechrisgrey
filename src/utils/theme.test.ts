@@ -27,7 +27,7 @@ describe('theme', () => {
 
     expect(getTheme()).toBe('light');
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(meta.content).toBe('#f4f0e6');
+    expect(meta.content).toBe('#f3f2ee');
     expect(listener).toHaveBeenCalledTimes(1);
 
     unsubscribe();

@@ -1,8 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import NotFound from '../../pages/NotFound';
+
+// The poster's pointer parallax uses GSAP; jsdom never runs it.
+vi.mock('gsap', () => ({
+  default: { quickTo: () => vi.fn(), killTweensOf: vi.fn() },
+}));
 
 const renderNotFound = () =>
   render(
@@ -23,6 +28,11 @@ describe('NotFound Page Integration', () => {
     renderNotFound();
     const glyph = screen.getByText('404');
     expect(glyph).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows the path that was not found', () => {
+    renderNotFound();
+    expect(screen.getByText('/does-not-exist')).toBeInTheDocument();
   });
 
   it('exposes the primary recovery CTAs as routable links', () => {

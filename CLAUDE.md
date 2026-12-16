@@ -64,9 +64,9 @@ npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph,
 
 ### Design System
 
-**Colors** (`@theme` block in `src/index.css`, Tailwind v4 CSS-first config): colour tokens are roles, never raw hexes: `canvas` (page), `surface` (cards/bands), `raised` (hover/emphasis fill), `edge` (hairlines), `muted` (secondary text), `ink` (primary text), `accent` (links/actions/focus). Dark theme (default): field green-black `#0B110E`, bone `#F3EFE6`, signal orange `#FF7A45`. Light theme (`:root[data-theme='light']`): bone paper `#F4F0E6`, ink `#111A15`, accent `#B53D0D`. `public/theme-init.js` sets `data-theme` before first paint (saved choice, else the system setting); `ThemeToggle` in the nav flips it via `src/utils/theme.ts`. Text over photographs uses literal `text-white` / `bg-black/..` so it stays readable in both themes. WebGL/canvas code reads resolved values through `useThemeColors()`. White wordmark images take the `mono-on-light` class. The OG share images (`scripts/generate-og-images.mjs`) still use the previous palette.
+**Colors** (`@theme` block in `src/index.css`, Tailwind v4 CSS-first config): three colours only, ink black `#0a0a0a`, paper `#f3f2ee` and signal red. Colour tokens are roles, never raw hexes: `canvas` (page), `surface`, `raised`, `edge` (hairlines), `muted` (secondary text), `ink` (primary text), `accent` (links/actions/focus, `#ff3120` on ink, `#d5190b` on paper), `on-accent` (text on an accent fill). Dark theme is the default; light theme is `:root[data-theme='light']`. Pages are built from colour-blocked **bands** that re-declare the role tokens for everything inside them: `band-ink`, `band-paper`, `band-inverse` (the opposite of the current theme) and `band-signal` (red field, white text, black accent). `tone-ink` / `tone-paper` / `tone-signal` set the same tokens without painting a background (the band classes are unlayered CSS, so their background beats Tailwind utilities). All theme radii are 0: corners are square, and `rounded-full` is for genuinely circular things only. `public/theme-init.js` sets `data-theme` before first paint (saved choice, else the system setting); `ThemeToggle` in the nav flips it via `src/utils/theme.ts`. Text over photographs uses literal `text-white` / `bg-black/..`. Photographs are shown black-and-white (`grayscale contrast-[1.08]`). WebGL/canvas code reads resolved values through `useThemeColors()`. White wordmark images take the `mono-on-light` class.
 
-**Typography** (`src/utils/typography.ts`): Fraunces Variable for the three largest heading styles (heroHeader, sectionHeader, cardTitleLarge) and Montserrat Variable for everything else, both self-hosted, fluid `clamp()` sizing. 9 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, leadText (page summaries, max 20px), readingText (long-form prose: biography and blog bodies, 17-19px), bodyText (UI copy), smallText. Usage: `<h1 style={typography.heroHeader}>`. NEVER use Google Fonts.
+**Typography** (`src/utils/typography.ts`): one family, Archivo Variable (width + weight axes), in three voices, plus JetBrains Mono for captions and Instrument Serif italic as a rare accent, all self-hosted via fontsource, fluid `clamp()` sizing. 9 styles: heroHeader, sectionHeader, cardTitleLarge, cardTitleSmall, subtitle, leadText (page summaries, max 20px), readingText (long-form prose: biography and blog bodies, 17-19px), bodyText (UI copy), smallText. Usage: `<h1 style={typography.heroHeader}>`. CSS utilities in `index.css`: `type-display` (condensed 800 uppercase, for poster-scale headings sized with `text-[..vw]` or `clamp()`), `type-outline`, `label-mono` (tiny uppercase mono caption/eyebrow/button label), `vertical-label` (rotated edge label), `plus-grid` (plus-mark dot grid). NEVER use Google Fonts.
 
 **Icons:** Material Icons via CDN (`<span className="material-icons">name</span>`). Brand logos = inline SVG.
 
@@ -91,11 +91,11 @@ npm run deploy:lambda -- <name> --dry-run     # build + verify one module graph,
 
 ### Home Page Scroll
 
-`src/pages/Home.tsx`: `HomeHero` (name, summary, portrait, credentials row, then the QDEV INC accent band) → numbered index of the other work (Altivum listed after the personal and media entries) → FAQ → newsletter CTA. QDEV INC leads every company reference on the page.
+`src/pages/Home.tsx`: `HomeHero` (red `band-signal` poster: the name set at viewport scale with "Christian" behind and "Perez" in front of a black-and-white cutout portrait, vertical edge labels, black intro block; the `<h1>` carries an sr-only full name and `aria-hidden` artwork words) → `CredentialMarquee` → profile statement on paper (the visible `DirectAnswerSummary`, which must stay ahead of the first `<h2>`) → `QdevBand` (ink band, the whole band links to QDEV INC; lazy raw three.js `InterferenceField` mounted by IntersectionObserver, SVG rings fallback when WebGL or motion is off) → `WorkIndex` (numbered full-width rows, cursor-following photo preview on fine pointers) → testimonials → FAQ → red connect/newsletter band. QDEV INC leads every company reference on the page. three.js must stay out of the homepage's initial transfer. GSAP must be mocked in jsdom tests of these components (its `from()` tweens never tick there and leave elements hidden).
 
 ### Navigation
 
-`src/components/Navigation.tsx`: "About" dropdown (6 sub-items), closes on outside click. Nav items: Home, Blog, Links, Contact. Mobile: hamburger with inline expanded About. Solid after 20px scroll on non-home pages.
+`src/components/Navigation.tsx`: text wordmark (CHRISTIAN / PEREZ), `label-mono` links, "About" dropdown (6 numbered sub-items), closes on outside click. Nav items: Home, Blog, Links, Contact. Mobile: hamburger opening a full sheet of `type-display` links with inline expanded About. Transparent with `tone-signal` over the home hero; solid after 20px scroll.
 
 ### SEO
 
@@ -217,7 +217,7 @@ Seven services under `lambda/`. All ESM `.mjs`, all on AWS SDK v3 (current `^3.1
 - Images: `src/assets/` = optimized (80% quality); `public/` = full quality (profile1.jpeg)
 - YouTubeFacade: click-to-play with maxresdefault thumbnail
 - ErrorBoundary: global + page-level (Blog, Chat). Fallbacks in `ErrorFallbacks.tsx`
-- Focus: `useFocusTrap` for modals, `focus-visible` gold outlines, skip-to-content
+- Focus: `useFocusTrap` for modals, `focus-visible` accent outlines, skip-to-content
 - 3D: Three.js mocked in all jsdom tests (WebGL unavailable)
 
 ### Testing Gotchas

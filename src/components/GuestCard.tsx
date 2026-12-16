@@ -18,17 +18,17 @@ interface GuestCardProps {
 
 const GuestCard = ({ guest }: GuestCardProps) => {
   return (
-    <div className="flex flex-col items-center text-center p-6 rounded-lg border border-ink/10 hover:border-accent/50 transition-all duration-300 bg-transparent">
+    <div className="flex flex-col items-start border-t border-ink/20 pt-5 text-left">
       {/* Headshot */}
       {guest.image?.asset ? (
         <img
           src={podcastUrlFor(guest.image).width(160).height(160).url()}
           alt={guest.image.alt || guest.name}
-          className="w-20 h-20 rounded-full object-cover mb-4"
+          className="w-24 h-28 object-cover mb-4 grayscale contrast-[1.08]"
           loading="lazy"
         />
       ) : (
-        <div className="w-20 h-20 rounded-full bg-ink/5 border border-ink/10 flex items-center justify-center mb-4">
+        <div className="w-24 h-28 bg-ink/5 border border-ink/10 flex items-center justify-center mb-4">
           <Icon name="person" className="text-muted text-3xl" />
         </div>
       )}
@@ -38,9 +38,7 @@ const GuestCard = ({ guest }: GuestCardProps) => {
         {guest.name}
       </h3>
       <p className={`text-muted text-sm ${guest.branch ? 'mb-1' : 'mb-4'}`}>{guest.role}</p>
-      {guest.branch && (
-        <p className="text-accent text-xs uppercase tracking-wider mb-4">{BRANCH_LABELS[guest.branch]}</p>
-      )}
+      {guest.branch && <p className="label-mono text-accent mb-4">{BRANCH_LABELS[guest.branch]}</p>}
 
       {/* Links */}
       <div className="flex items-center gap-3">

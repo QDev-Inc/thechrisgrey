@@ -1,170 +1,198 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ViewTransitionLink from '../ViewTransitionLink';
 import Icon from '../icons/Icon';
 import { SOCIAL_LINKS } from '../../constants/links';
 import { typography } from '../../utils/typography';
-import portraitSmall from '../../assets/hero-portrait-480.jpg';
-import portraitMedium from '../../assets/hero-portrait-960.jpg';
-import portraitLarge from '../../assets/hero-portrait-1280.jpg';
+import { isMotionDisabled } from '../../utils/motion';
+import cutoutSmall from '../../assets/portrait-cutout-720.webp';
+import cutoutLarge from '../../assets/portrait-cutout-1200.webp';
 
-const CREDENTIALS = ['Green Beret · 18D', 'Bronze Star', 'AWS Community Builder', 'Author'] as const;
+gsap.registerPlugin(ScrollTrigger);
+
+const FALLBACK_PORTRAIT = '/press-kit/headshots/Professional%20Headshot.png';
+
+/** One word of the name, split into letters so each can rise on its own. */
+const Letters = ({ word }: { word: string }) => (
+  <>
+    {word.split('').map((letter, index) => (
+      <span key={index} className="inline-block overflow-hidden align-bottom">
+        <span data-hero-letter className="inline-block will-change-transform">
+          {letter}
+        </span>
+      </span>
+    ))}
+  </>
+);
 
 /**
- * Homepage opening: a large serif name over a full-bleed portrait, then (in
- * `QdevBand`, rendered right after it) QDEV INC. QDEV is the primary company, so it gets its own
- * accent-coloured band; Altivum and the rest live in the index that follows
- * on the page.
+ * Homepage opening. The name is the layout: "Christian" runs the full width of
+ * a red field BEHIND a black-and-white cutout portrait, and "Perez" crosses in
+ * FRONT of it, so the figure stands inside his own name. The introduction and
+ * the two actions sit on a black block anchored to the bottom-right corner.
  *
- * The caption sits on the photograph, so it uses literal white/black rather
- * than the theme's ink/canvas roles and reads the same in both themes.
+ * Everything is real DOM text and one <img>; GSAP only moves it (letters rise
+ * on load, the layers drift apart on scroll and lean toward the pointer). With
+ * motion disabled, or before the script runs, the composition is simply still.
  */
 export default function HomeHero() {
+  const rootRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || isMotionDisabled()) return;
+
+    const context = gsap.context(() => {
+      const letters = gsap.utils.toArray<HTMLElement>('[data-hero-letter]');
+      const intro = gsap.timeline({ defaults: { ease: 'power4.out' } });
+      intro
+        .from(letters, { yPercent: 110, duration: 1.1, stagger: 0.035 })
+        .from('[data-hero-portrait]', { yPercent: 6, scale: 1.06, duration: 1.4, ease: 'power3.out' }, 0)
+        .from('[data-hero-fade]', { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.08 }, 0.45);
+
+      // The three depths separate as the page scrolls: back word lags, front word leads.
+      const drift = { trigger: root, start: 'top top', end: 'bottom top', scrub: 0.6 };
+      gsap.to('[data-hero-back]', { yPercent: 28, ease: 'none', scrollTrigger: drift });
+      gsap.to('[data-hero-front]', { xPercent: -9, ease: 'none', scrollTrigger: drift });
+      gsap.to('[data-hero-figure]', { yPercent: 7, ease: 'none', scrollTrigger: drift });
+
+      // Pointer parallax, fine pointers only.
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        const layers = [
+          { target: '[data-hero-back]', depth: -14 },
+          { target: '[data-hero-portrait]', depth: 10 },
+          { target: '[data-hero-front]', depth: 24 },
+        ].map(({ target, depth }) => ({
+          depth,
+          x: gsap.quickTo(target, 'x', { duration: 0.9, ease: 'power3.out' }),
+        }));
+        const onMove = (event: PointerEvent) => {
+          const offset = event.clientX / window.innerWidth - 0.5;
+          layers.forEach((layer) => layer.x(offset * layer.depth));
+        };
+        root.addEventListener('pointermove', onMove);
+        return () => root.removeEventListener('pointermove', onMove);
+      }
+    }, root);
+
+    return () => context.revert();
+  }, []);
+
   return (
-    <section className="relative overflow-hidden bg-canvas pt-24 sm:pt-28">
-      {/* Faint survey grid: texture, not content. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(color-mix(in_oklab,var(--color-ink)_5%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--color-ink)_5%,transparent)_1px,transparent_1px)] [background-size:3.5rem_3.5rem] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-      />
+    <section
+      ref={rootRef}
+      className="band-signal relative isolate flex flex-col overflow-hidden lg:h-svh lg:max-h-[62rem] lg:min-h-[46rem]"
+    >
+      {/* Charcoal column: holds the edge labels on desktop. */}
+      <div aria-hidden="true" className="absolute inset-y-0 left-0 hidden w-[21%] bg-[#161616] lg:block" />
 
-      <div className="relative mx-auto grid max-w-7xl gap-8 px-5 pb-10 sm:px-6 lg:grid-cols-12 lg:items-end lg:gap-12 lg:px-12 lg:pb-16">
-        <div className="lg:col-span-7 lg:pb-6">
-          <p className="mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-accent">
-            <span aria-hidden="true" className="h-px w-8 bg-accent" />
-            Founder · Operator · Builder
-          </p>
-          <h1
-            className="text-balance text-ink"
-            style={{ ...typography.heroHeader, fontSize: 'clamp(3.5rem, 2rem + 7.5vw, 7rem)', lineHeight: 0.95 }}
-          >
-            Christian <em className="font-normal italic text-accent">Perez</em>
-          </h1>
-          <p className="mt-6 max-w-xl text-muted" style={typography.leadText}>
-            Founder &amp; CEO of QDEV INC, building software for quantum computing developers. Former Green Beret. Host
-            of The Vector Podcast.
-          </p>
-
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a
-              href={SOCIAL_LINKS.qdev}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-canvas transition duration-300 hover:shadow-[0_0_24px_color-mix(in_oklab,var(--color-accent)_35%,transparent)] active:scale-[0.98] touch-manipulation"
-            >
-              See what QDEV is building
-              <Icon name="north_east" className="text-base transition-transform group-hover:translate-x-0.5" />
-            </a>
-            <ViewTransitionLink
-              to="/contact"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-ink/25 px-6 text-sm font-semibold text-ink transition-colors duration-300 hover:border-accent hover:text-accent active:scale-[0.98] touch-manipulation"
-            >
-              Discuss a project
-            </ViewTransitionLink>
-          </div>
-        </div>
-
-        <figure className="relative lg:col-span-5">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-surface sm:aspect-[5/4] lg:aspect-[4/5]">
-            <img
-              src={portraitMedium}
-              srcSet={`${portraitSmall} 480w, ${portraitMedium} 960w, ${portraitLarge} 1280w`}
-              sizes="(min-width: 1024px) 520px, 100vw"
-              onError={(event) => {
-                const image = event.currentTarget;
-                if (image.dataset.fallback) return;
-                image.dataset.fallback = 'true';
-                image.removeAttribute('srcset');
-                image.src = '/press-kit/headshots/Professional%20Headshot.png';
-              }}
-              width={960}
-              height={960}
-              alt="Christian Perez"
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-              className="h-full w-full object-cover object-[50%_30%]"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-transparent"
-            />
-            <figcaption className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4">
-              <span className="max-w-[14rem] text-sm font-medium leading-snug text-white">
-                A life in service, applied to systems.
-              </span>
-              <ViewTransitionLink
-                to="/about"
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md transition-colors hover:bg-white/25 touch-manipulation"
-              >
-                The story <Icon name="arrow_forward" className="text-sm" />
-              </ViewTransitionLink>
-            </figcaption>
-          </div>
-        </figure>
+      {/* Edge labels */}
+      <div className="pointer-events-none absolute bottom-10 left-6 z-30 hidden flex-col items-center gap-6 text-white lg:flex xl:left-9">
+        <p data-hero-fade className="vertical-label label-mono">
+          Founder · Operator · Builder
+        </p>
+        <span aria-hidden="true" className="h-16 w-px bg-white/40" />
+        <span aria-hidden="true" data-hero-fade className="vertical-label label-mono text-white/60">
+          01 — 08
+        </span>
       </div>
 
-      <ul className="relative mx-auto flex max-w-7xl flex-wrap gap-x-6 gap-y-2 border-t border-ink/10 px-5 py-5 text-xs font-medium uppercase tracking-[0.16em] text-muted sm:px-6 lg:px-12">
-        {CREDENTIALS.map((item) => (
-          <li key={item} className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-1 rounded-full bg-accent" />
-            {item}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** QDEV INC: the primary company, directly under the introduction. */
-export function QdevBand() {
-  return (
-    <section aria-labelledby="qdev-inc" className="bg-canvas px-3 pb-3 sm:px-6 lg:px-12">
-      <a
-        href={SOCIAL_LINKS.qdev}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group relative mx-auto block max-w-7xl overflow-hidden rounded-[1.75rem] bg-accent p-7 text-canvas transition duration-300 hover:shadow-[0_24px_80px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] sm:p-10 lg:p-14 touch-manipulation"
-      >
-        {/* Interference rings, a nod to the quantum work. Decorative. */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 400 400"
-          className="pointer-events-none absolute -right-24 -top-24 size-[26rem] opacity-25 transition-transform duration-700 group-hover:scale-110 sm:size-[34rem]"
-          fill="none"
-          stroke="currentColor"
+      <div className="relative z-10 min-h-[118vw] flex-1 sm:min-h-[90vw] lg:min-h-0">
+        <h1
+          className="type-display pointer-events-none absolute inset-0 select-none text-white"
+          style={{ fontStretch: '70%', fontWeight: 900 }}
         >
-          {[40, 75, 110, 145, 180].map((r) => (
-            <circle key={r} cx="200" cy="200" r={r} strokeWidth="1" />
-          ))}
-          <circle cx="290" cy="200" r="90" strokeWidth="1" />
-          <circle cx="290" cy="200" r="55" strokeWidth="1" />
-        </svg>
-
-        <div className="relative">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]">
-            <span aria-hidden="true" className="relative flex size-2">
-              <span className="absolute inline-flex size-full rounded-full bg-canvas opacity-60 motion-safe:animate-ping" />
-              <span className="relative inline-flex size-2 rounded-full bg-canvas" />
-            </span>
-            What I&apos;m building now
-          </p>
-          <h2
-            id="qdev-inc"
-            className="mt-10 text-canvas sm:mt-14"
-            style={{ ...typography.heroHeader, fontSize: 'clamp(3.25rem, 2rem + 6.5vw, 6.5rem)', lineHeight: 0.92 }}
+          {/* The name once, as plain text, for assistive technology; the two
+              letter-split words below are the same name drawn as artwork. */}
+          <span className="sr-only">Christian Perez</span>
+          {/* Back word: behind the portrait. */}
+          <span
+            aria-hidden="true"
+            data-hero-back
+            className="absolute inset-x-0 top-[7.25rem] block whitespace-nowrap text-center text-[21.2vw] leading-[0.8] lg:top-[12vh]"
           >
-            QDEV INC
-          </h2>
-          <div className="mt-5 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <p className="max-w-lg text-canvas/85" style={typography.leadText}>
-              Software for quantum computing developers. I&apos;m the founder and CEO, and it is where most of my work
-              goes today.
-            </p>
-            <span className="inline-flex min-h-12 shrink-0 items-center gap-2 self-start rounded-full bg-canvas px-6 text-sm font-semibold text-ink transition-transform duration-300 group-hover:translate-x-1 sm:self-auto">
-              quantumdev.io <Icon name="north_east" className="text-base" />
-            </span>
-          </div>
+            <Letters word="Christian" />
+          </span>
+          {/* Front word: crosses in front of the portrait. */}
+          <span
+            aria-hidden="true"
+            data-hero-front
+            className="absolute bottom-[4%] left-[4%] z-30 block whitespace-nowrap text-[27vw] leading-[0.8] lg:bottom-[7%] lg:left-[23.5%] lg:text-[15.5vw]"
+          >
+            <Letters word="Perez" />
+          </span>
+        </h1>
+
+        <div
+          data-hero-figure
+          className="absolute inset-x-0 bottom-0 z-20 mx-auto h-[80%] w-full max-w-none lg:left-[17%] lg:right-auto lg:mx-0 lg:h-[89%] lg:w-[50%]"
+        >
+          <img
+            data-hero-portrait
+            src={cutoutLarge}
+            srcSet={`${cutoutSmall} 720w, ${cutoutLarge} 1200w`}
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            onError={(event) => {
+              const image = event.currentTarget;
+              if (image.dataset.fallback) return;
+              image.dataset.fallback = 'true';
+              image.removeAttribute('srcset');
+              image.src = FALLBACK_PORTRAIT;
+            }}
+            width={1200}
+            height={1369}
+            alt="Christian Perez"
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            className="h-full w-full origin-bottom object-contain object-bottom"
+          />
         </div>
-      </a>
+
+        <p data-hero-fade className="label-mono absolute left-5 top-[5.5rem] z-30 text-white lg:hidden">
+          Founder · Operator · Builder
+        </p>
+      </div>
+
+      {/* Introduction: a black block on the bottom-right corner (full width on phones). */}
+      <div className="band-ink relative z-40 px-5 py-8 sm:px-8 lg:absolute lg:bottom-0 lg:right-0 lg:w-[27rem] lg:px-9 lg:py-9 xl:w-[30rem]">
+        <p data-hero-fade className="font-serif text-[1.75rem] italic leading-[1.1] text-ink sm:text-[2rem]">
+          A life in service, applied to systems.
+        </p>
+        <p data-hero-fade className="mt-4 text-muted" style={{ ...typography.bodyText, fontSize: '1rem' }}>
+          Founder &amp; CEO of QDEV INC, building software for quantum computing developers. Former Green Beret. Host of
+          The Vector Podcast.
+        </p>
+        <div data-hero-fade className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+          <a
+            href={SOCIAL_LINKS.qdev}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group label-mono inline-flex min-h-12 items-center justify-between gap-4 bg-accent px-5 text-canvas transition-colors duration-300 hover:bg-ink active:scale-[0.98] touch-manipulation"
+          >
+            See what QDEV is building
+            <Icon
+              name="north_east"
+              className="text-base transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </a>
+          <ViewTransitionLink
+            to="/contact"
+            className="label-mono inline-flex min-h-12 items-center justify-center border border-ink/30 px-5 text-ink transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] touch-manipulation"
+          >
+            Discuss a project
+          </ViewTransitionLink>
+        </div>
+        <ViewTransitionLink
+          to="/about"
+          data-hero-fade
+          className="group label-mono mt-6 inline-flex min-h-11 items-center gap-3 text-muted transition-colors hover:text-ink touch-manipulation"
+        >
+          The story
+          <span aria-hidden="true" className="h-px w-10 bg-current transition-all duration-300 group-hover:w-16" />
+        </ViewTransitionLink>
+      </div>
     </section>
   );
 }
