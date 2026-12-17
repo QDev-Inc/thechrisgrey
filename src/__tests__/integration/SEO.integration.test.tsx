@@ -22,15 +22,6 @@ vi.mock('../../assets/profile1.jpeg?responsive', () => ({
     height: 1500,
   },
 }));
-vi.mock('../../assets/aws-hero.png?responsive', () => ({
-  default: {
-    fallback: { src: '/mock-aws-hero.png', width: 1366, height: 768 },
-    avif: [{ src: '/mock-aws-hero.avif', width: 1366 }],
-    webp: [{ src: '/mock-aws-hero.webp', width: 1366 }],
-    width: 1366,
-    height: 768,
-  },
-}));
 vi.mock('../../assets/aws-community-builder.webp?responsive', () => ({
   default: {
     fallback: { src: '/mock-aws-cb.webp', width: 1920, height: 1005 },
