@@ -5,12 +5,15 @@ import awsCommunityBuilder from '../assets/aws-community-builder.webp?responsive
 import { buildWebPageSchema, buildCredentialSchema, awsFAQs } from '../utils/schemas';
 import { ogImageForUrl } from '../utils/ogCards';
 import { InfraTopology } from '../components/aws/InfraTopology';
+import Certifications from '../components/aws/Certifications';
+import Talks from '../components/aws/Talks';
 import FAQSection from '../components/aeo/FAQSection';
 import NumberedQA from '../components/page/NumberedQA';
 import { ScrubDrift } from '../components/page/ScrollMotion';
 import { PageHero, PhotoFrame } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { AWS_CERTIFICATIONS, awsCertificationTitle } from '../data/awsCertifications';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -22,8 +25,8 @@ const AWS = () => {
     <div className="min-h-screen bg-canvas">
       <SEO
         title="Amazon Web Services"
-        description="Christian Perez is an AWS Community Builder in AI Engineering, building intelligent cloud-native systems with Amazon Bedrock and serverless architectures."
-        keywords="AWS Community Builder, AI Engineering, Amazon Bedrock, cloud architecture, serverless, Christian Perez AWS, Amazon Web Services"
+        description="Christian Perez is an AWS Community Builder in AI Engineering with twelve active AWS Certifications, building cloud-native AI systems on Amazon Bedrock and serverless."
+        keywords="AWS Community Builder, AWS Certified, AWS Certifications, AI Engineering, Amazon Bedrock, cloud architecture, serverless, Christian Perez AWS, Amazon Web Services"
         url="https://thechrisgrey.com/aws"
         imageAlt="AWS Community Builder in AI Engineering — Christian Perez"
         breadcrumbs={breadcrumbs}
@@ -53,12 +56,22 @@ const AWS = () => {
               url: 'https://aws.amazon.com/developer/community/community-builders/',
             },
           }),
+          // One credential node per AWS Certification shown in the badge wall.
+          ...AWS_CERTIFICATIONS.map((certification) =>
+            buildCredentialSchema({
+              name: awsCertificationTitle(certification),
+              description: `${awsCertificationTitle(certification)}, issued by Amazon Web Services and held by Christian Perez.`,
+              credentialCategory: 'Professional Certification',
+              url: `https://aws.amazon.com/certification/certified-${certification.id}/`,
+              recognizedBy: { name: 'Amazon Web Services', url: 'https://aws.amazon.com/certification/' },
+            }),
+          ),
         ]}
       />
 
       <PageHero
         breadcrumbs={breadcrumbs}
-        eyebrow="Community Builder · AI Engineering"
+        eyebrow="Community Builder · 12× AWS Certified"
         title="Amazon Web Services"
         titleSuffix="- AWS Community Builder in AI Engineering"
         summary={AEO_SUMMARIES['/aws']}
@@ -125,8 +138,14 @@ const AWS = () => {
         </div>
       </section>
 
+      {/* The certification badges, in AWS's colours. */}
+      <Certifications />
+
       {/* Infrastructure Topology */}
       <InfraTopology />
+
+      {/* Decks written for the AWS community. */}
+      <Talks />
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={awsFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004, VAL-SD-007). */}

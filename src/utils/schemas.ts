@@ -650,6 +650,11 @@ export const awsFAQs: FAQItem[] = [
       "It isn't a certification or a partnership. It's a recognition of builders, people who are actively creating, learning, and sharing in the AWS ecosystem. For Christian, it's an extension of the same mission: translating complex cloud and AI capabilities into real-world impact.",
   },
   {
+    question: 'What AWS certifications does Christian hold?',
+    answer:
+      'Christian holds twelve active AWS Certifications: Cloud Practitioner and AI Practitioner at the Foundational level; Solutions Architect, Developer, CloudOps Engineer, Data Engineer, and Machine Learning Engineer at the Associate level; Solutions Architect, DevOps Engineer, and Generative AI Developer at the Professional level; Security at the Specialty level; and AI Business Strategist. He earned Early Adopter badges for Generative AI Developer - Professional and AI Business Strategist.',
+  },
+  {
     question: 'What AWS services does Christian work with?',
     answer:
       'Christian builds production AI systems on Amazon Web Services using Amazon Bedrock, serverless architectures, AWS Lambda, and retrieval-augmented generation (RAG) pipelines. His work spans conversational agents, inference pipelines, and intelligent document processing for veterans and small businesses.',

@@ -1,9 +1,34 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config';
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
 
+/**
+ * `?responsive` imports are built by vite-plugins/responsive-images.ts, which
+ * runs sharp over the source file. Tests need only the shape, so this resolves
+ * every such import to a fixed ResponsiveImageSource named after the file. A
+ * test can still `vi.mock()` one import to control its values.
+ */
+const RESPONSIVE_QUERY = '?responsive';
+const RESPONSIVE_STUB_PREFIX = '\0responsive-stub:';
+const responsiveImageStub = () => ({
+  name: 'responsive-image-stub',
+  enforce: 'pre' as const,
+  resolveId(source: string, importer?: string) {
+    if (!source.endsWith(RESPONSIVE_QUERY) || !importer) return null;
+    const file = source.slice(0, -RESPONSIVE_QUERY.length);
+    return RESPONSIVE_STUB_PREFIX + path.resolve(path.dirname(importer), file);
+  },
+  load(id: string) {
+    if (!id.startsWith(RESPONSIVE_STUB_PREFIX)) return null;
+    const src = `/stub/${path.basename(id.slice(RESPONSIVE_STUB_PREFIX.length))}`;
+    const source = { fallback: { src, width: 1600, height: 900 }, avif: [], webp: [], width: 1600, height: 900 };
+    return `export default ${JSON.stringify(source)};`;
+  },
+});
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [responsiveImageStub(), react()],
   test: {
     globals: true,
     environment: 'jsdom',

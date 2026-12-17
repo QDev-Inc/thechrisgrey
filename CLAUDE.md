@@ -164,6 +164,10 @@ Architecture generator at `/blueprint`. Opus 4.6 generates blueprint from spec; 
 
 **Env vars:** Lambda: `BLUEPRINT_SIGNING_KEY`, `BLUEPRINT_RATE_LIMIT_TABLE`, `SANITY_*`, `BEDROCK_OPUS_MODEL_ID`, `BEDROCK_HAIKU_MODEL_ID`, `GUARDRAIL_ID`, `GUARDRAIL_VERSION` (default to the live guardrail in code). Frontend: `VITE_BLUEPRINT_ENDPOINT`, `VITE_BLUEPRINT_SIGNING_KEY`, `VITE_BLUEPRINT_ENABLED`.
 
+### AWS page data
+
+`src/data/awsCertifications.ts` is the single list of AWS Certifications held (badge wall on `/aws`, per-certification JSON-LD). The count stated in the About credential, the `/aws` summary and the FAQ answer is asserted against it in `awsCertifications.test.ts`: add or remove a certification there and update that copy. Badge artwork lives in `src/assets/aws-certs/` (400px WebP, issuer colours). `src/data/talks.ts` lists decks shown in the Talks section (`src/assets/talks/`).
+
 ### KB Admin (`/admin`)
 
 Cognito-protected (`thechrisgrey-admin-pool`). KB Builder Lambda (`thechrisgrey-kb-builder`): CRUD `/entries` + `/publish` → assembles `knowledge-base.txt` → S3 → auto-sync. Sanity doc type `kbEntry` (title, category, content, date, sortOrder, isActive).
@@ -224,6 +228,7 @@ Seven services under `lambda/`. All ESM `.mjs`, all on AWS SDK v3 (current `^3.1
 
 - AltiMascot must be mocked in jsdom tests (no WebGL)
 - React 19 + react-helmet-async: SEO integration test needs explicit `cleanup()` in try-catch
+- `?responsive` imports resolve to a stub `ResponsiveImageSource` under Vitest (`responsiveImageStub` in `vitest.config.ts`); `vi.mock()` one only when a test needs specific values
 
 ## Environment Variables
 

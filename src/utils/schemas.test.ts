@@ -60,8 +60,8 @@ describe('schemas', () => {
 
     it('should include credentials and awards', () => {
       const schema = buildPersonSchema();
-      // Green Beret, Special Forces Medic (18D), and Anthropic Academy certs.
-      expect(schema.hasCredential).toHaveLength(3);
+      // Green Beret, Special Forces Medic (18D), AWS Certifications, and Anthropic Academy certs.
+      expect(schema.hasCredential).toHaveLength(4);
       expect(schema.award).toHaveLength(1);
       expect(schema.award[0].name).toBe('Bronze Star Medal');
     });

@@ -35,7 +35,7 @@ const podcast =
   'The Vector Podcast is hosted by Christian Perez, Founder & CEO of QDEV INC and Altivum Inc., and a former Green Beret. Each episode features conversations at the intersection of veteran experience, emerging technology, and purposeful entrepreneurship, breaking down AI, cloud, and leadership into clear, actionable insights. Subscribe on Spotify, Apple Podcasts, and YouTube.';
 
 const aws =
-  'Christian Perez is an AWS Community Builder in the AI Engineering track, recognized for actively building and sharing production AI systems on Amazon Web Services. His work spans Amazon Bedrock, serverless architectures, Lambda, and RAG-powered conversational agents that translate complex cloud and AI capabilities into real-world impact for veterans and small businesses.';
+  'Christian Perez is an AWS Community Builder in the AI Engineering track, recognized for actively building and sharing production AI systems on Amazon Web Services. He holds twelve active AWS Certifications, from Cloud Practitioner to Solutions Architect - Professional and Generative AI Developer - Professional. His work spans Amazon Bedrock, serverless architectures, Lambda, and RAG-powered conversational agents that translate complex cloud and AI capabilities into real-world impact for veterans and small businesses.';
 
 const claude =
   "Christian Perez is an Applied AI Engineer who builds production systems with Claude, Anthropic's AI. Every conversational interface, RAG pipeline, and intelligent automation at Altivum Inc. runs on Claude, from the streaming chat agent on this site (Claude Haiku 4.5 with retrieval-augmented generation) to AI-augmented development workflows. He holds multiple Anthropic Academy certifications.";
