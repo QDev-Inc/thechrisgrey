@@ -1,10 +1,9 @@
 import { useLocation } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import logo from '../assets/logo.png';
-import { typography } from '../utils/typography';
 import ViewTransitionLink from './ViewTransitionLink';
 import { NAVIGATION_CONFIG } from '../routes';
 import Icon from './icons/Icon';
+import ThemeToggle from './ThemeToggle';
 
 // Header nav + About dropdown are derived from the canonical ROUTES table
 // (NAVIGATION_CONFIG in src/routes.ts). A drift test in routes.test.ts keeps the
@@ -101,48 +100,55 @@ const Navigation = () => {
     return ABOUT_DROPDOWN_ITEMS.some((item) => item.path && location.pathname === item.path);
   };
 
+  // Over the homepage hero the bar floats on the red field, so it takes that
+  // band's colour roles; once the page scrolls it becomes a solid bar again.
+  const overHero = location.pathname === '/' && !isScrolled;
+  const isSolid = isScrolled || isMobileMenuOpen;
+  const linkClass = (active: boolean) =>
+    `label-mono relative px-3 py-2 transition-colors duration-200 after:absolute after:inset-x-3 after:bottom-0.5 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-300 ${
+      active ? 'text-ink after:scale-x-100' : 'text-muted after:scale-x-0 hover:text-ink hover:after:scale-x-100'
+    }`;
+  const mobileLinkClass = (active: boolean) =>
+    `type-display flex min-h-12 items-center justify-between border-b border-ink/15 py-3 text-[2.75rem] transition-colors duration-200 ${
+      active ? 'text-ink' : 'text-ink/75 hover:text-ink'
+    }`;
+
   return (
     <nav
       data-vt-persist="navigation"
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled ? 'bg-altivum-navy/95 backdrop-blur-md shadow-lg' : 'bg-transparent'
-      }`}
+      className={`fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color] duration-300 ${
+        overHero ? 'tone-signal' : ''
+      } ${isSolid ? 'border-ink/10 bg-canvas/90 backdrop-blur-md' : 'border-transparent bg-transparent'}`}
     >
       {/* Skip link for keyboard navigation */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-altivum-gold focus:text-altivum-dark focus:font-medium focus:rounded-sm"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-ink focus:text-canvas focus:font-medium"
       >
         Skip to main content
       </a>
-      <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="flex justify-between items-center h-20">
-          {/* Logo/Name */}
-          <ViewTransitionLink to="/" className="flex items-center">
-            {/* Intrinsic width/height match the h-16 w-16 (64px) Tailwind box so
-                the browser reserves the logo's space before the stylesheet
-                applies, removing it as a layout-shift source on every route. */}
-            <img src={logo} alt="TCG Logo" className="h-16 w-16" width={64} height={64} />
-            <div className="flex flex-col -ml-2">
-              <span className="text-white tracking-tight" style={{ ...typography.cardTitleLarge, fontWeight: 700 }}>
-                CHRISTIAN <span className="text-altivum-gold">PEREZ</span>
-              </span>
-              <span className="text-altivum-silver tracking-wider" style={typography.smallText}>
-                thechrisgrey
-              </span>
-            </div>
+      <div className="px-5 sm:px-8 lg:px-12">
+        <div className="flex h-16 items-center justify-between lg:h-[4.5rem]">
+          {/* Wordmark */}
+          <ViewTransitionLink
+            to="/"
+            className="flex min-h-11 flex-col justify-center"
+            aria-label="Christian Perez, home"
+          >
+            <span
+              className="text-ink text-[1.375rem] font-extrabold uppercase leading-none tracking-[-0.02em]"
+              style={{ fontStretch: '80%' }}
+            >
+              <span>CHRISTIAN</span> <span>PEREZ</span>
+            </span>
+            <span className="label-mono mt-1 text-[0.625rem] normal-case tracking-[0.08em] text-muted">
+              thechrisgrey
+            </span>
           </ViewTransitionLink>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-1 ml-auto">
-            <ViewTransitionLink
-              to="/"
-              className={`px-4 py-2 rounded-md text-sm font-medium tracking-wide transition-all duration-200 ${
-                isActive('/')
-                  ? 'text-altivum-gold bg-altivum-blue/30'
-                  : 'text-altivum-silver hover:text-white hover:bg-altivum-blue/20'
-              }`}
-            >
+          <div className="ml-auto hidden items-center gap-1 lg:flex">
+            <ViewTransitionLink to="/" className={linkClass(isActive('/'))}>
               Home
             </ViewTransitionLink>
 
@@ -164,30 +170,26 @@ const Navigation = () => {
                   setIsAboutDropdownOpen(!isAboutDropdownOpen);
                   setFocusedDropdownIndex(isAboutDropdownOpen ? -1 : 0);
                 }}
-                className={`px-4 py-2 rounded-md text-sm font-medium tracking-wide transition-all duration-200 flex items-center ${
-                  isAboutActive()
-                    ? 'text-altivum-gold bg-altivum-blue/30'
-                    : 'text-altivum-silver hover:text-white hover:bg-altivum-blue/20'
-                }`}
+                className={`${linkClass(isAboutActive())} flex items-center`}
                 aria-label="About menu"
                 aria-expanded={isAboutDropdownOpen}
                 aria-haspopup="true"
               >
                 About
                 <svg
-                  className={`w-4 h-4 ml-1 transition-transform duration-200 ${isAboutDropdownOpen ? 'rotate-180' : ''}`}
+                  className={`ml-1.5 size-3 transition-transform duration-200 ${isAboutDropdownOpen ? 'rotate-180' : ''}`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
                   aria-hidden="true"
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <path strokeLinecap="square" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
 
               {isAboutDropdownOpen && (
                 <div
-                  className="absolute top-full left-0 mt-2 w-56 bg-altivum-navy/95 backdrop-blur-md rounded-md shadow-lg border border-altivum-slate/30 overflow-hidden"
+                  className="tone-ink absolute top-full left-0 mt-3 w-72 border border-ink/15 bg-canvas py-2 shadow-[0_24px_60px_rgba(0,0,0,0.35)]"
                   role="menu"
                   aria-orientation="vertical"
                 >
@@ -205,18 +207,21 @@ const Navigation = () => {
                         }}
                         role="menuitem"
                         tabIndex={focusedDropdownIndex === index ? 0 : -1}
-                        className={`block px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                          isActive(item.path)
-                            ? 'text-altivum-gold bg-altivum-blue/30'
-                            : 'text-altivum-silver hover:text-white hover:bg-altivum-blue/20'
-                        } ${focusedDropdownIndex === index ? 'bg-altivum-blue/20' : ''}`}
+                        className={`flex items-baseline gap-3 px-4 py-2.5 text-[0.9375rem] font-semibold transition-colors duration-200 ${
+                          isActive(item.path) || focusedDropdownIndex === index
+                            ? 'bg-accent text-canvas'
+                            : 'text-ink hover:bg-accent hover:text-canvas'
+                        }`}
                       >
+                        <span aria-hidden="true" className="label-mono w-5 opacity-70">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
                         {item.label}
                       </ViewTransitionLink>
                     ) : (
                       <div
                         key={index}
-                        className="px-4 py-3 text-sm font-medium text-altivum-silver cursor-not-allowed"
+                        className="px-4 py-2.5 text-[0.9375rem] font-semibold text-muted cursor-not-allowed"
                         role="menuitem"
                         aria-disabled="true"
                       >
@@ -229,92 +234,84 @@ const Navigation = () => {
             </div>
 
             {NAV_ITEMS.slice(1).map((item) => (
+              <ViewTransitionLink key={item.path} to={item.path} className={linkClass(isActive(item.path))}>
+                {item.label}
+              </ViewTransitionLink>
+            ))}
+            <ThemeToggle className="ml-3" />
+          </div>
+
+          {/* Mobile: theme switch + menu button */}
+          <div className="flex items-center gap-1 lg:hidden">
+            <ThemeToggle />
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink"
+              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+            >
+              <Icon name={isMobileMenuOpen ? 'close' : 'menu'} className="text-2xl" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Navigation: a full sheet of display type under the bar. */}
+      {isMobileMenuOpen && (
+        <div
+          data-lenis-prevent
+          className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-ink/15 bg-canvas px-5 pb-10 sm:px-8 lg:hidden"
+        >
+          <div className="flex flex-col">
+            <ViewTransitionLink
+              to="/"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={mobileLinkClass(isActive('/'))}
+            >
+              Home
+            </ViewTransitionLink>
+
+            {NAV_ITEMS.slice(1).map((item) => (
               <ViewTransitionLink
                 key={item.path}
                 to={item.path}
-                className={`px-4 py-2 rounded-md text-sm font-medium tracking-wide transition-all duration-200 ${
-                  isActive(item.path)
-                    ? 'text-altivum-gold bg-altivum-blue/30'
-                    : 'text-altivum-silver hover:text-white hover:bg-altivum-blue/20'
-                }`}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={mobileLinkClass(isActive(item.path))}
               >
                 {item.label}
               </ViewTransitionLink>
             ))}
-          </div>
 
-          {/* Mobile menu button */}
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-3 min-w-11 min-h-11 rounded-md text-altivum-silver hover:text-white hover:bg-altivum-blue/20"
-            aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={isMobileMenuOpen}
-          >
-            <Icon name={isMobileMenuOpen ? 'close' : 'menu'} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Mobile Navigation */}
-        {isMobileMenuOpen && (
-          <div className="lg:hidden pb-4 bg-altivum-navy/95 backdrop-blur-md">
-            <div className="flex flex-col space-y-2">
-              <ViewTransitionLink
-                to="/"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`px-4 py-3 rounded-md text-base font-medium transition-all duration-200 ${
-                  isActive('/')
-                    ? 'text-altivum-gold bg-altivum-blue/30'
-                    : 'text-altivum-silver hover:text-white hover:bg-altivum-blue/20'
-                }`}
-              >
-                Home
-              </ViewTransitionLink>
-
-              {/* About Section */}
-              <div className="px-4 py-2">
-                <div className="text-xs font-semibold text-altivum-gold uppercase tracking-wider mb-2">About</div>
-                <div className="flex flex-col space-y-1 ml-2">
-                  {ABOUT_DROPDOWN_ITEMS.map((item, index) =>
-                    item.path ? (
-                      <ViewTransitionLink
-                        key={index}
-                        to={item.path}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
-                          isActive(item.path)
-                            ? 'text-altivum-gold bg-altivum-blue/30'
-                            : 'text-altivum-silver hover:text-white hover:bg-altivum-blue/20'
-                        }`}
-                      >
-                        {item.label}
-                      </ViewTransitionLink>
-                    ) : (
-                      <div key={index} className="px-4 py-2 text-sm font-medium text-altivum-silver">
-                        {item.label}
-                      </div>
-                    ),
-                  )}
-                </div>
+            {/* About Section */}
+            <div className="pt-6">
+              <div className="label-mono mb-2 text-muted">About</div>
+              <div className="flex flex-col">
+                {ABOUT_DROPDOWN_ITEMS.map((item, index) =>
+                  item.path ? (
+                    <ViewTransitionLink
+                      key={index}
+                      to={item.path}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={`flex min-h-11 items-baseline gap-3 py-2.5 text-lg font-semibold transition-colors duration-200 ${
+                        isActive(item.path) ? 'text-ink underline underline-offset-4' : 'text-ink/85 hover:text-ink'
+                      }`}
+                    >
+                      <span aria-hidden="true" className="label-mono w-6 text-muted">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      {item.label}
+                    </ViewTransitionLink>
+                  ) : (
+                    <div key={index} className="py-2.5 text-lg font-semibold text-muted">
+                      {item.label}
+                    </div>
+                  ),
+                )}
               </div>
-
-              {NAV_ITEMS.slice(1).map((item) => (
-                <ViewTransitionLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={`px-4 py-3 rounded-md text-base font-medium transition-all duration-200 ${
-                    isActive(item.path)
-                      ? 'text-altivum-gold bg-altivum-blue/30'
-                      : 'text-altivum-silver hover:text-white hover:bg-altivum-blue/20'
-                  }`}
-                >
-                  {item.label}
-                </ViewTransitionLink>
-              ))}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </nav>
   );
 };

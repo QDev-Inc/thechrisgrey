@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo, Suspense } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import gsap from 'gsap';
@@ -9,8 +9,26 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { ServiceCluster } from './ServiceCluster';
 import { ClusterEdge } from './ClusterEdge';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
-const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 2, 8);
+const CAMERA_FOV = 50;
+const CAMERA_HEIGHT = 1.4;
+/** Half-extents of the cluster layout (sphere radii and labels included) the home view must contain. */
+const SCENE_HALF_HEIGHT = 3.05;
+const SCENE_HALF_WIDTH = 4.1;
+
+/**
+ * Distance at which the whole topology fills the stage without clipping: the
+ * larger of the distances needed to fit its height and its width. A wide stage
+ * is limited by height, a narrow one by width, so the scene is framed tightly
+ * at every size instead of floating small in the middle.
+ */
+function homeDistance(aspect: number): number {
+  const tan = Math.tan((CAMERA_FOV * Math.PI) / 360);
+  const fitHeight = SCENE_HALF_HEIGHT / tan;
+  const fitWidth = SCENE_HALF_WIDTH / (tan * Math.max(aspect, 0.1));
+  return Math.min(13, Math.max(fitHeight, fitWidth));
+}
 
 /** Deduplicated list of connection edges from cluster data. */
 function buildEdges(): { key: string; start: [number, number, number]; end: [number, number, number] }[] {
@@ -54,8 +72,13 @@ function SceneContent({
   setFrameloopMode,
   controlRef,
 }: SceneContentProps) {
+  const colors = useThemeColors();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera, invalidate } = useThree();
+  const aspect = useThree((state) => state.size.width / Math.max(state.size.height, 1));
+  const home = useMemo(() => new THREE.Vector3(0, CAMERA_HEIGHT, homeDistance(aspect)), [aspect]);
+  // The camera's starting position only; later moves go through GSAP / OrbitControls.
+  const [initialPosition] = useState<[number, number, number]>(() => [home.x, home.y, home.z]);
 
   // Reactive — re-renders if the visitor toggles the OS reduced-motion setting.
   const reducedMotion = useReducedMotion();
@@ -72,7 +95,7 @@ function SceneContent({
       setFrameloopMode('demand');
 
       const target = new THREE.Vector3(...cluster.position);
-      const dest = new THREE.Vector3().lerpVectors(DEFAULT_CAMERA_POS, target, 0.25);
+      const dest = new THREE.Vector3().lerpVectors(home, target, 0.25);
       // Keep a minimum distance from the cluster so it remains visible
       dest.z = Math.max(dest.z, target.z + 2);
 
@@ -92,7 +115,7 @@ function SceneContent({
         });
       }
     },
-    [camera, invalidate, reducedMotion, onSelectCluster, setFrameloopMode],
+    [camera, home, invalidate, reducedMotion, onSelectCluster, setFrameloopMode],
   );
 
   // Shared camera-return: clear the selection, resume auto-rotation, and move the
@@ -104,19 +127,30 @@ function SceneContent({
 
     if (reducedMotion) {
       // Instant camera return — no tween
-      camera.position.set(DEFAULT_CAMERA_POS.x, DEFAULT_CAMERA_POS.y, DEFAULT_CAMERA_POS.z);
+      camera.position.set(home.x, home.y, home.z);
       invalidate();
     } else {
       gsap.to(camera.position, {
-        x: DEFAULT_CAMERA_POS.x,
-        y: DEFAULT_CAMERA_POS.y,
-        z: DEFAULT_CAMERA_POS.z,
+        x: home.x,
+        y: home.y,
+        z: home.z,
         duration: 0.8,
         ease: 'power2.out',
         onUpdate: () => invalidate(),
       });
     }
-  }, [camera, invalidate, reducedMotion, onSelectCluster, setFrameloopMode]);
+  }, [camera, home, invalidate, reducedMotion, onSelectCluster, setFrameloopMode]);
+
+  // Re-frame when the stage changes shape (resize, rotation) and nothing is selected.
+  const selectedRef = useRef(selectedClusterId);
+  useEffect(() => {
+    selectedRef.current = selectedClusterId;
+  }, [selectedClusterId]);
+  useEffect(() => {
+    if (selectedRef.current !== null) return;
+    camera.position.set(home.x, home.y, home.z);
+    invalidate();
+  }, [camera, home, invalidate]);
 
   // Expose control handle for external rotate/reset buttons
   useEffect(() => {
@@ -213,9 +247,9 @@ function SceneContent({
 
   return (
     <>
-      <PerspectiveCamera makeDefault position={[0, 2, 8]} fov={50} />
+      <PerspectiveCamera makeDefault position={initialPosition} fov={CAMERA_FOV} />
       <ambientLight intensity={0.4} />
-      <pointLight position={[0, 4, 0]} intensity={0.6} color="#C5A572" />
+      <pointLight position={[0, 4, 0]} intensity={0.6} color={colors.accent} />
 
       <OrbitControls
         ref={controlsRef}
@@ -274,6 +308,7 @@ export function TopologyScene({
   onSelectCluster: externalOnSelect,
   controlRef,
 }: TopologySceneProps = {}) {
+  const colors = useThemeColors();
   const [internalId, setInternalId] = useState<string | null>(null);
   const [frameloopMode, setFrameloopMode] = useState<'always' | 'demand' | 'never'>('always');
 
@@ -290,7 +325,7 @@ export function TopologyScene({
   return (
     <Canvas
       frameloop={docVisible ? frameloopMode : 'never'}
-      style={{ width: '100%', height: '100%', background: '#0A0F1C' }}
+      style={{ width: '100%', height: '100%', background: colors.canvas }}
     >
       <Suspense fallback={null}>
         <SceneContent

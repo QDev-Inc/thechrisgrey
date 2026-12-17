@@ -105,7 +105,9 @@ try {
 
   await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
-  page.on('request', (request) => (/hero-portrait-.*\.jpg/.test(request.url()) ? request.abort() : request.continue()));
+  page.on('request', (request) =>
+    /portrait-cutout-.*\.webp/.test(request.url()) ? request.abort() : request.continue(),
+  );
   await page.reload({ waitUntil: 'networkidle2' });
   await page.waitForFunction(() =>
     [...document.images].some(

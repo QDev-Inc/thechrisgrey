@@ -43,7 +43,7 @@ function EntryList({
       {/* Loading state */}
       {isLoading && entries.length === 0 && (
         <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-2 border-altivum-gold/30 border-t-altivum-gold rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
         </div>
       )}
 
@@ -54,10 +54,10 @@ function EntryList({
 
         return (
           <div key={cat.value} className="mb-10">
-            <h2 className="text-white text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-altivum-gold" />
+            <h2 className="text-ink text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-accent" />
               {cat.label}
-              <span className="text-altivum-silver font-normal">({items.length})</span>
+              <span className="text-muted font-normal">({items.length})</span>
             </h2>
 
             <div className="space-y-3">
@@ -70,17 +70,15 @@ function EntryList({
                   <div
                     key={entry._id}
                     className={`p-4 border rounded-lg transition-colors ${
-                      entry.isActive
-                        ? 'bg-altivum-navy/30 border-white/5'
-                        : 'bg-altivum-dark/50 border-white/5 opacity-50'
+                      entry.isActive ? 'bg-surface/30 border-ink/5' : 'bg-canvas/50 border-ink/5 opacity-50'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-3 mb-1">
-                          <h3 className="text-white text-sm font-medium truncate">{entry.title}</h3>
+                          <h3 className="text-ink text-sm font-medium truncate">{entry.title}</h3>
                           {entry.date && (
-                            <span className="text-altivum-silver text-xs shrink-0">
+                            <span className="text-muted text-xs shrink-0">
                               {new Date(entry.date).toLocaleDateString('en-US', {
                                 year: 'numeric',
                                 month: 'short',
@@ -88,18 +86,16 @@ function EntryList({
                             </span>
                           )}
                           {!entry.isActive && (
-                            <span className="text-xs text-altivum-silver bg-white/5 px-2 py-0.5 rounded-sm">
-                              Inactive
-                            </span>
+                            <span className="text-xs text-muted bg-ink/5 px-2 py-0.5 rounded-sm">Inactive</span>
                           )}
                         </div>
-                        <p className="text-altivum-silver text-sm line-clamp-2">{entry.content}</p>
+                        <p className="text-muted text-sm line-clamp-2">{entry.content}</p>
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => onToggleActive(entry)}
-                          className="p-1.5 text-altivum-silver hover:text-altivum-gold transition-colors"
+                          className="p-1.5 text-muted hover:text-accent transition-colors"
                           aria-label={entry.isActive ? 'Deactivate' : 'Activate'}
                           title={entry.isActive ? 'Deactivate' : 'Activate'}
                         >
@@ -107,7 +103,7 @@ function EntryList({
                         </button>
                         <button
                           onClick={() => onEdit(entry)}
-                          className="p-1.5 text-altivum-silver hover:text-white transition-colors"
+                          className="p-1.5 text-muted hover:text-ink transition-colors"
                           aria-label="Edit"
                         >
                           <Icon name="edit" className="text-lg" />
@@ -123,7 +119,7 @@ function EntryList({
                             </button>
                             <button
                               onClick={onCancelDelete}
-                              className="p-1.5 text-altivum-silver hover:text-white transition-colors"
+                              className="p-1.5 text-muted hover:text-ink transition-colors"
                               aria-label="Cancel delete"
                             >
                               <Icon name="close" className="text-lg" />
@@ -132,7 +128,7 @@ function EntryList({
                         ) : (
                           <button
                             onClick={() => onDeleteConfirm(entry._id)}
-                            className="p-1.5 text-altivum-silver hover:text-red-400 transition-colors"
+                            className="p-1.5 text-muted hover:text-red-400 transition-colors"
                             aria-label="Delete"
                           >
                             <Icon name="delete" className="text-lg" />
@@ -151,9 +147,9 @@ function EntryList({
       {/* Empty state */}
       {!isLoading && entries.length === 0 && (
         <div className="text-center py-20">
-          <Icon name="library_books" className="text-5xl text-altivum-silver mb-4 block" />
-          <p className="text-altivum-silver mb-2">No entries yet</p>
-          <p className="text-altivum-silver text-sm">Add your first Knowledge Base entry to get started.</p>
+          <Icon name="library_books" className="text-5xl text-muted mb-4 block" />
+          <p className="text-muted mb-2">No entries yet</p>
+          <p className="text-muted text-sm">Add your first Knowledge Base entry to get started.</p>
         </div>
       )}
     </>

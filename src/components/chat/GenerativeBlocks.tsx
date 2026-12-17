@@ -23,8 +23,7 @@ import Icon from '../icons/Icon';
  * markup or styling, only structured data. Unknown types render nothing.
  */
 
-const cardShell =
-  'max-w-[90%] md:max-w-[80%] px-5 py-4 bg-white/5 border border-altivum-gold/20 rounded-2xl animate-fade-in';
+const cardShell = 'max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 animate-fade-in';
 
 /**
  * Fail-soft renders are deliberate (never an error card mid-thread) but they must
@@ -43,31 +42,22 @@ function reportRenderGap(eventType: string, key: string, data: Record<string, un
 }
 
 function BlockTitle({ children }: { children: string }) {
-  return (
-    <p className="text-altivum-silver uppercase tracking-wider mb-3" style={typography.smallText}>
-      {children}
-    </p>
-  );
+  return <p className="label-mono text-muted mb-3">{children}</p>;
 }
 
 function Timeline({ block }: { block: TimelineBlock }) {
   return (
     <div className={cardShell} role="group" aria-label={block.title || 'Timeline'}>
       {block.title ? <BlockTitle>{block.title}</BlockTitle> : null}
-      <ol className="border-l border-altivum-gold/30 pl-4 space-y-4">
+      <ol className="border-l border-ink/25 pl-4 space-y-4">
         {block.items.map((item, i) => (
           <li key={i} className="relative">
-            <span
-              className="absolute left-[-21px] top-1.5 w-2 h-2 rounded-full bg-altivum-gold/70"
-              aria-hidden="true"
-            />
-            <p className="text-altivum-gold" style={typography.smallText}>
-              {item.year}
-            </p>
-            <p className="text-white" style={typography.bodyText}>
+            <span className="absolute left-[-21px] top-1.5 w-2 h-2 bg-accent" aria-hidden="true" />
+            <p className="label-mono text-accent">{item.year}</p>
+            <p className="text-ink" style={typography.bodyText}>
               {item.heading}
             </p>
-            <p className="text-altivum-silver/80" style={typography.smallText}>
+            <p className="text-muted/80" style={typography.smallText}>
               {item.detail}
             </p>
           </li>
@@ -85,13 +75,13 @@ function Timeline({ block }: { block: TimelineBlock }) {
 function ComparisonColumn({ heading, points }: { heading: string; points: string[] }) {
   return (
     <div className="flex-1">
-      <p className="text-altivum-gold mb-2" style={typography.bodyText}>
+      <p className="text-accent mb-2" style={typography.bodyText}>
         {heading}
       </p>
       <ul className="space-y-1.5">
         {points.map((point, i) => (
-          <li key={i} className="text-altivum-silver/90 flex items-start gap-2" style={typography.smallText}>
-            <span className="text-altivum-gold/60 mt-0.5 shrink-0" aria-hidden="true">
+          <li key={i} className="text-muted/90 flex items-start gap-2" style={typography.smallText}>
+            <span className="text-accent mt-0.5 shrink-0" aria-hidden="true">
               —
             </span>
             <span>{point}</span>
@@ -108,10 +98,7 @@ function Comparison({ block }: { block: ComparisonBlock }) {
       {block.title ? <BlockTitle>{block.title}</BlockTitle> : null}
       <div className="flex flex-col sm:flex-row gap-5">
         <ComparisonColumn heading={block.left.heading} points={block.left.points} />
-        <div
-          className="hidden sm:block w-px bg-linear-to-b from-transparent via-altivum-gold/20 to-transparent"
-          aria-hidden="true"
-        />
+        <div className="hidden sm:block w-px bg-ink/20" aria-hidden="true" />
         <ComparisonColumn heading={block.right.heading} points={block.right.points} />
       </div>
     </div>
@@ -121,15 +108,11 @@ function Comparison({ block }: { block: ComparisonBlock }) {
 function StatRow({ block }: { block: StatRowBlock }) {
   return (
     <div className={cardShell} role="group" aria-label="Statistics">
-      <div className="flex flex-wrap justify-around gap-6">
+      <div className="flex flex-wrap gap-x-10 gap-y-6">
         {block.stats.map((stat, i) => (
-          <div key={i} className="text-center">
-            <div className="text-4xl text-altivum-gold" style={{ fontWeight: 200 }}>
-              {stat.value}
-            </div>
-            <div className="text-altivum-silver uppercase tracking-wider mt-1" style={typography.smallText}>
-              {stat.label}
-            </div>
+          <div key={i}>
+            <div className="type-display text-5xl text-accent">{stat.value}</div>
+            <div className="label-mono text-muted mt-2">{stat.label}</div>
           </div>
         ))}
       </div>
@@ -140,19 +123,17 @@ function StatRow({ block }: { block: StatRowBlock }) {
 function ProfileMini({ block }: { block: ProfileMiniBlock }) {
   return (
     <div className={cardShell} role="group" aria-label={`Profile: ${block.name}`}>
-      <p className="text-white" style={typography.bodyText}>
+      <p className="text-ink" style={typography.bodyText}>
         {block.name}
       </p>
-      <p className="text-altivum-gold italic mb-2" style={typography.smallText}>
-        {block.role}
-      </p>
-      <p className="text-altivum-silver/90 mb-3" style={typography.smallText}>
+      <p className="label-mono text-accent mb-2">{block.role}</p>
+      <p className="text-muted/90 mb-3" style={typography.smallText}>
         {block.blurb}
       </p>
       {block.ctaPath && isInternalPath(block.ctaPath) ? (
         <ViewTransitionLink
           to={block.ctaPath}
-          className="group inline-flex items-center gap-1 text-altivum-gold hover:underline"
+          className="group inline-flex items-center gap-1 text-accent hover:underline"
           style={typography.smallText}
         >
           <span>Learn more</span>
@@ -177,7 +158,7 @@ function Explainer({ block }: { block: ExplainerBlock }) {
           secondary captions — BlockTitle, timeline detail, link blurbs. */}
       <div className="space-y-2">
         {block.paragraphs.map((paragraph, i) => (
-          <p key={i} className="text-altivum-silver/90" style={typography.bodyText}>
+          <p key={i} className="text-muted/90" style={typography.bodyText}>
             {paragraph}
           </p>
         ))}
@@ -185,8 +166,8 @@ function Explainer({ block }: { block: ExplainerBlock }) {
       {block.bullets && block.bullets.length > 0 ? (
         <ul className="mt-3 space-y-1.5">
           {block.bullets.map((bullet, i) => (
-            <li key={i} className="text-altivum-silver/90 flex items-start gap-2" style={typography.bodyText}>
-              <span className="text-altivum-gold/60 mt-0.5 shrink-0" aria-hidden="true">
+            <li key={i} className="text-muted/90 flex items-start gap-2" style={typography.bodyText}>
+              <span className="text-accent mt-0.5 shrink-0" aria-hidden="true">
                 —
               </span>
               <span>{bullet}</span>
@@ -212,9 +193,9 @@ function LinkGrid({ block }: { block: LinkGridBlock }) {
           <ViewTransitionLink
             key={i}
             to={link.path}
-            className="group block px-3 py-2 rounded-lg border border-white/10 hover:border-altivum-gold/40 transition-colors duration-200"
+            className="group block px-3 py-2 border border-ink/20 hover:border-ink transition-colors duration-200"
           >
-            <span className="text-altivum-gold flex items-center gap-1" style={typography.bodyText}>
+            <span className="text-accent flex items-center gap-1" style={typography.bodyText}>
               {link.label}
               <Icon
                 name="arrow_forward"
@@ -222,7 +203,7 @@ function LinkGrid({ block }: { block: LinkGridBlock }) {
                 aria-hidden="true"
               />
             </span>
-            <span className="text-altivum-silver/80 block" style={typography.smallText}>
+            <span className="text-muted/80 block" style={typography.smallText}>
               {link.blurb}
             </span>
           </ViewTransitionLink>

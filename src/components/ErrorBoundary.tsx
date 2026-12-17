@@ -73,17 +73,17 @@ class ErrorBoundary extends Component<Props, State> {
       const errorTitle = pageName ? `Something went wrong with ${pageName}` : 'Something went wrong';
 
       return (
-        <div className="min-h-screen bg-altivum-dark flex items-center justify-center px-6">
+        <div className="min-h-screen bg-canvas flex items-center justify-center px-6">
           <div className="max-w-md w-full text-center">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-altivum-gold/10 border-2 border-altivum-gold mb-8">
-              <Icon name="error_outline" className="text-altivum-gold text-4xl" />
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-accent/10 border-2 border-accent mb-8">
+              <Icon name="error_outline" className="text-accent text-4xl" />
             </div>
 
-            <h1 className="text-white mb-4" style={typography.sectionHeader}>
+            <h1 className="text-ink mb-4" style={typography.sectionHeader}>
               {errorTitle}
             </h1>
 
-            <p className="text-altivum-silver mb-8" style={typography.bodyText}>
+            <p className="text-muted mb-8" style={typography.bodyText}>
               We encountered an unexpected error. Please try refreshing the page
               {showHomeButton ? ' or return to the home page' : ''}.
             </p>
@@ -94,7 +94,7 @@ class ErrorBoundary extends Component<Props, State> {
                   this.handleReset();
                   window.location.reload();
                 }}
-                className="px-6 py-3 bg-altivum-gold text-altivum-dark font-medium uppercase tracking-wider text-sm hover:bg-white transition-colors duration-300"
+                className="px-6 py-3 bg-accent text-canvas font-medium uppercase tracking-wider text-sm hover:bg-ink transition-colors duration-300"
               >
                 Refresh Page
               </button>
@@ -102,7 +102,7 @@ class ErrorBoundary extends Component<Props, State> {
                 <Link
                   to="/"
                   onClick={this.handleReset}
-                  className="px-6 py-3 border border-altivum-gold text-altivum-gold font-medium uppercase tracking-wider text-sm hover:bg-altivum-gold hover:text-altivum-dark transition-colors duration-300"
+                  className="px-6 py-3 border border-accent text-accent font-medium uppercase tracking-wider text-sm hover:bg-accent hover:text-canvas transition-colors duration-300"
                 >
                   Go Home
                 </Link>
@@ -111,8 +111,8 @@ class ErrorBoundary extends Component<Props, State> {
 
             {process.env.NODE_ENV === 'development' && this.state.error && (
               <details className="mt-8 text-left">
-                <summary className="text-altivum-silver cursor-pointer hover:text-white text-sm">Error Details</summary>
-                <pre className="mt-4 p-4 bg-altivum-navy rounded-sm text-xs text-red-400 overflow-auto">
+                <summary className="text-muted cursor-pointer hover:text-ink text-sm">Error Details</summary>
+                <pre className="mt-4 p-4 bg-surface rounded-sm text-xs text-red-400 overflow-auto">
                   {this.state.error.toString()}
                 </pre>
               </details>

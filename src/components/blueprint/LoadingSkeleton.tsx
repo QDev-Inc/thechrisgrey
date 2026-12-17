@@ -16,19 +16,19 @@ interface LoadingSkeletonProps {
 export function LoadingSkeleton({ message }: LoadingSkeletonProps) {
   return (
     <div role="status" aria-live="polite" aria-label="Generating blueprint" className="space-y-6">
-      <div className="flex items-center gap-3 text-altivum-silver" style={typography.bodyText}>
+      <div className="flex items-center gap-3 text-muted" style={typography.bodyText}>
         <span
-          className="w-5 h-5 border-2 border-altivum-gold/30 border-t-altivum-gold rounded-full animate-spin"
+          className="size-5 animate-spin rounded-full border-2 border-accent/30 border-t-accent"
           aria-hidden="true"
         />
         <span>{message ?? 'Designing your architecture…'}</span>
       </div>
 
-      <ul className="space-y-2 text-altivum-silver/70" style={typography.smallText}>
+      <ul className="label-mono list-none border-t border-ink/15 text-muted">
         {MESSAGES.map((msg) => (
-          <li key={msg} className="flex items-start gap-2">
-            <span className="text-altivum-gold/60 mt-0.5" aria-hidden="true">
-              •
+          <li key={msg} className="flex items-center gap-3 border-b border-ink/15 py-2.5">
+            <span className="text-accent" aria-hidden="true">
+              +
             </span>
             <span>{msg}</span>
           </li>
@@ -36,12 +36,12 @@ export function LoadingSkeleton({ message }: LoadingSkeletonProps) {
       </ul>
 
       <div className="space-y-3">
-        <div className="h-24 rounded-lg bg-altivum-navy/40 animate-pulse" />
+        <div className="h-24 animate-pulse bg-surface" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="h-32 rounded-lg bg-altivum-navy/40 animate-pulse" />
-          <div className="h-32 rounded-lg bg-altivum-navy/40 animate-pulse" />
+          <div className="h-32 animate-pulse bg-surface" />
+          <div className="h-32 animate-pulse bg-surface" />
         </div>
-        <div className="h-48 rounded-lg bg-altivum-navy/40 animate-pulse" />
+        <div className="h-48 animate-pulse bg-surface" />
       </div>
     </div>
   );

@@ -1,17 +1,15 @@
 import { SEO } from '../components/SEO';
-import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import ResponsiveImage from '../components/ResponsiveImage';
-import awsHero from '../assets/aws-hero.png?responsive';
 import awsCommunityBuilder from '../assets/aws-community-builder.webp?responsive';
-import { typography } from '../utils/typography';
 import { buildWebPageSchema, buildCredentialSchema, awsFAQs } from '../utils/schemas';
 import { ogImageForUrl } from '../utils/ogCards';
 import { InfraTopology } from '../components/aws/InfraTopology';
-import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
-import QuestionHeading from '../components/aeo/QuestionHeading';
 import FAQSection from '../components/aeo/FAQSection';
+import NumberedQA from '../components/page/NumberedQA';
+import { ScrubDrift } from '../components/page/ScrollMotion';
+import { PageHero, PhotoFrame } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
 const breadcrumbs = [
@@ -21,7 +19,7 @@ const breadcrumbs = [
 
 const AWS = () => {
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Amazon Web Services"
         description="Christian Perez is an AWS Community Builder in AI Engineering, building intelligent cloud-native systems with Amazon Bedrock and serverless architectures."
@@ -58,103 +56,81 @@ const AWS = () => {
         ]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". */}
-      <div className="pt-24 pb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
-
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden opacity-0 animate-fade-in">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 md:py-32">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="mb-6 sm:mb-8">
-              <ResponsiveImage
-                src={awsHero}
-                alt="AWS - AI Engineering"
-                sizes="(min-width: 1024px) 1024px, 100vw"
-                className="w-full max-w-6xl mx-auto opacity-90"
-                priority
-              />
-              <h1 className="sr-only">Amazon Web Services - AWS Community Builder in AI Engineering</h1>
-            </div>
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/aws']} className="max-w-2xl mx-auto mt-6" />
-          </div>
-        </div>
-      </section>
-
-      {/* Community Builder Banner */}
-      <section className="relative overflow-hidden">
-        <div className="relative">
-          <ResponsiveImage
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="Community Builder · AI Engineering"
+        title="Amazon Web Services"
+        titleSuffix="- AWS Community Builder in AI Engineering"
+        summary={AEO_SUMMARIES['/aws']}
+        media={
+          <PhotoFrame
             src={awsCommunityBuilder}
             alt="Christian Perez - AWS Community Builder"
-            sizes="100vw"
-            className="w-full h-auto block"
+            sizes="(min-width: 768px) 520px, 100vw"
+            className="aspect-[4/3] md:aspect-[1/1]"
+            position="14% 50%"
+            priority
+            color
           />
-          <div className="absolute inset-0 bg-linear-to-t from-altivum-dark via-transparent to-transparent" />
-          <div className="absolute inset-0 bg-linear-to-b from-altivum-dark/40 via-transparent to-transparent" />
+        }
+      />
+
+      {/* The recognition itself, as the page's one red field. */}
+      <section className="band-signal relative overflow-hidden py-14 md:py-20">
+        <span
+          aria-hidden="true"
+          className="vertical-label label-mono absolute bottom-10 left-4 hidden text-ink min-[100rem]:block"
+        >
+          Recognition
+        </span>
+        <div className={PAGE_CONTAINER}>
+          <ScrubDrift from={2} to={-2}>
+            <p className="type-display text-[clamp(3.25rem,1rem+11vw,13rem)] text-ink">
+              AWS <span className="text-accent">Community Builder</span>
+            </p>
+          </ScrubDrift>
+          <div className="mt-6 flex items-end justify-between gap-6 border-t border-ink/40 pt-5 md:mt-10">
+            <ScrubDrift from={0} to={14}>
+              <p className="font-serif text-[clamp(2.25rem,1rem+5vw,6rem)] italic leading-none text-ink">
+                AI Engineering
+              </p>
+            </ScrubDrift>
+            <span aria-hidden="true" className="label-mono hidden pb-2 text-ink sm:block">
+              Amazon Web Services
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* Introduction */}
-      <section className="pb-24 md:pb-32 lg:pb-40 pt-16 md:pt-24">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="mb-24 md:mb-32 text-center">
-            <p className="text-white" style={typography.sectionHeader}>
-              AWS <span className="text-altivum-gold">Community Builder</span>
-            </p>
-            <p className="text-altivum-silver mt-6" style={typography.subtitle}>
-              AI Engineering
-            </p>
-          </div>
-
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-6">
-              What is the AWS Community Builders program?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              The <span className="text-white">AWS Community Builders</span> program provides technical resources,
-              mentorship, and networking opportunities to AWS enthusiasts and emerging thought leaders who are
-              passionate about sharing knowledge and connecting with the technical community.
-            </p>
-          </div>
-
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-6">
-              How did Christian join the AI Engineering track?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              I was accepted into the program under the <span className="text-altivum-gold">AI Engineering</span> track,
-              reflecting the work I do every day at <span className="text-white">Altivum Inc.</span> — building
-              production AI systems on AWS, from RAG-powered conversational agents to serverless inference pipelines and
-              intelligent document processing.
-            </p>
-          </div>
-
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-6">
-              What does being a Community Builder mean?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              This isn't a certification or a partnership. It's a{' '}
-              <span className="text-white">recognition of builders</span> — people who are actively creating, learning,
-              and sharing in the AWS ecosystem. For me, it's an extension of the same mission: translating complex cloud
-              and AI capabilities into real-world impact.
-            </p>
-          </div>
+      {/* The program, the track and what it means: three numbered questions. */}
+      <section className="band-inverse py-6 md:py-10">
+        <div className={PAGE_CONTAINER}>
+          <NumberedQA index={0} question="What is the AWS Community Builders program?">
+            The <span className="text-ink">AWS Community Builders</span> program provides technical resources,
+            mentorship, and networking opportunities to AWS enthusiasts and emerging thought leaders who are passionate
+            about sharing knowledge and connecting with the technical community.
+          </NumberedQA>
+          <NumberedQA index={1} question="How did Christian join the AI Engineering track?">
+            I was accepted into the program under the <span className="text-accent">AI Engineering</span> track,
+            reflecting the work I do every day at <span className="text-ink">Altivum Inc.</span> — building production
+            AI systems on AWS, from RAG-powered conversational agents to serverless inference pipelines and intelligent
+            document processing.
+          </NumberedQA>
+          <NumberedQA index={2} question="What does being a Community Builder mean?">
+            This isn't a certification or a partnership. It's a{' '}
+            <span className="text-ink">recognition of builders</span> — people who are actively creating, learning, and
+            sharing in the AWS ecosystem. For me, it's an extension of the same mission: translating complex cloud and
+            AI capabilities into real-world impact.
+          </NumberedQA>
         </div>
       </section>
 
       {/* Infrastructure Topology */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
       <InfraTopology />
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={awsFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004, VAL-SD-007). */}
-      <FAQSection faqs={awsFAQs} />
+      <FAQSection faqs={awsFAQs} align="page" />
 
       <NewsletterCTA
         source="aws"

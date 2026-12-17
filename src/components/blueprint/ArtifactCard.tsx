@@ -48,24 +48,22 @@ export function ArtifactCard({ artifact }: ArtifactCardProps) {
   };
 
   return (
-    <article className="p-5 rounded-lg bg-altivum-navy/60 border border-white/5 hover:border-altivum-gold/20 transition-colors">
+    <article className="border border-ink/20 p-5 md:p-6">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-start gap-3 min-w-0">
           <Icon
             name={kindIcon[artifact.kind] ?? 'auto_awesome'}
-            className="text-altivum-gold shrink-0 mt-0.5"
+            className="text-accent shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-2 mb-1">
-              <h4 className="text-white truncate" style={typography.cardTitleSmall}>
+              <h4 className="text-ink truncate" style={typography.cardTitleSmall}>
                 {artifact.name}
               </h4>
-              <span className="text-altivum-gold uppercase tracking-wider" style={typography.smallText}>
-                {ARTIFACT_LABELS[artifact.kind] ?? artifact.kind}
-              </span>
+              <span className="label-mono text-accent">{ARTIFACT_LABELS[artifact.kind] ?? artifact.kind}</span>
             </div>
-            <p className="text-altivum-silver" style={typography.bodyText}>
+            <p className="text-muted" style={typography.bodyText}>
               {artifact.description}
             </p>
           </div>
@@ -76,38 +74,32 @@ export function ArtifactCard({ artifact }: ArtifactCardProps) {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center px-3 py-1.5 rounded-md bg-altivum-gold/10 border border-altivum-gold/30 text-altivum-gold hover:bg-altivum-gold/20 transition-colors"
-          style={typography.smallText}
+          className="label-mono inline-flex min-h-11 items-center gap-1.5 border border-accent bg-accent px-3.5 text-on-accent transition-colors hover:border-ink hover:bg-ink hover:text-canvas touch-manipulation"
         >
-          <Icon name={copied ? 'check' : 'content_copy'} className="text-sm mr-1.5" aria-hidden="true" />
+          <Icon name={copied ? 'check' : 'content_copy'} className="text-sm" aria-hidden="true" />
           {copied ? 'Copied' : 'Copy body'}
         </button>
         <button
           type="button"
           onClick={handleDownload}
-          className="inline-flex items-center px-3 py-1.5 rounded-md border border-white/10 text-altivum-silver hover:border-altivum-gold/40 hover:text-white transition-colors"
-          style={typography.smallText}
+          className="label-mono inline-flex min-h-11 items-center gap-1.5 border border-ink/25 px-3.5 text-muted transition-colors hover:border-ink hover:text-ink touch-manipulation"
         >
-          <Icon name="download" className="text-sm mr-1.5" aria-hidden="true" />
+          <Icon name="download" className="text-sm" aria-hidden="true" />
           Download
         </button>
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="inline-flex items-center px-3 py-1.5 rounded-md border border-white/10 text-altivum-silver hover:border-altivum-gold/40 hover:text-white transition-colors"
-          style={typography.smallText}
+          className="label-mono inline-flex min-h-11 items-center gap-1.5 border border-ink/25 px-3.5 text-muted transition-colors hover:border-ink hover:text-ink touch-manipulation"
           aria-expanded={expanded}
         >
-          <Icon name={expanded ? 'expand_less' : 'expand_more'} className="text-sm mr-1.5" aria-hidden="true" />
+          <Icon name={expanded ? 'expand_less' : 'expand_more'} className="text-sm" aria-hidden="true" />
           {expanded ? 'Collapse' : 'Preview'}
         </button>
       </div>
 
       {expanded && (
-        <pre
-          className="mt-2 p-4 rounded-md bg-altivum-dark border border-white/5 text-altivum-silver overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap"
-          style={typography.smallText}
-        >
+        <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap border border-ink/15 bg-surface p-4 font-mono text-[0.8125rem] leading-relaxed text-ink">
           {artifact.body}
         </pre>
       )}

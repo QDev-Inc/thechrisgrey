@@ -22,8 +22,8 @@ const HEIGHTS = {
 } as const;
 
 const FADES = {
-  dark: 'from-altivum-dark',
-  panel: 'from-[#161b27]',
+  dark: 'from-canvas',
+  panel: 'from-surface',
 } as const;
 
 /**
@@ -64,7 +64,7 @@ const MobileCollapse = ({ children, label, size = 'medium', fade = 'dark', class
             aria-expanded={false}
             aria-controls={contentId}
             onClick={() => setExpanded(true)}
-            className="inline-flex min-h-[48px] items-center gap-1.5 px-5 text-sm font-medium text-altivum-gold touch-manipulation active:scale-[0.98] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-altivum-gold focus-visible:outline-offset-2"
+            className="inline-flex min-h-[48px] items-center gap-1.5 px-5 text-sm font-medium text-accent touch-manipulation active:scale-[0.98] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             {label}
             <Icon name="expand_more" className="text-lg" aria-hidden="true" />

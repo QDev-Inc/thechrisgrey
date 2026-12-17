@@ -1,6 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { typography } from '../../utils/typography';
-import { Button } from '../ui/Button';
 import {
   BLUEPRINT_CATEGORIES,
   CATEGORY_LABELS,
@@ -18,6 +16,9 @@ interface BlueprintFormProps {
   isGenerating: boolean;
   disabled?: boolean;
 }
+
+const FIELD =
+  'min-h-12 w-full border border-ink/25 bg-transparent px-4 py-3 text-base text-ink placeholder:text-muted transition-colors focus:border-ink disabled:opacity-60';
 
 const MIN_GOAL_LENGTH = 20;
 const MAX_GOAL_LENGTH = 500;
@@ -87,7 +88,7 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
   return (
     <form onSubmit={handleSubmit} className="space-y-6" aria-label="Blueprint spec form">
       <div>
-        <label htmlFor="blueprint-goal" className="block mb-2 text-altivum-silver" style={typography.smallText}>
+        <label htmlFor="blueprint-goal" className="label-mono mb-2 block text-muted">
           What are you building?
         </label>
         <textarea
@@ -100,10 +101,10 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
           maxLength={MAX_GOAL_LENGTH}
           required
           disabled={isGenerating || disabled}
-          className="w-full px-4 py-3 bg-altivum-navy border border-white/10 rounded-md text-white placeholder:text-altivum-silver/60 focus:outline-hidden focus:border-altivum-gold/50 focus:ring-1 focus:ring-altivum-gold/30 transition-colors disabled:opacity-60"
+          className={FIELD}
           aria-describedby="goal-help"
         />
-        <div id="goal-help" className="mt-1 flex justify-between text-altivum-silver/70" style={typography.smallText}>
+        <div id="goal-help" className="label-mono mt-2 flex justify-between gap-4 text-muted">
           <span>
             {goalTooShort && `At least ${MIN_GOAL_LENGTH} characters`}
             {goalTooLong && `No more than ${MAX_GOAL_LENGTH} characters`}
@@ -116,7 +117,7 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
       </div>
 
       <div>
-        <label htmlFor="blueprint-category" className="block mb-2 text-altivum-silver" style={typography.smallText}>
+        <label htmlFor="blueprint-category" className="label-mono mb-2 block text-muted">
           Workload type
         </label>
         <select
@@ -124,7 +125,7 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
           value={category}
           onChange={(e) => setCategory(e.target.value as BlueprintCategory)}
           disabled={isGenerating || disabled}
-          className="w-full px-4 py-3 bg-altivum-navy border border-white/10 rounded-md text-white focus:outline-hidden focus:border-altivum-gold/50 focus:ring-1 focus:ring-altivum-gold/30 transition-colors disabled:opacity-60"
+          className={`${FIELD} bg-canvas`}
         >
           {BLUEPRINT_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
@@ -138,8 +139,7 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
         <button
           type="button"
           onClick={() => setShowAdvanced((v) => !v)}
-          className="inline-flex items-center text-altivum-gold hover:text-altivum-gold/80 transition-colors"
-          style={typography.smallText}
+          className="label-mono inline-flex min-h-11 items-center gap-1 border-b border-ink/30 text-ink transition-colors hover:border-accent hover:text-accent touch-manipulation"
           aria-expanded={showAdvanced}
           aria-controls="advanced-fields"
         >
@@ -149,10 +149,10 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
       </div>
 
       {showAdvanced && (
-        <div id="advanced-fields" className="space-y-6 p-5 rounded-lg bg-altivum-navy/50 border border-white/5">
+        <div id="advanced-fields" className="space-y-6 border border-ink/20 p-5 md:p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="traffic" className="block mb-2 text-altivum-silver" style={typography.smallText}>
+              <label htmlFor="traffic" className="label-mono mb-2 block text-muted">
                 Traffic
               </label>
               <input
@@ -163,11 +163,11 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
                 placeholder="1k req/day"
                 maxLength={200}
                 disabled={isGenerating || disabled}
-                className="w-full px-3 py-2 bg-altivum-dark border border-white/10 rounded-md text-white placeholder:text-altivum-silver/50 focus:outline-hidden focus:border-altivum-gold/50 transition-colors"
+                className={FIELD}
               />
             </div>
             <div>
-              <label htmlFor="data-volume" className="block mb-2 text-altivum-silver" style={typography.smallText}>
+              <label htmlFor="data-volume" className="label-mono mb-2 block text-muted">
                 Data volume
               </label>
               <input
@@ -178,11 +178,11 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
                 placeholder="500MB of markdown"
                 maxLength={200}
                 disabled={isGenerating || disabled}
-                className="w-full px-3 py-2 bg-altivum-dark border border-white/10 rounded-md text-white placeholder:text-altivum-silver/50 focus:outline-hidden focus:border-altivum-gold/50 transition-colors"
+                className={FIELD}
               />
             </div>
             <div>
-              <label htmlFor="latency" className="block mb-2 text-altivum-silver" style={typography.smallText}>
+              <label htmlFor="latency" className="label-mono mb-2 block text-muted">
                 Latency budget
               </label>
               <input
@@ -193,14 +193,14 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
                 placeholder="first token < 2s"
                 maxLength={200}
                 disabled={isGenerating || disabled}
-                className="w-full px-3 py-2 bg-altivum-dark border border-white/10 rounded-md text-white placeholder:text-altivum-silver/50 focus:outline-hidden focus:border-altivum-gold/50 transition-colors"
+                className={FIELD}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="budget" className="block mb-2 text-altivum-silver" style={typography.smallText}>
+              <label htmlFor="budget" className="label-mono mb-2 block text-muted">
                 Monthly budget (USD)
               </label>
               <input
@@ -212,11 +212,11 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
                 onChange={(e) => setMonthlyBudget(e.target.value)}
                 placeholder="30"
                 disabled={isGenerating || disabled}
-                className="w-full px-3 py-2 bg-altivum-dark border border-white/10 rounded-md text-white placeholder:text-altivum-silver/50 focus:outline-hidden focus:border-altivum-gold/50 transition-colors"
+                className={FIELD}
               />
             </div>
             <div>
-              <label htmlFor="integrations" className="block mb-2 text-altivum-silver" style={typography.smallText}>
+              <label htmlFor="integrations" className="label-mono mb-2 block text-muted">
                 Integrations (comma-separated)
               </label>
               <input
@@ -226,15 +226,13 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
                 onChange={(e) => setIntegrations(e.target.value)}
                 placeholder="Stripe, Salesforce"
                 disabled={isGenerating || disabled}
-                className="w-full px-3 py-2 bg-altivum-dark border border-white/10 rounded-md text-white placeholder:text-altivum-silver/50 focus:outline-hidden focus:border-altivum-gold/50 transition-colors"
+                className={FIELD}
               />
             </div>
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-altivum-silver" style={typography.smallText}>
-              Compliance
-            </legend>
+            <legend className="label-mono mb-3 text-muted">Compliance</legend>
             <div className="flex flex-wrap gap-2">
               {COMPLIANCE_REGIMES.map((regime) => {
                 const checked = compliance.has(regime);
@@ -245,12 +243,11 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
                     onClick={() => setCompliance((prev) => toggleIn(prev, regime))}
                     disabled={isGenerating || disabled}
                     aria-pressed={checked}
-                    className={`px-3 py-1 rounded-full border transition-colors ${
+                    className={`label-mono min-h-11 border px-4 transition-colors touch-manipulation ${
                       checked
-                        ? 'border-altivum-gold bg-altivum-gold/10 text-altivum-gold'
-                        : 'border-white/10 text-altivum-silver hover:border-altivum-gold/40'
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-ink/25 text-muted hover:border-ink hover:text-ink'
                     }`}
-                    style={typography.smallText}
                   >
                     {regime.toUpperCase()}
                   </button>
@@ -260,9 +257,7 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
           </fieldset>
 
           <fieldset>
-            <legend className="mb-2 text-altivum-silver" style={typography.smallText}>
-              Preferred languages
-            </legend>
+            <legend className="label-mono mb-3 text-muted">Preferred languages</legend>
             <div className="flex flex-wrap gap-2">
               {PREFERRED_LANGUAGES.map((lang) => {
                 const checked = languages.has(lang);
@@ -273,12 +268,11 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
                     onClick={() => setLanguages((prev) => toggleIn(prev, lang))}
                     disabled={isGenerating || disabled}
                     aria-pressed={checked}
-                    className={`px-3 py-1 rounded-full border transition-colors ${
+                    className={`label-mono min-h-11 border px-4 transition-colors touch-manipulation ${
                       checked
-                        ? 'border-altivum-gold bg-altivum-gold/10 text-altivum-gold'
-                        : 'border-white/10 text-altivum-silver hover:border-altivum-gold/40'
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-ink/25 text-muted hover:border-ink hover:text-ink'
                     }`}
-                    style={typography.smallText}
                   >
                     {lang}
                   </button>
@@ -290,16 +284,14 @@ export function BlueprintForm({ onSubmit, isGenerating, disabled }: BlueprintFor
       )}
 
       <div>
-        <Button
+        <button
           type="submit"
-          variant="primary"
-          size="lg"
           disabled={!canSubmit}
-          icon={isGenerating ? 'autorenew' : 'auto_awesome'}
-          iconPosition="left"
+          className="label-mono inline-flex min-h-14 items-center gap-3 border border-accent bg-accent px-7 text-on-accent transition-colors hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-accent disabled:hover:bg-accent disabled:hover:text-on-accent touch-manipulation"
         >
+          <Icon name={isGenerating ? 'autorenew' : 'auto_awesome'} aria-hidden="true" />
           {isGenerating ? 'Generating…' : 'Generate blueprint'}
-        </Button>
+        </button>
       </div>
     </form>
   );

@@ -1,17 +1,42 @@
 @import 'tailwindcss';
 
 @font-face {
-  font-family: 'Montserrat Variable';
+  font-family: 'Archivo Variable';
   font-style: normal;
   font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-display: swap;
-  src: url('@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2') format('woff2');
+  src: url('@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2') format('woff2');
 }
 
 @theme {
-  --font-sans: 'Montserrat Variable', 'Montserrat', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
-  --font-serif: 'Montserrat Variable', 'Montserrat', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Montserrat Variable', 'Montserrat', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+  /*
+    Three voices. Archivo carries everything from 11px UI copy to the
+    full-bleed name: its width axis lets headlines run condensed and heavy
+    while body copy stays at normal width. JetBrains Mono is the small
+    uppercase "caption" voice (labels, counters, coordinates). Instrument
+    Serif italic is used sparingly, for a quoted line or one emphasised word.
+  */
+  --font-sans: 'Archivo Variable', 'Archivo', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Archivo', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   --font-weight-ultralight: 200;
   --font-weight-light: 300;
@@ -22,12 +47,44 @@
 
   --tracking-altivum: 0.02em;
 
-  --color-altivum-dark: #0a0f1c;
-  --color-altivum-navy: #1a2332;
-  --color-altivum-blue: #2e4a6b;
-  --color-altivum-slate: #4a5a73;
-  --color-altivum-silver: #9ba6b8;
-  --color-altivum-gold: #c5a572;
+  /*
+    Square corners everywhere: the layout is built from hard-edged blocks of
+    colour, so `rounded-md`, `rounded-xl` and friends resolve to 0. Circles
+    (`rounded-full`) are kept for dots, avatars and icon buttons.
+  */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+
+  /*
+    Colour roles, not colour names. Components use these (`bg-canvas`,
+    `text-ink`, `border-ink/10`, `text-accent`) and never a raw hex, so a theme
+    or a band (below) can swap every value at once. The values here are the
+    dark theme (ink black, paper white, signal red), which is also what a
+    browser without JavaScript gets.
+      canvas  page background          surface  cards and bands
+      raised  hover and emphasis fill  edge     hairlines, decorative text
+      muted   secondary text           ink      primary text
+      accent  links, actions, focus
+    Text that sits on a photograph must stay light in both themes: use the
+    literal `text-white` / `bg-black/..` there instead of `ink` / `canvas`.
+  */
+  --color-canvas: #0a0a0a;
+  --color-surface: #141414;
+  --color-raised: #232323;
+  --color-edge: #5c5c5a;
+  --color-muted: #a8a8a4;
+  --color-ink: #f4f3ef;
+  --color-accent: #ff3120;
+  /* Text and icons on an accent fill. */
+  --color-on-accent: #0a0a0a;
+  /* The red itself, as a fixed colour for full-bleed fields (never themed). */
+  --color-signal: #e3170a;
 
   --animate-fade-in: fade-in 1.2s ease-out forwards;
   --animate-nav-fade-in: nav-fade-in 0.8s ease-out 2s forwards;
@@ -75,10 +132,115 @@
 }
 
 /*
+  Light theme. `public/theme-init.js` sets `data-theme` on <html> before first
+  paint (saved choice, else the system setting); ThemeToggle flips it.
+*/
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme='light'],
+.band-paper,
+.tone-paper {
+  color-scheme: light;
+  --color-canvas: #f3f2ee;
+  --color-surface: #e8e7e2;
+  --color-raised: #d9d8d2;
+  --color-edge: #8c8c88;
+  --color-muted: #55554f;
+  --color-ink: #0a0a0a;
+  --color-accent: #d5190b;
+  --color-on-accent: #ffffff;
+}
+
+/*
+  Bands. The page is colour-blocked: a section can sit on its own fixed ground
+  (signal red, ink black, paper white) whatever the visitor's theme. A band
+  re-declares the colour roles for everything inside it, so the same components
+  (`text-ink`, `border-ink/15`, `bg-accent`) stay legible on any ground.
+  On red the "accent" is black: red-on-red has nowhere to go.
+  `tone-*` sets the same roles without painting a background (for elements
+  that float over a band, like the navigation over the hero).
+*/
+.band-ink,
+.tone-ink {
+  color-scheme: dark;
+  --color-canvas: #0a0a0a;
+  --color-surface: #141414;
+  --color-raised: #232323;
+  --color-edge: #5c5c5a;
+  --color-muted: #a8a8a4;
+  --color-ink: #f4f3ef;
+  --color-accent: #ff3120;
+  --color-on-accent: #0a0a0a;
+}
+
+.band-signal,
+.tone-signal {
+  color-scheme: dark;
+  --color-canvas: #e3170a;
+  --color-surface: #cb1207;
+  --color-raised: #b30f05;
+  --color-edge: #ffb4ab;
+  --color-muted: #fff0ed;
+  --color-ink: #ffffff;
+  --color-accent: #0a0a0a;
+  --color-on-accent: #ffffff;
+}
+
+/* The opposite of the page: paper on the dark theme, ink on the light one. */
+.band-inverse {
+  color-scheme: light;
+  --color-canvas: #f3f2ee;
+  --color-surface: #e8e7e2;
+  --color-raised: #d9d8d2;
+  --color-edge: #8c8c88;
+  --color-muted: #55554f;
+  --color-ink: #0a0a0a;
+  --color-accent: #d5190b;
+  --color-on-accent: #ffffff;
+}
+:root[data-theme='light'] .band-inverse {
+  color-scheme: dark;
+  --color-canvas: #0a0a0a;
+  --color-surface: #141414;
+  --color-raised: #232323;
+  --color-edge: #5c5c5a;
+  --color-muted: #a8a8a4;
+  --color-ink: #f4f3ef;
+  --color-accent: #ff3120;
+  --color-on-accent: #0a0a0a;
+}
+.band-inverse .mono-on-light {
+  filter: brightness(0);
+}
+:root[data-theme='light'] .band-inverse .mono-on-light {
+  filter: none;
+}
+
+.band-ink,
+.band-paper,
+.band-inverse,
+.band-signal {
+  background-color: var(--color-canvas);
+  color: var(--color-muted);
+}
+
+/* White-on-transparent artwork (wordmarks) turns to solid ink on the light theme. */
+:root[data-theme='light'] .mono-on-light,
+.band-paper .mono-on-light {
+  filter: brightness(0);
+}
+:root[data-theme='light'] .band-ink .mono-on-light,
+:root[data-theme='light'] .band-signal .mono-on-light {
+  filter: none;
+}
+
+/*
   Removed the v3-compat block (`* { border-color: gray-200 }`) that
   `npx @tailwindcss/upgrade` autogenerated. An audit of every `border-*`
   className in src/ confirmed every site supplies its own color via an
-  explicit color modifier (`border-altivum-gold/30`, `border-white/10`,
+  explicit color modifier (`border-accent/30`, `border-ink/10`,
   etc.) or a dynamic expression resolving to one (calloutStyles in
   PortableTextComponents, costSignalTone in blueprint/ServiceList).
   Nothing depends on the v3 default, so `currentcolor` is correct.
@@ -86,16 +248,6 @@
 
 @utility text-balance {
   text-wrap: balance;
-}
-
-/* Compact blog rows (phones only). BlogPostCard sets its title size inline from
-   typography.ts, so the smaller size a compact row needs must win over an inline
-   style; hence !important, scoped to the one class and to below `md`. */
-@media (width < 48rem) {
-  .blog-card-compact h3 {
-    font-size: 1.0625rem !important;
-    line-height: 1.35 !important;
-  }
 }
 
 /* Below-fold content-visibility utility (VAL-PERF-010).
@@ -112,6 +264,46 @@
   contain-intrinsic-size: auto 600px;
 }
 
+/* The caption voice: small uppercase mono, used for labels and counters. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+/* Display type: condensed, heavy, tight. Size is set by the caller. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 78%;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+
+/* Outlined display type, for the copy of a headline that sits over a photo. */
+@utility type-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--outline-color, currentColor);
+}
+
+/* Reads top-to-bottom along a section's edge. */
+@utility vertical-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+/* Field of small plus marks, the texture behind photographs. */
+@utility plus-grid {
+  background-color: var(--plus-color, color-mix(in oklab, var(--color-ink) 28%, transparent));
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 10v8M10 14h8' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  mask-size: 28px 28px;
+  mask-repeat: repeat;
+}
+
 @utility link-underline {
   position: relative;
 
@@ -122,7 +314,7 @@
     bottom: -1px;
     width: 100%;
     height: 1px;
-    background: #c5a572;
+    background: var(--color-accent);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.3s ease;
@@ -135,7 +327,13 @@
 
 @layer base {
   body {
-    @apply antialiased bg-altivum-dark text-altivum-silver;
+    @apply antialiased bg-canvas text-muted font-sans;
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-canvas);
   }
 
   h1,
@@ -144,7 +342,7 @@
   h4,
   h5,
   h6 {
-    @apply text-white;
+    @apply text-ink;
   }
 }
 
@@ -173,7 +371,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #c5a572;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -295,14 +493,13 @@ select:focus:not(:focus-visible) {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0f1c;
+  background: var(--color-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #4a5a73;
-  border-radius: 5px;
+  background: var(--color-edge);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ba6b8;
+  background: var(--color-muted);
 }

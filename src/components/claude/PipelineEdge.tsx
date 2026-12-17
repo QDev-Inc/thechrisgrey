@@ -24,10 +24,10 @@ export function PipelineEdge({ edge, x1, y1, x2, y2, state }: PipelineEdgeProps)
         y1={y1}
         x2={x2}
         y2={y2}
-        stroke={isDim ? '#4A5A73' : '#C5A572'}
+        stroke={isDim ? 'var(--color-ink)' : 'var(--color-accent)'}
         strokeWidth={1}
         strokeDasharray={isDim ? '4 4' : undefined}
-        strokeOpacity={isDim ? 0.5 : 1}
+        strokeOpacity={isDim ? 0.3 : 1}
       />
       {!isDim && (
         <text
@@ -35,10 +35,10 @@ export function PipelineEdge({ edge, x1, y1, x2, y2, state }: PipelineEdgeProps)
           y={midY - 6}
           textAnchor="middle"
           dominantBaseline="middle"
-          fill="#9BA6B8"
-          fontSize={11}
-          fontFamily='"SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif'
-          fontWeight={200}
+          fill="var(--color-muted)"
+          fontSize={7.5}
+          fontFamily="var(--font-mono)"
+          fontWeight={500}
         >
           {edge.estimatedLatencyMs}
         </text>

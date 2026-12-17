@@ -11,7 +11,7 @@ import { MATERIAL_ICON_PATHS, type MaterialIconName } from './materialIconPaths'
  * The SVG uses `width="1em" height="1em"` so it scales with the parent's
  * `font-size` exactly like the old icon font did, which means existing Tailwind
  * text-size utilities (`text-xl`, `text-sm`, ...) and color utilities
- * (`text-altivum-gold`, via `fill="currentColor"`) keep working unchanged.
+ * (`text-accent`, via `fill="currentColor"`) keep working unchanged.
  *
  * Icons are decorative by default (`aria-hidden="true"`): they almost always
  * sit next to a text label or inside a labeled button/link. Pass an `aria-label`

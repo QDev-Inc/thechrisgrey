@@ -4,6 +4,7 @@ import { Text } from '@react-three/drei';
 import { configureTextBuilder } from 'troika-three-text';
 import * as THREE from 'three';
 import type { ClusterData } from '../../data/infrastructureTopology';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 /**
  * Self-hosted label font for the in-canvas <Text> labels.
@@ -33,6 +34,7 @@ interface ServiceClusterProps {
 }
 
 export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterProps) {
+  const colors = useThemeColors();
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
   const baseY = cluster.position[1];
@@ -43,7 +45,7 @@ export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterP
     groupRef.current.position.y = baseY + Math.sin(t * 1.2) * 0.03;
   });
 
-  const opacity = isSelected ? 0.8 : hovered ? 0.55 : 0.3;
+  const opacity = isSelected ? 0.95 : hovered ? 0.7 : 0.42;
 
   return (
     <group
@@ -66,31 +68,33 @@ export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterP
       {/* Wireframe sphere */}
       <mesh>
         <sphereGeometry args={[cluster.size, 16, 16]} />
-        <meshBasicMaterial wireframe color="#C5A572" transparent opacity={opacity} />
+        <meshBasicMaterial wireframe color={colors.accent} transparent opacity={opacity} />
       </mesh>
 
       {/* Cluster label */}
       <Text
         font={LABEL_FONT}
         position={[0, cluster.size + 0.15, 0]}
-        color={hovered || isSelected ? '#C5A572' : '#9BA6B8'}
-        fontSize={0.2}
+        color={hovered || isSelected ? colors.accent : colors.ink}
+        fontSize={0.17}
+        letterSpacing={0.14}
         anchorX="center"
         anchorY="middle"
       >
-        {cluster.label}
+        {cluster.label.toUpperCase()}
       </Text>
 
       {/* Service count */}
       <Text
         font={LABEL_FONT}
         position={[0, cluster.size + 0.35, 0]}
-        color="#9BA6B8"
-        fontSize={0.12}
+        color={colors.muted}
+        fontSize={0.1}
+        letterSpacing={0.14}
         anchorX="center"
         anchorY="middle"
       >
-        {`${cluster.services.length} service${cluster.services.length !== 1 ? 's' : ''}`}
+        {`${cluster.services.length} service${cluster.services.length !== 1 ? 's' : ''}`.toUpperCase()}
       </Text>
     </group>
   );

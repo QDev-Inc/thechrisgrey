@@ -50,6 +50,8 @@ import { prefetchBlogPostChunk } from '../utils/routeManifest';
 import { createLogger } from '../utils/logger';
 import { captureError } from '../utils/rum';
 import Icon from '../components/icons/Icon';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
+import { BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS } from '../components/page/PagePrimitives';
 
 const log = createLogger('Blog');
 
@@ -73,11 +75,16 @@ const HOVER_INTENT_MS = 120;
 const MAX_PREFETCHED_POSTS = 6;
 
 /**
- * How many posts keep the full card (cover, excerpt, tags) on phones. The rest
- * render as compact rows there. With every post as a full card the listing ran
- * to about 10,000px on a phone, twelve screens of scrolling for 18 posts.
+ * How many posts keep their excerpt and tags on phones. The rest render as
+ * compact rows there (number, caption, title). With every post at full length
+ * the listing ran to about 10,000px on a phone, twelve screens of scrolling for
+ * 18 posts.
  */
 const FULL_CARDS_ON_MOBILE = 4;
+
+/** An applied filter: a square mono chip that removes itself when pressed. */
+const FILTER_CHIP =
+  'label-mono inline-flex min-h-[44px] items-center gap-2 border border-accent px-3 text-accent transition-colors hover:bg-accent hover:text-on-accent touch-manipulation';
 
 /**
  * Diagnostic payload for a listing whose posts did not all pass the preview
@@ -438,7 +445,7 @@ const Blog = () => {
   });
 
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Blog"
         description="Essays and long-form writing from Christian Perez on leadership, technology, philosophy, history, and lessons from a life of service."
@@ -480,60 +487,67 @@ const Blog = () => {
         ]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". */}
-      <div className="pt-24 pb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
+      {/* Hero: the page title as the graphic, summary set to the right under it. */}
+      <section className="relative overflow-hidden pt-24 pb-12 md:pt-28 md:pb-20">
+        <span
+          aria-hidden="true"
+          className="vertical-label label-mono absolute bottom-20 left-4 hidden text-muted min-[100rem]:block"
+        >
+          Blog
+        </span>
+        <div className={PAGE_CONTAINER}>
+          {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
+              by <SEO> above. Ancestors are SPA-transition links; the current page
+              carries aria-current="page". */}
+          <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
 
-      {/* Hero Section */}
-      <section className="py-12 md:py-16 bg-altivum-dark">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="max-w-4xl">
-            <div className="inline-block px-4 py-2 bg-altivum-gold/10 rounded-md mb-6">
-              <span className="text-altivum-gold font-semibold text-sm uppercase tracking-wider">Blog</span>
-            </div>
+          <p className={`${EYEBROW_CLASS} mb-6 flex items-center gap-3`}>
+            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            <span>Blog</span>
+          </p>
 
-            <h1 className="text-white mb-6" style={typography.heroHeader}>
-              Essays & Reflections
-            </h1>
-            <div className="h-px w-24 bg-altivum-gold mb-8"></div>
+          <h1 className="type-display text-[clamp(3.5rem,1rem+11vw,13rem)] text-ink">
+            Essays <em className="font-serif font-normal normal-case italic tracking-normal text-accent">&amp;</em>{' '}
+            Reflections
+          </h1>
 
+          <div className="mt-10 grid gap-6 border-t border-ink/20 pt-6 md:mt-14 lg:grid-cols-12">
             {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/blog']} className="mb-2" />
+            <DirectAnswerSummary text={AEO_SUMMARIES['/blog']} className="max-w-[38em] lg:col-span-7 lg:col-start-6" />
           </div>
         </div>
       </section>
 
-      {/* Search and Categories */}
-      <section className="py-8 bg-altivum-dark">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+      {/* The index sits on the opposite ground from the hero, like a printed contents page. */}
+      <div className="band-inverse">
+        {/* Search and Categories */}
+        <section className="border-b border-ink/20 py-6 md:py-8">
+          <div className={`${PAGE_CONTAINER} flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between`}>
             {/* Search Input — the visible search box that justifies the WebSite
                 SearchAction in the JSON-LD (VAL-SD-009). Wrapped in a
                 role="search" form with a type="search" input so the search
                 affordance is semantically discoverable by crawlers and
                 assistive tech. */}
-            <form role="search" className="relative w-full md:max-w-xs" onSubmit={(e) => e.preventDefault()}>
+            <form role="search" className="relative w-full lg:max-w-sm" onSubmit={(e) => e.preventDefault()}>
               <input
                 type="search"
                 aria-label="Search blog articles"
                 placeholder="Search articles..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 pl-10 bg-white/5 border border-white/10 rounded-full text-white placeholder-white/70 focus:outline-hidden focus:border-altivum-gold transition-colors"
+                className="min-h-12 w-full border-b border-ink bg-transparent py-2 pl-9 pr-10 text-ink placeholder:text-muted focus:border-accent focus:outline-hidden transition-colors [&::-webkit-search-cancel-button]:hidden"
+                style={typography.bodyText}
               />
               <Icon
                 name="search"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-altivum-silver/50 text-lg"
+                className="absolute left-0 top-1/2 -translate-y-1/2 text-xl text-ink"
                 aria-hidden="true"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-altivum-silver/50 hover:text-white transition-colors"
+                  className="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-muted transition-colors hover:text-ink touch-manipulation"
                   aria-label="Clear search"
                 >
                   <Icon name="close" className="text-lg" aria-hidden="true" />
@@ -544,17 +558,17 @@ const Blog = () => {
             {/* Category Buttons — aria-pressed carries the active state, which
                 was previously signalled by a class swap alone and so announced
                 all six categories identically. */}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
               {categories.map((category) => (
                 <button
                   key={category}
                   type="button"
                   onClick={() => setCategory(category)}
                   aria-pressed={activeCategory === category}
-                  className={`inline-flex items-center min-h-[44px] px-6 py-2 rounded-full text-sm font-medium transition-all duration-200 touch-manipulation ${
+                  className={`label-mono inline-flex min-h-[44px] items-center border px-4 transition-colors duration-200 touch-manipulation ${
                     activeCategory === category
-                      ? 'bg-white text-altivum-dark'
-                      : 'bg-transparent text-altivum-silver border border-white/10 hover:border-altivum-gold hover:text-altivum-gold'
+                      ? 'border-ink bg-ink text-canvas'
+                      : 'border-ink/25 text-muted hover:border-ink hover:text-ink'
                   }`}
                 >
                   {category}
@@ -562,30 +576,27 @@ const Blog = () => {
               ))}
             </div>
           </div>
-        </div>
-      </section>
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
+        </section>
 
-      {/* Blog Posts */}
-      <section className="py-24 bg-altivum-dark">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        {/* Blog Posts */}
+        <section className="pb-16 md:pb-24">
           {/* Active Filters Display — every chip REMOVES its filter, so the verb
               lives in the accessible name. Without it the name is just the value
               (the close icon is aria-hidden), which announces identically to the
               button that APPLIES that same filter. */}
           {(activeCategory !== 'All' || activeTag || activeSeries || searchQuery) && (
-            <div className="flex flex-wrap items-center gap-2 mb-8">
-              <span className="text-altivum-silver text-sm">Active filters:</span>
+            <div className={`${PAGE_CONTAINER} flex flex-wrap items-center gap-2 border-b border-ink/20 py-4`}>
+              <span className="label-mono mr-2 text-muted">Active filters:</span>
 
               {activeCategory !== 'All' && (
                 <button
                   type="button"
                   onClick={() => setCategory('All')}
                   aria-label={`Remove category filter: ${activeCategory}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className={FILTER_CHIP}
                 >
                   {activeCategory}
-                  <Icon name="close" className="text-xs" />
+                  <Icon name="close" className="text-sm" />
                 </button>
               )}
 
@@ -594,10 +605,10 @@ const Blog = () => {
                   type="button"
                   onClick={() => updateParams((params) => params.delete('tag'))}
                   aria-label={`Remove tag filter: ${activeTag}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className={FILTER_CHIP}
                 >
                   #{activeTag}
-                  <Icon name="close" className="text-xs" />
+                  <Icon name="close" className="text-sm" />
                 </button>
               )}
 
@@ -606,11 +617,11 @@ const Blog = () => {
                   type="button"
                   onClick={() => updateParams((params) => params.delete('series'))}
                   aria-label={`Remove series filter: ${activeSeriesLabel}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className={FILTER_CHIP}
                 >
-                  <Icon name="library_books" className="text-xs" />
+                  <Icon name="library_books" className="text-sm" />
                   Series: {activeSeriesLabel}
-                  <Icon name="close" className="text-xs" />
+                  <Icon name="close" className="text-sm" />
                 </button>
               )}
 
@@ -619,16 +630,16 @@ const Blog = () => {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label={`Clear search: ${searchQuery}`}
-                  className="flex items-center gap-1 min-h-[44px] px-3 py-1 bg-altivum-gold/20 text-altivum-gold rounded-full text-sm hover:bg-altivum-gold/30 transition-colors touch-manipulation"
+                  className={FILTER_CHIP}
                 >
-                  "{searchQuery}"<Icon name="close" className="text-xs" />
+                  "{searchQuery}"<Icon name="close" className="text-sm" />
                 </button>
               )}
 
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center min-h-[44px] px-2 ml-2 text-altivum-silver text-sm hover:text-white underline touch-manipulation"
+                className="label-mono ml-2 inline-flex min-h-[44px] items-center px-2 text-muted underline underline-offset-4 transition-colors hover:text-ink touch-manipulation"
               >
                 Clear all
               </button>
@@ -636,24 +647,34 @@ const Blog = () => {
           )}
 
           {activeSeries && filteredPosts.length > 0 && filteredPosts[0]?.series && (
-            <div className="mb-10 p-6 bg-altivum-navy/30 rounded-lg border border-white/5">
-              <div className="flex items-center gap-3 mb-2">
-                <Icon name="library_books" className="text-altivum-gold" />
-                <h2 id={slugify(filteredPosts[0].series.title)} className="text-white font-semibold text-lg">
-                  {filteredPosts[0].series.title}
-                </h2>
+            <div className="border-b border-ink/20">
+              <div className={`${PAGE_CONTAINER} grid gap-4 py-10 md:py-14 lg:grid-cols-12 lg:items-end`}>
+                <div className="lg:col-span-7">
+                  <Icon name="library_books" className="mb-4 block text-2xl text-accent" />
+                  <h2
+                    id={slugify(filteredPosts[0].series.title)}
+                    className="type-display text-balance text-[clamp(2.25rem,1.4rem+3.6vw,4.5rem)] text-ink"
+                    style={{ lineHeight: 0.92 }}
+                  >
+                    {filteredPosts[0].series.title}
+                  </h2>
+                </div>
+                <div className="lg:col-span-4 lg:col-start-9">
+                  {filteredPosts[0].series.description && (
+                    <p className="text-muted" style={typography.bodyText}>
+                      {filteredPosts[0].series.description}
+                    </p>
+                  )}
+                  <p className="label-mono mt-3 text-ink">
+                    {filteredPosts.length} {filteredPosts.length === 1 ? 'post' : 'posts'} in this series
+                  </p>
+                </div>
               </div>
-              {filteredPosts[0].series.description && (
-                <p className="text-altivum-silver text-sm ml-9">{filteredPosts[0].series.description}</p>
-              )}
-              <p className="text-altivum-silver text-xs ml-9 mt-2">
-                {filteredPosts.length} {filteredPosts.length === 1 ? 'post' : 'posts'} in this series
-              </p>
             </div>
           )}
 
           {/* One polite live region for all five branches below. It has to stay
-              mounted across them: the loading grid used to be the page's only
+              mounted across them: the loading rows used to be the page's only
               role="status", so it unmounted the moment results arrived and never
               announced them — and a filter keystroke, an empty result and a
               failed load were silent entirely. */}
@@ -662,75 +683,77 @@ const Blog = () => {
           </p>
 
           {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            <div className="mx-auto max-w-[90rem]">
               {Array.from({ length: 6 }).map((_, i) => (
                 <BlogPostSkeleton key={i} />
               ))}
             </div>
           ) : fetchError ? (
-            <div className="text-center py-20">
-              <Icon name="cloud_off" className="text-5xl text-altivum-silver mb-4 block" />
-              <p className="text-white mb-2" style={typography.cardTitleSmall}>
-                Unable to load posts
-              </p>
-              <p className="text-altivum-silver mb-6" style={typography.bodyText}>
-                {fetchError.message}
-              </p>
-              {/* Only the transport-level failures get a retry. A 'malformed'
-                  listing is deterministic — the same query returns the same
-                  drifted document until the CMS is fixed — so offering the
-                  button promised a remedy the visitor could not reach. The copy
-                  for that kind tells them to check back instead. */}
-              {isRetryableSanityError(fetchError.kind) && (
-                <button
-                  type="button"
-                  onClick={fetchBlogData}
-                  className="inline-flex items-center px-6 py-3 bg-altivum-gold text-altivum-dark font-medium uppercase tracking-wider text-sm hover:bg-white transition-colors duration-300 touch-manipulation"
-                >
-                  <Icon name="refresh" className="mr-2 text-sm" />
-                  Try Again
-                </button>
-              )}
+            <div className={`${PAGE_CONTAINER} grid gap-8 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
+              <div className="lg:col-span-7">
+                <Icon name="cloud_off" className="mb-6 block text-4xl text-accent" />
+                <p className="type-display text-balance text-[clamp(2.5rem,1.4rem+4.6vw,5.5rem)] text-ink">
+                  Unable to load posts
+                </p>
+              </div>
+              <div className="flex flex-col items-start gap-6 lg:col-span-4 lg:col-start-9">
+                <p className="text-muted" style={typography.bodyText}>
+                  {fetchError.message}
+                </p>
+                {/* Only the transport-level failures get a retry. A 'malformed'
+                    listing is deterministic — the same query returns the same
+                    drifted document until the CMS is fixed — so offering the
+                    button promised a remedy the visitor could not reach. The copy
+                    for that kind tells them to check back instead. */}
+                {isRetryableSanityError(fetchError.kind) && (
+                  <button type="button" onClick={fetchBlogData} className={BUTTON_SOLID}>
+                    <Icon name="refresh" className="text-base" />
+                    Try Again
+                  </button>
+                )}
+              </div>
             </div>
           ) : posts.length === 0 ? (
-            <div className="flex items-center justify-center py-20">
-              <div className="text-altivum-silver">No posts yet. Check back soon!</div>
+            <div className={`${PAGE_CONTAINER} py-16 md:py-24`}>
+              <div className="type-display max-w-[14em] text-balance text-[clamp(2.25rem,1.4rem+3.6vw,4.5rem)] text-ink">
+                No posts yet. Check back soon!
+              </div>
             </div>
           ) : filteredPosts.length === 0 ? (
-            <div className="text-center py-20">
-              <Icon name="search_off" className="text-5xl text-altivum-silver mb-4 block" />
-              <p className="text-altivum-silver mb-4">No posts match your filters.</p>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex items-center min-h-[44px] px-2 text-altivum-gold hover:underline touch-manipulation"
-              >
-                Clear filters
-              </button>
+            <div className={`${PAGE_CONTAINER} grid gap-8 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
+              <div className="lg:col-span-7">
+                <Icon name="search_off" className="mb-6 block text-4xl text-accent" />
+                <p className="type-display text-balance text-[clamp(2.25rem,1.4rem+3.6vw,4.5rem)] text-ink">
+                  No posts match your filters.
+                </p>
+              </div>
+              <div className="lg:col-span-4 lg:col-start-9">
+                <button type="button" onClick={clearFilters} className={BUTTON_OUTLINE}>
+                  Clear filters
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-12">
-              {filteredPosts.map((post, index) => {
-                const compact = index >= FULL_CARDS_ON_MOBILE;
-                return (
-                  // On phones, posts past the first few render as compact rows and
-                  // sit closer together; `max-md:-mt-6` halves the grid's row gap
-                  // for those rows only. From `md` up every post is a full card.
-                  <div key={post._id} className={compact ? 'max-md:-mt-6' : undefined}>
-                    <BlogPostCard
-                      post={post}
-                      variant="listing"
-                      compactOnMobile={compact}
-                      onHover={handleCardHover}
-                      onHoverEnd={cancelHoverPrefetch}
-                    />
-                  </div>
-                );
-              })}
+            <div className="mx-auto max-w-[90rem]">
+              {filteredPosts.map((post, index) => (
+                // The first entry opens the index at full size; the rest are
+                // numbered hairline rows. On phones, rows past the first few drop
+                // their excerpt and tags so the list stays a few screens long.
+                <BlogPostCard
+                  key={post._id}
+                  post={post}
+                  variant="listing"
+                  index={index}
+                  lead={index === 0}
+                  compactOnMobile={index >= FULL_CARDS_ON_MOBILE}
+                  onHover={handleCardHover}
+                  onHoverEnd={cancelHoverPrefetch}
+                />
+              ))}
             </div>
           )}
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={blogFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004). */}

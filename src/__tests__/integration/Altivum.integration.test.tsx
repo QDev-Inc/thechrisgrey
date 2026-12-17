@@ -24,15 +24,19 @@ vi.mock('../../assets/aws-partner-dark.png?responsive', () => ({
     height: 200,
   },
 }));
-vi.mock('../../assets/altivum.png?responsive', () => ({
+
+// GSAP drives the page's entrance and scroll motion; jsdom has no layout or
+// scroll, so it is stubbed (the same stub HomeHero.test.tsx uses). The page
+// renders its final state without it.
+vi.mock('gsap', () => ({
   default: {
-    fallback: { src: '/mock-altivum.png', width: 1500, height: 1500 },
-    avif: [{ src: '/mock-altivum-logo.avif', width: 1500 }],
-    webp: [{ src: '/mock-altivum-logo.webp', width: 1500 }],
-    width: 1500,
-    height: 1500,
+    registerPlugin: vi.fn(),
+    context: () => ({ revert: vi.fn() }),
+    timeline: () => ({ fromTo: vi.fn(), kill: vi.fn(), scrollTrigger: { kill: vi.fn() } }),
+    utils: { toArray: () => [] },
   },
 }));
+vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: {} }));
 
 // Mock prefetchRoute (consumed by ViewTransitionLink) so the test does not
 // touch the real route manifest.
@@ -59,10 +63,36 @@ describe('Altivum Page Integration', () => {
     expect(chamberLink).toHaveAttribute('rel', expect.stringContaining('noopener'));
   });
 
+  it('names the company in a real text h1, with the direct-answer summary ahead of the first h2', () => {
+    const { container } = renderAltivum();
+    expect(
+      screen.getByRole('heading', { level: 1, name: /^Altivum Inc\.\s*- Veteran-Founded AI Technology Company$/ }),
+    ).toBeInTheDocument();
+    const summary = container.querySelector('[data-aio-summary]');
+    const firstH2 = container.querySelector('h2');
+    expect(summary).not.toBeNull();
+    expect(summary!.compareDocumentPosition(firstH2!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps the section fragment ids stable', () => {
+    const { container } = renderAltivum();
+    for (const id of [
+      'what-is-the-altivum-ecosystem',
+      'altivum-hq',
+      'what-is-christian-perezs-founder-journey',
+      'why-does-altivum-exist',
+      'what-is-altivums-mission',
+      'what-are-altivums-imperatives',
+      'want-to-learn-more-about-altivum',
+    ]) {
+      expect(container.querySelector(`#${id}`), id).not.toBeNull();
+    }
+  });
+
   it('renders the three imperatives in both the timeline and mission sections', () => {
     renderAltivum();
     // Each imperative title appears once in the founder-journey list and once in
-    // the mission-statement grid — proving the hoisted IMPERATIVES const drives both.
+    // the imperatives list — proving the hoisted IMPERATIVES const drives both.
     expect(screen.getAllByText(/Advance AI through real-world application/)).toHaveLength(2);
     expect(screen.getAllByText(/Strengthen human-machine integration/)).toHaveLength(2);
     expect(screen.getAllByText(/Position veterans as strategic leaders/)).toHaveLength(2);
@@ -71,13 +101,14 @@ describe('Altivum Page Integration', () => {
   it('applies the standard button recipe to the learn-more CTAs', () => {
     renderAltivum();
     const visitCta = screen.getByRole('link', { name: 'Visit Altivum.ai' });
-    expect(visitCta.className).toContain('min-h-[48px]');
+    // 48px tap target: the shared button recipe spells it `min-h-12`.
+    expect(visitCta.className).toContain('min-h-12');
     expect(visitCta.className).toContain('touch-manipulation');
     expect(visitCta.className).toContain('active:scale-[0.98]');
 
     const contactCta = screen.getByRole('link', { name: 'Get in Touch' });
     expect(contactCta).toHaveAttribute('href', '/contact');
-    expect(contactCta.className).toContain('min-h-[48px]');
+    expect(contactCta.className).toContain('min-h-12');
   });
 
   describe('Newsletter CTA + cross-link band', () => {

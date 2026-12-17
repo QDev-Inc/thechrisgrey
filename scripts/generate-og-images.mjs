@@ -10,8 +10,8 @@
  * (so no font is needed at raster time), then sharp rasterizes SVG -> PNG. sharp
  * is already a dependency (vite-plugin-image-optimizer); only satori is new.
  *
- * Design: "editorial wordmark" — dark altivum palette, gold accent, no photo.
- * gold uppercase eyebrow (category) -> large light-weight title -> gold rule;
+ * Design: "editorial wordmark" — ink black, signal red accent, no photo.
+ * red uppercase eyebrow (category) -> large semibold title -> red block;
  * name + role and the domain along the bottom. No emojis (project rule).
  *
  * SAFETY: like prerender, this step is best-effort. main() catches everything and
@@ -40,12 +40,12 @@ const SITE = 'thechrisgrey.com';
 
 // Palette (mirrors the @theme block in src/index.css).
 const C = {
-  dark: '#0A0F1C',
-  gradMid: '#0d1526',
-  gradEnd: '#16223e',
-  gold: '#C5A572',
-  silver: '#9BA6B8',
-  text: '#F5F7FA',
+  dark: '#0a0a0a',
+  gradMid: '#0a0a0a',
+  gradEnd: '#161616',
+  gold: '#ff3120',
+  silver: '#a8a8a4',
+  text: '#f4f3ef',
   white: '#FFFFFF',
 };
 
@@ -110,10 +110,18 @@ function card({ eyebrow, title }) {
         el('div', { fontSize: '26px', fontWeight: 600, letterSpacing: '5px', color: C.gold }, eyebrow),
         el(
           'div',
-          { fontSize: '72px', fontWeight: 300, lineHeight: 1.12, marginTop: '30px', maxWidth: '1000px', color: C.text },
+          {
+            fontSize: '76px',
+            fontWeight: 600,
+            lineHeight: 1.04,
+            letterSpacing: '-2px',
+            marginTop: '30px',
+            maxWidth: '1000px',
+            color: C.text,
+          },
           title,
         ),
-        el('div', { width: '96px', height: '3px', backgroundColor: C.gold, marginTop: '38px' }),
+        el('div', { width: '96px', height: '10px', backgroundColor: C.gold, marginTop: '38px' }),
       ]),
       // Bottom: name + role (left), domain (right)
       el('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }, [

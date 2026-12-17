@@ -29,7 +29,7 @@ interface DirectAnswerSummaryProps {
  * DOM source order, ahead of every question-based heading.
  */
 const DirectAnswerSummary = ({ text, as = 'p', className = '' }: DirectAnswerSummaryProps) => {
-  const classNames = `text-altivum-silver ${className}`;
+  const classNames = `text-muted ${className}`;
   if (as === 'div') {
     return (
       <div data-aio-summary className={classNames} style={typography.leadText}>

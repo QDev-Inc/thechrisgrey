@@ -8,7 +8,7 @@ interface TraceResponseBubbleProps {
 export function TraceResponseBubble({ content, isStreaming, isSystemMessage }: TraceResponseBubbleProps) {
   return (
     <div
-      className="mt-4 bg-altivum-navy/30 border border-altivum-slate/30 rounded-lg p-4"
+      className="mt-4 border border-ink/20 border-l-2 border-l-accent bg-surface p-5"
       // Only announce once the response has settled. A live region that updates on
       // every streamed chunk re-announces partial text repeatedly, which is noise
       // for screen-reader users; `off` while streaming, `polite` when complete
@@ -16,18 +16,15 @@ export function TraceResponseBubble({ content, isStreaming, isSystemMessage }: T
       aria-live={isStreaming ? 'off' : 'polite'}
     >
       {isSystemMessage && (
-        <span className="inline-flex items-center gap-1.5 text-amber-400 text-xs font-light mb-2">
+        <span className="label-mono mb-2 inline-flex items-center gap-1.5 text-accent">
           <Icon name="warning" className="text-sm" />
           Off-topic
         </span>
       )}
-      <p className={`text-sm leading-relaxed ${isSystemMessage ? 'text-amber-400' : 'text-altivum-silver'}`}>
+      <p className={`text-base leading-relaxed ${isSystemMessage ? 'text-ink' : 'text-muted'}`}>
         {content}
         {isStreaming && (
-          <span
-            className="inline-block w-0.5 h-4 bg-altivum-gold ml-0.5 align-middle animate-pulse"
-            aria-hidden="true"
-          />
+          <span className="inline-block w-0.5 h-4 bg-accent ml-0.5 align-middle animate-pulse" aria-hidden="true" />
         )}
       </p>
     </div>

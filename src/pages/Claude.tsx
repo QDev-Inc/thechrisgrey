@@ -1,23 +1,29 @@
 import { SEO } from '../components/SEO';
-import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
 import ResponsiveImage from '../components/ResponsiveImage';
 import { typography } from '../utils/typography';
 import { buildWebPageSchema, buildCredentialSchema, claudeFAQs } from '../utils/schemas';
 import { ogImageForUrl } from '../utils/ogCards';
-import claudeHero from '../assets/claude-hero.png?responsive';
 import claudeBedrockCert from '../assets/claude-bedrock-cert.png?responsive';
+import claudeWorkPhoto from '../assets/work/claude.jpg';
 import { ArchitectureXRay } from '../components/claude/ArchitectureXRay';
 import { McpInstallBadge } from '../components/McpInstallBadge';
-import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
-import QuestionHeading from '../components/aeo/QuestionHeading';
 import FAQSection from '../components/aeo/FAQSection';
 import ClaudeChangelog from '../components/claude/ClaudeChangelog';
+import NumberedQA from '../components/page/NumberedQA';
+import { CountUp, RuleDraw } from '../components/page/ScrollMotion';
+import { BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS, PageHero } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
 import { SOCIAL_LINKS } from '../constants/links';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Section title in the display voice, with the slug id question headings carry (VAL-AEO-005). */
+const SECTION_TITLE = 'type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -125,8 +131,28 @@ const Claude = () => {
     },
   ];
 
+  const principles = [
+    {
+      question: 'Why production first?',
+      answer:
+        "Every system ships with guardrails, rate limiting, cost monitoring, and observability built in. AI in production isn't a demo — it requires the same engineering rigor as any critical infrastructure.",
+    },
+    {
+      question: 'Why keep humans in the loop?',
+      answer:
+        "Claude augments decision-making — it doesn't replace it. The best AI systems are designed to make people more effective, not to remove them from the process. Every system I build keeps humans at the center.",
+    },
+    {
+      question: 'What does full-stack AI mean?',
+      answer:
+        'From prompt engineering and system design to frontend streaming and infrastructure — I own the entire stack. Claude Code accelerates every layer, from architecture planning to automated test generation.',
+    },
+  ];
+
+  const certCount = 1 + certGroups.reduce((total, group) => total + group.certs.length, 0);
+
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Claude"
         description="Christian Perez is an Applied AI Engineer building production systems with Claude. From RAG pipelines to AI-augmented development workflows."
@@ -168,278 +194,274 @@ const Claude = () => {
         ]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". */}
-      <div className="pt-24 pb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="Applied AI Engineer"
+        title="Claude"
+        titleSuffix="- Applied AI Engineer"
+        summary={AEO_SUMMARIES['/claude']}
+        actions={
+          // Public Claude profile: the artifacts Christian publishes with Claude.
+          <a href={SOCIAL_LINKS.claudeProfile} target="_blank" rel="noopener noreferrer" className={BUTTON_SOLID}>
+            See my public Claude artifacts
+            <Icon name="north_east" />
+          </a>
+        }
+        media={
+          // Decorative: the same photograph the homepage index shows for this page.
+          <figure className="relative aspect-[4/3] overflow-hidden bg-surface md:aspect-[5/5.2]">
+            <img
+              src={claudeWorkPhoto}
+              alt=""
+              width={640}
+              height={800}
+              decoding="async"
+              fetchPriority="high"
+              className="h-full w-full object-cover grayscale contrast-[1.08]"
+            />
+          </figure>
+        }
+      />
 
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden opacity-0 animate-fade-in">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 md:py-32">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="mb-6 sm:mb-8">
-              <ResponsiveImage
-                src={claudeHero}
-                alt="Applied — Claude by Anthropic"
-                sizes="(min-width: 768px) 768px, 100vw"
-                className="w-full max-w-3xl mx-auto opacity-90"
-                priority
-              />
-              <h1 className="sr-only">Claude - Applied AI Engineer</h1>
-            </div>
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/claude']} className="max-w-2xl mx-auto mt-6" />
-            {/* Public Claude profile: the artifacts Christian publishes with Claude. */}
-            <a
-              href={SOCIAL_LINKS.claudeProfile}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-8 inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-altivum-gold/60 px-5 text-sm font-medium text-altivum-gold transition-colors hover:bg-altivum-gold hover:text-altivum-dark active:scale-[0.98] touch-manipulation"
-            >
-              See my public Claude artifacts
-              <Icon name="north_east" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Introduction */}
-      <section className="pb-24 md:pb-32 pt-8 md:pt-16">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-6">
-              How does Christian use Claude in production?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              Claude isn't just a tool I use — it's the foundation of the{' '}
-              <span className="text-white">AI systems I build</span>. Every conversational interface, every RAG
-              pipeline, every intelligent automation at <span className="text-altivum-gold">Altivum Inc.</span> runs on
-              Claude.
-            </p>
-          </div>
-
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-6">
-              What AI systems run on Claude?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              From the AI chat on this site — powered by Claude Haiku 4.5 with retrieval-augmented generation — to the
-              development workflows that built it, Claude is embedded in how I think about and deliver{' '}
-              <span className="text-white">production-grade AI applications</span>.
-            </p>
-          </div>
-
-          <div className="mb-20 md:mb-24">
-            <QuestionHeading as="h2" className="mb-6">
-              What is applied AI engineering?
-            </QuestionHeading>
-            <p className="text-white/80" style={typography.subtitle}>
-              This page represents the applied side of AI engineering:{' '}
-              <span className="text-white">building real systems</span> that are reliable, observable, and secure — not
-              proofs of concept, but software that people use every day.
-            </p>
-          </div>
+      {/* Introduction: three numbered questions */}
+      <section className="band-inverse py-6 md:py-10">
+        <div className={PAGE_CONTAINER}>
+          <NumberedQA index={0} question="How does Christian use Claude in production?">
+            Claude isn't just a tool I use — it's the foundation of the{' '}
+            <span className="text-ink">AI systems I build</span>. Every conversational interface, every RAG pipeline,
+            every intelligent automation at <span className="text-accent">Altivum Inc.</span> runs on Claude.
+          </NumberedQA>
+          <NumberedQA index={1} question="What AI systems run on Claude?">
+            From the AI chat on this site — powered by Claude Haiku 4.5 with retrieval-augmented generation — to the
+            development workflows that built it, Claude is embedded in how I think about and deliver{' '}
+            <span className="text-ink">production-grade AI applications</span>.
+          </NumberedQA>
+          <NumberedQA index={2} question="What is applied AI engineering?">
+            This page represents the applied side of AI engineering:{' '}
+            <span className="text-ink">building real systems</span> that are reliable, observable, and secure — not
+            proofs of concept, but software that people use every day.
+          </NumberedQA>
         </div>
       </section>
 
       {/* Architecture X-Ray */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
       <ArchitectureXRay />
 
       {/* MCP Install Badge */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
       <McpInstallBadge />
 
-      {/* Focus Areas */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 md:py-32">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-20">
-            <QuestionHeading as="h2" className="mb-4">
-              What does Christian build with Claude?
-            </QuestionHeading>
-            <p className="text-altivum-silver max-w-2xl mx-auto" style={typography.subtitle}>
-              Production systems powered by Claude
-            </p>
-          </div>
+      {/* Focus Areas: numbered full-width rows */}
+      <section className="border-t border-ink/15 bg-canvas pt-14 md:pt-24">
+        <div className={`${PAGE_CONTAINER} mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12`}>
+          <h2 id={slugify('What does Christian build with Claude?')} className={`${SECTION_TITLE} lg:col-span-8`}>
+            What does Christian build with Claude?
+          </h2>
+          <p className="font-serif text-[clamp(1.75rem,1rem+2vw,2.75rem)] italic leading-[1.05] text-accent lg:col-span-4 lg:text-right">
+            Production systems powered by Claude
+          </p>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {focusAreas.map((area, index) => (
-              <div
-                key={index}
-                className="opacity-0 animate-fade-in"
-                style={{ animationDelay: `${0.2 + index * 0.2}s` }}
-              >
-                <div className="bg-altivum-navy/30 border border-altivum-slate/30 p-8 rounded-lg hover:border-altivum-gold/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 group h-full flex flex-col">
-                  <h3
-                    id={slugify(area.title)}
-                    className="text-white mb-4 group-hover:text-altivum-gold transition-colors duration-300"
-                    style={typography.cardTitleLarge}
-                  >
-                    {area.title}
-                  </h3>
-                  <p className="text-altivum-silver mb-6 grow" style={typography.bodyText}>
+        <ol className="list-none">
+          {focusAreas.map((area, index) => (
+            <li key={area.title}>
+              <RuleDraw />
+              <div className={`${PAGE_CONTAINER} grid gap-x-8 gap-y-5 py-9 md:py-12 lg:grid-cols-12`}>
+                <span aria-hidden="true" className="label-mono text-accent lg:col-span-1 lg:pt-3">
+                  {pad(index + 1)}
+                </span>
+                <h3
+                  id={slugify(area.title)}
+                  className="type-display text-balance text-[clamp(2.25rem,1rem+4.4vw,5.5rem)] text-ink lg:col-span-6"
+                  style={{ lineHeight: 0.9 }}
+                >
+                  {area.title}
+                </h3>
+                <div className="lg:col-span-5">
+                  <p className="max-w-[36em] text-muted" style={typography.bodyText}>
                     {area.description}
                   </p>
-                  <div className="flex flex-wrap gap-2 border-t border-altivum-slate/20 pt-4">
+                  <ul className="mt-6 flex list-none flex-wrap gap-x-5 gap-y-2 border-t border-ink/15 pt-4">
                     {area.tools.map((tool) => (
-                      <span
-                        key={tool}
-                        className="text-xs text-altivum-gold/80 bg-altivum-gold/5 border border-altivum-gold/20 px-3 py-1 rounded-full"
-                      >
+                      <li key={tool} className="label-mono flex items-center gap-2 text-ink">
+                        <span aria-hidden="true" className="text-accent">
+                          +
+                        </span>
                         {tool}
-                      </span>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <RuleDraw />
+      </section>
+
+      {/* How I Work: three principles under oversized numerals */}
+      <section className="band-inverse py-14 md:py-24">
+        <div className={PAGE_CONTAINER}>
+          <h2
+            id={slugify('How does Christian work with Claude?')}
+            className={`${SECTION_TITLE} mb-10 max-w-[12em] md:mb-16`}
+          >
+            How does Christian work with Claude?
+          </h2>
+
+          <div className="grid border-t border-ink/20 md:grid-cols-3">
+            {principles.map((principle, index) => (
+              <div
+                key={principle.question}
+                className="border-b border-ink/20 py-8 md:border-b-0 md:border-l md:px-8 md:py-10 md:first:border-l-0 md:first:pl-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className="type-display block text-[clamp(5rem,3rem+7vw,10rem)] leading-[0.8] text-accent"
+                >
+                  {pad(index + 1)}
+                </span>
+                <h3
+                  id={slugify(principle.question)}
+                  className="type-display mt-6 text-balance text-[clamp(1.75rem,1.2rem+1.4vw,2.5rem)] text-ink"
+                  style={{ lineHeight: 0.95 }}
+                >
+                  {principle.question}
+                </h3>
+                <p className="mt-4 max-w-[34em] text-muted" style={typography.bodyText}>
+                  {principle.answer}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How I Work */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-navy/10">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <QuestionHeading as="h2" className="mb-4">
-              How does Christian work with Claude?
-            </QuestionHeading>
-          </div>
-
-          <div className="space-y-8">
-            <div className="border-l border-altivum-slate/30 pl-8 relative group">
-              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300" />
-              <QuestionHeading as="h3" className="mb-2 group-hover:text-altivum-gold transition-colors duration-300">
-                Why production first?
-              </QuestionHeading>
-              <p className="text-altivum-silver" style={typography.bodyText}>
-                Every system ships with guardrails, rate limiting, cost monitoring, and observability built in. AI in
-                production isn't a demo — it requires the same engineering rigor as any critical infrastructure.
-              </p>
-            </div>
-
-            <div className="border-l border-altivum-slate/30 pl-8 relative group">
-              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300" />
-              <QuestionHeading as="h3" className="mb-2 group-hover:text-altivum-gold transition-colors duration-300">
-                Why keep humans in the loop?
-              </QuestionHeading>
-              <p className="text-altivum-silver" style={typography.bodyText}>
-                Claude augments decision-making — it doesn't replace it. The best AI systems are designed to make people
-                more effective, not to remove them from the process. Every system I build keeps humans at the center.
-              </p>
-            </div>
-
-            <div className="border-l border-altivum-slate/30 pl-8 relative group">
-              <div className="absolute left-[-5px] top-0 w-2.5 h-2.5 rounded-full bg-altivum-slate/50 group-hover:bg-altivum-gold transition-colors duration-300" />
-              <QuestionHeading as="h3" className="mb-2 group-hover:text-altivum-gold transition-colors duration-300">
-                What does full-stack AI mean?
-              </QuestionHeading>
-              <p className="text-altivum-silver" style={typography.bodyText}>
-                From prompt engineering and system design to frontend streaming and infrastructure — I own the entire
-                stack. Claude Code accelerates every layer, from architecture planning to automated test generation.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Anthropic Academy */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <QuestionHeading as="h2" className="mb-4">
-              What Anthropic Academy certifications does Christian hold?
-            </QuestionHeading>
-            <div className="h-px w-24 bg-altivum-gold mx-auto mb-6"></div>
-            <p className="text-altivum-silver" style={typography.bodyText}>
+      <section className="bg-canvas pt-14 md:pt-24">
+        <div className={`${PAGE_CONTAINER} grid items-end gap-8 pb-12 md:pb-16 lg:grid-cols-12`}>
+          <div className="lg:col-span-9">
+            <p className={`${EYEBROW_CLASS} mb-5 flex items-center gap-3`}>
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
               Certifications completed through Anthropic's training program
             </p>
+            <h2 id={slugify('What Anthropic Academy certifications does Christian hold?')} className={SECTION_TITLE}>
+              What Anthropic Academy certifications does Christian hold?
+            </h2>
           </div>
+          <div aria-hidden="true" className="lg:col-span-3 lg:text-right">
+            <CountUp
+              value={certCount}
+              pad={2}
+              className="type-display block text-[clamp(6rem,4rem+10vw,15rem)] leading-[0.78] text-accent"
+            />
+            <span className="label-mono mt-3 block text-muted">Certifications</span>
+          </div>
+        </div>
 
-          {/* Featured Certification */}
-          <div className="p-6 sm:p-8 rounded-lg border border-white/10 bg-white/5 mb-8">
-            <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center">
-              <div className="w-full md:w-1/2 rounded-lg overflow-hidden shadow-lg shrink-0">
-                <ResponsiveImage
-                  src={claudeBedrockCert}
-                  alt="Certificate of Completion — Claude with Amazon Bedrock"
-                  sizes="(min-width: 768px) 384px, 100vw"
-                  className="w-full h-auto block"
-                />
-              </div>
-              <div className="flex-1 text-center md:text-left">
-                <div className="inline-block px-3 py-1 bg-altivum-gold/20 rounded-sm text-xs font-medium text-altivum-gold mb-3">
-                  Featured
-                </div>
-                <h3 id={slugify(featuredCert.name)} className="text-white mb-1" style={typography.cardTitleLarge}>
-                  {featuredCert.name}
-                </h3>
-                <p className="text-altivum-silver/60 text-sm mb-2">
-                  Where AWS Community Builder meets Applied AI Engineering
-                </p>
-                <p className="text-altivum-silver text-xs mb-4">Issued {featuredCert.issued}</p>
-                <a
-                  href={featuredCert.verifyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm text-altivum-gold/80 hover:text-altivum-gold border border-altivum-gold/20 hover:border-altivum-gold/40 rounded-sm transition-all duration-200"
-                >
+        {/* Featured Certification: the page's one red field */}
+        <div className="band-signal relative overflow-hidden">
+          <div className={`${PAGE_CONTAINER} grid items-center gap-10 py-14 md:py-20 lg:grid-cols-12 lg:gap-14`}>
+            <div className="relative lg:col-span-5">
+              <div
+                aria-hidden="true"
+                className="absolute -left-3 -top-3 size-20 bg-accent md:-left-4 md:-top-4 md:size-28"
+              />
+              <div
+                aria-hidden="true"
+                className="plus-grid absolute -bottom-8 -right-6 left-1/3 top-1/2 hidden [--plus-color:var(--color-ink)] md:block"
+              />
+              <ResponsiveImage
+                src={claudeBedrockCert}
+                alt="Certificate of Completion — Claude with Amazon Bedrock"
+                sizes="(min-width: 1024px) 520px, 100vw"
+                className="relative block h-auto w-full"
+              />
+            </div>
+            <div className="min-w-0 lg:col-span-7">
+              <p className="label-mono mb-5 flex items-center gap-3 text-ink">
+                <span aria-hidden="true" className="h-px w-8 bg-ink" />
+                Featured
+              </p>
+              <h3
+                id={slugify(featuredCert.name)}
+                className="type-display text-balance text-[clamp(2.75rem,1rem+6.6vw,7.5rem)] text-ink"
+              >
+                {featuredCert.name}
+              </h3>
+              <p className="mt-6 max-w-[18em] font-serif text-[clamp(1.75rem,1rem+2vw,2.75rem)] italic leading-[1.05] text-ink">
+                Where AWS Community Builder meets Applied AI Engineering
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-5 border-t border-ink/40 pt-5">
+                <p className="label-mono text-ink">Issued {featuredCert.issued}</p>
+                <a href={featuredCert.verifyUrl} target="_blank" rel="noopener noreferrer" className={BUTTON_OUTLINE}>
                   Verify
-                  <Icon name="open_in_new" className="text-sm" />
+                  <Icon name="open_in_new" />
                 </a>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Other Certifications — grouped by theme */}
-          <div className="space-y-14">
-            {certGroups.map((group) => (
-              <div key={group.label}>
-                <div className="flex items-center gap-4 mb-3">
-                  <span className="text-altivum-gold/70 text-[11px] uppercase tracking-[0.25em]">{group.label}</span>
-                  <div className="flex-1 h-px bg-altivum-slate/15" />
+        {/* Other Certifications, grouped by theme: one hairline row each */}
+        <div className="pb-14 md:pb-24">
+          {certGroups.map((group, groupIndex) => {
+            const offset = certGroups.slice(0, groupIndex).reduce((total, g) => total + g.certs.length, 0);
+            return (
+              <div key={group.label} className="pt-12 md:pt-16">
+                <div className={`${PAGE_CONTAINER} mb-4 flex items-baseline justify-between gap-4`}>
+                  <span className="label-mono text-accent">{group.label}</span>
+                  <span aria-hidden="true" className="label-mono text-muted">
+                    {pad(group.certs.length)}
+                  </span>
                 </div>
 
-                <ul>
-                  {group.certs.map((cert) => (
-                    <li key={cert.name}>
+                <ul className="list-none border-t border-ink/20">
+                  {group.certs.map((cert, index) => (
+                    <li key={cert.name} className="border-b border-ink/20">
                       <a
                         href={cert.verifyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Verify ${cert.name} certification`}
-                        className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6 py-3.5 px-4 -mx-4 rounded-md group hover:bg-altivum-gold/4 transition-colors duration-200"
+                        className="group relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-4 touch-manipulation sm:px-8 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,12rem)_auto] md:gap-x-6 md:py-5 lg:px-12"
                       >
-                        <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-4 min-w-0">
-                          <h4
-                            className="text-white/90 group-hover:text-altivum-gold transition-colors duration-200"
-                            style={typography.cardTitleSmall}
-                          >
-                            {cert.name}
-                          </h4>
-                          <span className="text-altivum-silver/40 text-xs shrink-0">Issued {cert.issued}</span>
-                        </div>
-                        <span className="text-altivum-gold/50 group-hover:text-altivum-gold transition-colors duration-200 inline-flex items-center gap-1 text-xs shrink-0">
-                          Verify
-                          <Icon name="open_in_new" style={{ fontSize: '12px' }} />
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="label-mono relative text-accent transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                        >
+                          {pad(offset + index + 1)}
+                        </span>
+                        <h4
+                          className="type-display relative text-[clamp(1.375rem,1rem+1.9vw,2.75rem)] text-ink transition-[color,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-2 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                          style={{ lineHeight: 0.95 }}
+                        >
+                          {cert.name}
+                        </h4>
+                        <span className="label-mono relative col-start-2 row-start-2 text-muted transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent md:col-start-3 md:row-start-1 md:text-right">
+                          Issued {cert.issued}
+                        </span>
+                        <span className="label-mono relative col-start-3 row-start-1 inline-flex items-center gap-1.5 text-ink transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent md:col-start-4">
+                          <span className="max-sm:sr-only">Verify</span>
+                          <Icon
+                            name="north_east"
+                            className="text-xl transition-transform duration-500 group-hover:rotate-45"
+                          />
                         </span>
                       </a>
                     </li>
                   ))}
                 </ul>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
       </section>
 
       {/* Latest entries from Anthropic's public Claude changelog (build-time feed) */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
       <ClaudeChangelog />
 
       <NewsletterCTA
@@ -450,7 +472,7 @@ const Claude = () => {
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={claudeFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004, VAL-SD-007). */}
-      <FAQSection faqs={claudeFAQs} />
+      <FAQSection faqs={claudeFAQs} align="page" />
 
       <CrossLinkBand
         heading="Explore more"

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { PortableText } from '@portabletext/react';
@@ -46,6 +46,8 @@ import { isPrerender } from '../utils/prerender';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
+import { BUTTON_OUTLINE, BUTTON_SOLID } from '../components/page/PagePrimitives';
 
 const log = createLogger('BlogPost');
 
@@ -116,19 +118,21 @@ function SeriesNavigation({ seriesPosts, currentId }: { seriesPosts: SanitySerie
 
   if (!prevPost && !nextPost) return null;
 
+  const cell =
+    'group flex min-h-[4.5rem] min-w-0 items-center gap-4 py-4 text-ink transition-colors hover:text-accent touch-manipulation';
+
   return (
-    <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-4">
+    <div className="mt-10 grid border-t border-ink/20 sm:grid-cols-2">
       {prevPost ? (
-        <ViewTransitionLink
-          to={`/blog/${prevPost.slug.current}`}
-          className="group flex items-center gap-2 text-altivum-silver hover:text-altivum-gold transition-colors text-sm min-w-0"
-        >
-          <Icon name="arrow_back" className="text-sm shrink-0 group-hover:-translate-x-1 transition-transform" />
+        <ViewTransitionLink to={`/blog/${prevPost.slug.current}`} className={`${cell} sm:pr-6`}>
+          <Icon name="arrow_back" className="shrink-0 text-xl transition-transform group-hover:-translate-x-1" />
           <div className="min-w-0">
-            <div className="text-xs text-altivum-silver uppercase tracking-wider mb-0.5">
+            <div className="label-mono mb-1 text-muted">
               {prevPost.seriesOrder != null ? `Part ${prevPost.seriesOrder}` : 'Previous'}
             </div>
-            <div className="truncate">{prevPost.title}</div>
+            <div className="truncate" style={typography.cardTitleSmall}>
+              {prevPost.title}
+            </div>
           </div>
         </ViewTransitionLink>
       ) : (
@@ -137,19 +141,58 @@ function SeriesNavigation({ seriesPosts, currentId }: { seriesPosts: SanitySerie
       {nextPost ? (
         <ViewTransitionLink
           to={`/blog/${nextPost.slug.current}`}
-          className="group flex items-center gap-2 text-altivum-silver hover:text-altivum-gold transition-colors text-sm text-right min-w-0"
+          className={`${cell} justify-end text-right max-sm:border-t max-sm:border-ink/20 sm:border-l sm:border-ink/20 sm:pl-6`}
         >
           <div className="min-w-0">
-            <div className="text-xs text-altivum-silver uppercase tracking-wider mb-0.5">
+            <div className="label-mono mb-1 text-muted">
               {nextPost.seriesOrder != null ? `Part ${nextPost.seriesOrder}` : 'Next'}
             </div>
-            <div className="truncate">{nextPost.title}</div>
+            <div className="truncate" style={typography.cardTitleSmall}>
+              {nextPost.title}
+            </div>
           </div>
-          <Icon name="arrow_forward" className="text-sm shrink-0 group-hover:translate-x-1 transition-transform" />
+          <Icon name="arrow_forward" className="shrink-0 text-xl transition-transform group-hover:translate-x-1" />
         </ViewTransitionLink>
       ) : (
         <div />
       )}
+    </div>
+  );
+}
+
+/**
+ * Article titles are sentences, so they take the display voice without its
+ * uppercase: capitals at this size and length stop being read.
+ */
+const ARTICLE_TITLE = { textTransform: 'none', lineHeight: 0.92 } as const;
+
+const SHARE_BUTTON =
+  'inline-flex min-h-11 items-center justify-center gap-2 border border-ink/25 text-muted transition-colors hover:border-ink hover:text-ink touch-manipulation';
+
+/** Dead-end states (fetch failure, missing post) share one left-aligned layout. */
+function ArticleNotice({
+  icon,
+  title,
+  message,
+  children,
+}: {
+  icon: string;
+  title: string;
+  message: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`${PAGE_CONTAINER} grid gap-8 pt-32 pb-24 md:pt-40 md:pb-32 lg:grid-cols-12 lg:items-end`}>
+      <div className="lg:col-span-8">
+        <Icon name={icon} className="mb-6 block text-4xl text-accent" />
+        <h1 className="type-display text-balance text-[clamp(3rem,1.4rem+7vw,8rem)] text-ink">{title}</h1>
+      </div>
+      <div className="flex flex-col items-start gap-6 lg:col-span-4">
+        <p className="text-muted" style={typography.bodyText}>
+          {message}
+        </p>
+        <div className="flex flex-wrap gap-2.5">{children}</div>
+      </div>
     </div>
   );
 }
@@ -274,7 +317,7 @@ const BlogPost = () => {
   // Fetch error state
   if (fetchError) {
     return (
-      <div className="min-h-screen bg-altivum-dark">
+      <div className="min-h-screen bg-canvas">
         {/* Withheld under the prerender crawl: <SEO> is what sets
             window.__PRERENDER_READY__, the crawl's only readiness gate, so
             rendering it here would bake this noindex error page into
@@ -289,40 +332,23 @@ const BlogPost = () => {
             noindex={true}
           />
         )}
-        <div className="pt-32 pb-24">
-          <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-            <Icon name="cloud_off" className="text-6xl text-altivum-silver mb-6" />
-            <h1 className="text-white mb-4" style={typography.sectionHeader}>
-              Unable to Load Article
-            </h1>
-            <p className="text-altivum-silver mb-8" style={typography.bodyText}>
-              {fetchError.message}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              {/* Only the transport-level failures get a retry. A 'malformed'
-                  article is deterministic — the same query returns the same
-                  drifted document until the CMS is fixed — so the button
-                  promised a remedy the reader could not reach, and Back to Blog
-                  is the action that still works. */}
-              {isRetryableSanityError(fetchError.kind) && (
-                <button
-                  onClick={fetchPost}
-                  className="inline-flex items-center px-6 py-3 bg-altivum-gold text-altivum-dark font-medium uppercase tracking-wider text-sm hover:bg-white transition-colors duration-300"
-                >
-                  <Icon name="refresh" className="mr-2 text-sm" />
-                  Try Again
-                </button>
-              )}
-              <ViewTransitionLink
-                to="/blog"
-                className="inline-flex items-center px-6 py-3 border border-altivum-gold text-altivum-gold font-medium uppercase tracking-wider text-sm hover:bg-altivum-gold hover:text-altivum-dark transition-colors duration-300"
-              >
-                <Icon name="arrow_back" className="mr-2 text-sm" />
-                Back to Blog
-              </ViewTransitionLink>
-            </div>
-          </div>
-        </div>
+        <ArticleNotice icon="cloud_off" title="Unable to Load Article" message={fetchError.message}>
+          {/* Only the transport-level failures get a retry. A 'malformed'
+              article is deterministic — the same query returns the same
+              drifted document until the CMS is fixed — so the button
+              promised a remedy the reader could not reach, and Back to Blog
+              is the action that still works. */}
+          {isRetryableSanityError(fetchError.kind) && (
+            <button type="button" onClick={fetchPost} className={BUTTON_SOLID}>
+              <Icon name="refresh" className="text-base" />
+              Try Again
+            </button>
+          )}
+          <ViewTransitionLink to="/blog" className={BUTTON_OUTLINE}>
+            <Icon name="arrow_back" className="text-base" />
+            Back to Blog
+          </ViewTransitionLink>
+        </ArticleNotice>
       </div>
     );
   }
@@ -330,7 +356,7 @@ const BlogPost = () => {
   // 404 state
   if (notFound || !post) {
     return (
-      <div className="min-h-screen bg-altivum-dark">
+      <div className="min-h-screen bg-canvas">
         {/* Withheld under the prerender crawl for the same reason as the fetch
             error branch above — a build-time Sanity blip must not snapshot a
             noindex "Article Not Found" page over a real post. */}
@@ -342,24 +368,16 @@ const BlogPost = () => {
             noindex={true}
           />
         )}
-        <div className="pt-32 pb-24">
-          <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-            <Icon name="article" className="text-6xl text-altivum-silver mb-6" />
-            <h1 className="text-white mb-4" style={typography.sectionHeader}>
-              Article Not Found
-            </h1>
-            <p className="text-altivum-silver mb-8" style={typography.bodyText}>
-              The article you're looking for doesn't exist or has been moved.
-            </p>
-            <ViewTransitionLink
-              to="/blog"
-              className="inline-flex items-center px-6 py-3 bg-altivum-gold text-altivum-dark font-semibold hover:bg-white transition-colors"
-            >
-              <Icon name="arrow_back" className="mr-2 text-sm" />
-              Back to Blog
-            </ViewTransitionLink>
-          </div>
-        </div>
+        <ArticleNotice
+          icon="article"
+          title="Article Not Found"
+          message="The article you're looking for doesn't exist or has been moved."
+        >
+          <ViewTransitionLink to="/blog" className={BUTTON_SOLID}>
+            <Icon name="arrow_back" className="text-base" />
+            Back to Blog
+          </ViewTransitionLink>
+        </ArticleNotice>
       </div>
     );
   }
@@ -384,7 +402,7 @@ const BlogPost = () => {
     : 'https://thechrisgrey.com/og.png';
 
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <ReadingProgressBar />
       <SEO
         title={post.seoTitle || post.title}
@@ -418,264 +436,307 @@ const BlogPost = () => {
         ]}
       />
 
-      {/* Hero Section */}
-      <section className="relative pt-24 pb-12">
-        {/* Background Image */}
-        {coverImage && (
-          <div className="absolute inset-0 h-[50vh] overflow-hidden">
-            <SanityResponsiveImage
-              source={coverImage}
-              alt={coverImage.alt || post.title}
-              aspectRatio={16 / 5}
-              widths={[640, 960, 1280, 1920]}
-              sizes="100vw"
-              quality={85}
-              priority
-              className="w-full h-full object-cover opacity-30"
-            />
-            <div className="absolute inset-0 bg-linear-to-b from-altivum-dark/50 via-altivum-dark/80 to-altivum-dark"></div>
-          </div>
-        )}
-
-        <div className="relative max-w-4xl mx-auto px-6 lg:px-8 pt-16">
+      {/* Hero: caption row, the title as the graphic, then summary and tags under a rule. */}
+      <section className="relative overflow-hidden pt-24 md:pt-28">
+        <div className={PAGE_CONTAINER}>
           {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD
               emitted by <SEO> above. Ancestors are SPA-transition links; the
               current page (this post) carries aria-current="page". */}
-          <Breadcrumbs items={breadcrumbs} className="mb-6" />
+          <Breadcrumbs items={breadcrumbs} className="mb-4 md:mb-6" />
 
           {/* Back link */}
           <ViewTransitionLink
             to="/blog"
-            className="inline-flex items-center text-altivum-silver hover:text-altivum-gold transition-colors mb-8"
+            className="label-mono group mb-8 inline-flex min-h-11 items-center gap-2 text-muted transition-colors hover:text-accent touch-manipulation md:mb-12"
           >
-            <Icon name="arrow_back" className="mr-2 text-sm" />
+            <Icon name="arrow_back" className="text-base transition-transform group-hover:-translate-x-1" />
             Back to Blog
           </ViewTransitionLink>
 
           {/* Meta info */}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-altivum-gold uppercase tracking-wider font-medium mb-6">
-            <span>{post.category}</span>
-            <span className="text-altivum-silver">-</span>
+          <div className="label-mono mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            <span className="text-accent">{post.category}</span>
             <span>{formatDate(post.publishedAt)}</span>
-            {post.readingTime && (
-              <>
-                <span className="text-altivum-silver">-</span>
-                <span>{post.readingTime} min read</span>
-              </>
-            )}
+            {post.readingTime && <span>{post.readingTime} min read</span>}
           </div>
 
           {/* Title */}
-          <h1 className="text-white mb-6" style={typography.heroHeader}>
+          <h1
+            className="type-display text-balance text-[clamp(2.5rem,1.1rem+5.6vw,6.75rem)] text-ink"
+            style={ARTICLE_TITLE}
+          >
             {post.title}
           </h1>
 
-          {/* Excerpt — also serves as the direct-answer summary (data-aio-summary)
-              before the first H2 in the article body (VAL-AEO-001, VAL-AEO-002).
-              The excerpt is the author's own concise summary; marking it with the
-              stable selector lets AI crawlers extract it from prerendered HTML. */}
-          <DirectAnswerSummary text={post.excerpt} className="mb-8" />
+          <div className="mt-10 grid gap-8 border-t border-ink/20 pt-6 md:mt-14 lg:grid-cols-12">
+            {/* Excerpt — also serves as the direct-answer summary (data-aio-summary)
+                before the first H2 in the article body (VAL-AEO-001, VAL-AEO-002).
+                The excerpt is the author's own concise summary; marking it with the
+                stable selector lets AI crawlers extract it from prerendered HTML. */}
+            <DirectAnswerSummary text={post.excerpt} className="max-w-[38em] lg:col-span-7" />
 
-          {/* Tags */}
-          {post.tags && post.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-8">
-              {post.tags.map((tag) => (
-                <ViewTransitionLink
-                  key={tag._id}
-                  to={`/blog?tag=${tag.slug.current}`}
-                  className="px-3 py-1 text-sm bg-altivum-gold/10 text-altivum-gold rounded-sm hover:bg-altivum-gold/20 transition-colors"
-                >
-                  {tag.title}
-                </ViewTransitionLink>
-              ))}
-            </div>
-          )}
-
-          {/* Share buttons */}
-          <div className="flex items-center gap-4 pb-8 border-b border-white/10">
-            <span className="text-altivum-silver text-sm">Share:</span>
-            <button
-              onClick={copyToClipboard}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-sm hover:border-altivum-gold hover:text-altivum-gold transition-colors text-altivum-silver text-sm"
-              title="Copy link"
-            >
-              <Icon name={copied ? 'check' : 'link'} className="text-sm" />
-              {copied ? 'Copied!' : 'Copy link'}
-            </button>
-            <button
-              onClick={shareToTwitter}
-              className="flex items-center justify-center w-10 h-10 bg-white/5 border border-white/10 rounded-sm hover:border-altivum-gold hover:text-altivum-gold transition-colors text-altivum-silver"
-              title="Share on X (Twitter)"
-            >
-              <SocialIcon platform="twitter" className="w-4 h-4" />
-            </button>
-            <button
-              onClick={shareToLinkedIn}
-              className="flex items-center justify-center w-10 h-10 bg-white/5 border border-white/10 rounded-sm hover:border-altivum-gold hover:text-altivum-gold transition-colors text-altivum-silver"
-              title="Share on LinkedIn"
-            >
-              <SocialIcon platform="linkedin" className="w-4 h-4" />
-            </button>
+            {/* Tags */}
+            {post.tags && post.tags.length > 0 && (
+              <div className="flex flex-wrap content-start gap-2 lg:col-span-4 lg:col-start-9 lg:justify-end">
+                {post.tags.map((tag) => (
+                  <ViewTransitionLink
+                    key={tag._id}
+                    to={`/blog?tag=${tag.slug.current}`}
+                    className="label-mono inline-flex min-h-11 items-center border border-ink/25 px-3 text-muted transition-colors hover:border-ink hover:bg-ink hover:text-canvas touch-manipulation"
+                  >
+                    {tag.title}
+                  </ViewTransitionLink>
+                ))}
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Cover: black and white, with the red corner block and plus field behind it. */}
+        {coverImage && (
+          <div className={`${PAGE_CONTAINER} mt-12 md:mt-16`}>
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="absolute -left-2 -top-2 size-16 bg-accent md:-left-3 md:-top-3 md:size-28"
+              />
+              <div
+                aria-hidden="true"
+                className="plus-grid absolute -bottom-8 -right-8 left-2/3 top-1/2 hidden md:block"
+              />
+              <figure className="relative aspect-video overflow-hidden bg-surface md:aspect-[21/9]">
+                <SanityResponsiveImage
+                  source={coverImage}
+                  alt={coverImage.alt || post.title}
+                  aspectRatio={16 / 9}
+                  widths={[640, 960, 1280, 1920]}
+                  sizes="100vw"
+                  quality={85}
+                  priority
+                  className="h-full w-full object-cover grayscale contrast-[1.08]"
+                />
+              </figure>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* Article Content */}
-      <article className="py-12">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          {post.body ? (
-            // No prose wrapper: @tailwindcss/typography is not installed and
-            // index.css never registers it, so prose/prose-invert/prose-lg
-            // emitted no CSS at all. Body typography comes from
-            // portableTextComponents, which is where it should be changed.
-            <PortableText value={post.body} components={portableTextComponents} />
-          ) : (
-            <p className="text-altivum-silver" style={typography.bodyText}>
-              {post.excerpt}
-            </p>
-          )}
-
-          {/* PDF Download. The href is CMS-supplied, so it goes through the same
-              scheme allowlist as the Portable Text link mark and the
-              bookReference card: the deployed Studio schema validates pdfUrl to
-              http/https, but Studio validation is advisory and a document
-              written through the API bypasses it. A rejected href renders no
-              card at all rather than a download button pointing at
-              `javascript:`/`data:`. */}
-          {post.pdfUrl && isAllowedHref(post.pdfUrl) && (
-            <div className="mt-16 pt-8 border-t border-white/10">
-              <div className="bg-white/5 rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-6 border border-white/5 hover:border-altivum-gold/30 transition-colors">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-altivum-gold/10 rounded-lg flex items-center justify-center text-altivum-gold">
-                    <Icon name="picture_as_pdf" className="text-3xl" />
-                  </div>
-                  <div>
-                    <h4 className="text-white font-medium text-lg">Download Article PDF</h4>
-                    <p className="text-altivum-silver text-sm">Read the full article offline</p>
-                  </div>
-                </div>
-                <a
-                  href={post.pdfUrl}
-                  download
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-6 py-3 bg-altivum-gold text-altivum-dark font-semibold rounded-lg hover:bg-white transition-colors flex items-center gap-2 whitespace-nowrap"
+      {/* Article Content: a share rail on the left, the reading column beside it. */}
+      <article className="py-12 md:py-20">
+        <div className={`${PAGE_CONTAINER} grid gap-10 lg:grid-cols-12`}>
+          {/* Share buttons */}
+          <div className="lg:col-span-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-ink/20 pb-6 lg:sticky lg:top-28 lg:flex-col lg:items-start lg:border-b-0 lg:pb-0">
+              <span className="label-mono mr-2 text-muted lg:mb-2">Share:</span>
+              <button
+                type="button"
+                onClick={copyToClipboard}
+                className={`label-mono px-4 ${SHARE_BUTTON}`}
+                title="Copy link"
+              >
+                <Icon name={copied ? 'check' : 'link'} className="text-base" />
+                {copied ? 'Copied!' : 'Copy link'}
+              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={shareToTwitter}
+                  className={`size-11 ${SHARE_BUTTON}`}
+                  title="Share on X (Twitter)"
                 >
-                  Download PDF
-                  <Icon name="download" className="text-sm" />
-                </a>
+                  <SocialIcon platform="twitter" className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={shareToLinkedIn}
+                  className={`size-11 ${SHARE_BUTTON}`}
+                  title="Share on LinkedIn"
+                >
+                  <SocialIcon platform="linkedin" className="w-4 h-4" />
+                </button>
               </div>
             </div>
-          )}
+          </div>
+
+          <div className="min-w-0 lg:col-span-9">
+            {/* The measure: about 68 characters of readingText. */}
+            <div className="max-w-[42rem]">
+              {post.body ? (
+                // No prose wrapper: @tailwindcss/typography is not installed and
+                // index.css never registers it, so prose/prose-invert/prose-lg
+                // emitted no CSS at all. Body typography comes from
+                // portableTextComponents, which is where it should be changed.
+                <PortableText value={post.body} components={portableTextComponents} />
+              ) : (
+                <p className="text-ink/85" style={typography.readingText}>
+                  {post.excerpt}
+                </p>
+              )}
+
+              {/* PDF Download. The href is CMS-supplied, so it goes through the same
+                  scheme allowlist as the Portable Text link mark and the
+                  bookReference card: the deployed Studio schema validates pdfUrl to
+                  http/https, but Studio validation is advisory and a document
+                  written through the API bypasses it. A rejected href renders no
+                  card at all rather than a download button pointing at
+                  `javascript:`/`data:`. */}
+              {post.pdfUrl && isAllowedHref(post.pdfUrl) && (
+                <div className="mt-16 flex flex-col gap-6 border-y border-ink/20 py-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex size-12 shrink-0 items-center justify-center bg-accent text-on-accent">
+                      <Icon name="picture_as_pdf" className="text-2xl" />
+                    </div>
+                    <div>
+                      <h4 className="text-ink" style={typography.cardTitleSmall}>
+                        Download Article PDF
+                      </h4>
+                      <p className="text-muted" style={typography.smallText}>
+                        Read the full article offline
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={post.pdfUrl}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${BUTTON_OUTLINE} self-start whitespace-nowrap sm:self-auto`}
+                  >
+                    Download PDF
+                    <Icon name="download" className="text-base" />
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </article>
 
-      {/* Series Navigation */}
-      {post.series && (
-        <section className="py-12 border-t border-white/10">
-          <div className="max-w-3xl mx-auto px-6 lg:px-8">
-            <div className="bg-altivum-navy/30 rounded-xl p-6 border border-white/5">
-              <div className="flex items-center gap-3 mb-4">
-                <Icon name="library_books" className="text-altivum-gold" />
-                <div>
-                  <p className="text-altivum-silver text-sm">Part of series</p>
-                  <h3 id={slugify(post.series.title)} className="text-white font-medium">
+      {/* Series and author sit together on the opposite ground from the article. */}
+      <div className="band-inverse">
+        {/* Series Navigation */}
+        {post.series && (
+          <section className="border-b border-ink/20 py-12 md:py-20">
+            <div className={PAGE_CONTAINER}>
+              <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+                <div className="lg:col-span-7">
+                  <p className="label-mono mb-4 flex items-center gap-3 text-accent">
+                    <Icon name="library_books" className="text-base" />
+                    Part of series
+                  </p>
+                  <h3
+                    id={slugify(post.series.title)}
+                    className="type-display text-balance text-[clamp(2.25rem,1.4rem+3.6vw,4.5rem)] text-ink"
+                    style={{ lineHeight: 0.92 }}
+                  >
                     {post.series.title}
                   </h3>
                 </div>
+                <div className="flex flex-col items-start gap-5 lg:col-span-4 lg:col-start-9">
+                  {post.series.description && (
+                    <p className="text-muted" style={typography.bodyText}>
+                      {post.series.description}
+                    </p>
+                  )}
+                  <ViewTransitionLink to={`/blog?series=${post.series.slug.current}`} className={BUTTON_OUTLINE}>
+                    View all posts in this series
+                    <Icon name="arrow_forward" className="text-base" />
+                  </ViewTransitionLink>
+                </div>
               </div>
-              {post.series.description && <p className="text-altivum-silver/70 text-sm">{post.series.description}</p>}
-              <ViewTransitionLink
-                to={`/blog?series=${post.series.slug.current}`}
-                className="inline-flex items-center mt-4 text-altivum-gold text-sm hover:underline"
-              >
-                View all posts in this series
-                <Icon name="arrow_forward" className="text-sm ml-1" />
-              </ViewTransitionLink>
               {post.seriesPosts && <SeriesNavigation seriesPosts={post.seriesPosts} currentId={post._id} />}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Author Bio Section */}
-      <section className="py-12 border-t border-white/10">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-start gap-6 p-6 bg-altivum-navy/30 rounded-lg border border-white/5">
-            <ResponsiveImage
-              src={profileImage}
-              alt="Christian Perez"
-              sizes="80px"
-              className="w-20 h-20 rounded-full object-cover border-2 border-altivum-gold/30 shrink-0"
-            />
-            <div>
-              <h3 id={slugify('Who is the Author?')} className="text-white font-semibold text-lg mb-1">
+        {/* Author Bio Section */}
+        <section className="py-12 md:py-20">
+          <div className={`${PAGE_CONTAINER} grid gap-8 lg:grid-cols-12 lg:items-start`}>
+            <div className="lg:col-span-3">
+              <div className="relative inline-block">
+                <div aria-hidden="true" className="absolute -left-2 -top-2 size-12 bg-accent" />
+                <ResponsiveImage
+                  src={profileImage}
+                  alt="Christian Perez"
+                  sizes="176px"
+                  className="relative size-32 object-cover grayscale contrast-[1.08] md:size-44"
+                />
+              </div>
+            </div>
+            <div className="lg:col-span-8">
+              <h3
+                id={slugify('Who is the Author?')}
+                className="type-display mb-4 text-[clamp(2.25rem,1.4rem+3.6vw,4.5rem)] text-ink"
+                style={{ lineHeight: 0.92 }}
+              >
                 Who is the Author?
               </h3>
-              <p className="text-altivum-gold text-sm mb-3">
-                Christian Perez - Founder & CEO, QDEV INC and Altivum Inc.
-              </p>
-              <p className="text-altivum-silver text-sm leading-relaxed mb-4">
+              <p className="label-mono mb-5 text-accent">Christian Perez - Founder & CEO, QDEV INC and Altivum Inc.</p>
+              <p className="mb-6 max-w-[38em] text-muted" style={typography.leadText}>
                 Former Green Beret, host of The Vector Podcast, and author of "Beyond the Assessment." Christian writes
                 about AI adoption, veteran entrepreneurship, and lessons learned from a decade in Special Operations.
               </p>
               <ViewTransitionLink
                 to="/about"
-                className="text-altivum-gold text-sm hover:text-white transition-colors inline-flex items-center gap-1"
+                className="label-mono group inline-flex min-h-11 items-center gap-2 border-b border-ink text-ink transition-colors hover:border-accent hover:text-accent touch-manipulation"
               >
                 Learn more about Christian
-                <Icon name="arrow_forward" className="text-sm" />
+                <Icon name="arrow_forward" className="text-base transition-transform group-hover:translate-x-1" />
               </ViewTransitionLink>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Related Posts */}
       {post.relatedPosts && post.relatedPosts.length > 0 && (
-        <section className="py-16 border-t border-white/10">
-          <div className="max-w-5xl mx-auto px-6 lg:px-8">
-            <h2 id={slugify('What Should You Read Next?')} className="text-white mb-8" style={typography.sectionHeader}>
+        <section className="pt-14 md:pt-24">
+          <div className={PAGE_CONTAINER}>
+            <h2
+              id={slugify('What Should You Read Next?')}
+              className="mb-8 max-w-[12em] text-balance text-ink md:mb-12"
+              style={typography.sectionHeader}
+            >
               What Should You Read Next?
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {post.relatedPosts.map((relatedPost: SanityPostPreview) => (
-                <BlogPostCard key={relatedPost._id} post={relatedPost} variant="related" />
-              ))}
-            </div>
+          </div>
+          <div className="mx-auto max-w-[90rem] border-t border-ink/20">
+            {post.relatedPosts.map((relatedPost: SanityPostPreview, index: number) => (
+              <BlogPostCard key={relatedPost._id} post={relatedPost} variant="related" index={index} />
+            ))}
           </div>
         </section>
       )}
 
-      {/* Newsletter & CTA */}
-      <section className="py-16 bg-linear-to-b from-altivum-dark to-altivum-navy/30 border-t border-white/10">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8 text-center">
-          <h3 id={slugify('Enjoyed this article?')} className="text-white mb-4" style={typography.cardTitleLarge}>
+      {/* Newsletter & CTA: the page's one red field. */}
+      <section className="band-signal mt-14 md:mt-24">
+        <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
+          <h3
+            id={slugify('Enjoyed this article?')}
+            className="type-display text-[clamp(3rem,1.4rem+7vw,8rem)] text-ink lg:col-span-7"
+          >
             Enjoyed this article?
           </h3>
-          <p className="text-altivum-silver mb-8" style={typography.bodyText}>
-            Subscribe to get new articles delivered directly to your inbox.
-          </p>
+          <div className="lg:col-span-5">
+            <p className="mb-6 text-ink" style={typography.leadText}>
+              Subscribe to get new articles delivered directly to your inbox.
+            </p>
 
-          <NewsletterForm variant="compact" />
+            <div className="max-w-lg">
+              <NewsletterForm variant="compact" />
+            </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
-            <ViewTransitionLink
-              to="/blog"
-              className="inline-flex items-center justify-center px-6 py-3 bg-white/5 border border-white/10 text-white font-medium hover:border-altivum-gold hover:text-altivum-gold transition-colors"
-            >
-              <Icon name="arrow_back" className="mr-2 text-sm" />
-              More Articles
-            </ViewTransitionLink>
-            <a
-              href={SOCIAL_LINKS.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center px-6 py-3 bg-white/5 border border-white/10 text-white font-medium hover:border-altivum-gold hover:text-altivum-gold transition-colors"
-            >
-              Connect on LinkedIn
-              <Icon name="open_in_new" className="ml-2 text-sm" />
-            </a>
+            <div className="mt-8 flex flex-wrap gap-2.5 border-t border-ink/30 pt-6">
+              <ViewTransitionLink to="/blog" className={BUTTON_OUTLINE}>
+                <Icon name="arrow_back" className="text-base" />
+                More Articles
+              </ViewTransitionLink>
+              <a href={SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" className={BUTTON_OUTLINE}>
+                Connect on LinkedIn
+                <Icon name="open_in_new" className="text-base" />
+              </a>
+            </div>
           </div>
         </div>
       </section>

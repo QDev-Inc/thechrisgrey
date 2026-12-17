@@ -3,21 +3,23 @@ import gsap from 'gsap';
 import { pipelineNodes, pipelineEdges } from '../../data/architectureNodes';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { isMotionDisabled } from '../../utils/motion';
-import { typography } from '../../utils/typography';
 import { getSessionToken } from '../../utils/sessionToken';
 import { PipelineNode } from './PipelineNode';
 import { PipelineEdge } from './PipelineEdge';
 import { NodeDetailPanel } from './NodeDetailPanel';
 import { TraceInput } from './TraceInput';
 import { TraceResponseBubble } from './TraceResponseBubble';
-import QuestionHeading from '../aeo/QuestionHeading';
+import { slugify } from '../../utils/slugify';
+import { PAGE_CONTAINER } from '../page/pageContainer';
+
+const HEADING = 'What is the architecture behind Alti?';
 
 const NODE_WIDTH = 100;
 const NODE_HEIGHT = 60;
 
 // Spacing between node centers
 const DESKTOP_SPACING = 140;
-const MOBILE_SPACING = 90;
+const MOBILE_SPACING = 78;
 
 const CHAT_ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT;
 const SYSTEM_MESSAGE_PREFIX = '\x00SYS\x00';
@@ -335,23 +337,32 @@ export function ArchitectureXRay() {
   const expandedNode = pipelineNodes.find((n) => n.id === expandedNodeId) ?? null;
 
   return (
-    <section className="py-24 md:py-32">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="border-t border-ink/15 bg-canvas py-14 md:py-24">
+      <div className={PAGE_CONTAINER}>
         {/* Section header */}
-        <div className="text-center mb-16">
-          <QuestionHeading as="h2" className="mb-4">
-            What is the architecture behind Alti?
-          </QuestionHeading>
-          <p className="text-altivum-silver" style={typography.subtitle}>
-            How the Alti chat pipeline works
+        <div className="mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12">
+          <div className="lg:col-span-9">
+            <p className="label-mono mb-5 flex items-center gap-3 text-accent">
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
+              How the Alti chat pipeline works
+            </p>
+            <h2
+              id={slugify(HEADING)}
+              className="type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink"
+            >
+              {HEADING}
+            </h2>
+          </div>
+          <p aria-hidden="true" className="label-mono text-muted lg:col-span-3 lg:text-right">
+            Fig. 01 / {String(nodeCount).padStart(2, '0')} stages
           </p>
         </div>
 
         {/* SVG Pipeline */}
-        <div className="w-full overflow-x-auto">
+        <div className="w-full overflow-x-auto border border-ink/15 px-4 py-6 md:px-8 md:py-10">
           <svg
             viewBox={viewBox}
-            className="w-full"
+            className={isDesktop ? 'w-full' : 'mx-auto w-full max-w-[12.5rem]'}
             style={{ minWidth: isDesktop ? nodeCount * DESKTOP_SPACING : undefined }}
             role="img"
             aria-label="Architecture pipeline diagram showing the Alti chat data flow"

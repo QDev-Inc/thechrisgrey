@@ -10,35 +10,33 @@ export interface SiteHealthPanelProps {
 
 function SiteHealthPanel({ expanded, onToggle, data, isLoading }: SiteHealthPanelProps) {
   return (
-    <div className="mb-8 border border-white/5 rounded-sm overflow-hidden">
+    <div className="mb-8 border border-ink/5 rounded-sm overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-4 bg-altivum-navy/30 hover:bg-altivum-navy/50 transition-colors text-left"
+        className="w-full flex items-center justify-between p-4 bg-surface/30 hover:bg-surface/50 transition-colors text-left"
       >
         <div className="flex items-center gap-2">
-          <Icon name="monitoring" className="text-altivum-gold text-lg" aria-hidden="true" />
-          <span className="text-sm font-medium text-white uppercase tracking-wider">Site Health</span>
-          <span className="text-xs text-altivum-silver">(24h)</span>
+          <Icon name="monitoring" className="text-accent text-lg" aria-hidden="true" />
+          <span className="text-sm font-medium text-ink uppercase tracking-wider">Site Health</span>
+          <span className="text-xs text-muted">(24h)</span>
         </div>
         <Icon
           name="expand_more"
-          className={`text-altivum-silver text-sm transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+          className={`text-muted text-sm transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
       {expanded && (
-        <div className="p-4 bg-altivum-navy/10">
+        <div className="p-4 bg-surface/10">
           {isLoading && !data ? (
-            <p className="text-altivum-silver text-sm">Loading metrics...</p>
+            <p className="text-muted text-sm">Loading metrics...</p>
           ) : !data ? (
-            <p className="text-altivum-silver text-sm">
-              No health data available. Metrics endpoint may not be configured.
-            </p>
+            <p className="text-muted text-sm">No health data available. Metrics endpoint may not be configured.</p>
           ) : (
             <div className="space-y-4">
               {/* Web Vitals (75th percentile) */}
               <div>
-                <h4 className="text-xs font-medium text-altivum-gold uppercase tracking-wider mb-2">
+                <h4 className="text-xs font-medium text-accent uppercase tracking-wider mb-2">
                   Core Web Vitals (75th percentile)
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -52,10 +50,10 @@ function SiteHealthPanel({ expanded, onToggle, data, isLoading }: SiteHealthPane
                           : `${Math.round(vital.p75!)}ms`
                         : '--';
                     return (
-                      <div key={key} className="p-3 bg-white/5 rounded-sm">
-                        <div className="text-lg text-white font-semibold">{value}</div>
-                        <div className="text-xs text-altivum-silver uppercase tracking-wider">{label}</div>
-                        <div className="text-xs text-altivum-silver mt-1">{vital.count} samples</div>
+                      <div key={key} className="p-3 bg-ink/5 rounded-sm">
+                        <div className="text-lg text-ink font-semibold">{value}</div>
+                        <div className="text-xs text-muted uppercase tracking-wider">{label}</div>
+                        <div className="text-xs text-muted mt-1">{vital.count} samples</div>
                       </div>
                     );
                   })}
@@ -63,64 +61,62 @@ function SiteHealthPanel({ expanded, onToggle, data, isLoading }: SiteHealthPane
               </div>
               {/* Chat Pipeline */}
               <div>
-                <h4 className="text-xs font-medium text-altivum-gold uppercase tracking-wider mb-2">Chat Pipeline</h4>
+                <h4 className="text-xs font-medium text-accent uppercase tracking-wider mb-2">Chat Pipeline</h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3 bg-white/5 rounded-sm">
+                  <div className="p-3 bg-ink/5 rounded-sm">
                     <div
-                      className={`text-lg font-semibold ${data.chat.kbSuccessRate !== null && parseFloat(data.chat.kbSuccessRate) >= 95 ? 'text-green-400' : data.chat.kbSuccessRate !== null ? 'text-amber-400' : 'text-altivum-silver'}`}
+                      className={`text-lg font-semibold ${data.chat.kbSuccessRate !== null && parseFloat(data.chat.kbSuccessRate) >= 95 ? 'text-green-400' : data.chat.kbSuccessRate !== null ? 'text-amber-400' : 'text-muted'}`}
                     >
                       {data.chat.kbSuccessRate !== null ? `${data.chat.kbSuccessRate}%` : '--'}
                     </div>
-                    <div className="text-xs text-altivum-silver uppercase tracking-wider">KB Success</div>
+                    <div className="text-xs text-muted uppercase tracking-wider">KB Success</div>
                   </div>
-                  <div className="p-3 bg-white/5 rounded-sm">
+                  <div className="p-3 bg-ink/5 rounded-sm">
                     <div
                       className={`text-lg font-semibold ${data.chat.kbFailures > 0 ? 'text-red-400' : 'text-green-400'}`}
                     >
                       {data.chat.kbFailures}
                     </div>
-                    <div className="text-xs text-altivum-silver uppercase tracking-wider">KB Failures</div>
+                    <div className="text-xs text-muted uppercase tracking-wider">KB Failures</div>
                   </div>
-                  <div className="p-3 bg-white/5 rounded-sm">
-                    <div className="text-lg text-white font-semibold">{data.chat.guardrailInterventions}</div>
-                    <div className="text-xs text-altivum-silver uppercase tracking-wider">Guardrails</div>
+                  <div className="p-3 bg-ink/5 rounded-sm">
+                    <div className="text-lg text-ink font-semibold">{data.chat.guardrailInterventions}</div>
+                    <div className="text-xs text-muted uppercase tracking-wider">Guardrails</div>
                   </div>
-                  <div className="p-3 bg-white/5 rounded-sm">
-                    <div className="text-lg text-white font-semibold">{data.chat.rateLimitRejections}</div>
-                    <div className="text-xs text-altivum-silver uppercase tracking-wider">Rate Limits</div>
+                  <div className="p-3 bg-ink/5 rounded-sm">
+                    <div className="text-lg text-ink font-semibold">{data.chat.rateLimitRejections}</div>
+                    <div className="text-xs text-muted uppercase tracking-wider">Rate Limits</div>
                   </div>
                 </div>
               </div>
               {/* Performance */}
               {data.performance && (
                 <div>
-                  <h4 className="text-xs font-medium text-altivum-gold uppercase tracking-wider mb-2">
-                    Performance (avg)
-                  </h4>
+                  <h4 className="text-xs font-medium text-accent uppercase tracking-wider mb-2">Performance (avg)</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div className="p-3 bg-white/5 rounded-sm">
-                      <div className="text-lg text-white font-semibold">
+                    <div className="p-3 bg-ink/5 rounded-sm">
+                      <div className="text-lg text-ink font-semibold">
                         {data.performance.kbRetrievalLatency.average !== null
                           ? `${Math.round(data.performance.kbRetrievalLatency.average)}ms`
                           : '--'}
                       </div>
-                      <div className="text-xs text-altivum-silver uppercase tracking-wider">KB Retrieval</div>
+                      <div className="text-xs text-muted uppercase tracking-wider">KB Retrieval</div>
                     </div>
-                    <div className="p-3 bg-white/5 rounded-sm">
-                      <div className="text-lg text-white font-semibold">
+                    <div className="p-3 bg-ink/5 rounded-sm">
+                      <div className="text-lg text-ink font-semibold">
                         {data.performance.bedrockInvocationLatency.average !== null
                           ? `${Math.round(data.performance.bedrockInvocationLatency.average)}ms`
                           : '--'}
                       </div>
-                      <div className="text-xs text-altivum-silver uppercase tracking-wider">Bedrock Invoke</div>
+                      <div className="text-xs text-muted uppercase tracking-wider">Bedrock Invoke</div>
                     </div>
-                    <div className="p-3 bg-white/5 rounded-sm">
-                      <div className="text-lg text-white font-semibold">
+                    <div className="p-3 bg-ink/5 rounded-sm">
+                      <div className="text-lg text-ink font-semibold">
                         {data.performance.totalRequestLatency.average !== null
                           ? `${Math.round(data.performance.totalRequestLatency.average)}ms`
                           : '--'}
                       </div>
-                      <div className="text-xs text-altivum-silver uppercase tracking-wider">Total Request</div>
+                      <div className="text-xs text-muted uppercase tracking-wider">Total Request</div>
                     </div>
                   </div>
                 </div>
@@ -128,42 +124,38 @@ function SiteHealthPanel({ expanded, onToggle, data, isLoading }: SiteHealthPane
               {/* Costs */}
               {data.costs && (
                 <div>
-                  <h4 className="text-xs font-medium text-altivum-gold uppercase tracking-wider mb-2">
-                    Token Usage (24h)
-                  </h4>
+                  <h4 className="text-xs font-medium text-accent uppercase tracking-wider mb-2">Token Usage (24h)</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div className="p-3 bg-white/5 rounded-sm">
-                      <div className="text-lg text-white font-semibold">
+                    <div className="p-3 bg-ink/5 rounded-sm">
+                      <div className="text-lg text-ink font-semibold">
                         {data.costs.bedrockInputTokens > 0 ? data.costs.bedrockInputTokens.toLocaleString() : '--'}
                       </div>
-                      <div className="text-xs text-altivum-silver uppercase tracking-wider">Input Tokens</div>
+                      <div className="text-xs text-muted uppercase tracking-wider">Input Tokens</div>
                     </div>
-                    <div className="p-3 bg-white/5 rounded-sm">
-                      <div className="text-lg text-white font-semibold">
+                    <div className="p-3 bg-ink/5 rounded-sm">
+                      <div className="text-lg text-ink font-semibold">
                         {data.costs.bedrockOutputTokens > 0 ? data.costs.bedrockOutputTokens.toLocaleString() : '--'}
                       </div>
-                      <div className="text-xs text-altivum-silver uppercase tracking-wider">Output Tokens</div>
+                      <div className="text-xs text-muted uppercase tracking-wider">Output Tokens</div>
                     </div>
-                    <div className="p-3 bg-white/5 rounded-sm">
+                    <div className="p-3 bg-ink/5 rounded-sm">
                       <div
                         className={`text-lg font-semibold ${data.costs.malformedRequests > 0 ? 'text-amber-400' : 'text-green-400'}`}
                       >
                         {data.costs.malformedRequests}
                       </div>
-                      <div className="text-xs text-altivum-silver uppercase tracking-wider">Malformed Req</div>
+                      <div className="text-xs text-muted uppercase tracking-wider">Malformed Req</div>
                     </div>
                   </div>
                 </div>
               )}
               {/* Security */}
               <div className="flex items-center gap-4">
-                <h4 className="text-xs font-medium text-altivum-gold uppercase tracking-wider">Security</h4>
+                <h4 className="text-xs font-medium text-accent uppercase tracking-wider">Security</h4>
                 <span className={`text-sm ${data.security.cspViolations > 0 ? 'text-amber-400' : 'text-green-400'}`}>
                   {data.security.cspViolations} CSP violations
                 </span>
-                <span className="text-xs text-altivum-silver">
-                  Updated {new Date(data.timestamp).toLocaleTimeString()}
-                </span>
+                <span className="text-xs text-muted">Updated {new Date(data.timestamp).toLocaleTimeString()}</span>
               </div>
             </div>
           )}

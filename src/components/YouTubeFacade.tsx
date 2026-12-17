@@ -77,8 +77,8 @@ const YouTubeFacade = ({ videoId, title, embedParams = '', startSeconds }: YouTu
           aria-hidden="true"
         />
         <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-          <span className="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center rounded-full bg-altivum-gold/90 group-hover:bg-altivum-gold transition-colors duration-200 shadow-lg">
-            <Icon name="play_arrow" className="text-altivum-dark text-3xl sm:text-4xl ml-1" />
+          <span className="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center rounded-full bg-accent/90 group-hover:bg-accent transition-colors duration-200 shadow-lg">
+            <Icon name="play_arrow" className="text-canvas text-3xl sm:text-4xl ml-1" />
           </span>
         </span>
       </button>

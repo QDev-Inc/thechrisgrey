@@ -14,12 +14,13 @@ interface ChatSuggestionsProps {
 
 const ChatSuggestions = memo(({ onSelect, suggestions }: ChatSuggestionsProps) => {
   return (
-    <div className="flex flex-wrap gap-3 justify-center px-4 py-6">
+    <div className="flex flex-wrap gap-2 px-4 py-5">
       {suggestions.map((suggestion) => (
         <button
           key={suggestion}
+          type="button"
           onClick={() => onSelect(suggestion)}
-          className="px-4 py-2 border border-white/10 rounded-full text-altivum-silver hover:text-white hover:bg-white/5 transition-all duration-200 text-sm touch-manipulation"
+          className="min-h-11 px-4 py-2 border border-ink/25 text-left text-sm text-muted transition-colors duration-200 hover:border-ink hover:bg-ink hover:text-canvas touch-manipulation"
         >
           {suggestion}
         </button>

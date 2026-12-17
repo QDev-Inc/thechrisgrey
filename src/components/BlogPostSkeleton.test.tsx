@@ -22,7 +22,7 @@ describe('BlogPostSkeleton', () => {
     expect(shimmerElements.length).toBeGreaterThan(0);
   });
 
-  it('should render an aspect-video placeholder for the image', () => {
+  it('should render an aspect-video placeholder for the cover', () => {
     const { container } = render(<BlogPostSkeleton />);
     const videoPlaceholder = container.querySelector('.aspect-video');
     expect(videoPlaceholder).not.toBeNull();
@@ -32,13 +32,15 @@ describe('BlogPostSkeleton', () => {
     const { container } = render(<BlogPostSkeleton />);
     // There should be multiple placeholder divs with shimmer class
     const shimmerDivs = container.querySelectorAll('.animate-shimmer');
-    // At least image + several text lines + tag pills
+    // At least cover + several text lines + tag blocks
     expect(shimmerDivs.length).toBeGreaterThanOrEqual(8);
   });
 
-  it('should render tag skeleton pills with rounded-full class', () => {
+  it('should render square tag placeholders, matching the square tags on a real row', () => {
     const { container } = render(<BlogPostSkeleton />);
-    const roundedFullElements = container.querySelectorAll('.rounded-full');
-    expect(roundedFullElements.length).toBeGreaterThanOrEqual(2);
+    // The index's tags are square mono chips now, so the placeholder must not
+    // promise pills.
+    expect(container.querySelectorAll('.rounded-full')).toHaveLength(0);
+    expect(container.querySelectorAll('.h-9.animate-shimmer').length).toBeGreaterThanOrEqual(2);
   });
 });

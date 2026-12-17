@@ -6,15 +6,6 @@ import BeyondTheAssessment from '../../pages/BeyondTheAssessment';
 
 // Mock responsive image imports (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Each mock returns the ResponsiveImageSource shape.
-vi.mock('../../assets/bta.png?responsive', () => ({
-  default: {
-    fallback: { src: '/mock-bta.png', width: 1500, height: 1500 },
-    avif: [{ src: '/mock-bta.avif', width: 1500 }],
-    webp: [{ src: '/mock-bta.webp', width: 1500 }],
-    width: 1500,
-    height: 1500,
-  },
-}));
 vi.mock('../../assets/reading.jpeg?responsive', () => ({
   default: {
     fallback: { src: '/mock-reading.jpeg', width: 1131, height: 1600 },
@@ -27,6 +18,19 @@ vi.mock('../../assets/reading.jpeg?responsive', () => ({
 
 // Mock the analytics tracker so click events do not touch PostHog in jsdom.
 vi.mock('../../utils/analytics', () => ({ trackEvent: vi.fn() }));
+
+// GSAP drives the page's entrance and scroll motion; jsdom has no layout or
+// scroll, so it is stubbed (the same stub HomeHero.test.tsx uses). The page
+// renders its final state without it.
+vi.mock('gsap', () => ({
+  default: {
+    registerPlugin: vi.fn(),
+    context: () => ({ revert: vi.fn() }),
+    timeline: () => ({ fromTo: vi.fn(), kill: vi.fn(), scrollTrigger: { kill: vi.fn() } }),
+    utils: { toArray: () => [] },
+  },
+}));
+vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: {} }));
 
 // Mock prefetchRoute (consumed by ViewTransitionLink in the cross-link band).
 vi.mock('../../utils/routeManifest', () => ({
@@ -43,6 +47,13 @@ const renderPage = () =>
   );
 
 describe('Beyond the Assessment Page Integration', () => {
+  it('names the book in a real text h1', () => {
+    renderPage();
+    expect(
+      screen.getByRole('heading', { level: 1, name: /^Beyond the Assessment\s*- A Book by Christian Perez$/ }),
+    ).toBeInTheDocument();
+  });
+
   describe('primary book CTA', () => {
     it('renders a primary "Get the book" CTA', () => {
       renderPage();
@@ -61,8 +72,8 @@ describe('Beyond the Assessment Page Integration', () => {
     it('is styled as the primary (gold) call-to-action', () => {
       renderPage();
       const cta = screen.getByRole('link', { name: /get the book/i });
-      expect(cta.className).toContain('bg-altivum-gold');
-      expect(cta.className).toContain('text-altivum-dark');
+      expect(cta.className).toContain('bg-accent');
+      expect(cta.className).toContain('text-canvas');
     });
   });
 

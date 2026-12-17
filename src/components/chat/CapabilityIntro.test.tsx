@@ -77,7 +77,7 @@ describe('CapabilityIntro', () => {
 
   describe('contrast', () => {
     it('keeps every silver instructional run at or above the /80 AA floor', () => {
-      // altivum-silver/80 on altivum-dark is about 5.4:1; /70 is 4.3:1 and /50 is
+      // muted/80 on canvas is about 5.4:1; /70 is 4.3:1 and /50 is
       // 2.8:1, both under the 4.5:1 AA floor these smallText sizes require. This
       // pins the tints that regressed rather than the rendered pixels.
       renderIntro({ initiallyExpanded: true });
@@ -88,8 +88,8 @@ describe('CapabilityIntro', () => {
         screen.getByText(/ask alti to forget you anytime/i),
       ];
       for (const run of runs) {
-        expect(run.className).not.toMatch(/text-altivum-silver\/(?:[1-7]\d|\d)\b/);
-        expect(run.className).toMatch(/text-altivum-silver\/(?:8\d|9\d|100)\b/);
+        expect(run.className).not.toMatch(/text-muted\/(?:[1-7]\d|\d)\b/);
+        expect(run.className).toMatch(/text-muted\/(?:8\d|9\d|100)\b/);
       }
     });
   });

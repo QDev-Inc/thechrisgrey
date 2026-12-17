@@ -22,6 +22,10 @@ const breadcrumbs = [
   { name: 'Alti', url: 'https://thechrisgrey.com/chat' },
 ];
 
+/** Square mono button for the header's two housekeeping actions. */
+const HEADER_ACTION =
+  'label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-3 text-muted transition-colors duration-200 hover:border-ink hover:text-ink touch-manipulation sm:px-4';
+
 const ChatContent = () => {
   const pageContext = usePageContext();
   // /chat starter chips are context-specific (tool-powered prompts declared on
@@ -85,7 +89,7 @@ const ChatContent = () => {
     // data-lenis-prevent lets it take the wheel/touch gesture natively rather than
     // having site-wide Lenis hijack it.
     <div
-      className="h-[calc(100dvh-var(--consent-bottom,0px))] pt-20 flex flex-col bg-altivum-dark overflow-y-auto"
+      className="h-[calc(100dvh-var(--consent-bottom,0px))] pt-16 lg:pt-[4.5rem] flex flex-col bg-canvas overflow-y-auto"
       data-lenis-prevent
     >
       <SEO
@@ -98,25 +102,28 @@ const ChatContent = () => {
       />
 
       {/* Header */}
-      <div className="border-b border-white/10 bg-altivum-dark/80 backdrop-blur-xs">
-        <div className="max-w-4xl mx-auto px-6 py-6 flex items-start justify-between">
-          <div>
+      <div className="shrink-0 border-b border-ink/15">
+        <div className="flex items-end justify-between gap-4 px-5 pb-4 pt-4 sm:px-8 md:pb-5 lg:px-12">
+          <div className="min-w-0">
             {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD
                 emitted by <SEO> above. Sits above the Alti heading so the
                 current-page crumb anchors the visitor within the site. */}
-            <Breadcrumbs items={breadcrumbs} className="mb-3" />
-            <h1 className="text-white mb-2" style={typography.cardTitleLarge}>
-              Alti<sup className="text-xs">TM</sup>
-            </h1>
-            <p className="text-altivum-silver" style={typography.smallText}>
-              Ask me anything about Christian, Altivum, the podcast, or his book.
-            </p>
+            <Breadcrumbs items={breadcrumbs} className="mb-1" />
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+              <h1 className="type-display text-[clamp(2.75rem,2rem+3.2vw,4.75rem)] text-ink">
+                Alti<sup className="ml-1 align-super text-[0.22em] tracking-normal text-accent">TM</sup>
+              </h1>
+              <p className="max-w-[26em] text-muted md:pb-1" style={typography.smallText}>
+                Ask me anything about Christian, Altivum, the podcast, or his book.
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {hasUserMessages && (
               <button
+                type="button"
                 onClick={handleClearConversation}
-                className="flex items-center gap-2 px-4 py-2 text-altivum-silver hover:text-white border border-white/20 hover:border-white/40 rounded-sm transition-colors duration-200 text-sm"
+                className={HEADER_ACTION}
                 aria-label="Clear conversation"
               >
                 <Icon name="refresh" className="text-base" />
@@ -126,9 +133,10 @@ const ChatContent = () => {
             {/* Disabled while the delete is in flight so impatient repeat clicks
                 cannot stack concurrent /forget requests against the partition. */}
             <button
+              type="button"
               onClick={onForget}
               disabled={isForgetting}
-              className="flex items-center gap-2 px-4 py-2 text-altivum-silver hover:text-white border border-white/20 hover:border-white/40 rounded-sm transition-colors duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-altivum-silver"
+              className={`${HEADER_ACTION} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink/25 disabled:hover:text-muted`}
               aria-label="Forget what I told Alti"
             >
               <Icon name="delete_sweep" className="text-base" />
@@ -145,48 +153,71 @@ const ChatContent = () => {
           conversation can't be scrolled. min-h-0 is required: a flex child defaults to
           min-height:auto, so without it this pane refuses to shrink below its content
           and pushes the composer out of the shell on short viewports. */}
-      <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto" data-lenis-prevent>
-        {/* Capability rail — surfaces Alti's tool-driven powers without forcing trial-and-error.
-            Initially expanded on cold start (no user messages yet) so first-time visitors
-            discover it; collapses to a one-line chip the moment they engage.
+      <div
+        ref={messagesContainerRef}
+        className="flex-1 min-h-0 overflow-y-auto lg:[container-type:size]"
+        data-lenis-prevent
+      >
+        {/* Two panes on wide screens (what Alti can do, then the conversation), one
+            column below that. Both panes live inside the one scroller: the
+            conversation is what it scrolls, and the rail stays put beside it at
+            the scroller's own height (100cqh), scrolling by itself when it is
+            taller than that. */}
+        <div className="min-h-full lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+          {/* Capability rail — surfaces Alti's tool-driven powers without forcing trial-and-error.
+              Initially expanded on cold start (no user messages yet) so first-time visitors
+              discover it; collapses to a one-line chip the moment they engage.
 
-            It lives inside the scroller rather than beside it because it is content, not
-            chrome: as a fixed sibling its expanded height (~400px) combined with the header
-            and composer exceeded 100vh, which pushed the composer out of the shell entirely
-            on 1366x768 and 1280x720 laptops. Only the header and composer are chrome now, so
-            the composer stays pinned and reachable at any viewport height. */}
-        <CapabilityIntro onUseExample={handleUseExample} initiallyExpanded={showSuggestions} />
+              It lives inside the scroller rather than beside it because it is content, not
+              chrome: as a fixed sibling its expanded height (~400px) combined with the header
+              and composer exceeded 100vh, which pushed the composer out of the shell entirely
+              on 1366x768 and 1280x720 laptops. Only the header and composer are chrome now, so
+              the composer stays pinned and reachable at any viewport height. */}
+          <div
+            className="lg:sticky lg:top-0 lg:h-[100cqh] lg:overflow-y-auto lg:border-r lg:border-ink/15"
+            data-lenis-prevent
+          >
+            <CapabilityIntro onUseExample={handleUseExample} initiallyExpanded={showSuggestions} />
+          </div>
 
-        <div className="max-w-4xl mx-auto px-6 py-8">
-          <div className="space-y-6" role="log" aria-live="polite" aria-label="Chat messages">
-            {messages.map((message) => (
-              <ChatMessage
-                key={message.id}
-                role={message.role}
-                content={message.content}
-                isStreaming={message.id === streamingMessageId}
-                isSystem={message.isSystem}
-                drafts={message.drafts}
-                uiBlocks={message.uiBlocks}
-                toolActivity={message.toolActivity}
-                memoryEvents={message.memoryEvents}
-                surface="page"
-              />
-            ))}
-            {isTyping && <TypingIndicator />}
+          <div className="flex min-w-0 flex-col lg:min-h-[100cqh]">
+            <div className="w-full max-w-[60rem] px-5 py-8 sm:px-8 lg:px-10">
+              <div className="space-y-6" role="log" aria-live="polite" aria-label="Chat messages">
+                {messages.map((message) => (
+                  <ChatMessage
+                    key={message.id}
+                    role={message.role}
+                    content={message.content}
+                    isStreaming={message.id === streamingMessageId}
+                    isSystem={message.isSystem}
+                    drafts={message.drafts}
+                    uiBlocks={message.uiBlocks}
+                    toolActivity={message.toolActivity}
+                    memoryEvents={message.memoryEvents}
+                    surface="page"
+                  />
+                ))}
+                {isTyping && <TypingIndicator />}
+              </div>
+            </div>
+
+            {/* Suggestions */}
+            {showSuggestions && (
+              <div className="mt-auto w-full max-w-[60rem] sm:px-4 lg:px-6">
+                <ChatSuggestions onSelect={handleSuggestionSelect} suggestions={chatSuggestions} />
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Suggestions */}
-        {showSuggestions && (
-          <div className="max-w-4xl mx-auto">
-            <ChatSuggestions onSelect={handleSuggestionSelect} suggestions={chatSuggestions} />
-          </div>
-        )}
       </div>
 
       {/* Input Area */}
-      <ChatInput ref={chatInputRef} onSend={handleSend} disabled={isTyping || isStreaming} />
+      <ChatInput
+        ref={chatInputRef}
+        onSend={handleSend}
+        disabled={isTyping || isStreaming}
+        className="sm:px-8 lg:px-12"
+      />
     </div>
   );
 };

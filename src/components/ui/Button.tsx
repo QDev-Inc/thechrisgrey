@@ -17,10 +17,11 @@ interface ButtonProps {
 }
 
 const variants = {
-  primary: 'bg-altivum-gold text-altivum-dark hover:bg-white hover:shadow-[0_0_20px_rgba(197,165,114,0.3)]',
-  secondary: 'bg-white/10 text-white hover:bg-white/20',
-  outline: 'border border-white/20 text-white hover:border-altivum-gold hover:text-altivum-gold',
-  ghost: 'text-altivum-silver hover:text-white',
+  primary:
+    'bg-accent text-canvas hover:bg-ink hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)]',
+  secondary: 'bg-ink/10 text-ink hover:bg-ink/20',
+  outline: 'border border-ink/20 text-ink hover:border-accent hover:text-accent',
+  ghost: 'text-muted hover:text-ink',
 };
 
 const sizes = {
@@ -44,7 +45,7 @@ export const Button = ({
   type = 'button',
 }: ButtonProps) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium transition-all duration-200 active:scale-[0.98] focus:outline-hidden focus:ring-2 focus:ring-altivum-gold focus:ring-offset-2 focus:ring-offset-altivum-dark disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-medium transition-all duration-200 active:scale-[0.98] focus:outline-hidden focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-canvas disabled:opacity-50 disabled:cursor-not-allowed';
   const variantClasses = variants[variant];
   const sizeClasses = sizes[size];
   const combinedClasses = `${baseClasses} ${variantClasses} ${sizeClasses} ${className}`;

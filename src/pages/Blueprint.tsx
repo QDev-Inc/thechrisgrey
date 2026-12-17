@@ -11,6 +11,9 @@ import { LoadingSkeleton } from '../components/blueprint/LoadingSkeleton';
 import { Waitlist } from '../components/blueprint/Waitlist';
 import { RateLimitedCard } from '../components/blueprint/RateLimitedCard';
 import Icon from '../components/icons/Icon';
+import { RuleDraw, ScrubDrift } from '../components/page/ScrollMotion';
+import { BUTTON_OUTLINE, EYEBROW_CLASS } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -35,66 +38,104 @@ const HIGHLIGHT_ITEMS: Array<{ icon: string; title: string; body: string }> = [
   },
 ];
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Poster hero: the product name as a caption, the promise as full-width display type. */
 function BlueprintHero() {
   return (
-    <section className="text-center space-y-5">
-      <div className="inline-flex items-center gap-2 px-3 py-1 bg-altivum-gold/10 border border-altivum-gold/30 rounded-full">
-        <Icon name="architecture" className="text-altivum-gold text-sm" aria-hidden="true" />
-        <span className="text-altivum-gold uppercase tracking-wider" style={typography.smallText}>
+    <section className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16">
+      <span
+        aria-hidden="true"
+        className="vertical-label label-mono absolute bottom-16 left-4 hidden text-muted min-[100rem]:block"
+      >
+        Architect
+      </span>
+      <div className={PAGE_CONTAINER}>
+        <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
+        <p className={`${EYEBROW_CLASS} mb-6 flex items-center gap-3`}>
+          <span aria-hidden="true" className="h-px w-8 bg-accent" />
           thechrisgrey Blueprint
-        </span>
+        </p>
+        <h1 className="type-display text-balance text-[clamp(2.75rem,0.5rem+10.5vw,12rem)] text-ink">
+          AWS architecture, <span className="text-accent">on demand.</span>
+        </h1>
+        <div className="mt-8 grid gap-6 border-t border-ink/20 pt-6 md:mt-12 lg:grid-cols-12">
+          <span aria-hidden="true" className="label-mono text-muted lg:col-span-6">
+            Architecture · Diagram · IaC · Cost · Artifacts
+          </span>
+          <p className="max-w-[34em] text-muted lg:col-span-6" style={typography.leadText}>
+            Describe what you want to build and get an architecture, diagram, IaC scaffold, cost estimate, and
+            ready-to-use Claude Code artifacts.
+          </p>
+        </div>
       </div>
-      <h1 className="text-white" style={typography.heroHeader}>
-        AWS architecture, <span className="text-altivum-gold">on demand.</span>
-      </h1>
-      <p className="text-altivum-silver max-w-2xl mx-auto" style={typography.subtitle}>
-        Describe what you want to build and get an architecture, diagram, IaC scaffold, cost estimate, and ready-to-use
-        Claude Code artifacts.
-      </p>
     </section>
   );
 }
 
-function HighlightsGrid() {
+/** What a blueprint contains, as numbered full-width rows on the inverse band. */
+function Highlights() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {HIGHLIGHT_ITEMS.map((item) => (
-        <div
-          key={item.title}
-          className="p-5 rounded-lg bg-altivum-navy/40 border border-white/5 hover:border-altivum-gold/20 transition-colors"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <Icon name={item.icon} className="text-altivum-gold" aria-hidden="true" />
-            <h3 className="text-white" style={typography.cardTitleSmall}>
-              {item.title}
-            </h3>
-          </div>
-          <p className="text-altivum-silver" style={typography.smallText}>
-            {item.body}
-          </p>
-        </div>
-      ))}
-    </div>
+    <section className="band-inverse py-6 md:py-10">
+      <ol className={`${PAGE_CONTAINER} list-none`}>
+        {HIGHLIGHT_ITEMS.map((item, index) => (
+          <li key={item.title}>
+            <RuleDraw />
+            <div className="grid items-start gap-x-8 gap-y-4 py-9 md:py-12 lg:grid-cols-12">
+              <span aria-hidden="true" className="label-mono flex items-center gap-3 text-accent lg:col-span-1 lg:pt-2">
+                {pad(index + 1)}
+              </span>
+              <h3
+                className="type-display text-balance text-[clamp(2rem,1.2rem+3.4vw,4.5rem)] text-ink lg:col-span-6"
+                style={{ lineHeight: 0.9 }}
+              >
+                {item.title}
+              </h3>
+              <div className="flex items-start gap-4 lg:col-span-4 lg:col-start-9">
+                <Icon name={item.icon} className="mt-0.5 shrink-0 text-2xl text-accent" aria-hidden="true" />
+                <p className="max-w-[30em] text-muted" style={typography.bodyText}>
+                  {item.body}
+                </p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
 function WaitlistPlaceholder() {
   return (
-    <div className="max-w-4xl mx-auto px-6 lg:px-8 py-20 md:py-28 space-y-10">
+    <>
       <BlueprintHero />
-      <HighlightsGrid />
-      <div className="pt-6">
-        <Waitlist
-          heading="Be first when Blueprint goes live."
-          subheading="We're opening access gradually. Join the waitlist and we'll email you when it's ready."
-        />
-      </div>
-      <p className="text-center text-altivum-silver/60" style={typography.smallText}>
-        Launching soon.
-      </p>
-    </div>
+      <Highlights />
+      {/* The one call to action, on the red field. */}
+      <section className="band-signal py-14 md:py-20">
+        <div className={PAGE_CONTAINER}>
+          <Waitlist
+            heading="Be first when Blueprint goes live."
+            subheading="We're opening access gradually. Join the waitlist and we'll email you when it's ready."
+          />
+        </div>
+      </section>
+      <section className="overflow-hidden bg-canvas py-10 md:py-16">
+        <ScrubDrift from={0} to={-12} className="w-max pl-5 sm:pl-8 lg:pl-12">
+          <p className="type-display whitespace-nowrap text-[clamp(3.5rem,15vw,17rem)] text-ink">
+            Launching <span className="text-accent">soon.</span>
+          </p>
+        </ScrubDrift>
+      </section>
+    </>
   );
 }
+
+const ERROR_TITLES: Record<string, string> = {
+  timeout: 'Generation took too long.',
+  validation_failed: 'The model returned a low-quality blueprint.',
+  invalid_input: 'Your spec needs a small fix.',
+  not_configured: 'Blueprint is not configured in this environment.',
+};
 
 export default function Blueprint() {
   const { output, meta, isGenerating, error, generate, reset } = useBlueprint();
@@ -121,7 +162,7 @@ export default function Blueprint() {
 
   if (!blueprintEnabled) {
     return (
-      <div className="min-h-screen bg-altivum-dark pt-28">
+      <div className="min-h-screen bg-canvas">
         <SEO
           title="Blueprint — Coming soon"
           description="thechrisgrey Blueprint turns a short spec into a production-ready AWS architecture, IaC, IAM guidance, cost estimate, and Claude Code artifacts. Join the waitlist."
@@ -131,9 +172,6 @@ export default function Blueprint() {
           structuredData={structuredData}
           noindex
         />
-        <div className="pb-3 max-w-4xl mx-auto px-6 lg:px-8">
-          <Breadcrumbs items={breadcrumbs} />
-        </div>
         <WaitlistPlaceholder />
       </div>
     );
@@ -145,7 +183,7 @@ export default function Blueprint() {
   const showForm = !isGenerating && !showResult && !isRateLimited;
 
   return (
-    <div className="min-h-screen bg-altivum-dark pt-28 pb-24">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Blueprint"
         description="Describe what you want to build and receive an AWS architecture blueprint: Mermaid diagram, IaC scaffold, IAM highlights, cost estimate, and Claude Code artifacts."
@@ -155,34 +193,42 @@ export default function Blueprint() {
         structuredData={structuredData}
       />
 
-      <div className="pb-3 max-w-4xl mx-auto px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
+      <BlueprintHero />
+      <Highlights />
 
-      <div className="max-w-4xl mx-auto px-6 lg:px-8 space-y-12">
-        <BlueprintHero />
-        <HighlightsGrid />
-
-        <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-
+      <div className="bg-canvas py-14 md:py-24">
         {showForm && (
-          <section aria-labelledby="form-heading" className="space-y-4">
-            <div>
-              <h2 id="form-heading" className="text-white mb-2" style={typography.sectionHeader}>
+          <section aria-labelledby="form-heading" className={`${PAGE_CONTAINER} grid gap-10 lg:grid-cols-12 lg:gap-14`}>
+            <div className="lg:col-span-5">
+              <p className={`${EYEBROW_CLASS} mb-5 flex items-center gap-3`}>
+                <span aria-hidden="true" className="h-px w-8 bg-accent" />
+                Spec
+              </p>
+              <h2
+                id="form-heading"
+                className="type-display mb-6 text-balance text-[clamp(2.5rem,1rem+5vw,5.5rem)] text-ink"
+                style={{ lineHeight: 0.9 }}
+              >
                 Describe your project
               </h2>
-              <p className="text-altivum-silver" style={typography.bodyText}>
+              <p className="max-w-[30em] text-muted" style={typography.bodyText}>
                 Keep it short and specific. You get more useful blueprints when you name constraints (budget, latency,
                 compliance) up front.
               </p>
             </div>
-            <BlueprintForm onSubmit={generate} isGenerating={isGenerating} />
+            <div className="min-w-0 lg:col-span-7">
+              <BlueprintForm onSubmit={generate} isGenerating={isGenerating} />
+            </div>
           </section>
         )}
 
         {isGenerating && (
-          <section aria-labelledby="loading-heading" className="space-y-4">
-            <h2 id="loading-heading" className="text-white" style={typography.sectionHeader}>
+          <section aria-labelledby="loading-heading" className={PAGE_CONTAINER}>
+            <h2
+              id="loading-heading"
+              className="type-display mb-8 text-balance text-[clamp(2.5rem,1rem+5vw,5.5rem)] text-ink"
+              style={{ lineHeight: 0.9 }}
+            >
               Working on your blueprint…
             </h2>
             <LoadingSkeleton />
@@ -190,48 +236,35 @@ export default function Blueprint() {
         )}
 
         {showError && !isRateLimited && (
-          <section
-            aria-labelledby="error-heading"
-            className="p-5 rounded-lg border border-rose-400/30 bg-rose-500/5"
-            role="alert"
-          >
-            <div className="flex items-start gap-3">
-              <Icon name="error_outline" className="text-rose-300 shrink-0" aria-hidden="true" />
-              <div className="min-w-0">
-                <h2 id="error-heading" className="text-white mb-1" style={typography.cardTitleSmall}>
-                  {error.kind === 'timeout'
-                    ? 'Generation took too long.'
-                    : error.kind === 'validation_failed'
-                      ? 'The model returned a low-quality blueprint.'
-                      : error.kind === 'invalid_input'
-                        ? 'Your spec needs a small fix.'
-                        : error.kind === 'not_configured'
-                          ? 'Blueprint is not configured in this environment.'
-                          : 'Something went wrong.'}
-                </h2>
-                <p className="text-altivum-silver" style={typography.bodyText}>
-                  {error.message}
-                </p>
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={reset}
-                    className="inline-flex items-center px-3 py-2 rounded-md border border-white/10 text-altivum-silver hover:border-altivum-gold/40 hover:text-white transition-colors"
-                    style={typography.smallText}
-                  >
-                    <Icon name="refresh" className="text-sm mr-1" aria-hidden="true" />
+          <div className={`${PAGE_CONTAINER} ${showForm ? 'mt-12' : ''}`}>
+            <section aria-labelledby="error-heading" className="band-signal p-6 md:p-8" role="alert">
+              <div className="flex items-start gap-4">
+                <Icon name="error_outline" className="shrink-0 text-2xl text-ink" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2 id="error-heading" className="mb-2 text-ink" style={typography.cardTitleLarge}>
+                    {ERROR_TITLES[error.kind] ?? 'Something went wrong.'}
+                  </h2>
+                  <p className="text-ink" style={typography.bodyText}>
+                    {error.message}
+                  </p>
+                  <button type="button" onClick={reset} className={`${BUTTON_OUTLINE} mt-5`}>
+                    <Icon name="refresh" aria-hidden="true" />
                     Try again
                   </button>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
+          </div>
         )}
 
-        {isRateLimited && error && <RateLimitedCard message={error.message} />}
+        {isRateLimited && error && (
+          <div className={PAGE_CONTAINER}>
+            <RateLimitedCard message={error.message} />
+          </div>
+        )}
 
         {showResult && output && (
-          <section ref={resultRef} aria-labelledby="result-heading" className="space-y-6">
+          <section ref={resultRef} aria-labelledby="result-heading" className={`${PAGE_CONTAINER} scroll-mt-24`}>
             <h2 id="result-heading" className="sr-only">
               Generated blueprint
             </h2>

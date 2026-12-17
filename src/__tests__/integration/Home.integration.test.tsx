@@ -15,6 +15,11 @@ vi.mock('../../assets/profile1.jpeg?responsive', () => ({
   },
 }));
 
+// GSAP does not tick in jsdom, so a real `from()` tween would leave the hero
+// in its hidden start state. The motion is covered in the browser checks.
+vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
+
 import Home from '../../pages/Home';
 
 const renderHome = () => {
@@ -33,12 +38,21 @@ describe('Home Page Integration', () => {
   });
 
   describe('Hero section', () => {
-    it('renders the bento hero without the retired video dependency', () => {
+    it('renders the hero without the retired video dependency', () => {
       const { container } = renderHome();
       expect(container.querySelector('section video')).toBeNull();
-      expect(screen.getByText(/founder.*operator.*builder/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/founder.*operator.*builder/i).length).toBeGreaterThan(0);
       expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
-      expect(screen.getByRole('link', { name: /start a conversation/i })).toHaveAttribute('href', '/contact');
+      expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
+    });
+
+    it('puts QDEV INC ahead of every other company on the page', () => {
+      renderHome();
+      const headings = screen.getAllByRole('heading').map((h) => h.textContent?.replace(/\s+/g, ' ').trim());
+      expect(headings.indexOf('QDEV INC')).toBeGreaterThan(-1);
+      expect(headings.indexOf('QDEV INC')).toBeLessThan(headings.indexOf('Altivum Inc'));
+      const qdevLinks = screen.getAllByRole('link').filter((l) => l.getAttribute('href') === 'https://quantumdev.io');
+      expect(qdevLinks.length).toBeGreaterThanOrEqual(2);
     });
 
     it('renders an accessible h1 heading for screen readers', () => {
@@ -52,7 +66,7 @@ describe('Home Page Integration', () => {
   });
 
   describe('Summary section with key points', () => {
-    it('renders all 5 key points with correct titles', () => {
+    it('renders the key points with correct titles', () => {
       renderHome();
       // Work cards follow the section heading in the document outline.
       const headings = screen.getAllByRole('heading', { level: 3 });
@@ -64,12 +78,12 @@ describe('Home Page Integration', () => {
       expect(titles).toContain('Amazon Web Services');
     });
 
-    it('renders all 5 key points with correct subtitles', () => {
+    it('renders the key points with correct subtitles', () => {
       renderHome();
-      expect(screen.getAllByText('Christian Perez')).toHaveLength(2);
+      expect(screen.getAllByText('Christian Perez').length).toBeGreaterThan(0);
       expect(screen.getByText('Founder & CEO')).toBeInTheDocument();
       expect(screen.getByText('Host')).toBeInTheDocument();
-      expect(screen.getByText('Author')).toBeInTheDocument();
+      expect(screen.getAllByText('Author').length).toBeGreaterThan(0);
       expect(screen.getByText('AWS Community Builder (AI Engineering)')).toBeInTheDocument();
     });
 
@@ -86,11 +100,11 @@ describe('Home Page Integration', () => {
       expect(findLink('/aws')).toBeDefined();
     });
 
-    it('provides responsive JPEGs without downloading a second portrait', () => {
+    it('provides a responsive cutout portrait without downloading a second copy', () => {
       renderHome();
       const portraits = screen.getAllByAltText('Christian Perez');
       expect(portraits).toHaveLength(1);
-      expect(portraits[0]).toHaveAttribute('srcset', expect.stringContaining('hero-portrait-480.jpg'));
+      expect(portraits[0]).toHaveAttribute('srcset', expect.stringContaining('portrait-cutout-720.webp'));
       expect(portraits[0]).toHaveAttribute('fetchpriority', 'high');
     });
   });

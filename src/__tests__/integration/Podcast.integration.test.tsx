@@ -54,7 +54,7 @@ describe('Podcast Page Integration', () => {
     for (const platform of PODCAST_PLATFORMS) {
       expect(hero.querySelector(`a[href="${platform.url}"]`)).not.toBeNull();
     }
-    expect(hero.querySelectorAll('a.bg-altivum-gold')).toHaveLength(1);
+    expect(hero.querySelectorAll('a.bg-accent')).toHaveLength(1);
     expect(screen.getByRole('link', { name: `Listen on ${PODCAST_PLATFORMS[0].name}` })).toBeInTheDocument();
   });
 

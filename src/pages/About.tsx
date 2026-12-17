@@ -14,7 +14,6 @@ import {
   BUTTON_OUTLINE,
   BUTTON_QUIET,
   EYEBROW_CLASS,
-  PANEL,
   PageHero,
   PhotoFrame,
   SectionBand,
@@ -35,11 +34,11 @@ const FACTS = [
   { title: 'Author', detail: 'Beyond the Assessment' },
 ] as const;
 
-const PROSE = 'max-w-[36em] text-white/80';
+const PROSE = 'max-w-[36em] text-ink/80';
 
 const About = () => {
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="About Christian Perez"
         description="Christian Perez: Green Beret and Special Forces Medic (18D) to Founder & CEO of QDEV INC and Altivum Inc. A journey of service, leadership, and innovation."
@@ -87,13 +86,16 @@ const About = () => {
           />
         }
         below={
-          <ul className="mt-8 grid list-none grid-cols-2 gap-2.5 md:grid-cols-4">
-            {FACTS.map((fact) => (
-              <li key={fact.title} className={`${PANEL} px-4 py-3.5`}>
-                <span className="block text-[0.9375rem] font-semibold leading-tight tracking-[-0.02em] text-white">
+          <ul className="mt-12 grid list-none grid-cols-2 border-t border-ink/20 md:mt-16 md:grid-cols-4">
+            {FACTS.map((fact, index) => (
+              <li key={fact.title} className="border-b border-ink/20 py-5 pr-4 md:border-b-0">
+                <span aria-hidden="true" className="label-mono block text-accent">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="type-display mt-3 block text-[clamp(1.5rem,1rem+1.6vw,2.5rem)] text-ink">
                   {fact.title}
                 </span>
-                <span className="mt-1 block text-[0.8125rem] leading-snug text-altivum-silver">{fact.detail}</span>
+                <span className="label-mono mt-2 block normal-case tracking-[0.04em] text-muted">{fact.detail}</span>
               </li>
             ))}
           </ul>
@@ -106,9 +108,9 @@ const About = () => {
           Boston
         </SectionHeading>
         <p className={PROSE} style={typography.readingText}>
-          I was born in <span className="text-white">Guatemala City</span> and came to the United States with my family
-          when I was two. <span className="text-white">Boston</span> shaped me. From enjoying Italian cuisine in the
-          North End to runs along the Charles River, the city's energy became part of who I am.
+          I was born in <span className="text-ink">Guatemala City</span> and came to the United States with my family
+          when I was two. <span className="text-ink">Boston</span> shaped me. From enjoying Italian cuisine in the North
+          End to runs along the Charles River, the city's energy became part of who I am.
         </p>
       </SectionBand>
 
@@ -120,16 +122,15 @@ const About = () => {
               Service
             </SectionHeading>
             <p className={PROSE} style={typography.readingText}>
-              In <span className="text-white">2012</span>, I joined the Army and later earned my{' '}
-              <span className="text-altivum-gold">Green Beret</span> as a Special Forces Medic (18D). I was then
-              assigned to 1st Special Forces Group and soon thereafter deployed to{' '}
-              <span className="text-white">Afghanistan</span> with SFOD-A 1236, where I was awarded a{' '}
-              <span className="text-altivum-gold">Bronze Star</span>. After receiving an Honorable Discharge, I wrote{' '}
-              <ViewTransitionLink to="/beyond-the-assessment" className="text-altivum-gold italic link-underline">
+              In <span className="text-ink">2012</span>, I joined the Army and later earned my{' '}
+              <span className="text-accent">Green Beret</span> as a Special Forces Medic (18D). I was then assigned to
+              1st Special Forces Group and soon thereafter deployed to <span className="text-ink">Afghanistan</span>{' '}
+              with SFOD-A 1236, where I was awarded a <span className="text-accent">Bronze Star</span>. After receiving
+              an Honorable Discharge, I wrote{' '}
+              <ViewTransitionLink to="/beyond-the-assessment" className="text-accent italic link-underline">
                 Beyond the Assessment
               </ViewTransitionLink>
-              , a reflection on modern masculinity and a dedication to my son,{' '}
-              <span className="text-white">Elijah</span>.
+              , a reflection on modern masculinity and a dedication to my son, <span className="text-ink">Elijah</span>.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -167,18 +168,18 @@ const About = () => {
             </SectionHeading>
             <p className={PROSE} style={typography.readingText}>
               Throughout my military career, I watched the rapid evolution of computing and artificial intelligence. In{' '}
-              <span className="text-white">February 2025</span>, I founded{' '}
-              <ViewTransitionLink to="/altivum" className="text-altivum-gold link-underline">
+              <span className="text-ink">February 2025</span>, I founded{' '}
+              <ViewTransitionLink to="/altivum" className="text-accent link-underline">
                 Altivum Inc.
               </ViewTransitionLink>
               , a public benefit corporation dedicated to engineering AI systems that{' '}
-              <span className="text-white">empower people and organizations to adapt and excel</span>. I am also the
+              <span className="text-ink">empower people and organizations to adapt and excel</span>. I am also the
               Founder &amp; CEO of{' '}
               <a
                 href="https://quantumdev.io"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-altivum-gold link-underline"
+                className="text-accent link-underline"
               >
                 QDEV INC
               </a>
@@ -188,16 +189,17 @@ const About = () => {
         </div>
       </SectionBand>
 
-      {/* Core mission, with the page's one gold call to action */}
-      <SectionBand tone="navy">
+      {/* Core mission, on the red field, with the page's one call to action */}
+      <SectionBand tone="blue">
         <div className="grid items-start gap-8 md:grid-cols-2 md:gap-14">
           <div className="min-w-0">
             <p className={`${EYEBROW_CLASS} mb-3`}>What drives me</p>
             <h2
               id="what-drives-me"
-              className="mb-6 text-balance text-[2rem] font-semibold leading-[1.08] tracking-[-0.04em] text-white md:text-[3.25rem]"
+              className="type-display mb-6 text-balance text-[clamp(2.75rem,1.5rem+5vw,6rem)] text-ink"
             >
-              At my core, I'm a <span className="text-altivum-gold">builder</span>.
+              At my core, I'm a{' '}
+              <em className="font-serif font-normal normal-case italic tracking-normal text-accent">builder</em>.
             </h2>
             <p className={`${PROSE} mb-5`} style={typography.readingText}>
               I create systems that turn experience into opportunity. I work with veterans, students, and small
@@ -205,21 +207,21 @@ const About = () => {
             </p>
             <p className={PROSE} style={typography.readingText}>
               I believe the next decade belongs to those who understand how to combine{' '}
-              <span className="text-white">human judgment</span> with{' '}
-              <span className="text-white">intelligent machines</span>, and my mission is to ensure the people I serve
-              are among them.
+              <span className="text-ink">human judgment</span> with{' '}
+              <span className="text-ink">intelligent machines</span>, and my mission is to ensure the people I serve are
+              among them.
             </p>
           </div>
           <ViewTransitionLink
             to="/contact"
-            className="group flex flex-col gap-4 rounded-[1.5rem] bg-altivum-gold p-6 text-left transition duration-300 hover:bg-white"
+            className="group flex flex-col gap-5 bg-accent p-7 text-left text-on-accent transition-colors duration-300 hover:bg-ink hover:text-canvas md:p-9"
           >
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-altivum-dark/70">Connect</span>
-            <span className="text-balance text-2xl font-semibold leading-[1.15] tracking-[-0.035em] text-altivum-dark md:text-[1.75rem]">
+            <span className="label-mono">Connect</span>
+            <span className="type-display text-balance text-[clamp(2rem,1.2rem+2.4vw,3.25rem)]">
               Speaking, consulting, and thoughtful collaborations.
             </span>
-            <span className="text-altivum-dark/80">Tell me what you have in mind.</span>
-            <span className="inline-flex min-h-12 items-center gap-2.5 self-start rounded-full bg-altivum-dark px-5 text-sm font-medium text-altivum-gold transition duration-300 group-hover:scale-[1.03]">
+            <span>Tell me what you have in mind.</span>
+            <span className="label-mono inline-flex min-h-12 items-center gap-2.5 self-start border border-current px-5">
               Start a conversation <Icon name="north_east" />
             </span>
           </ViewTransitionLink>

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { typography } from './typography';
 
+const DISPLAY_KEYS = ['heroHeader', 'sectionHeader', 'cardTitleLarge'] as const;
+
 describe('typography', () => {
   const expectedKeys = [
     'heroHeader',
@@ -34,9 +36,9 @@ describe('typography', () => {
       expect(typography[key]).toHaveProperty(prop);
     });
 
-    it('should have fontFamily as a string containing Montserrat', () => {
+    it('should use the self-hosted family', () => {
       expect(typeof typography[key].fontFamily).toBe('string');
-      expect(typography[key].fontFamily).toContain('Montserrat');
+      expect(typography[key].fontFamily).toMatch(/Archivo Variable/);
     });
 
     it('should have fontWeight as a number', () => {
@@ -72,10 +74,12 @@ describe('typography', () => {
       });
     });
 
-    it('should use the same font family for all styles', () => {
-      const firstFamily = typography.heroHeader.fontFamily;
+    it('sets every style in the one family and condenses only the three largest', () => {
       expectedKeys.forEach((key) => {
-        expect(typography[key].fontFamily).toBe(firstFamily);
+        expect(typography[key].fontFamily).toBe(typography.bodyText.fontFamily);
+      });
+      DISPLAY_KEYS.forEach((key) => {
+        expect(parseFloat(String(typography[key].fontStretch))).toBeLessThan(100);
       });
     });
   });
@@ -89,9 +93,9 @@ describe('typography', () => {
   });
 
   describe('line height values', () => {
-    it('should have lineHeight between 1 and 2 for all styles', () => {
+    it('keeps lineHeight between 0.85 (poster headings) and 2', () => {
       expectedKeys.forEach((key) => {
-        expect(typography[key].lineHeight).toBeGreaterThanOrEqual(1);
+        expect(typography[key].lineHeight).toBeGreaterThanOrEqual(0.85);
         expect(typography[key].lineHeight).toBeLessThanOrEqual(2);
       });
     });

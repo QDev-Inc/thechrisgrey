@@ -64,7 +64,7 @@ describe('ServiceList', () => {
       render(<ServiceList services={[makeEntry({ cost_signal: 'low' })]} />);
       const badge = screen.getByText(COST_SIGNAL_LABELS.low);
       expect(badge).toBeInTheDocument();
-      expect(badge.className).toContain('text-altivum-gold');
+      expect(badge.className).toContain('text-accent');
     });
 
     it('should render the "Medium" badge for medium', () => {
@@ -90,7 +90,7 @@ describe('ServiceList', () => {
       const badge = screen.getByText('unbounded');
       expect(badge).toBeInTheDocument();
       expect(badge).toHaveAttribute('aria-label', 'Cost tier unbounded');
-      expect(badge.className).toContain('text-altivum-silver');
+      expect(badge.className).toContain('text-muted');
     });
   });
 });

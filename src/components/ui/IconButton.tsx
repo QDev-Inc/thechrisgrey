@@ -8,7 +8,7 @@ interface IconButtonProps {
 }
 
 export const IconButton = ({ icon, label, onClick, href, className = '' }: IconButtonProps) => {
-  const baseClasses = 'p-2 rounded-md transition-colors focus:outline-hidden focus:ring-2 focus:ring-altivum-gold';
+  const baseClasses = 'p-2 rounded-md transition-colors focus:outline-hidden focus:ring-2 focus:ring-accent';
 
   if (href) {
     return (

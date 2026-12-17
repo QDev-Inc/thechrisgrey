@@ -116,7 +116,7 @@ Two claims a neighboring personal site could not truthfully copy:
 
 **Hard constraints future work must respect**
 
-- **No Google Fonts, ever.** Typography uses locally bundled Montserrat with
+- **No Google Fonts, ever.** Typography uses locally bundled Archivo, JetBrains Mono and Instrument Serif with
   system fallbacks. Font assets must remain self-hosted.
 - **No emojis anywhere in the UI** — user-facing text, buttons, labels,
   placeholders included. Icons are Material Icons (`<span className="material-icons">`)

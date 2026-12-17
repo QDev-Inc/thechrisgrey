@@ -28,7 +28,10 @@ describe('BlogPostCard compactOnMobile', () => {
     expect(screen.getByText(post.excerpt).className).toContain('max-md:hidden');
     expect(screen.getByRole('link', { name: 'Business' }).parentElement?.className).toContain('max-md:hidden');
     expect(screen.getByText(/read article/i).className).toContain('max-md:hidden');
-    expect(screen.getByRole('article').className).toContain('blog-card-compact');
+    // The row is marked with a data attribute, not the old `blog-card-compact`
+    // class: that class shrank the title to 17px through index.css, which the
+    // display-type rows no longer want.
+    expect(screen.getByRole('article')).toHaveAttribute('data-compact');
   });
 
   it('renders exactly one heading and one title link, so ids are not duplicated', () => {
@@ -40,6 +43,6 @@ describe('BlogPostCard compactOnMobile', () => {
   it('leaves the default listing card untouched', () => {
     renderCard(false);
     expect(screen.getByText(post.excerpt).className).not.toContain('max-md:hidden');
-    expect(screen.getByRole('article').className).not.toContain('blog-card-compact');
+    expect(screen.getByRole('article')).not.toHaveAttribute('data-compact');
   });
 });

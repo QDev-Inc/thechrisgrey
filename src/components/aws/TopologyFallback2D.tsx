@@ -43,7 +43,12 @@ export function TopologyFallback2D() {
 
   return (
     <div>
-      <svg viewBox="0 0 500 400" className="w-full" role="img" aria-label="AWS infrastructure topology diagram">
+      <svg
+        viewBox="60 45 450 340"
+        className="mx-auto w-full max-w-4xl border border-ink/15"
+        role="img"
+        aria-label="AWS infrastructure topology diagram"
+      >
         {/* Connection lines */}
         {connectionLines.map((line) => (
           <line
@@ -52,7 +57,7 @@ export function TopologyFallback2D() {
             y1={line.y1}
             x2={line.x2}
             y2={line.y2}
-            stroke="rgba(197,165,114,0.2)"
+            stroke="color-mix(in oklab, var(--color-ink) 35%, transparent)"
             strokeWidth={1}
             strokeDasharray="4 4"
           />

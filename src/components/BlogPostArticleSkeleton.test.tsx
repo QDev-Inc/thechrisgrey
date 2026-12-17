@@ -43,12 +43,13 @@ describe('BlogPostArticleSkeleton', () => {
 
   it('should mirror the real article layout so content does not jump on load', () => {
     const { container } = render(<BlogPostArticleSkeleton />);
-    // BlogPost's hero column is max-w-4xl at pt-24 + pt-16, over an absolute
-    // h-[50vh] background; its body column is max-w-3xl.
+    // BlogPost's hero sits in the page container at pt-24 and ends on a wide
+    // cover (16:9, 21:9 from md); its body is a 12-column grid whose reading
+    // column is capped at 42rem.
     const heroSection = container.querySelector('section.pt-24');
     expect(heroSection).toBeInTheDocument();
-    expect(heroSection?.querySelector('.absolute.h-\\[50vh\\]')).toBeInTheDocument();
-    expect(heroSection?.querySelector('.max-w-4xl.pt-16')).toBeInTheDocument();
-    expect(container.querySelector('.max-w-3xl')).toBeInTheDocument();
+    expect(heroSection?.querySelector('.max-w-\\[90rem\\]')).toBeInTheDocument();
+    expect(heroSection?.querySelector('.aspect-video.md\\:aspect-\\[21\\/9\\]')).toBeInTheDocument();
+    expect(container.querySelector('.lg\\:grid-cols-12 .max-w-\\[42rem\\]')).toBeInTheDocument();
   });
 });

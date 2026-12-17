@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Line, PointMaterial } from '@react-three/drei';
 import * as THREE from 'three';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface ClusterEdgeProps {
   start: [number, number, number];
@@ -12,6 +13,7 @@ interface ClusterEdgeProps {
 const PARTICLE_COUNT = 10;
 
 export function ClusterEdge({ start, end }: ClusterEdgeProps) {
+  const colors = useThemeColors();
   const pointsRef = useRef<THREE.Points>(null);
   // Reactive — re-renders if the visitor toggles the OS reduced-motion setting.
   const reducedMotion = useReducedMotion();
@@ -58,14 +60,14 @@ export function ClusterEdge({ start, end }: ClusterEdgeProps) {
   return (
     <group>
       {/* Connection line */}
-      <Line points={[start, end]} color="#C5A572" opacity={0.15} transparent lineWidth={1} />
+      <Line points={[start, end]} color={colors.ink} opacity={0.28} transparent lineWidth={1} />
 
       {/* Traveling particles */}
       <points ref={pointsRef}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} count={PARTICLE_COUNT} />
         </bufferGeometry>
-        <PointMaterial size={0.04} color="#C5A572" transparent opacity={0.6} />
+        <PointMaterial size={0.05} color={colors.accent} transparent opacity={0.9} />
       </points>
     </group>
   );

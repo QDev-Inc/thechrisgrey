@@ -3,13 +3,16 @@ import { SEO } from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import ResponsiveImage from '../components/ResponsiveImage';
 import foundationImage from '../assets/foundation.webp?responsive';
 import { typography } from '../utils/typography';
 import { foundationFAQs, buildFoundationOrganizationSchema } from '../utils/schemas';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
-import QuestionHeading from '../components/aeo/QuestionHeading';
+import Icon from '../components/icons/Icon';
+import { BUTTON_OUTLINE, BUTTON_SOLID, PhotoFrame } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
+import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
+import { CountUp, HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
 const breadcrumbs = [
@@ -47,15 +50,9 @@ const FOCUS_AREAS = [
 const FOUNDATION_URL = 'https://altivumfoundation.org';
 const GIVE_URL = 'https://altivumfoundation.org/give';
 
-// Shared external CTA button — used in both the hero and the closing CTA. The
-// gold/outline variants share every style except color treatment; `fullWidth`
-// adds the mobile full-bleed sizing the closing CTA uses.
-const ctaButtonBase =
-  'inline-block px-8 py-4 font-semibold rounded-sm active:scale-[0.98] transition-all duration-300 touch-manipulation min-h-[48px]';
-const ctaButtonVariant = {
-  gold: 'bg-altivum-gold text-altivum-dark hover:bg-altivum-gold/90 hover:shadow-[0_0_20px_rgba(197,165,114,0.3)]',
-  outline: 'bg-transparent border-2 border-altivum-gold text-altivum-gold hover:bg-altivum-gold/10',
-} as const;
+// Shared external CTA button, used in both the hero and the closing CTA.
+// `fullWidth` stretches the button across its column with the arrow at the far edge.
+const ctaButtonVariant = { gold: BUTTON_SOLID, outline: BUTTON_OUTLINE } as const;
 
 interface FoundationCtaButtonProps {
   href: string;
@@ -69,15 +66,21 @@ const FoundationCtaButton = ({ href, variant, fullWidth = false, children }: Fou
     href={href}
     target="_blank"
     rel="noopener noreferrer"
-    className={`${fullWidth ? 'w-full sm:w-auto ' : ''}${ctaButtonBase} ${ctaButtonVariant[variant]}`}
+    className={`${ctaButtonVariant[variant]} group ${fullWidth ? 'w-full justify-between' : ''}`}
   >
     {children}
+    <Icon
+      name="north_east"
+      className="text-lg transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+    />
   </a>
 );
 
+const STAT_FIGURE = 'type-display block text-ink text-[clamp(5rem,23vw,8.5rem)] md:text-[clamp(4rem,10vw,8.75rem)]';
+
 const Foundation = () => {
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="The Altivum Foundation"
         description="The Altivum Foundation is a 501(c)(3) nonprofit funding U.S. military veterans pursuing education in cloud, AI, robotics, and cybersecurity at no cost."
@@ -89,209 +92,206 @@ const Foundation = () => {
         structuredData={[buildFoundationOrganizationSchema()]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". */}
-      <div className="pt-24 pb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
-
       {/* Hero */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden opacity-0 animate-fade-in">
-        <div className="absolute inset-0">
-          <ResponsiveImage
-            src={foundationImage}
-            alt="Veterans pursuing education in technology"
-            sizes="100vw"
-            className="w-full h-full object-cover opacity-40"
-            priority
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-altivum-dark via-altivum-dark/80 to-altivum-dark/40" />
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 md:py-32">
-          <div className="max-w-4xl mx-auto text-center">
-            <p className="text-altivum-gold uppercase tracking-[0.3em] mb-4 sm:mb-6" style={typography.smallText}>
-              The Altivum Foundation
-            </p>
-            <h1 className="text-white mb-6 sm:mb-8" style={typography.heroHeader}>
-              Veteran scholarships in AI, Cloud, Robotics &amp; Cybersecurity.
-            </h1>
-            <div className="h-px w-16 bg-altivum-gold mx-auto mb-6 sm:mb-8" />
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/foundation']} className="max-w-2xl mx-auto mb-8 sm:mb-10" />
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <FoundationCtaButton href={FOUNDATION_URL} variant="gold">
-                Visit altivumfoundation.org
-              </FoundationCtaButton>
-              <FoundationCtaButton href={GIVE_URL} variant="outline">
-                Give Now
-              </FoundationCtaButton>
+      <HeroIntro>
+        <section className="relative overflow-hidden border-b border-ink/15 pb-12 pt-24 md:pb-20 md:pt-28">
+          <span
+            aria-hidden="true"
+            className="vertical-label label-mono absolute bottom-16 left-4 hidden text-muted min-[100rem]:block"
+          >
+            501(c)(3) nonprofit
+          </span>
+          <div className={PAGE_CONTAINER}>
+            {/* Visible breadcrumb trail, mirroring the BreadcrumbList JSON-LD from <SEO>. */}
+            <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
+            <div className="grid items-end gap-x-10 gap-y-12 lg:grid-cols-12">
+              <div className="flex min-w-0 flex-col items-start gap-6 lg:col-span-8">
+                <Eyebrow>The Altivum Foundation</Eyebrow>
+                <h1 className="type-display text-balance text-[clamp(2.5rem,0.9rem+5.6vw,6.25rem)] text-ink">
+                  Veteran scholarships in AI, Cloud, Robotics{' '}
+                  <em className="font-serif font-normal normal-case italic tracking-normal text-accent">&amp;</em>{' '}
+                  Cybersecurity.
+                </h1>
+                {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
+                <DirectAnswerSummary text={AEO_SUMMARIES['/foundation']} className="max-w-[34em]" />
+                <div data-intro className="flex flex-wrap gap-2.5">
+                  <FoundationCtaButton href={FOUNDATION_URL} variant="gold">
+                    Visit altivumfoundation.org
+                  </FoundationCtaButton>
+                  <FoundationCtaButton href={GIVE_URL} variant="outline">
+                    Give Now
+                  </FoundationCtaButton>
+                </div>
+              </div>
+              <div data-intro className="relative min-w-0 lg:col-span-4">
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-3 -top-3 size-20 bg-accent md:-left-4 md:-top-4 md:size-28"
+                />
+                <div
+                  aria-hidden="true"
+                  className="plus-grid absolute -bottom-8 -right-8 left-1/3 top-1/2 hidden md:block"
+                />
+                <Parallax className="relative">
+                  <PhotoFrame
+                    src={foundationImage}
+                    alt="Veterans pursuing education in technology"
+                    sizes="(min-width: 1024px) 30vw, 100vw"
+                    className="aspect-[4/3] lg:aspect-[4/5]"
+                    position="62% 50%"
+                    priority
+                  />
+                </Parallax>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </HeroIntro>
 
       {/* Vision */}
-      <section className="py-24 md:py-32">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-          <p className="text-altivum-gold uppercase tracking-[0.25em] mb-4" style={typography.smallText}>
-            Our Vision
-          </p>
-          <QuestionHeading as="h2" className="mb-6">
-            What is the Altivum Foundation's vision?
-          </QuestionHeading>
-          <div className="h-px w-16 bg-altivum-gold/60 mx-auto mb-8" />
-          <p className="text-altivum-silver" style={typography.subtitle}>
-            The men and women who served this country bring discipline, adaptability, and leadership forged under
-            pressure. The industries shaping the next century — cloud computing, artificial intelligence, robotics, and
-            cybersecurity — need exactly those qualities. The Altivum Foundation exists to connect the two.
-          </p>
+      <section className="band-inverse py-16 md:py-28">
+        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-8 lg:grid-cols-12`}>
+          <div className="lg:col-span-5">
+            <Eyebrow className="mb-5">Our Vision</Eyebrow>
+            <DisplayHeading size="lg">What is the Altivum Foundation's vision?</DisplayHeading>
+          </div>
+          <Reveal className="lg:col-span-7 lg:pt-10">
+            <p className={STATEMENT}>
+              The men and women who served this country bring discipline, adaptability, and leadership forged under
+              pressure. The industries shaping the next century — cloud computing, artificial intelligence, robotics,
+              and cybersecurity — need exactly those qualities. The Altivum Foundation exists to connect the two.
+            </p>
+          </Reveal>
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="py-16 md:py-20 bg-altivum-navy/30 border-y border-altivum-slate/20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 text-center">
-            <div>
-              <p className="text-altivum-gold" style={typography.heroHeader}>
-                200K+
+      {/* Stats: the page's one red moment. */}
+      <section className="band-signal py-14 md:py-24">
+        <div className={PAGE_CONTAINER}>
+          <ul className="grid list-none gap-y-10 md:grid-cols-3 md:gap-x-10">
+            <li className="border-t border-ink/50 pt-5">
+              <p className={STAT_FIGURE}>
+                <CountUp value={200} suffix="K+" />
               </p>
-              <p className="text-altivum-silver mt-2" style={typography.bodyText}>
+              <p className="mt-3 max-w-[16em] text-ink" style={typography.bodyText}>
                 Veterans transition out of service annually
               </p>
-            </div>
-            <div>
-              <p className="text-altivum-gold" style={typography.heroHeader}>
-                3.5M
+            </li>
+            <li className="border-t border-ink/50 pt-5">
+              <p className={STAT_FIGURE}>
+                <CountUp value={3.5} decimals={1} suffix="M" />
               </p>
-              <p className="text-altivum-silver mt-2" style={typography.bodyText}>
+              <p className="mt-3 max-w-[16em] text-ink" style={typography.bodyText}>
                 Tech jobs unfilled in the United States
               </p>
-            </div>
-            <div>
-              <p className="text-altivum-gold" style={typography.heroHeader}>
-                $0
-              </p>
-              <p className="text-altivum-silver mt-2" style={typography.bodyText}>
+            </li>
+            <li className="border-t border-ink/50 pt-5">
+              <p className={`${STAT_FIGURE} !text-accent`}>$0</p>
+              <p className="mt-3 max-w-[16em] text-ink" style={typography.bodyText}>
                 Cost to our scholars
               </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Focus Areas */}
-      <section className="py-24 md:py-32">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="text-center mb-16 md:mb-20">
-            <p className="text-altivum-gold uppercase tracking-[0.25em] mb-4" style={typography.smallText}>
-              Eligible Paths
-            </p>
-            <QuestionHeading as="h2" className="mb-4">
-              What fields does the Foundation fund?
-            </QuestionHeading>
-            <p className="text-altivum-silver max-w-2xl mx-auto" style={typography.subtitle}>
-              Four fields. Each rewards exactly the skills veterans already have.
-            </p>
-          </div>
-
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 list-none">
-            {FOCUS_AREAS.map((area) => (
-              <li
-                key={area.ordinal}
-                className="p-8 bg-altivum-navy/30 border border-altivum-slate/30 rounded-lg hover:border-altivum-gold/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 group"
-              >
-                <p className="text-altivum-gold/80 mb-3" style={typography.smallText}>
-                  {area.ordinal}
-                </p>
-                <QuestionHeading as="h3" className="mb-4 group-hover:text-altivum-gold transition-colors">
-                  {`Why ${area.name}?`}
-                </QuestionHeading>
-                <p className="text-altivum-silver" style={typography.bodyText}>
-                  {area.description}
-                </p>
-              </li>
-            ))}
+            </li>
           </ul>
         </div>
       </section>
 
-      {/* Founder tie-in */}
-      <section className="py-24 md:py-32 bg-altivum-navy/10">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="border-l-4 border-altivum-gold pl-6 md:pl-8">
-            <p className="text-altivum-gold uppercase tracking-[0.25em] mb-3" style={typography.smallText}>
-              Founder &amp; President
+      {/* Focus Areas */}
+      <section className="bg-canvas py-16 md:py-28">
+        <div className={PAGE_CONTAINER}>
+          <div className="mb-10 grid gap-6 md:mb-16 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <Eyebrow className="mb-5">Eligible Paths</Eyebrow>
+              <DisplayHeading>What fields does the Foundation fund?</DisplayHeading>
+            </div>
+            <p className="max-w-sm text-ink lg:col-span-4 lg:justify-self-end" style={typography.subtitle}>
+              Four fields. Each rewards exactly the skills veterans already have.
             </p>
-            <QuestionHeading as="h2" className="mb-6">
-              Why did I build the Foundation?
-            </QuestionHeading>
-            <div className="space-y-4">
-              <p className="text-altivum-silver" style={typography.bodyText}>
+          </div>
+
+          <Reveal as="ul" className="list-none border-t border-ink/20">
+            {FOCUS_AREAS.map((area) => (
+              <li key={area.ordinal} className={ROW}>
+                <div data-reveal className="relative grid gap-x-8 gap-y-3 py-7 md:grid-cols-12 md:items-center md:py-9">
+                  <p className="label-mono text-accent md:col-span-1">{area.ordinal}</p>
+                  <DisplayHeading
+                    as="h3"
+                    size="md"
+                    className="transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] md:col-span-6 md:group-hover:translate-x-3"
+                  >
+                    {`Why ${area.name}?`}
+                  </DisplayHeading>
+                  <p className="max-w-lg text-muted md:col-span-5" style={typography.bodyText}>
+                    {area.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Founder tie-in */}
+      <section className="band-inverse py-16 md:py-28">
+        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-8 lg:grid-cols-12`}>
+          <div className="lg:col-span-5">
+            <Eyebrow className="mb-5">Founder &amp; President</Eyebrow>
+            <DisplayHeading size="lg">Why did I build the Foundation?</DisplayHeading>
+          </div>
+          <div className="lg:col-span-6 lg:col-start-7 lg:pt-10">
+            <div className="max-w-[38em] space-y-5">
+              <p className="text-ink" style={typography.readingText}>
                 When I took off the uniform, the path from special operations to cloud architecture was not a roadmap.
                 It was a lot of self-funded certifications, late nights, and the sense that a generation of proven
                 leaders was being locked out of the industries that needed them most.
               </p>
-              <p className="text-altivum-silver" style={typography.bodyText}>
+              <p className="text-muted" style={typography.readingText}>
                 The Altivum Foundation exists because certification costs are prohibitive and training programs are
                 fragmented. The veterans who can lead a team through a combat zone can lead an engineering team through
                 a product launch — if someone gives them the technical foundation.
               </p>
-              <p className="text-altivum-silver" style={typography.bodyText}>
+              <p className="text-muted" style={typography.readingText}>
                 This is that foundation. A 501(c)(3) nonprofit (EIN 41-4163272) that funds the education at no cost to
                 the scholar, with every contribution fully tax-deductible.
               </p>
             </div>
-            <div className="mt-8">
-              <ViewTransitionLink
-                to="/about"
-                className="inline-flex items-center text-altivum-gold hover:text-altivum-gold/80 transition-colors group"
-                style={typography.bodyText}
-              >
-                More about Christian
-                <svg
-                  className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </ViewTransitionLink>
-            </div>
+            <ViewTransitionLink
+              to="/about"
+              className="group label-mono mt-8 inline-flex min-h-12 items-center gap-4 border-b border-ink pb-1 text-ink transition-colors hover:border-accent hover:text-accent touch-manipulation"
+            >
+              More about Christian
+              <Icon
+                name="arrow_forward"
+                className="text-base transition-transform duration-300 group-hover:translate-x-1"
+              />
+            </ViewTransitionLink>
           </div>
         </div>
       </section>
 
       {/* CTA */}
-      <section className="py-24 md:py-32 bg-linear-to-br from-altivum-navy to-altivum-blue">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-          <QuestionHeading as="h2" className="mb-6">
-            Ready to invest in a veteran's future?
-          </QuestionHeading>
-          <p className="text-altivum-silver mb-4" style={typography.subtitle}>
-            Every contribution is tax-deductible.
-          </p>
-          <p className="text-altivum-silver/70 mb-10" style={typography.smallText}>
-            501(c)(3) &middot; EIN 41-4163272
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <FoundationCtaButton href={GIVE_URL} variant="gold" fullWidth>
-              Give Now
-            </FoundationCtaButton>
-            <FoundationCtaButton href={FOUNDATION_URL} variant="outline" fullWidth>
-              Visit altivumfoundation.org
-            </FoundationCtaButton>
+      <section className="bg-canvas py-16 md:py-28">
+        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-10 lg:grid-cols-12 lg:items-end`}>
+          <DisplayHeading className="lg:col-span-8">Ready to invest in a veteran's future?</DisplayHeading>
+          <div className="lg:col-span-4">
+            <p className="mb-2 text-ink" style={typography.subtitle}>
+              Every contribution is tax-deductible.
+            </p>
+            <p className="label-mono mb-7 text-muted">501(c)(3) &middot; EIN 41-4163272</p>
+            <div className="flex flex-col gap-3">
+              <FoundationCtaButton href={GIVE_URL} variant="gold" fullWidth>
+                Give Now
+              </FoundationCtaButton>
+              <FoundationCtaButton href={FOUNDATION_URL} variant="outline" fullWidth>
+                Visit altivumfoundation.org
+              </FoundationCtaButton>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={foundationFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004). */}
-      <FAQSection faqs={foundationFAQs} />
+      <FAQSection faqs={foundationFAQs} align="page" />
 
       <NewsletterCTA
         source="foundation"

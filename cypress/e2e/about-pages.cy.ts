@@ -135,8 +135,8 @@ describe('Beyond the Assessment Page', () => {
     cy.url().should('include', '/beyond-the-assessment');
   });
 
-  it('should have a visually hidden h1 for accessibility', () => {
-    cy.get('h1').should('exist');
+  it('should name the book in a text h1', () => {
+    cy.get('h1').should('be.visible');
     cy.get('h1').should('contain.text', 'Beyond the Assessment');
   });
 
@@ -145,7 +145,7 @@ describe('Beyond the Assessment Page', () => {
   });
 
   it('should display the book hero image', () => {
-    cy.get('img[alt="Beyond the Assessment"]').should('exist');
+    cy.get('img[alt="Christian Perez reading Beyond the Assessment"]').should('exist');
   });
 
   it('should display book content or description', () => {

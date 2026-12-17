@@ -4,9 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Navigation from '../../components/Navigation';
 
-// Mock static image imports
-vi.mock('../../assets/logo.png', () => ({ default: '/mock-logo.png' }));
-
 const renderNavigation = (route = '/') => {
   return render(
     <MemoryRouter initialEntries={[route]}>
@@ -21,12 +18,10 @@ describe('Navigation Integration', () => {
   });
 
   describe('Desktop navigation links', () => {
-    it('renders the site logo and name', () => {
+    it('renders the wordmark as a link home', () => {
       renderNavigation();
 
-      const logo = screen.getByAltText('TCG Logo');
-      expect(logo).toBeInTheDocument();
-
+      expect(screen.getByRole('link', { name: /christian perez, home/i })).toHaveAttribute('href', '/');
       expect(screen.getByText('CHRISTIAN')).toBeInTheDocument();
       expect(screen.getByText('PEREZ')).toBeInTheDocument();
       expect(screen.getByText('thechrisgrey')).toBeInTheDocument();

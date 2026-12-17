@@ -21,7 +21,7 @@ describe('ForgetStatusBanner', () => {
 
   it('styles a failure distinctly from a success', () => {
     render(<ForgetStatusBanner status={{ ok: false, message: 'Unable to clear right now.' }} onDismiss={vi.fn()} />);
-    expect(screen.getByText('Unable to clear right now.').closest('p')?.className).toContain('text-red-300');
+    expect(screen.getByText('Unable to clear right now.').closest('p')?.className).toContain('text-accent');
     expect(document.querySelector('[data-material-icon="error_outline"]')).not.toBeNull();
   });
 

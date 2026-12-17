@@ -3,7 +3,7 @@ import Icon from '../icons/Icon';
 
 /**
  * The composer. Silver text here never goes below /80 — same floor CapabilityIntro
- * documents: on this surface altivum-silver/80 clears 4.5:1 while /70 lands near
+ * documents: on this surface muted/80 clears 4.5:1 while /70 lands near
  * 4.3:1 and /50 near 2.8:1, and both the placeholder and the character counter are
  * smallText. The disabled send icon is exempt (WCAG excuses inactive controls).
  */
@@ -17,9 +17,11 @@ interface ChatInputProps {
   onSend: (message: string) => void;
   disabled?: boolean;
   ref?: Ref<ChatInputHandle>;
+  /** Extra classes for the composer bar, e.g. the page's wider side padding. */
+  className?: string;
 }
 
-const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
+const ChatInput = ({ onSend, disabled = false, ref, className = '' }: ChatInputProps) => {
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -77,9 +79,10 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
   const hasValue = value.trim().length > 0;
 
   return (
-    <div className="border-t border-white/10 bg-altivum-navy/50 backdrop-blur-xs p-4">
-      <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
-        <div className="relative">
+    <div className={`shrink-0 border-t border-ink/15 bg-canvas p-4 ${className}`}>
+      <form onSubmit={handleSubmit}>
+        {/* One square bar: the field, then the send action as a solid accent block. */}
+        <div className="flex items-stretch">
           {/* The composer is deliberately NOT `disabled` while a response is in
               flight. A browser blurs an element the instant it becomes disabled,
               so every turn dropped focus to document.body and nothing put it
@@ -100,7 +103,7 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
             aria-busy={disabled}
             rows={1}
             maxLength={4000}
-            className="w-full pl-4 pr-12 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-altivum-silver/80 focus:outline-hidden focus:border-altivum-gold transition-colors duration-200 resize-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none"
+            className="min-w-0 flex-1 px-4 py-3 bg-surface border border-r-0 border-ink/25 text-ink placeholder-muted/80 focus:outline-hidden focus:border-ink transition-colors duration-200 resize-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none"
             style={{
               minHeight: '48px',
               maxHeight: '200px',
@@ -109,8 +112,10 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
           <button
             type="submit"
             disabled={!hasValue || disabled}
-            className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors duration-200 ${
-              hasValue && !disabled ? 'text-altivum-gold hover:text-white' : 'text-altivum-silver/50 cursor-not-allowed'
+            className={`inline-flex min-h-12 w-14 shrink-0 items-center justify-center border transition-colors duration-200 touch-manipulation ${
+              hasValue && !disabled
+                ? 'border-accent bg-accent text-on-accent hover:border-ink hover:bg-ink hover:text-canvas'
+                : 'border-ink/25 bg-surface text-muted/50 cursor-not-allowed'
             }`}
             aria-label="Send message"
           >
@@ -118,10 +123,10 @@ const ChatInput = ({ onSend, disabled = false, ref }: ChatInputProps) => {
           </button>
         </div>
         {value.length > 0 && (
-          <div className="mt-1 text-right pr-1">
+          <div className="mt-1.5 text-right">
             <span
-              className={`text-xs tabular-nums transition-colors duration-200 ${
-                value.length > 3600 ? 'text-altivum-gold' : 'text-altivum-silver/80'
+              className={`label-mono tabular-nums transition-colors duration-200 ${
+                value.length > 3600 ? 'text-accent' : 'text-muted/80'
               }`}
             >
               {value.length}/4,000

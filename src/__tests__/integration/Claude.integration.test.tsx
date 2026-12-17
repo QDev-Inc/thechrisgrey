@@ -6,15 +6,6 @@ import Claude from '../../pages/Claude';
 
 // Mock responsive image imports (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Each mock returns the ResponsiveImageSource shape.
-vi.mock('../../assets/claude-hero.png?responsive', () => ({
-  default: {
-    fallback: { src: '/mock-claude-hero.png', width: 1200, height: 630 },
-    avif: [{ src: '/mock-claude-hero.avif', width: 1200 }],
-    webp: [{ src: '/mock-claude-hero.webp', width: 1200 }],
-    width: 1200,
-    height: 630,
-  },
-}));
 vi.mock('../../assets/claude-bedrock-cert.png?responsive', () => ({
   default: {
     fallback: { src: '/mock-claude-bedrock-cert.png', width: 1000, height: 750 },
@@ -25,18 +16,9 @@ vi.mock('../../assets/claude-bedrock-cert.png?responsive', () => ({
   },
 }));
 
-// Mock GSAP (ArchitectureXRay timeline animations)
-vi.mock('gsap', () => ({
-  default: {
-    from: vi.fn(),
-    to: vi.fn(),
-    timeline: vi.fn(() => ({
-      to: vi.fn().mockReturnThis(),
-      play: vi.fn(),
-      kill: vi.fn(),
-    })),
-  },
-}));
+// Mock GSAP (ArchitectureXRay timeline animations, scroll-linked motion)
+vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 
 // Mock useMediaQuery to return desktop layout for ArchitectureXRay
 vi.mock('../../hooks/useMediaQuery', () => ({
@@ -74,20 +56,35 @@ const renderClaude = () => {
 
 describe('Claude Page Integration', () => {
   describe('Hero section', () => {
-    it('renders the hero image with correct alt text', () => {
+    it('sets the page title as real text, not a wordmark image', () => {
       renderClaude();
-      const heroImage = screen.getByAltText('Applied — Claude by Anthropic');
-      expect(heroImage).toBeInTheDocument();
-      expect(heroImage.tagName).toBe('IMG');
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading).toHaveTextContent('Claude');
+      expect(heading.querySelector('img')).toBeNull();
+      expect(screen.queryByAltText('Applied — Claude by Anthropic')).not.toBeInTheDocument();
     });
 
-    it('renders an accessible sr-only h1 heading', () => {
+    it('puts the direct-answer summary ahead of the first h2', () => {
+      const { container } = renderClaude();
+      const summary = container.querySelector('[data-aio-summary]');
+      const firstH2 = container.querySelector('h2');
+      expect(summary).not.toBeNull();
+      expect(firstH2).not.toBeNull();
+      expect(summary!.compareDocumentPosition(firstH2!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('links to the public Claude artifacts profile', () => {
       renderClaude();
-      const heading = screen.getByRole('heading', {
-        level: 1,
-        name: /claude - applied ai engineer/i,
-      });
-      expect(heading).toBeInTheDocument();
+      const link = screen.getByRole('link', { name: /see my public claude artifacts/i });
+      expect(link).toHaveAttribute('href');
+    });
+
+    it('renders an h1 whose full text carries the role', () => {
+      renderClaude();
+      // The visible title is "Claude"; the role rides along for assistive tech
+      // and crawlers, so the h1 text is unchanged from the previous design.
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading.textContent).toBe('Claude - Applied AI Engineer');
     });
   });
 

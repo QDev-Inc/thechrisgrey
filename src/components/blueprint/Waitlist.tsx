@@ -95,74 +95,90 @@ export function Waitlist({
   };
 
   const isLoading = status.kind === 'loading';
-  const padding = compact ? 'p-5' : 'p-6';
 
+  // No box of its own: the block takes the colours of whatever band it sits on
+  // (the red call-to-action field on /blueprint, the page canvas elsewhere).
   return (
-    <div
-      className={`rounded-lg border border-altivum-gold/20 bg-linear-to-br from-altivum-navy/80 to-altivum-blue/40 ${padding}`}
-    >
-      {heading && (
-        <h3 className="text-white mb-2" style={compact ? typography.cardTitleSmall : typography.cardTitleLarge}>
-          {heading}
-        </h3>
-      )}
-      {subheading && (
-        <p className="text-altivum-silver mb-4" style={typography.bodyText}>
-          {subheading}
-        </p>
-      )}
-
-      {status.kind === 'success' ? (
-        <div className="flex items-start gap-2 text-emerald-300" style={typography.bodyText} role="status">
-          <Icon name="mark_email_read" className="text-sm mt-0.5" aria-hidden="true" />
-          <span>Check your inbox and confirm your email to join the Blueprint waitlist.</span>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-          <label htmlFor="blueprint-waitlist-email" className="sr-only">
-            Email address
-          </label>
-          <input
-            id="blueprint-waitlist-email"
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (status.kind === 'error') setStatus({ kind: 'idle' });
-            }}
-            placeholder="you@example.com"
-            disabled={isLoading}
-            required
-            className="flex-1 px-4 py-2.5 bg-altivum-dark border border-white/10 rounded-md text-white placeholder:text-altivum-silver/60 focus:outline-hidden focus:border-altivum-gold/50 focus:ring-1 focus:ring-altivum-gold/30 transition-colors disabled:opacity-60"
-            aria-invalid={status.kind === 'error'}
-            aria-describedby={status.kind === 'error' ? 'blueprint-waitlist-error' : undefined}
-          />
-          <button
-            type="submit"
-            disabled={isLoading}
-            className={`inline-flex items-center justify-center px-5 py-2.5 rounded-md border transition-colors ${
-              isLoading
-                ? 'border-white/10 bg-altivum-slate/40 text-altivum-silver cursor-not-allowed'
-                : 'border-altivum-gold/60 bg-altivum-gold text-altivum-dark hover:bg-white hover:border-white'
+    <div className={`grid items-end gap-8 lg:grid-cols-12 ${compact ? 'lg:gap-8' : 'lg:gap-14'}`}>
+      <div className="min-w-0 lg:col-span-7">
+        {heading && (
+          <h3
+            className={`type-display text-balance text-ink ${
+              compact ? 'text-[clamp(1.75rem,3vw,2.5rem)]' : 'text-[clamp(2.5rem,1rem+5.4vw,6rem)]'
             }`}
-            style={typography.smallText}
+            style={{ lineHeight: 0.9 }}
           >
-            {isLoading && (
-              <span
-                className="w-4 h-4 mr-2 border-2 border-altivum-dark/40 border-t-altivum-dark rounded-full animate-spin"
-                aria-hidden="true"
-              />
-            )}
-            {isLoading ? 'Joining…' : 'Join waitlist'}
-          </button>
-        </form>
-      )}
+            {heading}
+          </h3>
+        )}
+        {subheading && (
+          <p className={`max-w-[34em] text-ink ${heading ? 'mt-5' : ''}`} style={typography.bodyText}>
+            {subheading}
+          </p>
+        )}
+      </div>
 
-      {status.kind === 'error' && (
-        <p id="blueprint-waitlist-error" className="mt-3 text-rose-300" style={typography.smallText} role="alert">
-          {status.message}
-        </p>
-      )}
+      <div className="min-w-0 lg:col-span-5">
+        {status.kind === 'success' ? (
+          <div
+            className="flex items-start gap-3 border-t border-ink/40 pt-5 text-ink"
+            style={typography.bodyText}
+            role="status"
+          >
+            <Icon name="mark_email_read" className="mt-0.5 text-xl" aria-hidden="true" />
+            <span>Check your inbox and confirm your email to join the Blueprint waitlist.</span>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:flex-row">
+            <label htmlFor="blueprint-waitlist-email" className="sr-only">
+              Email address
+            </label>
+            <input
+              id="blueprint-waitlist-email"
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (status.kind === 'error') setStatus({ kind: 'idle' });
+              }}
+              placeholder="you@example.com"
+              disabled={isLoading}
+              required
+              className="min-h-12 min-w-0 flex-1 border border-ink/50 bg-transparent px-4 text-base text-ink placeholder:text-ink/65 transition-colors focus:border-ink disabled:opacity-60"
+              aria-invalid={status.kind === 'error'}
+              aria-describedby={status.kind === 'error' ? 'blueprint-waitlist-error' : undefined}
+            />
+            <button
+              type="submit"
+              disabled={isLoading}
+              className={`label-mono inline-flex min-h-12 items-center justify-center border px-6 transition-colors touch-manipulation ${
+                isLoading
+                  ? 'cursor-not-allowed border-ink/40 text-ink'
+                  : 'border-accent bg-accent text-on-accent hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98]'
+              }`}
+            >
+              {isLoading && (
+                <span
+                  className="mr-2 size-4 animate-spin rounded-full border-2 border-ink/40 border-t-ink"
+                  aria-hidden="true"
+                />
+              )}
+              {isLoading ? 'Joining…' : 'Join waitlist'}
+            </button>
+          </form>
+        )}
+
+        {status.kind === 'error' && (
+          <p
+            id="blueprint-waitlist-error"
+            className="mt-3 border-l-2 border-ink pl-3 text-ink"
+            style={typography.smallText}
+            role="alert"
+          >
+            {status.message}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -6,15 +6,6 @@ import AWS from '../../pages/AWS';
 
 // Mock responsive image imports (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Each mock returns the ResponsiveImageSource shape.
-vi.mock('../../assets/aws-hero.png?responsive', () => ({
-  default: {
-    fallback: { src: '/mock-aws-hero.png', width: 1366, height: 768 },
-    avif: [{ src: '/mock-aws-hero.avif', width: 1366 }],
-    webp: [{ src: '/mock-aws-hero.webp', width: 1366 }],
-    width: 1366,
-    height: 768,
-  },
-}));
 vi.mock('../../assets/aws-community-builder.webp?responsive', () => ({
   default: {
     fallback: { src: '/mock-aws-community-builder.webp', width: 1920, height: 1005 },
@@ -30,10 +21,9 @@ vi.mock('../../utils/checkWebGL', () => ({
   checkWebGLSupport: () => false,
 }));
 
-// Mock GSAP for FallbackDetail height animations
-vi.mock('gsap', () => ({
-  default: { from: vi.fn(), to: vi.fn() },
-}));
+// Mock GSAP (FallbackDetail height animation, scroll-linked band motion)
+vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 
 // Mock useFocusTrap for FallbackDetail
 vi.mock('../../hooks/useFocusTrap', () => ({
@@ -61,11 +51,21 @@ const renderAWS = () => {
 
 describe('AWS Page Integration', () => {
   describe('Hero section', () => {
-    it('renders the hero image with correct alt text', () => {
+    it('sets the page title as real text, not a wordmark image', () => {
       renderAWS();
-      const heroImage = screen.getByAltText('AWS - AI Engineering');
-      expect(heroImage).toBeInTheDocument();
-      expect(heroImage.tagName).toBe('IMG');
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading).toHaveTextContent('Amazon Web Services');
+      expect(heading.querySelector('img')).toBeNull();
+      expect(screen.queryByAltText('AWS - AI Engineering')).not.toBeInTheDocument();
+    });
+
+    it('puts the direct-answer summary ahead of the first h2', () => {
+      const { container } = renderAWS();
+      const summary = container.querySelector('[data-aio-summary]');
+      const firstH2 = container.querySelector('h2');
+      expect(summary).not.toBeNull();
+      expect(firstH2).not.toBeNull();
+      expect(summary!.compareDocumentPosition(firstH2!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('renders an accessible h1 heading for screen readers', () => {

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { SEO } from '../components/SEO';
-import Breadcrumbs from '../components/Breadcrumbs';
 import { typography } from '../utils/typography';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import builderQR from '../assets/builder-qr.png';
@@ -8,8 +7,9 @@ import { buildProfilePageSchema, linksFAQs } from '../utils/schemas';
 import { ogImageForUrl } from '../utils/ogCards';
 import { SOCIAL_LINKS } from '../constants/links';
 import SocialIcon from '../components/SocialIcon';
-import NewsletterCTA from '../components/NewsletterCTA';
-import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
+import NewsletterForm from '../components/NewsletterForm';
+import { PageHero, BUTTON_SOLID, BUTTON_OUTLINE } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
@@ -27,42 +27,76 @@ interface SocialLink {
   icon: ReactNode;
 }
 
+const number = (index: number) => String(index + 1).padStart(2, '0');
+
+/** Shared hover flood: the row fills with the accent colour from the bottom edge. */
+const ROW_FLOOD =
+  'absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100';
+const ROW_TEXT_FLIP = 'transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent';
+
 /**
- * A single social/contact card. Shared by the Personal and Company grids, which
- * were previously byte-identical markup.
+ * A numbered list of social/contact rows. Shared by the Personal and Company
+ * sections.
  *
- * `idPrefix` namespaces the card's h3 id so the Personal and Company grids —
+ * `idPrefix` namespaces each row's h3 id so the Personal and Company lists —
  * which share profile names like "Facebook", "X (Twitter)", "LinkedIn", and
  * "Email" — never produce duplicate slug-form IDs on the same page
  * (VAL-AEO-005).
  */
-const SocialCard = ({ social, idPrefix }: { social: SocialLink; idPrefix: string }) => (
-  <a
-    href={social.url}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="block p-6 rounded-lg border border-white/10 hover:border-altivum-gold/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 group bg-transparent"
-  >
-    <div className="flex items-center gap-4">
-      <div className="w-10 h-10 flex items-center justify-center text-altivum-gold/70 group-hover:text-altivum-gold transition-all shrink-0">
-        {social.icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3
-          id={`${idPrefix}${slugify(social.name)}`}
-          className="text-white group-hover:text-altivum-gold transition-colors"
-          style={typography.cardTitleSmall}
+const SocialRows = ({ socials, idPrefix }: { socials: SocialLink[]; idPrefix: string }) => (
+  <ol className="grid border-b border-ink/20 md:grid-cols-2 md:gap-x-10 lg:gap-x-16">
+    {socials.map((social, index) => (
+      <li key={social.name + social.handle} className="border-t border-ink/20">
+        <a
+          href={social.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group relative grid min-h-[4.5rem] grid-cols-[1.75rem_2rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-4 touch-manipulation sm:gap-x-4 sm:px-3"
         >
-          {social.name}
-        </h3>
-        <p className="text-altivum-silver/60 text-xs truncate">{social.handle}</p>
-      </div>
-      <Icon
-        name="arrow_forward"
-        className="text-altivum-silver/30 group-hover:text-altivum-gold group-hover:translate-x-1 transition-all shrink-0 text-sm"
-      />
-    </div>
-  </a>
+          <span aria-hidden="true" className={ROW_FLOOD} />
+          <span aria-hidden="true" className={`label-mono relative text-accent ${ROW_TEXT_FLIP}`}>
+            {number(index)}
+          </span>
+          <span className={`relative flex size-8 items-center justify-center text-ink [&_svg]:size-6 ${ROW_TEXT_FLIP}`}>
+            {social.icon}
+          </span>
+          <span className="relative min-w-0">
+            <h3
+              id={`${idPrefix}${slugify(social.name)}`}
+              className={`type-display text-[clamp(1.5rem,1rem+1.6vw,2.5rem)] text-ink ${ROW_TEXT_FLIP}`}
+              style={{ lineHeight: 0.95 }}
+            >
+              {social.name}
+            </h3>
+            <p className={`label-mono mt-1.5 truncate normal-case tracking-[0.04em] text-muted ${ROW_TEXT_FLIP}`}>
+              {social.handle}
+            </p>
+          </span>
+          <Icon
+            name="north_east"
+            className={`relative text-xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent`}
+          />
+        </a>
+      </li>
+    ))}
+  </ol>
+);
+
+/** Section title in the display voice, with a mono count on the right. */
+const IndexHeading = ({ children, count, label }: { children: string; count: number; label: string }) => (
+  <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-12">
+    <h2
+      id={slugify(children)}
+      className="type-display scroll-mt-24 text-balance text-[clamp(2.5rem,1rem+6.5vw,7rem)] text-ink"
+      style={{ lineHeight: 0.86 }}
+    >
+      {children}
+    </h2>
+    <p aria-hidden="true" className="label-mono flex items-center gap-3 pb-1 text-muted">
+      <span className="h-px w-8 bg-accent" />
+      {number(count - 1)} {label}
+    </p>
+  </div>
 );
 
 const Links = () => {
@@ -172,8 +206,14 @@ const Links = () => {
     { name: 'Email', handle: 'info@altivum.ai', url: SOCIAL_LINKS.altivumEmail, icon: <SocialIcon platform="email" /> },
   ];
 
+  const sections = [
+    { title: 'Websites & Projects' },
+    { title: 'Personal - Social Media' },
+    { title: 'Company - Social Media' },
+  ];
+
   return (
-    <div className="min-h-screen pt-20">
+    <div className="min-h-screen">
       <SEO
         title="Links & Resources"
         description="Connect with Christian Perez across the web. Links to QDEV INC, Altivum Inc., The Vector Podcast, social media profiles, and featured projects."
@@ -192,202 +232,226 @@ const Links = () => {
         ]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". The wrapper's `pt-20` clears the fixed
-          nav, so this bar only adds bottom spacing before the hero. */}
-      <div className="pb-3 max-w-7xl mx-auto px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
-      {/* Hero Section */}
-      <section className="py-32 bg-altivum-dark">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-block px-4 py-2 bg-altivum-gold/10 rounded-md mb-6">
-              <span className="text-altivum-gold font-semibold text-sm uppercase tracking-wider">@thechrisgrey</span>
-            </div>
-            <h1 className="text-white mb-6" style={typography.heroHeader}>
-              All My Links
-            </h1>
-            <div className="h-px w-24 bg-altivum-gold mx-auto mb-8"></div>
-
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/links']} className="max-w-2xl mx-auto" />
-          </div>
-        </div>
-      </section>
-
-      <NewsletterCTA
-        source="links"
-        heading="The one link worth keeping"
-        blurb="Social platforms come and go. Join the newsletter and stay connected no matter where the internet moves next."
+      {/* Hero: breadcrumb trail (mirrors the BreadcrumbList JSON-LD), the giant
+          title, and the direct-answer summary ahead of the first H2
+          (VAL-AEO-001, VAL-AEO-002). */}
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="@thechrisgrey"
+        title="All My Links"
+        summary={AEO_SUMMARIES['/links']}
+        below={
+          <nav aria-label="Sections on this page" className="mt-10 border-t border-ink/20 md:mt-16">
+            <ul className="grid sm:grid-cols-3">
+              {sections.map((section, index) => (
+                <li
+                  key={section.title}
+                  className="border-b border-ink/20 sm:border-b-0 sm:border-r sm:pl-5 sm:pr-5 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
+                >
+                  <a
+                    href={`#${slugify(section.title)}`}
+                    className="group label-mono flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation"
+                  >
+                    <span aria-hidden="true" className="text-accent">
+                      {number(index)}
+                    </span>
+                    <span className="flex-1">{section.title}</span>
+                    <Icon
+                      name="arrow_forward"
+                      className="rotate-90 text-base transition-transform duration-300 group-hover:translate-y-1"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        }
       />
 
-      {/* AWS Builder Section with QR Code */}
-      <section className="py-24 bg-altivum-dark">
-        <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="p-8 md:p-12 rounded-lg border border-white/10 bg-white/5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-              <div>
-                <div className="inline-block px-3 py-1 bg-altivum-gold/20 rounded-sm text-xs font-medium text-altivum-gold mb-4">
-                  Featured
-                </div>
-                <h2 id={slugify('AWS Community Builder')} className="text-white mb-4" style={typography.sectionHeader}>
-                  AWS Community Builder
-                </h2>
-                <div className="h-px w-16 bg-altivum-gold mb-6"></div>
-                <p className="text-altivum-silver mb-8" style={typography.bodyText}>
-                  Connect with me on AWS Builder to explore my cloud architecture projects, technical insights, and
-                  contributions to the AWS community.
-                </p>
-                <a
-                  href="https://builder.aws.com/profile"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center px-8 py-4 bg-white text-altivum-dark font-medium hover:bg-altivum-gold transition-all duration-200"
-                >
-                  View Profile
-                  <Icon name="open_in_new" className="ml-2 text-sm" />
-                </a>
-              </div>
-              <div className="flex justify-center">
-                <div className="bg-white p-4 rounded-lg shadow-2xl">
-                  <img
-                    src={builderQR}
-                    alt="AWS Builder Profile QR Code"
-                    width={512}
-                    height={512}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-64 h-64 md:w-72 md:h-72"
-                  />
-                  <p className="text-center text-xs text-altivum-dark mt-4 font-medium uppercase tracking-widest">
-                    Scan to connect
-                  </p>
-                </div>
-              </div>
+      {/* Newsletter: the page's one red moment. */}
+      <section className="band-signal relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
+          <div className="lg:col-span-7">
+            <p className="label-mono mb-6 flex items-center gap-3 text-ink">
+              <span aria-hidden="true" className="h-px w-8 bg-ink" />
+              Newsletter
+            </p>
+            <h2
+              id={slugify('The one link worth keeping')}
+              className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9rem)] text-ink"
+              style={{ lineHeight: 0.82 }}
+            >
+              The one link worth keeping
+            </h2>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="mb-8 max-w-xl text-ink" style={typography.leadText}>
+              Social platforms come and go. Join the newsletter and stay connected no matter where the internet moves
+              next.
+            </p>
+            <div className="[&_form]:mx-0 [&_form]:max-w-none">
+              <NewsletterForm variant="compact" source="links" />
             </div>
           </div>
         </div>
       </section>
 
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-
-      {/* Websites Section */}
-      <section className="py-24 bg-altivum-dark">
-        <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="mb-12">
-            <h2 id={slugify('Websites & Projects')} className="text-white mb-4" style={typography.sectionHeader}>
-              Websites & Projects
+      {/* AWS Builder, with the QR code where a photograph would sit. */}
+      <section className="band-inverse relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-14 py-16 md:py-24 lg:grid-cols-12 lg:items-center`}>
+          <div className="lg:col-span-7">
+            <p className="label-mono mb-6 flex items-center gap-3 text-accent">
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
+              Featured
+            </p>
+            <h2
+              id={slugify('AWS Community Builder')}
+              className="type-display scroll-mt-24 text-balance text-[clamp(2.75rem,1rem+7vw,7.5rem)] text-ink"
+              style={{ lineHeight: 0.84 }}
+            >
+              AWS Community Builder
             </h2>
-            <div className="h-px w-16 bg-altivum-gold"></div>
+            <p className="mt-8 max-w-xl text-muted" style={typography.leadText}>
+              Connect with me on AWS Builder to explore my cloud architecture projects, technical insights, and
+              contributions to the AWS community.
+            </p>
+            <a
+              href="https://builder.aws.com/profile"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${BUTTON_SOLID} mt-8`}
+            >
+              View Profile
+              <Icon name="open_in_new" className="text-base" />
+            </a>
           </div>
+          <figure className="relative mx-auto w-full max-w-[19rem] lg:col-span-4 lg:col-start-9 lg:max-w-[22rem]">
+            <div aria-hidden="true" className="plus-grid absolute -bottom-10 -right-6 left-1/4 top-1/3 lg:-right-12" />
+            <div aria-hidden="true" className="absolute -left-3 -top-3 size-24 bg-accent" />
+            <div className="relative border border-ink bg-white p-4">
+              <img
+                src={builderQR}
+                alt="AWS Builder Profile QR Code"
+                width={512}
+                height={512}
+                loading="lazy"
+                decoding="async"
+                className="aspect-square w-full"
+              />
+            </div>
+            <figcaption className="label-mono relative mt-4 flex justify-between text-muted">
+              <span>Scan to connect</span>
+              <span aria-hidden="true">QR</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
-          <div className="space-y-4">
-            {websites.map((site) => (
+      {/* Websites: full-width numbered rows. */}
+      <section className="bg-canvas pt-16 md:pt-24">
+        <div className={PAGE_CONTAINER}>
+          <IndexHeading count={websites.length} label="Sites">
+            Websites & Projects
+          </IndexHeading>
+        </div>
+        <ol className="border-t border-ink/20">
+          {websites.map((site, index) => (
+            <li key={site.name} className="border-b border-ink/20">
               <a
-                key={site.name}
                 href={site.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block p-6 rounded-lg border border-white/10 hover:border-altivum-gold/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 group bg-transparent"
+                className="group relative block touch-manipulation"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3
-                        id={slugify(site.name)}
-                        className="text-white group-hover:text-altivum-gold transition-colors"
-                        style={typography.cardTitleLarge}
-                      >
-                        {site.name}
-                      </h3>
-                      <span className="px-2 py-1 bg-white/5 rounded-sm text-xs font-medium text-altivum-silver border border-white/10">
-                        {site.category}
-                      </span>
-                    </div>
-                    <p className="text-altivum-silver text-sm mb-2">{site.description}</p>
-                    <p className="text-altivum-gold/70 text-xs font-mono">{site.url}</p>
-                  </div>
+                <span aria-hidden="true" className={ROW_FLOOD} />
+                <span
+                  className={`${PAGE_CONTAINER} relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-5 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,19rem)_auto] md:gap-x-8 md:py-7`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`label-mono self-start pt-[0.6em] text-accent md:self-center md:pt-0 ${ROW_TEXT_FLIP}`}
+                  >
+                    {number(index)}
+                  </span>
+                  <h3
+                    id={slugify(site.name)}
+                    className="type-display text-[clamp(2.25rem,1rem+6vw,6rem)] text-ink transition-[color,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:text-on-accent group-focus-visible:text-on-accent md:group-hover:translate-x-4"
+                    style={{ lineHeight: 0.9 }}
+                  >
+                    {site.name}
+                  </h3>
+                  <span className="col-start-2 row-start-2 mt-3 block min-w-0 md:col-start-3 md:row-start-1 md:mt-0">
+                    <span className={`label-mono block text-accent ${ROW_TEXT_FLIP}`}>{site.category}</span>
+                    <span className={`mt-1.5 block text-muted ${ROW_TEXT_FLIP}`} style={typography.smallText}>
+                      {site.description}
+                    </span>
+                    <span
+                      className={`label-mono mt-1.5 block truncate normal-case tracking-[0.04em] text-ink ${ROW_TEXT_FLIP}`}
+                    >
+                      {site.url}
+                    </span>
+                  </span>
                   <Icon
-                    name="open_in_new"
-                    className="text-altivum-silver/30 group-hover:text-altivum-gold group-hover:translate-x-1 transition-all shrink-0 ml-4"
+                    name="north_east"
+                    className="col-start-3 row-start-1 text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent md:col-start-4 md:text-3xl"
                   />
-                </div>
+                </span>
               </a>
-            ))}
-          </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Personal social profiles */}
+      <section className="band-inverse py-16 md:py-24">
+        <div className={PAGE_CONTAINER}>
+          <IndexHeading count={personalSocials.length} label="Profiles">
+            Personal - Social Media
+          </IndexHeading>
+          <SocialRows socials={personalSocials} idPrefix="personal-" />
         </div>
       </section>
 
-      {/* Personal Social Media Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-dark">
-        <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="mb-12">
-            <h2 id={slugify('Personal - Social Media')} className="text-white mb-4" style={typography.sectionHeader}>
-              Personal - Social Media
-            </h2>
-            <div className="h-px w-16 bg-altivum-gold"></div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {personalSocials.map((social) => (
-              <SocialCard key={social.name + social.handle} social={social} idPrefix="personal-" />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Company Social Media Section */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-dark">
-        <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="mb-12">
-            <h2 id={slugify('Company - Social Media')} className="text-white mb-4" style={typography.sectionHeader}>
-              Company - Social Media
-            </h2>
-            <div className="h-px w-16 bg-altivum-gold"></div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {companySocials.map((social) => (
-              <SocialCard key={social.name + social.handle} social={social} idPrefix="company-" />
-            ))}
-          </div>
+      {/* Company social profiles */}
+      <section className="bg-canvas py-16 md:py-24">
+        <div className={PAGE_CONTAINER}>
+          <IndexHeading count={companySocials.length} label="Profiles">
+            Company - Social Media
+          </IndexHeading>
+          <SocialRows socials={companySocials} idPrefix="company-" />
         </div>
       </section>
 
       {/* Contact CTA */}
-      <div className="h-px bg-linear-to-r from-transparent via-altivum-gold/15 to-transparent" />
-      <section className="py-24 bg-altivum-dark">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 text-center">
-          <h2 id={slugify('Want to Work Together?')} className="text-white mb-6" style={typography.sectionHeader}>
+      <section className="band-inverse relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
+          <h2
+            id={slugify('Want to Work Together?')}
+            className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9.5rem)] text-ink lg:col-span-8"
+            style={{ lineHeight: 0.82 }}
+          >
             Want to Work Together?
           </h2>
-          <p className="text-altivum-silver mb-10" style={typography.bodyText}>
-            Whether you're interested in cloud services, AI integration, or veteran programs, let's connect.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-6 justify-center">
-            <ViewTransitionLink
-              to="/contact"
-              className="inline-block px-10 py-4 bg-white text-altivum-dark font-medium hover:bg-altivum-gold transition-all duration-200"
-            >
-              Get in Touch
-            </ViewTransitionLink>
-            <a
-              href="tel:+16152199425"
-              className="inline-block px-10 py-4 bg-transparent border border-white/20 text-white font-medium hover:border-altivum-gold hover:text-altivum-gold transition-all duration-200"
-            >
-              Call (615) 219-9425
-            </a>
+          <div className="lg:col-span-4">
+            <p className="mb-8 max-w-md text-muted" style={typography.leadText}>
+              Whether you're interested in cloud services, AI integration, or veteran programs, let's connect.
+            </p>
+            <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col xl:flex-row">
+              <ViewTransitionLink to="/contact" className={`${BUTTON_SOLID} justify-between`}>
+                Get in Touch
+                <Icon name="arrow_forward" className="text-base" />
+              </ViewTransitionLink>
+              <a href="tel:+16152199425" className={`${BUTTON_OUTLINE} justify-between`}>
+                Call (615) 219-9425
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={linksFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004, VAL-SD-007). */}
-      <FAQSection faqs={linksFAQs} />
+      <FAQSection faqs={linksFAQs} className="bg-canvas" />
     </div>
   );
 };

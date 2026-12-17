@@ -1,17 +1,19 @@
+import { useRef } from 'react';
 import { SEO } from '../components/SEO';
-import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import ResponsiveImage from '../components/ResponsiveImage';
-import btaLogo from '../assets/bta.png?responsive';
 import readingImage from '../assets/reading.jpeg?responsive';
 import { typography } from '../utils/typography';
 import { bookFAQs, buildBookSchema } from '../utils/schemas';
 import { trackEvent } from '../utils/analytics';
 import Testimonials from '../components/Testimonials';
-import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
-import QuestionHeading from '../components/aeo/QuestionHeading';
+import SplitReveal from '../components/SplitReveal';
+import Icon from '../components/icons/Icon';
+import { BUTTON_SOLID, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
+import { DisplayHeading, Eyebrow, STATEMENT } from '../components/page/EditorialBlocks';
+import { HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
 const breadcrumbs = [
@@ -19,9 +21,13 @@ const breadcrumbs = [
   { name: 'Beyond the Assessment', url: 'https://thechrisgrey.com/beyond-the-assessment' },
 ];
 
+const WARNING = 'type-display text-[clamp(2.25rem,1rem+5.6vw,6.25rem)]';
+
 const BeyondTheAssessment = () => {
+  const warningRef = useRef<HTMLParagraphElement>(null);
+
   return (
-    <div className="min-h-screen bg-altivum-dark">
+    <div className="min-h-screen bg-canvas">
       <SEO
         title="Beyond the Assessment"
         description="Beyond the Assessment: A book by Christian Perez exploring leadership, resilience, and the intangible qualities that define success in high-stakes environments."
@@ -34,109 +40,110 @@ const BeyondTheAssessment = () => {
         structuredData={[buildBookSchema()]}
       />
 
-      {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD emitted
-          by <SEO> above. Ancestors are SPA-transition links; the current page
-          carries aria-current="page". */}
-      <div className="pt-24 pb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={breadcrumbs} />
-      </div>
-
-      {/* Hero Section - Standard Style */}
-      <section className="relative min-h-[80vh] flex items-center justify-center overflow-hidden opacity-0 animate-fade-in">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 md:py-32">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="mb-6 sm:mb-8">
-              <ResponsiveImage
-                src={btaLogo}
-                alt="Beyond the Assessment"
-                sizes="(min-width: 768px) 768px, 100vw"
-                className="w-full max-w-3xl mx-auto opacity-90"
+      {/* Hero: breadcrumb trail, the title as real text, and the direct-answer
+          summary (first viewport, before the first H2: VAL-AEO-001, VAL-AEO-002). */}
+      <HeroIntro>
+        <PageHero
+          breadcrumbs={breadcrumbs}
+          eyebrow="A book by Christian Perez"
+          title="Beyond the Assessment"
+          titleSuffix="- A Book by Christian Perez"
+          summary={AEO_SUMMARIES['/beyond-the-assessment']}
+          media={
+            <Parallax>
+              <PhotoFrame
+                src={readingImage}
+                alt="Christian Perez reading Beyond the Assessment"
+                sizes="(min-width: 768px) 520px, 100vw"
+                className="aspect-[4/3] md:aspect-[4/5]"
+                position="50% 22%"
                 priority
               />
-              <h1 className="sr-only">Beyond the Assessment - A Book by Christian Perez</h1>
+            </Parallax>
+          }
+        />
+      </HeroIntro>
+
+      {/* The book, in three bands under one heading: the congratulations, the
+          warning that followed (the page's red moment), then what the book does with it. */}
+      <section aria-labelledby="what-is-beyond-the-assessment-about">
+        <div className="band-inverse py-16 md:py-28">
+          <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-8 lg:grid-cols-12`}>
+            <div className="lg:col-span-5">
+              <Eyebrow className="mb-5">SFAS · Day 21</Eyebrow>
+              <DisplayHeading size="lg">What is Beyond the Assessment about?</DisplayHeading>
             </div>
-            {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
-            <DirectAnswerSummary text={AEO_SUMMARIES['/beyond-the-assessment']} className="max-w-2xl mx-auto mt-6" />
+            <Reveal className="space-y-7 lg:col-span-7 lg:pt-10">
+              <p data-reveal className={STATEMENT}>
+                “Men, congratulations on the success you have achieved here after a challenging 21 days. Own it. Enjoy
+                it. Celebrate it. You’ve earned that much.”
+              </p>
+              <p data-reveal className="max-w-[36em] text-muted" style={typography.readingText}>
+                These words marked the end of Special Forces Assessment and Selection (SFAS)—a 21-day back-breaking,
+                knee-buckling job interview shrouded in secrecy. But the most important lesson wasn’t about the physical
+                feat; it was the warning that followed:
+              </p>
+            </Reveal>
           </div>
         </div>
-      </section>
 
-      {/* Content Section */}
-      <section className="pb-24 md:pb-32 lg:pb-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-            {/* Image Column */}
-            <div className="relative opacity-0 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <div className="relative rounded-lg overflow-hidden shadow-2xl border border-altivum-silver/10 group">
-                <div className="absolute inset-0 bg-altivum-blue/10 group-hover:bg-transparent transition-colors duration-500"></div>
-                <ResponsiveImage
-                  src={readingImage}
-                  alt="Christian Perez reading Beyond the Assessment"
-                  sizes="(min-width: 1024px) 512px, 100vw"
-                  className="w-full h-auto object-cover transform scale-100 group-hover:scale-105 transition-transform duration-700 ease-out"
+        <div className="band-signal relative overflow-hidden py-16 md:py-28">
+          <div className={PAGE_CONTAINER}>
+            <p ref={warningRef} className={`${WARNING} max-w-[12em]`}>
+              <SplitReveal
+                as="span"
+                className="text-ink"
+                triggerRef={warningRef}
+                triggerStart="top 85%"
+                triggerEnd="top 45%"
+              >
+                “Do not make the catastrophic mistake of forgetting the following:
+              </SplitReveal>{' '}
+              <SplitReveal
+                as="span"
+                className="text-accent"
+                triggerRef={warningRef}
+                triggerStart="top 50%"
+                triggerEnd="top 15%"
+              >
+                you are always being assessed.”
+              </SplitReveal>
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-canvas py-16 md:py-28">
+          <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-14 lg:grid-cols-12 lg:items-end`}>
+            <div className="lg:col-span-6">
+              <p className="max-w-[36em] text-ink" style={typography.subtitle}>
+                <em>Beyond the Assessment</em> explores the intangible qualities that define true leadership and
+                resilience. It bridges the gap between tactical precision and human connection, challenging you to
+                prove—every day—that you have the character and capability to excel.
+              </p>
+              <a
+                href="https://a.co/d/iC9TEDW"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Get the book — order Beyond the Assessment on Amazon"
+                onClick={() => trackEvent('Book Amazon Click')}
+                className={`${BUTTON_SOLID} group mt-9 min-w-[16rem] justify-between`}
+              >
+                <span>Get the book</span>
+                <Icon
+                  name="arrow_forward"
+                  className="text-lg transition-transform duration-300 group-hover:translate-x-1"
                 />
-              </div>
-              {/* Decorative Quote Card */}
-              <div className="hidden lg:block absolute -bottom-12 -right-12 max-w-xs bg-altivum-navy p-6 rounded-lg border border-altivum-gold/20 shadow-xl">
-                <p className="text-altivum-gold italic text-sm leading-relaxed" style={typography.bodyText}>
+              </a>
+            </div>
+
+            <figure className="border-t-2 border-accent pt-6 lg:col-span-5 lg:col-start-8">
+              <blockquote>
+                <p className="font-serif text-[clamp(2.25rem,1.4rem+3.4vw,4.5rem)] italic leading-[1.02] text-ink">
                   “Control the controllable. Influence the variables.”
                 </p>
-                <p className="text-white/60 text-xs mt-3 uppercase tracking-wider">— Christian Perez</p>
-              </div>
-            </div>
-
-            {/* Text Column */}
-            <div className="opacity-0 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-              <QuestionHeading as="h2" className="mb-6">
-                What is Beyond the Assessment about?
-              </QuestionHeading>
-
-              <div className="space-y-6 text-white/80" style={typography.subtitle}>
-                <p>
-                  “Men, congratulations on the success you have achieved here after a challenging 21 days. Own it. Enjoy
-                  it. Celebrate it. You’ve earned that much.”
-                </p>
-                <p>
-                  These words marked the end of Special Forces Assessment and Selection (SFAS)—a 21-day back-breaking,
-                  knee-buckling job interview shrouded in secrecy. But the most important lesson wasn’t about the
-                  physical feat; it was the warning that followed:
-                </p>
-                <p className="text-white font-medium border-l-2 border-altivum-gold pl-4 italic">
-                  “Do not make the catastrophic mistake of forgetting the following: you are always being assessed.”
-                </p>
-                <p>
-                  <em>Beyond the Assessment</em> explores the intangible qualities that define true leadership and
-                  resilience. It bridges the gap between tactical precision and human connection, challenging you to
-                  prove—every day—that you have the character and capability to excel.
-                </p>
-              </div>
-
-              <div className="mt-10 flex flex-col sm:flex-row gap-4">
-                <a
-                  href="https://a.co/d/iC9TEDW"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Get the book — order Beyond the Assessment on Amazon"
-                  onClick={() => trackEvent('Book Amazon Click')}
-                  className="inline-flex items-center justify-center px-8 py-4 bg-altivum-gold hover:bg-altivum-gold/90 text-altivum-dark font-bold rounded-lg transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg hover:shadow-altivum-gold/20 active:scale-[0.98] touch-manipulation min-h-[48px] min-w-[200px]"
-                >
-                  <span>Get the book</span>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5 ml-2"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </a>
-              </div>
-            </div>
+              </blockquote>
+              <figcaption className="label-mono mt-5 text-muted">— Christian Perez</figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -146,7 +153,7 @@ const BeyondTheAssessment = () => {
 
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={bookFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004). */}
-      <FAQSection faqs={bookFAQs} />
+      <FAQSection faqs={bookFAQs} align="page" />
 
       <NewsletterCTA
         source="beyond-the-assessment"

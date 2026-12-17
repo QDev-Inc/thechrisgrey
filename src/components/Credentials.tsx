@@ -29,21 +29,21 @@ const Credentials = ({
   if (!items || items.length === 0) return null;
 
   return (
-    <section className="py-20 sm:py-24 border-t border-white/5" aria-labelledby="credentials-heading">
-      <div className={align === 'page' ? PAGE_CONTAINER : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8'}>
-        {/* Left-aligned so the heading shares an edge with the cards below it; the
-            page above is a left-aligned column and a centered block broke it up. */}
-        <div className="mb-10">
-          <div className="inline-block px-4 py-1 bg-altivum-gold/10 border border-altivum-gold/20 rounded-full mb-6">
-            <span className="text-altivum-gold text-xs uppercase tracking-widest font-medium">{eyebrow}</span>
-          </div>
-          <h2 id="credentials-heading" className="text-white" style={typography.cardTitleLarge}>
+    <section className="border-t border-ink/15 py-16 md:py-24" aria-labelledby="credentials-heading">
+      <div className={align === 'page' ? PAGE_CONTAINER : 'px-5 sm:px-8 lg:px-12'}>
+        <div className="mb-10 md:mb-14">
+          <p className="label-mono mb-4 flex items-center gap-3 text-accent">
+            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            {eyebrow}
+          </p>
+          <h2 id="credentials-heading" className="text-ink" style={typography.sectionHeader}>
             {heading}
           </h2>
         </div>
 
-        <ul className="grid gap-4 sm:gap-5 md:grid-cols-2">
-          {items.map((credential) => {
+        {/* A ruled ledger, two columns on wide screens, instead of a grid of cards. */}
+        <ul className="grid border-t border-ink/20 md:grid-cols-2 md:gap-x-12">
+          {items.map((credential, index) => {
             const isLink = Boolean(credential.url);
             const Wrapper = isLink ? 'a' : 'div';
             const wrapperProps = isLink
@@ -56,34 +56,32 @@ const Credentials = ({
               : {};
 
             return (
-              <li key={credential.id}>
+              <li key={credential.id} className="border-b border-ink/20">
                 <Wrapper
                   {...wrapperProps}
-                  className={`flex items-start gap-4 p-5 bg-altivum-navy/30 border border-white/5 hover:border-altivum-gold/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-altivum-gold/5 transition-all duration-300 h-full ${
+                  className={`flex h-full items-start gap-4 py-6 transition-colors duration-300 ${
                     isLink ? 'group cursor-pointer' : ''
                   }`}
                 >
-                  <Icon
-                    name={credential.icon ?? 'military_tech'}
-                    className="text-altivum-gold shrink-0 text-2xl"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-altivum-gold/80 text-xs uppercase tracking-[0.2em] mb-1">
-                      {credential.category}
-                    </p>
+                  <span aria-hidden="true" className="label-mono w-7 shrink-0 pt-1 text-accent">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="label-mono mb-2 text-muted">{credential.category}</p>
                     <h3
                       id={slugify(credential.label)}
-                      className="text-white font-medium mb-1 group-hover:text-altivum-gold transition-colors duration-300"
-                      style={typography.cardTitleSmall}
+                      className="mb-2 text-ink transition-colors duration-300 group-hover:text-accent"
+                      style={typography.cardTitleLarge}
                     >
                       {credential.label}
                     </h3>
-                    <p className="text-altivum-silver text-sm leading-relaxed">{credential.description}</p>
+                    <p className="text-muted" style={typography.smallText}>
+                      {credential.description}
+                    </p>
                     {credential.issuedBy && (
-                      <p className="text-altivum-silver/60 text-xs mt-2">
+                      <p className="label-mono mt-3 text-muted">
                         {credential.url ? (
-                          <span className="inline-flex items-center gap-1 text-altivum-gold/70 group-hover:text-altivum-gold transition-colors">
+                          <span className="inline-flex items-center gap-1 text-accent">
                             {credential.issuedBy}
                             <Icon name="open_in_new" style={{ fontSize: '12px' }} aria-hidden="true" />
                           </span>
@@ -93,6 +91,11 @@ const Credentials = ({
                       </p>
                     )}
                   </div>
+                  <Icon
+                    name={credential.icon ?? 'military_tech'}
+                    className="shrink-0 text-2xl text-ink/40 transition-colors duration-300 group-hover:text-accent"
+                    aria-hidden="true"
+                  />
                 </Wrapper>
               </li>
             );

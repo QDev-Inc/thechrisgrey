@@ -24,7 +24,7 @@ export const FormInput = ({
   className = '',
 }: FormInputProps) => (
   <div className={`relative ${className}`}>
-    <label htmlFor={id} className={hideLabel ? 'sr-only' : 'block text-sm font-medium text-altivum-silver mb-2'}>
+    <label htmlFor={id} className={hideLabel ? 'sr-only' : 'block text-sm font-medium text-muted mb-2'}>
       {label}
       {required && (
         <span className="text-red-400 ml-1" aria-hidden="true">
@@ -41,7 +41,7 @@ export const FormInput = ({
       required={required}
       aria-describedby={error ? `${id}-error` : undefined}
       aria-invalid={error ? true : undefined}
-      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-md text-white placeholder-white/70 focus:border-altivum-gold focus:outline-hidden transition-colors"
+      className="w-full px-4 py-3 bg-ink/5 border border-ink/10 rounded-md text-ink placeholder-ink/70 focus:border-accent focus:outline-hidden transition-colors"
     />
     {error && (
       <p id={`${id}-error`} className="mt-1 text-sm text-red-400" role="alert">
