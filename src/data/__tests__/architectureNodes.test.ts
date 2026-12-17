@@ -36,18 +36,21 @@ describe('architectureNodes', () => {
     }
   });
 
-  it('the guardrail node version matches the live GUARDRAIL_VERSION in the chat Lambda', () => {
-    // Source of truth: GUARDRAIL_VERSION in lambda/chat-stream/index.mjs. This guards
-    // against the displayed version drifting from the deployed guardrail version.
-    const lambdaSource = readFileSync(resolve(HERE, '../../../lambda/chat-stream/index.mjs'), 'utf8');
-    const match = lambdaSource.match(
-      /const GUARDRAIL_VERSION\s*=\s*(?:process\.env\.GUARDRAIL_VERSION\s*\|\|\s*)?["']([^"']+)["']/,
-    );
-    expect(match).not.toBeNull();
-    const liveVersion = match![1];
-
+  it('does not print a guardrail ID or version, which the deployed stack supplies', () => {
+    // The live guardrail ID and version come from the foundation stack at deploy
+    // time. The defaults in the Lambda source belong to a retired account, so
+    // printing either here would state something the site cannot back up.
     const guardrailNode = pipelineNodes.find((n) => n.id === 'guardrail-check');
     expect(guardrailNode).toBeDefined();
-    expect(guardrailNode!.config['Version']).toBe(liveVersion);
+    expect(Object.keys(guardrailNode!.config)).not.toContain('Guardrail ID');
+    expect(Object.keys(guardrailNode!.config)).not.toContain('Version');
+  });
+
+  it('names the model that answers today and the one the pipeline was built for', () => {
+    const lambdaSource = readFileSync(resolve(HERE, '../../../lambda/shared/inference.mjs'), 'utf8');
+    expect(lambdaSource).toContain('mistral-small-3.1');
+    const modelNode = pipelineNodes.find((n) => n.id === 'model-inference');
+    expect(modelNode!.config['Current Model']).toBe('Mistral Small 3.1');
+    expect(modelNode!.config['Designed For']).toContain('Claude Haiku 4.5');
   });
 });

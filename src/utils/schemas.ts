@@ -665,12 +665,12 @@ export const claudeFAQs: FAQItem[] = [
   {
     question: 'How does Christian use Claude in production?',
     answer:
-      'Claude is the foundation of the AI systems Christian builds at Altivum Inc. Every conversational interface, RAG pipeline, and intelligent automation runs on Claude, from the streaming chat agent on this site (Claude Haiku 4.5 with retrieval-augmented generation) to AI-augmented development workflows.',
+      'Claude is the foundation of the AI systems Christian builds at Altivum Inc. Every conversational interface, RAG pipeline, and intelligent automation runs on Claude, from the streaming chat agent on this site (built on Claude Haiku 4.5 with retrieval-augmented generation) to AI-augmented development workflows.',
   },
   {
     question: 'What AI systems run on Claude?',
     answer:
-      'The AI chat on this site is powered by Claude Haiku 4.5 with retrieval-augmented generation, and the development workflows that built it use Claude Code. Claude is embedded in how Christian thinks about and delivers real-world AI systems that people use every day.',
+      'The AI chat on this site was built on Claude Haiku 4.5 with retrieval-augmented generation, and the development workflows that built it use Claude Code. Since the site moved AWS accounts in November 2026, a Mistral model has been standing in for chat inference until Amazon Bedrock is enabled on the new account. Claude is embedded in how Christian thinks about and delivers real-world AI systems that people use every day.',
   },
   {
     question: 'What is applied AI engineering?',

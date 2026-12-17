@@ -115,7 +115,7 @@ const useActiveSection = (): string => {
 };
 
 const Privacy = () => {
-  const lastUpdated = 'November 7, 2026';
+  const lastUpdated = 'December 17, 2026';
 
   // The reset control is only meaningful once the visitor has actually opted in
   // to PostHog. Computed once at mount (lazy initializer, no effect). isPrerender()
@@ -263,19 +263,15 @@ const Privacy = () => {
               <Paragraph className="mb-6">We use the following third-party services to operate the Site:</Paragraph>
               <BulletList>
                 <Bullet>
-                  <Term>Amazon Web Services (AWS):</Term> Cloud hosting, serverless functions, and AI processing and
-                  safety checks via Amazon Bedrock.
-                </Bullet>
-                <Bullet>
-                  <Term>AWS Amplify:</Term> Website hosting and deployment.
+                  <Term>Amazon Web Services (AWS):</Term> Serverless functions and AI safety checks via Amazon Bedrock.
                 </Bullet>
                 <Bullet>
                   <Term>Sanity.io:</Term> Content management system for blog content.
                 </Bullet>
                 <Bullet>
-                  <Term>Cloudflare:</Term> DNS, bot protection, and AI processing through Workers AI. Chat messages and
-                  relevant conversation context may be sent to Cloudflare to generate responses using the configured
-                  model.
+                  <Term>Cloudflare:</Term> Website hosting, DNS, bot protection, and AI processing through Workers AI.
+                  Chat messages and relevant conversation context may be sent to Cloudflare to generate responses using
+                  the configured model.
                 </Bullet>
               </BulletList>
               <Paragraph className="mt-6">

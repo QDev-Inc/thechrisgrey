@@ -232,7 +232,7 @@ const Claude = () => {
             every intelligent automation at <span className="text-accent">Altivum Inc.</span> runs on Claude.
           </NumberedQA>
           <NumberedQA index={1} question="What AI systems run on Claude?">
-            From the AI chat on this site — powered by Claude Haiku 4.5 with retrieval-augmented generation — to the
+            From the AI chat on this site, built on Claude Haiku 4.5 with retrieval-augmented generation, to the
             development workflows that built it, Claude is embedded in how I think about and deliver{' '}
             <span className="text-ink">production-grade AI applications</span>.
           </NumberedQA>

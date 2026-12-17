@@ -46,7 +46,7 @@ export const clusters: ClusterData[] = [
         name: 'chat-stream',
         type: 'Lambda Function',
         region: 'us-east-1',
-        description: 'Streaming chat handler. Bedrock ConverseStream API with HMAC auth and guardrails.',
+        description: 'Streaming chat handler. Session-token auth, rate limits and guardrails around the model call.',
       },
       {
         name: 'kb-sync',
@@ -76,10 +76,11 @@ export const clusters: ClusterData[] = [
     size: 0.9,
     services: [
       {
-        name: 'Claude Haiku 4.5',
+        name: 'Mistral Small 3.1',
         type: 'Foundation Model',
-        region: 'us-east-1',
-        description: 'Primary inference model for Alti chat. 350 max tokens, 0.6 temperature.',
+        region: 'Cloudflare Workers AI',
+        description:
+          'Current inference model for Alti chat, standing in for Claude Haiku 4.5 until Amazon Bedrock is enabled on the new AWS account. 350 max tokens, 0.6 temperature.',
       },
       {
         name: 'Titan Embeddings v2',
@@ -148,10 +149,11 @@ export const clusters: ClusterData[] = [
         description: 'Least-privilege roles per Lambda. Separate roles for chat, KB sync, KB builder, metrics.',
       },
       {
-        name: 'HMAC Signing',
+        name: 'Session Tokens',
         type: 'Request Auth',
-        region: 'Client-side',
-        description: 'SHA256 request signing prevents unauthorized Lambda invocations. 5-min replay window.',
+        region: 'us-east-1',
+        description:
+          'Short-lived, scoped tokens issued after a Cloudflare Turnstile check. The signing key stays on the server.',
       },
     ],
     connections: ['compute'],
