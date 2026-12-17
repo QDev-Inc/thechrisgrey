@@ -78,6 +78,17 @@ export const CREDENTIALS: Credential[] = [
     field: 'memberOf',
   },
   {
+    id: 'aws-certifications',
+    label: 'AWS Certifications',
+    category: 'Professional Certification',
+    description:
+      'Twelve active AWS Certifications across the Foundational, Associate, Professional, Specialty, and Business levels, including Solutions Architect - Professional, DevOps Engineer - Professional, and Generative AI Developer - Professional.',
+    issuedBy: 'Amazon Web Services',
+    icon: 'workspace_premium',
+    field: 'hasCredential',
+    credentialCategory: 'Professional Certification',
+  },
+  {
     id: 'anthropic-academy',
     label: 'Anthropic Academy Certifications',
     category: 'Professional Certification',
