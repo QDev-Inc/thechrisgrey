@@ -374,7 +374,7 @@ const Claude = () => {
                 src={claudeBedrockCert}
                 alt="Certificate of Completion — Claude with Amazon Bedrock"
                 sizes="(min-width: 1024px) 520px, 100vw"
-                className="relative block h-auto w-full brightness-[1.45] contrast-[1.15] grayscale"
+                className="relative block h-auto w-full"
               />
             </div>
             <div className="min-w-0 lg:col-span-7">

@@ -67,17 +67,28 @@ interface PhotoFrameProps {
   priority?: boolean;
   /** CSS object-position for the crop, e.g. `50% 20%`. */
   position?: string;
+  /** Keep the image in its own colours. For badges and certificates, whose colours are the issuer's brand. */
+  color?: boolean;
 }
 
-/** Rounded, bordered photo with the same muted grade as the homepage portrait. */
-export const PhotoFrame = ({ src, alt, sizes, className = '', caption, priority, position }: PhotoFrameProps) => (
+/** Square photo in the site's black-and-white grade, unless `color` keeps the original. */
+export const PhotoFrame = ({
+  src,
+  alt,
+  sizes,
+  className = '',
+  caption,
+  priority,
+  position,
+  color,
+}: PhotoFrameProps) => (
   <figure className={`relative overflow-hidden bg-surface ${className}`}>
     <ResponsiveImage
       src={src}
       alt={alt}
       sizes={sizes}
       priority={priority}
-      className="h-full w-full object-cover grayscale contrast-[1.08]"
+      className={`h-full w-full object-cover ${color ? '' : 'grayscale contrast-[1.08]'}`}
       style={position ? { objectPosition: position } : undefined}
     />
     {caption && (

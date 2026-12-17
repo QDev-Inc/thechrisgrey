@@ -70,6 +70,7 @@ const AWS = () => {
             className="aspect-[4/3] md:aspect-[1/1]"
             position="14% 50%"
             priority
+            color
           />
         }
       />
