@@ -15,33 +15,20 @@ import { typography } from '../utils/typography';
 import { slugify, textFromChildren } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
 
-// Callout icons and styles based on type
+// Callout icon, label and frame per type. Every callout is a square hairline
+// panel; only the two that ask for attention take the accent rule.
 const calloutStyles = {
-  note: {
-    bg: 'bg-raised/20',
-    border: 'border-raised',
-    icon: 'info',
-    label: 'Note',
-  },
-  tip: {
-    bg: 'bg-green-900/20',
-    border: 'border-green-500',
-    icon: 'lightbulb',
-    label: 'Tip',
-  },
-  warning: {
-    bg: 'bg-yellow-900/20',
-    border: 'border-yellow-500',
-    icon: 'warning',
-    label: 'Warning',
-  },
-  important: {
-    bg: 'bg-red-900/20',
-    border: 'border-red-500',
-    icon: 'priority_high',
-    label: 'Important',
-  },
+  note: { frame: 'border-ink/20', icon: 'info', label: 'Note' },
+  tip: { frame: 'border-ink/20', icon: 'lightbulb', label: 'Tip' },
+  warning: { frame: 'border-accent', icon: 'warning', label: 'Warning' },
+  important: { frame: 'border-accent', icon: 'priority_high', label: 'Important' },
 };
+
+/** Captions under figures: the mono voice, left aligned under a short rule. */
+const FIGCAPTION = 'label-mono mt-3 border-t border-ink/20 pt-3 text-muted';
+
+/** In-article headings take the display voice without uppercase, like the article title. */
+const BODY_HEADING = { ...typography.sectionHeader, textTransform: 'none', lineHeight: 1 } as const;
 
 export const portableTextComponents: PortableTextComponents = {
   types: {
@@ -58,18 +45,18 @@ export const portableTextComponents: PortableTextComponents = {
       // the ratio is known before the raster loads and the CLS guarantee holds.
       const ratio = imageAspectRatio(value) ?? 4 / 3;
       return (
-        <figure className="my-8">
-          <div className="relative w-full rounded-lg" style={{ aspectRatio: `${ratio}` }}>
+        <figure className="my-10">
+          <div className="relative w-full bg-surface" style={{ aspectRatio: `${ratio}` }}>
             <SanityResponsiveImage
               source={value}
               alt={value.alt || ''}
               aspectRatio={ratio}
               widths={[480, 640, 800]}
               sizes="(max-width: 768px) 100vw, 800px"
-              className="w-full h-full object-cover rounded-lg"
+              className="w-full h-full object-cover"
             />
           </div>
-          {value.caption && <figcaption className="text-center text-sm text-muted/70 mt-3">{value.caption}</figcaption>}
+          {value.caption && <figcaption className={FIGCAPTION}>{value.caption}</figcaption>}
         </figure>
       );
     },
@@ -83,12 +70,14 @@ export const portableTextComponents: PortableTextComponents = {
     callout: ({ value }: { value: Callout }) => {
       const style = calloutStyles[value.type] || calloutStyles.note;
       return (
-        <div className={`my-6 p-4 ${style.bg} border-l-4 ${style.border} rounded-r-lg`}>
-          <div className="flex items-start gap-3">
-            <Icon name={style.icon} className="text-xl mt-0.5" />
+        <div className={`my-8 border border-l-2 bg-surface p-5 ${style.frame}`}>
+          <div className="flex items-start gap-4">
+            <Icon name={style.icon} className="mt-0.5 text-xl text-accent" />
             <div>
-              <div className="font-semibold text-ink mb-1">{style.label}</div>
-              <p className="text-muted text-sm leading-relaxed">{value.text}</p>
+              <div className="label-mono mb-2 text-ink">{style.label}</div>
+              <p className="text-muted" style={typography.bodyText}>
+                {value.text}
+              </p>
             </div>
           </div>
         </div>
@@ -100,11 +89,11 @@ export const portableTextComponents: PortableTextComponents = {
       const videoId = getYouTubeId(value.url);
       if (!videoId) return null;
       return (
-        <figure className="my-8">
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-surface">
+        <figure className="my-10">
+          <div className="relative aspect-video overflow-hidden bg-surface">
             <YouTubeFacade videoId={videoId} title={value.caption || 'YouTube video'} />
           </div>
-          {value.caption && <figcaption className="text-center text-sm text-muted/70 mt-3">{value.caption}</figcaption>}
+          {value.caption && <figcaption className={FIGCAPTION}>{value.caption}</figcaption>}
         </figure>
       );
     },
@@ -119,28 +108,26 @@ export const portableTextComponents: PortableTextComponents = {
 
       if (style === 'dots') {
         return (
-          <div className="my-10 flex justify-center gap-3" aria-hidden="true">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
-            <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
-            <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
+          <div className="my-12 flex gap-3" aria-hidden="true">
+            <span className="size-1.5 bg-accent" />
+            <span className="size-1.5 bg-accent" />
+            <span className="size-1.5 bg-accent" />
           </div>
         );
       }
 
       // Default: line
-      return <hr className="my-10 border-0 h-px bg-linear-to-r from-transparent via-accent/40 to-transparent" />;
+      return <hr className="my-12 h-px border-0 bg-ink/20" />;
     },
 
     // Pull quotes - prominent callout for key insights
     pullQuote: ({ value }: { value: PullQuote }) => {
       return (
-        <figure className="my-10 px-6 py-8 border-l-4 border-r-4 border-accent/60 bg-surface/30 rounded-lg">
-          <blockquote className="text-xl md:text-2xl text-ink font-light leading-relaxed text-center italic">
+        <figure className="my-12 border-y border-ink/20 py-8 md:py-10 lg:-ml-16">
+          <blockquote className="font-serif text-[clamp(1.875rem,1.4rem+2vw,3rem)] italic leading-[1.08] text-accent text-balance">
             "{value.quote}"
           </blockquote>
-          {value.attribution && (
-            <figcaption className="mt-4 text-center text-muted text-sm">— {value.attribution}</figcaption>
-          )}
+          {value.attribution && <figcaption className="label-mono mt-6 text-muted">— {value.attribution}</figcaption>}
         </figure>
       );
     },
@@ -148,7 +135,7 @@ export const portableTextComponents: PortableTextComponents = {
     // Book references - cards for recommended reading
     bookReference: ({ value }: { value: BookReference }) => {
       const content = (
-        <div className="my-8 flex gap-5 p-5 bg-surface/40 border border-raised/30 rounded-lg hover:border-accent/40 transition-colors">
+        <div className="group/book my-10 flex gap-5 border border-ink/20 bg-surface p-5 transition-colors hover:border-ink">
           {isRenderableImageSource(value.cover) && (
             <div className="shrink-0">
               <SanityResponsiveImage
@@ -157,15 +144,21 @@ export const portableTextComponents: PortableTextComponents = {
                 aspectRatio={2 / 3}
                 widths={[80, 120, 160]}
                 sizes="(max-width: 768px) 80px, 96px"
-                className="w-20 md:w-24 rounded-sm shadow-lg"
+                className="w-20 md:w-24"
               />
             </div>
           )}
           <div className="flex flex-col justify-center">
-            <div className="text-xs uppercase tracking-wider text-accent mb-1">Recommended Reading</div>
-            <h4 className="text-lg font-semibold text-ink mb-1">{value.title}</h4>
-            <p className="text-sm text-muted mb-2">by {value.author}</p>
-            {value.description && <p className="text-sm text-muted/80 leading-relaxed">{value.description}</p>}
+            <div className="label-mono mb-2 text-accent">Recommended Reading</div>
+            <h4 className="mb-1 text-ink" style={typography.cardTitleLarge}>
+              {value.title}
+            </h4>
+            <p className="label-mono mb-3 text-muted">by {value.author}</p>
+            {value.description && (
+              <p className="text-muted" style={typography.smallText}>
+                {value.description}
+              </p>
+            )}
           </div>
         </div>
       );
@@ -188,25 +181,26 @@ export const portableTextComponents: PortableTextComponents = {
     // The id is derived from the heading text via slugify, so it is stable across
     // builds unless the heading text changes.
     //
-    // Sizing/weight come from typography.ts, not ad-hoc Tailwind classes. With the
-    // inert `prose` wrapper gone these classes were the ONLY body styling left, and
-    // they rendered the article in the browser default stack at font-semibold —
-    // beside a page whose own H1 and section headings are SF Pro Display at weight
-    // 200. The article body was the one part of a post that did not look like the
-    // site. (h4 rides `subtitle`: the scale has no fourth display step, and it
-    // still separates from h3 where a fourth heading level realistically appears.)
+    // Sizing/weight come from typography.ts, not ad-hoc Tailwind classes, so the
+    // article body speaks in the same voices as the rest of the site: display
+    // type for h2 (under a hairline, like a section break in print), the card
+    // title styles for h3/h4.
     h2: ({ children }) => (
-      <h2 id={slugify(textFromChildren(children))} className="text-ink mt-10 mb-4" style={typography.cardTitleLarge}>
+      <h2
+        id={slugify(textFromChildren(children))}
+        className="mt-14 mb-5 border-t border-ink/20 pt-8 text-balance text-ink"
+        style={{ ...BODY_HEADING, fontSize: 'clamp(1.875rem, 1.3rem + 1.9vw, 2.875rem)' }}
+      >
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 id={slugify(textFromChildren(children))} className="text-ink mt-8 mb-3" style={typography.cardTitleSmall}>
+      <h3 id={slugify(textFromChildren(children))} className="text-ink mt-10 mb-3" style={typography.cardTitleLarge}>
         {children}
       </h3>
     ),
     h4: ({ children }) => (
-      <h4 className="text-ink mt-6 mb-2" style={typography.subtitle}>
+      <h4 className="text-ink mt-8 mb-2" style={typography.cardTitleSmall}>
         {children}
       </h4>
     ),
@@ -214,13 +208,15 @@ export const portableTextComponents: PortableTextComponents = {
     // (`readingText`: 17px on phones, 19px on desktop, line-height 1.7), the same
     // one the biography paragraphs use, so prose reads the same on every page.
     normal: ({ children }) => (
-      <p className="text-muted mb-6" style={typography.readingText}>
+      <p className="text-ink/85 mb-6" style={typography.readingText}>
         {children}
       </p>
     ),
-    // Blockquote
+    // Blockquote: the serif italic voice beside an accent rule.
     blockquote: ({ children }) => (
-      <blockquote className="border-l-4 border-accent pl-6 my-6 italic text-muted/90">{children}</blockquote>
+      <blockquote className="my-8 border-l-2 border-accent pl-6 font-serif text-[1.625rem] italic leading-[1.25] text-ink md:text-[1.875rem]">
+        {children}
+      </blockquote>
     ),
   },
 
@@ -231,7 +227,9 @@ export const portableTextComponents: PortableTextComponents = {
     underline: ({ children }) => <span className="underline">{children}</span>,
     'strike-through': ({ children }) => <span className="line-through">{children}</span>,
     code: ({ children }) => (
-      <code className="bg-surface/50 px-1.5 py-0.5 rounded-sm text-sm font-mono text-accent">{children}</code>
+      <code className="border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[0.85em] text-accent">
+        {children}
+      </code>
     ),
     // Links
     link: ({ children, value }) => {
@@ -253,7 +251,7 @@ export const portableTextComponents: PortableTextComponents = {
         return (
           <ViewTransitionLink
             to={internalPath}
-            className="text-accent hover:text-ink underline underline-offset-2 transition-colors"
+            className="text-accent hover:text-ink underline underline-offset-4 decoration-1 transition-colors"
           >
             {children}
           </ViewTransitionLink>
@@ -265,7 +263,7 @@ export const portableTextComponents: PortableTextComponents = {
           href={href}
           target={opensInNewTab ? '_blank' : undefined}
           rel={opensInNewTab ? 'noopener noreferrer' : undefined}
-          className="text-accent hover:text-ink underline underline-offset-2 transition-colors"
+          className="text-accent hover:text-ink underline underline-offset-4 decoration-1 transition-colors"
         >
           {children}
         </a>
@@ -274,12 +272,23 @@ export const portableTextComponents: PortableTextComponents = {
   },
 
   list: {
-    bullet: ({ children }) => <ul className="list-disc list-inside mb-6 space-y-2 text-muted">{children}</ul>,
-    number: ({ children }) => <ol className="list-decimal list-inside mb-6 space-y-2 text-muted">{children}</ol>,
+    bullet: ({ children }) => (
+      <ul className="mb-6 list-disc space-y-2 pl-6 text-ink/85 marker:text-accent" style={typography.readingText}>
+        {children}
+      </ul>
+    ),
+    number: ({ children }) => (
+      <ol
+        className="mb-6 list-decimal space-y-2 pl-6 text-ink/85 marker:font-mono marker:text-[0.8em] marker:text-accent"
+        style={typography.readingText}
+      >
+        {children}
+      </ol>
+    ),
   },
 
   listItem: {
-    bullet: ({ children }) => <li className="leading-relaxed">{children}</li>,
-    number: ({ children }) => <li className="leading-relaxed">{children}</li>,
+    bullet: ({ children }) => <li className="pl-1">{children}</li>,
+    number: ({ children }) => <li className="pl-2">{children}</li>,
   },
 };

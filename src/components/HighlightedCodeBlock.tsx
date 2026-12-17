@@ -52,32 +52,28 @@ const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCode
     };
   }, [code, language]);
 
+  // Always on black, whatever the page theme: the highlighter's palette is a dark
+  // one. A hairline frame, a caption bar when there is something to caption.
   return (
-    <div className="my-6">
-      {filename && (
-        <div className="bg-surface/80 px-4 py-2 text-xs text-muted border-b border-ink/10 rounded-t-lg font-mono">
-          {filename}
+    <div className="band-ink my-8 border border-ink/20">
+      {(filename || language) && (
+        <div className="label-mono flex items-center justify-between gap-4 border-b border-ink/20 px-4 py-2.5 text-muted">
+          {filename ? <span className="normal-case tracking-normal text-ink">{filename}</span> : <span />}
+          {language && <span>{language}</span>}
         </div>
       )}
       {highlightedHtml ? (
         // Safe: Shiki generates HTML from its own tokenizer on CMS-authored code strings.
         // No user-supplied content flows through this path.
         <div
-          className={`[&>pre]:bg-surface/50 [&>pre]:p-4 [&>pre]:overflow-x-auto [&>pre]:text-sm [&>pre]:font-mono ${
-            filename ? '[&>pre]:rounded-b-lg [&>pre]:rounded-t-none' : '[&>pre]:rounded-lg'
-          }`}
+          className="[&>pre]:overflow-x-auto [&>pre]:bg-transparent! [&>pre]:p-4 [&>pre]:font-mono [&>pre]:text-[0.8125rem] [&>pre]:leading-[1.7] md:[&>pre]:p-5"
           dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         />
       ) : (
-        <pre
-          className={`bg-surface/50 p-4 overflow-x-auto text-sm text-muted font-mono ${
-            filename ? 'rounded-b-lg' : 'rounded-lg'
-          }`}
-        >
+        <pre className="overflow-x-auto p-4 font-mono text-[0.8125rem] leading-[1.7] text-muted md:p-5">
           <code>{code}</code>
         </pre>
       )}
-      {language && <div className="text-right text-xs text-muted mt-1">{language}</div>}
     </div>
   );
 });

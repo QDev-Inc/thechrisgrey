@@ -13,25 +13,54 @@ import type { SanityPostPreview } from '../sanity/types';
 interface BlogPostCardProps {
   post: SanityPostPreview;
   /**
-   * `listing` is the two-column card on /blog (meta row, excerpt, tags, featured
-   * badge); `related` is the compact three-up card under an article.
+   * `listing` is an entry in the /blog index (meta, excerpt, tags, featured
+   * marker); `related` is the shorter row under an article.
    */
   variant?: 'listing' | 'related';
+  /** Position in the list, zero-based. Shown as the row's two-digit number. */
+  index?: number;
   /**
-   * Listing variant only. Below the `md` breakpoint, render as a compact row
-   * (thumbnail, category, date, title) without the excerpt, tags or "Read
-   * Article" link. From `md` up the card is unchanged. One DOM serves both
-   * layouts, so headings and ids are not duplicated.
+   * Listing variant only. The opening entry of the index: a large cover with the
+   * title set beside it, instead of a hairline row.
+   */
+  lead?: boolean;
+  /**
+   * Listing variant only. Below the `md` breakpoint, drop the excerpt, tags and
+   * "Read Article" link so the row is number, caption and title. From `md` up
+   * the row is unchanged. One DOM serves both layouts, so headings and ids are
+   * not duplicated.
    */
   compactOnMobile?: boolean;
-  /** Hover-intent hook the listing uses to warm the article. Related cards pass neither. */
+  /** Hover-intent hook the listing uses to warm the article. Related rows pass neither. */
   onHover?: (slug: string) => void;
   onHoverEnd?: () => void;
 }
 
 /**
- * The cover box both variants share: a fixed 16:9 well, the hover overlay, and a
- * placeholder for a post with no usable image.
+ * Post titles are sentences, so they take the display voice (condensed, heavy,
+ * tight) without its uppercase: a line of capitals that long stops being read.
+ */
+const TITLE_VOICE = { textTransform: 'none', lineHeight: 0.98 } as const;
+
+/** Column tracks shared by a row's link and the tag strip under it, so the tags sit under the title. */
+const ROW_GRID =
+  'grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 px-5 sm:px-8 md:grid-cols-[3.5rem_9.5rem_minmax(0,1fr)_10rem] md:gap-x-8 lg:px-12 xl:grid-cols-[3.5rem_11rem_minmax(0,1fr)_13rem]';
+
+/** Bottom-up accent flood behind a row, the same hover the homepage index uses. */
+const FLOOD =
+  'pointer-events-none absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-within:scale-y-100';
+
+/** Text on a row flips to the on-accent colour while the flood is up. */
+const ON_FLOOD = 'transition-colors duration-300 group-hover:text-on-accent group-focus-within:text-on-accent';
+
+const TAG_LINK =
+  'label-mono inline-flex min-h-[44px] items-center border border-ink/25 px-3 text-muted transition-colors hover:border-ink hover:bg-ink hover:text-canvas touch-manipulation';
+
+const number = (index: number) => String(index + 1).padStart(2, '0');
+
+/**
+ * The cover both variants share: a black-and-white frame that returns to colour
+ * on hover, and a placeholder for a post with no usable image.
  *
  * `isRenderableImageSource` rather than `post.image?.asset`, because the post
  * guards validate six scalar fields and never inspect `image`. A truthy-but-
@@ -45,16 +74,18 @@ function CardCover({
   sizes,
   quality,
   iconClassName,
+  priority,
 }: {
   post: SanityPostPreview;
   widths: number[];
   sizes: string;
   quality?: number;
   iconClassName: string;
+  priority?: boolean;
 }) {
   if (!isRenderableImageSource(post.image)) {
     return (
-      <div className="w-full h-full bg-surface flex items-center justify-center">
+      <div className="plus-grid flex h-full w-full items-center justify-center">
         <Icon name="article" className={iconClassName} />
       </div>
     );
@@ -68,23 +99,37 @@ function CardCover({
       widths={widths}
       sizes={sizes}
       quality={quality}
-      className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
+      priority={priority}
+      className="h-full w-full object-cover grayscale contrast-[1.08] transition-[filter,transform] duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-105 group-hover:grayscale-0"
     />
   );
 }
 
+/** Category, date and reading time as separate mono captions. */
+function PostMeta({ post, hideReadingTimeOnMobile }: { post: SanityPostPreview; hideReadingTimeOnMobile?: boolean }) {
+  return (
+    <>
+      <span>{post.category}</span>
+      <span>{formatDate(post.publishedAt)}</span>
+      {post.readingTime && (
+        <span className={hideReadingTimeOnMobile ? 'max-md:hidden' : undefined}>{post.readingTime} min read</span>
+      )}
+    </>
+  );
+}
+
 /**
- * One card for a blog post preview.
+ * One entry for a blog post preview.
  *
- * The listing grid and the related-posts grid rendered the cover well, the hover
- * overlay, the responsive image and the article-icon fallback verbatim in two
- * places, so a fix to one (the renderable-image guard was added to the listing
- * only) silently left the other exposed. The variants keep their distinct
- * chrome; the parts that must not drift are shared.
+ * The index and the related-posts list share the cover (image guard, grade and
+ * placeholder) and the title voice, so a fix to one cannot leave the other
+ * exposed. Each variant keeps its own layout around those parts.
  */
 const BlogPostCard = ({
   post,
   variant = 'listing',
+  index = 0,
+  lead = false,
   compactOnMobile = false,
   onHover,
   onHoverEnd,
@@ -93,125 +138,192 @@ const BlogPostCard = ({
 
   if (variant === 'related') {
     return (
-      <ViewTransitionLink to={href} className="group">
-        <div className="relative overflow-hidden rounded-lg mb-4 aspect-video">
-          <div className="absolute inset-0 bg-surface/20 group-hover:bg-transparent transition-colors duration-300 z-10"></div>
+      <ViewTransitionLink
+        to={href}
+        className="group relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-ink/20 px-5 py-5 sm:px-8 md:grid-cols-[3.5rem_minmax(0,1fr)_9rem_auto] md:gap-x-8 md:py-6 lg:px-12 touch-manipulation"
+      >
+        <span aria-hidden="true" className={FLOOD} />
+        <span aria-hidden="true" className={`label-mono relative self-start pt-1 text-accent ${ON_FLOOD}`}>
+          {number(index)}
+        </span>
+        <div className="relative min-w-0">
+          <div className={`label-mono mb-2 text-muted ${ON_FLOOD}`}>{post.category}</div>
+          <h3
+            id={slugify(post.title)}
+            className={`type-display text-balance text-[clamp(1.5rem,1rem+1.9vw,2.75rem)] text-ink ${ON_FLOOD}`}
+            style={TITLE_VOICE}
+          >
+            {post.title}
+          </h3>
+        </div>
+        <div className="relative hidden aspect-video overflow-hidden bg-surface md:block">
           <CardCover
             post={post}
-            widths={[320, 400, 640]}
-            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            widths={[160, 320, 480]}
+            sizes="144px"
             quality={75}
-            iconClassName="text-3xl text-muted"
+            iconClassName="text-2xl text-muted"
           />
         </div>
-        <div className="text-xs text-accent uppercase tracking-wider font-medium mb-2">{post.category}</div>
-        <h3
-          id={slugify(post.title)}
-          className="text-ink group-hover:text-accent transition-colors"
-          style={typography.cardTitleSmall}
-        >
-          {post.title}
-        </h3>
+        <Icon
+          name="north_east"
+          className={`relative text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 ${ON_FLOOD}`}
+        />
       </ViewTransitionLink>
     );
   }
 
   // Mobile-only overrides for the compact row. Each is a no-op from `md` up.
   const compact = compactOnMobile;
+  const hover = {
+    onMouseEnter: onHover ? () => onHover(post.slug.current) : undefined,
+    onMouseLeave: onHoverEnd,
+  };
+
+  // On a row the tags sit on the flood, so they flip with the rest of the text.
+  const tagClass = lead
+    ? TAG_LINK
+    : `${TAG_LINK} group-hover:border-on-accent/50 group-hover:text-on-accent group-focus-within:border-on-accent/50 group-focus-within:text-on-accent`;
+  const tags =
+    post.tags && post.tags.length > 0 ? (
+      <div className={`flex flex-wrap gap-2${compact ? ' max-md:hidden' : ''}`}>
+        {post.tags.slice(0, 3).map((tag) => (
+          <ViewTransitionLink key={tag._id} to={`/blog?tag=${tag.slug.current}`} className={tagClass}>
+            {tag.title}
+          </ViewTransitionLink>
+        ))}
+      </div>
+    ) : null;
+
+  if (lead) {
+    return (
+      <article className="group relative border-b border-ink/20" {...hover}>
+        {/* aria-label pins the accessible name to the title. Without it the name is
+            the concatenation of everything this link wraps — meta row, heading and
+            excerpt — roughly sixty words per entry in a screen reader's link list. */}
+        <ViewTransitionLink
+          to={href}
+          aria-label={post.title}
+          className="grid gap-8 px-5 pb-6 pt-10 sm:px-8 lg:grid-cols-12 lg:items-end lg:gap-12 lg:px-12 lg:pt-14 touch-manipulation"
+        >
+          <div className="relative lg:col-span-7">
+            {/* Red corner block behind the cover, as on the homepage portrait. */}
+            <div
+              aria-hidden="true"
+              className="absolute -left-2 -top-2 size-16 bg-accent md:-left-3 md:-top-3 md:size-24"
+            />
+            <div className="relative aspect-video overflow-hidden bg-surface">
+              <CardCover
+                post={post}
+                widths={[480, 640, 960, 1280]}
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                iconClassName="text-5xl text-muted"
+                priority
+              />
+              {post.isFeatured && (
+                <div className="label-mono absolute left-0 top-0 bg-accent px-3 py-2 text-on-accent">Featured</div>
+              )}
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+            <div className="label-mono flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+              <span aria-hidden="true" className="text-accent">
+                {number(index)}
+              </span>
+              <PostMeta post={post} />
+            </div>
+            <h3
+              id={slugify(post.title)}
+              className="type-display text-balance text-[clamp(2.125rem,1.2rem+3.4vw,4.5rem)] text-ink transition-colors duration-300 group-hover:text-accent"
+              style={{ ...TITLE_VOICE, lineHeight: 0.94 }}
+            >
+              {post.title}
+            </h3>
+            <p className="max-w-[34em] text-muted line-clamp-4" style={typography.leadText}>
+              {post.excerpt}
+            </p>
+          </div>
+        </ViewTransitionLink>
+        <div className="grid gap-x-12 px-5 pb-10 sm:px-8 lg:grid-cols-12 lg:px-12 lg:pb-14">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:col-span-5 lg:col-start-8">
+            {tags}
+            {/* Same href as the entry link above, so to assistive tech it is a
+                duplicate stop named "Read Article" with no context. Hidden from the
+                accessibility tree and the tab order; it stays as the visual
+                affordance for pointer users. */}
+            <ViewTransitionLink
+              to={href}
+              aria-hidden="true"
+              tabIndex={-1}
+              className="label-mono inline-flex min-h-[44px] items-center gap-2 border-b border-ink text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              Read Article{' '}
+              <Icon name="arrow_forward" className="text-base transition-transform group-hover:translate-x-1" />
+            </ViewTransitionLink>
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <article
-      className={`group hover:-translate-y-0.5 transition-transform duration-300${compact ? ' blog-card-compact' : ''}`}
-      onMouseEnter={onHover ? () => onHover(post.slug.current) : undefined}
-      onMouseLeave={onHoverEnd}
-    >
-      {/* aria-label pins the accessible name to the title. Without it the name is
-          the concatenation of everything this link wraps — meta row, heading and
-          excerpt — roughly sixty words per card in a screen reader's link list. */}
+    <article className="group relative border-b border-ink/20" data-compact={compact ? '' : undefined} {...hover}>
+      <span aria-hidden="true" className={FLOOD} />
+      {/* aria-label pins the accessible name to the title (see the lead entry). */}
       <ViewTransitionLink
         to={href}
-        className={compact ? 'flex items-start gap-4 min-h-[48px] md:block' : 'block'}
         aria-label={post.title}
+        className={`relative ${ROW_GRID} pb-3 pt-6 md:pt-8 touch-manipulation`}
       >
+        <span aria-hidden="true" className={`label-mono pt-0.5 text-accent ${ON_FLOOD}`}>
+          {number(index)}
+        </span>
         <div
-          className={`relative overflow-hidden rounded-lg aspect-video ${
-            compact ? 'w-28 shrink-0 md:w-auto md:mb-6' : 'mb-6'
-          }`}
+          className={`label-mono flex flex-wrap gap-x-3 gap-y-0.5 text-muted max-md:mb-2 md:flex-col md:gap-y-1.5 md:pt-0.5 ${ON_FLOOD}`}
         >
-          <div className="absolute inset-0 bg-surface/20 group-hover:bg-transparent transition-colors duration-300 z-10"></div>
-          <CardCover
-            post={post}
-            widths={[320, 480, 640]}
-            sizes={compact ? '(max-width: 768px) 112px, 50vw' : '(max-width: 768px) 100vw, 50vw'}
-            iconClassName={compact ? 'text-2xl md:text-4xl text-muted' : 'text-4xl text-muted'}
-          />
-          {post.isFeatured && (
-            <div
-              className={`absolute top-4 left-4 z-20 px-3 py-1 bg-accent text-canvas text-xs font-semibold uppercase tracking-wider rounded-sm${
-                compact ? ' max-md:hidden' : ''
-              }`}
-            >
-              Featured
-            </div>
-          )}
+          <PostMeta post={post} hideReadingTimeOnMobile={compact} />
         </div>
-        <div className={compact ? 'min-w-0 space-y-1.5 md:space-y-3' : 'space-y-3'}>
-          <div
-            className={`flex items-center text-xs text-accent uppercase tracking-wider font-medium ${
-              compact ? 'flex-wrap gap-x-2 gap-y-0.5 md:gap-4' : 'gap-4'
-            }`}
-          >
-            <span>{post.category}</span>
-            <span>-</span>
-            <span>{formatDate(post.publishedAt)}</span>
-            {post.readingTime && (
-              <>
-                <span className={compact ? 'max-md:hidden' : undefined}>-</span>
-                <span className={compact ? 'max-md:hidden' : undefined}>{post.readingTime} min read</span>
-              </>
-            )}
-          </div>
+        <div className="min-w-0 max-md:col-start-2">
           <h3
             id={slugify(post.title)}
-            className="text-ink group-hover:text-accent transition-colors"
-            style={typography.cardTitleLarge}
+            className={`type-display text-balance text-[clamp(1.625rem,1rem+2.3vw,3.25rem)] text-ink md:transition-transform md:duration-500 md:ease-[cubic-bezier(0.19,1,0.22,1)] md:group-hover:translate-x-2 ${ON_FLOOD}`}
+            style={TITLE_VOICE}
           >
             {post.title}
           </h3>
-          <p className={`text-muted line-clamp-3${compact ? ' max-md:hidden' : ''}`} style={typography.bodyText}>
+          <p
+            className={`mt-3 max-w-[40em] text-muted line-clamp-2 ${ON_FLOOD}${compact ? ' max-md:hidden' : ''}`}
+            style={typography.bodyText}
+          >
             {post.excerpt}
           </p>
         </div>
-      </ViewTransitionLink>
-      {/* Tags */}
-      {post.tags && post.tags.length > 0 && (
-        <div className={`flex flex-wrap gap-2 mt-4${compact ? ' max-md:hidden' : ''}`}>
-          {post.tags.slice(0, 3).map((tag) => (
-            <ViewTransitionLink
-              key={tag._id}
-              to={`/blog?tag=${tag.slug.current}`}
-              className="inline-flex items-center min-h-[44px] px-2 py-1 text-xs bg-accent/10 text-accent rounded-sm hover:bg-accent/20 transition-colors touch-manipulation"
-            >
-              {tag.title}
-            </ViewTransitionLink>
-          ))}
+        <div className="relative hidden aspect-video self-start overflow-hidden bg-surface md:block">
+          <CardCover
+            post={post}
+            widths={[208, 320, 480]}
+            sizes="(max-width: 768px) 1px, 208px"
+            iconClassName="text-3xl text-muted"
+          />
         </div>
-      )}
-      {/* Same href as the card link above, so to assistive tech it is a duplicate
-          stop named "Read Article" with no context. Hidden from the accessibility
-          tree and the tab order; it stays as the visual hover affordance for
-          pointer users. */}
-      <ViewTransitionLink
-        to={href}
-        aria-hidden="true"
-        tabIndex={-1}
-        className={`inline-flex items-center text-accent text-sm font-medium mt-3 group-hover:translate-x-2 transition-transform${
-          compact ? ' max-md:hidden' : ''
-        }`}
-      >
-        Read Article{' '}
-        <Icon name="arrow_forward" className="text-sm ml-1 group-hover:translate-x-1 transition-transform" />
       </ViewTransitionLink>
+      <div className={`relative ${ROW_GRID} items-center pb-6 md:pb-8`}>
+        <div className="col-start-2 flex flex-wrap items-center gap-x-6 gap-y-2 md:col-span-2 md:col-start-3 md:justify-between">
+          {tags ?? <span aria-hidden="true" className="max-md:hidden" />}
+          {/* Duplicate of the entry link, kept as the pointer affordance only (see the lead entry). */}
+          <ViewTransitionLink
+            to={href}
+            aria-hidden="true"
+            tabIndex={-1}
+            className={`label-mono inline-flex min-h-[44px] items-center gap-2 text-ink ${ON_FLOOD}${
+              compact ? ' max-md:hidden' : ''
+            }`}
+          >
+            Read Article{' '}
+            <Icon name="arrow_forward" className="text-base transition-transform group-hover:translate-x-1" />
+          </ViewTransitionLink>
+        </div>
+      </div>
     </article>
   );
 };

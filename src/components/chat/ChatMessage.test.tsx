@@ -58,13 +58,16 @@ describe('ChatMessage', () => {
       expect(outerDiv?.className).toContain('justify-start');
     });
 
-    it('should render with gold text class', () => {
+    it('should set the answer in ink, not the accent colour', () => {
+      // A multi-sentence answer in the accent colour is hard to read in either
+      // theme; the accent rule on the bubble (next test) marks Alti's side.
       render(<ChatMessage role="assistant" content="Assistant text" />);
       const textElement = screen.getByText('Assistant text');
-      expect(textElement.className).toContain('text-accent');
+      expect(textElement.className).toContain('text-ink');
+      expect(textElement.className).not.toContain('text-accent');
     });
 
-    it('should render with gold border for assistant messages', () => {
+    it('should render with an accent rule for assistant messages', () => {
       const { container } = render(<ChatMessage role="assistant" content="Assistant message" />);
       const messageDiv = container.querySelector('[class*="border-accent"]');
       expect(messageDiv).not.toBeNull();

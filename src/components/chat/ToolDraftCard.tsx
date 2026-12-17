@@ -26,11 +26,11 @@ function IconButton({
   disabled?: boolean;
 }) {
   const base =
-    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm min-h-[36px] transition-all active:scale-[0.98] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2';
+    'label-mono inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] transition-colors active:scale-[0.98] touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2';
   const styles =
     variant === 'primary'
-      ? 'bg-accent/10 text-accent border border-accent/40 hover:bg-accent/20'
-      : 'text-muted border border-ink/10 hover:bg-ink/5';
+      ? 'bg-accent text-on-accent border border-accent hover:bg-ink hover:border-ink hover:text-canvas'
+      : 'text-muted border border-ink/25 hover:border-ink hover:text-ink';
   return (
     <button
       type="button"
@@ -70,15 +70,15 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
     const canOpen = isInternalPath(action.path);
     return (
       <div
-        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-ink/5 border border-accent/30 rounded-2xl animate-fade-in"
+        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
         role="group"
         aria-label="Navigation suggestion"
       >
         <p className="text-muted flex items-start gap-2 mb-1" style={typography.smallText}>
-          <Icon name="open_in_new" className="text-accent/70 text-lg mt-0.5 shrink-0" />
+          <Icon name="open_in_new" className="text-accent text-lg mt-0.5 shrink-0" />
           <span>Suggested navigation</span>
         </p>
-        <p className="text-accent mb-1" style={typography.bodyText}>
+        <p className="text-ink mb-1" style={typography.bodyText}>
           Open <span className="font-medium">{action.path}</span>
         </p>
         <p className="text-muted/80 mb-3" style={typography.smallText}>
@@ -118,15 +118,15 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
     };
     return (
       <div
-        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-ink/5 border border-accent/30 rounded-2xl animate-fade-in"
+        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
         role="group"
         aria-label="Message draft"
       >
         <p className="text-muted flex items-start gap-2 mb-2" style={typography.smallText}>
-          <Icon name="draft" className="text-accent/70 text-lg mt-0.5 shrink-0" />
+          <Icon name="draft" className="text-accent text-lg mt-0.5 shrink-0" />
           <span>{intentLabel[action.intent] || 'Draft message'}</span>
         </p>
-        <p className="text-accent mb-1" style={typography.bodyText}>
+        <p className="text-ink mb-1" style={typography.bodyText}>
           {action.subject}
         </p>
         <p className="text-muted/80 mb-3 whitespace-pre-wrap" style={typography.smallText}>
@@ -149,12 +149,12 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
     // with no newsletter form — so the agent's primary capture action did nothing.)
     return (
       <div
-        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-ink/5 border border-accent/30 rounded-2xl animate-fade-in"
+        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
         role="group"
         aria-label="Newsletter suggestion"
       >
         <p className="text-muted flex items-start gap-2 mb-1" style={typography.smallText}>
-          <Icon name="mail" className="text-accent/70 text-lg mt-0.5 shrink-0" />
+          <Icon name="mail" className="text-accent text-lg mt-0.5 shrink-0" />
           <span>Subscribe to Christian's updates</span>
         </p>
         <p className="text-muted/80 mb-4" style={typography.smallText}>
@@ -176,15 +176,15 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
     };
     return (
       <div
-        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-ink/5 border border-accent/30 rounded-2xl animate-fade-in"
+        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
         role="group"
         aria-label="Blog citation"
       >
         <p className="text-muted flex items-start gap-2 mb-1" style={typography.smallText}>
-          <Icon name="article" className="text-accent/70 text-lg mt-0.5 shrink-0" />
+          <Icon name="article" className="text-accent text-lg mt-0.5 shrink-0" />
           <span>From the blog</span>
         </p>
-        <p className="text-accent mb-1" style={typography.bodyText}>
+        <p className="text-ink mb-1" style={typography.bodyText}>
           {action.title}
         </p>
         {action.excerpt ? (
@@ -211,15 +211,15 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
     };
     return (
       <div
-        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-ink/5 border border-accent/30 rounded-2xl animate-fade-in"
+        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
         role="group"
         aria-label="Podcast citation"
       >
         <p className="text-muted flex items-start gap-2 mb-1" style={typography.smallText}>
-          <Icon name="podcasts" className="text-accent/70 text-lg mt-0.5 shrink-0" />
+          <Icon name="podcasts" className="text-accent text-lg mt-0.5 shrink-0" />
           <span>From The Vector Podcast</span>
         </p>
-        <p className="text-accent mb-2" style={typography.bodyText}>
+        <p className="text-ink mb-2" style={typography.bodyText}>
           {action.episodeTitle}
         </p>
         {action.quote ? (
@@ -232,7 +232,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
             <button
               type="button"
               onClick={playAtTimestamp}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm min-h-[36px] transition-all active:scale-[0.98] bg-accent/10 text-accent border border-accent/40 hover:bg-accent/20 hover:shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+              className="label-mono inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] transition-colors active:scale-[0.98] touch-manipulation bg-accent text-on-accent border border-accent hover:bg-ink hover:border-ink hover:text-canvas focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
             >
               <Icon name="play_circle" className="text-base leading-none" />
               <span>Play at {action.timestampLabel}</span>
@@ -253,20 +253,20 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
     };
     return (
       <div
-        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-ink/5 border border-accent/30 rounded-2xl animate-fade-in"
+        className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
         role="group"
         aria-label="Blog search results"
       >
         <p className="text-muted flex items-start gap-2 mb-2" style={typography.smallText}>
-          <Icon name="menu_book" className="text-accent/70 text-lg mt-0.5 shrink-0" />
+          <Icon name="menu_book" className="text-accent text-lg mt-0.5 shrink-0" />
           <span>
             Posts matching <span className="text-accent">"{action.query}"</span>
           </span>
         </p>
         <ul className="space-y-3 mb-3">
           {results.map((result) => (
-            <li key={result.slug} className="border-l-2 border-accent/40 pl-3">
-              <p className="text-accent" style={typography.bodyText}>
+            <li key={result.slug} className="border-l-2 border-accent pl-3">
+              <p className="text-ink" style={typography.bodyText}>
                 {result.title}
               </p>
               {result.excerpt ? (
@@ -277,7 +277,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
               <button
                 type="button"
                 onClick={() => openPost(result.slug)}
-                className="inline-flex items-center gap-1 text-sm text-accent hover:underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 rounded-sm"
+                className="inline-flex items-center gap-1 text-sm text-accent hover:underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
               >
                 <Icon name="open_in_new" className="text-base leading-none" />
                 <span>Read this post</span>

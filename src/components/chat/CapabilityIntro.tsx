@@ -77,83 +77,91 @@ const CapabilityIntro = memo(function CapabilityIntro({
   const [expanded, setExpanded] = useState(initiallyExpanded);
 
   return (
-    <section aria-label="What Alti can do" className="border-b border-ink/10 bg-canvas/60 backdrop-blur-xs">
-      <div className="max-w-4xl mx-auto px-6">
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          aria-controls="capability-intro-content"
-          className="w-full flex items-center justify-between py-3 -mx-2 px-2 rounded-md hover:bg-ink/2 transition-colors duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
-        >
-          <span className="flex items-center gap-2.5">
-            <Icon name="auto_awesome" className="text-accent/70 text-base leading-none" aria-hidden="true" />
-            <span className="text-ink" style={typography.bodyText}>
-              What Alti can do
-            </span>
-            <span className="text-muted/80 hidden sm:inline" style={typography.smallText}>
-              &middot; search, draft, navigate, remember
-            </span>
-          </span>
-          <Icon
-            name="expand_more"
-            className={`text-muted/70 leading-none transition-transform duration-300 ease-out ${
-              expanded ? 'rotate-180' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </button>
+    <section aria-label="What Alti can do" className="border-b border-ink/15 lg:border-b-0">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        aria-controls="capability-intro-content"
+        className="flex min-h-12 w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors duration-200 hover:bg-surface focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 touch-manipulation sm:px-8 lg:pl-12 lg:pr-6"
+      >
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Icon name="auto_awesome" className="text-accent text-base leading-none" aria-hidden="true" />
+          <span className="label-mono text-ink">What Alti can do</span>
+          <span className="label-mono text-muted/80 hidden sm:inline">&middot; search, draft, navigate, remember</span>
+        </span>
+        <Icon
+          name="expand_more"
+          className={`text-ink leading-none transition-transform duration-300 ease-out ${expanded ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
 
-        <div
-          id="capability-intro-content"
-          className={`grid transition-[grid-template-rows] duration-300 ease-out ${
-            expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          }`}
-          aria-hidden={!expanded}
-        >
-          <div className="overflow-hidden">
-            <div className="pt-1 pb-5">
-              <p className="text-muted/80 mb-4" style={typography.smallText}>
-                Alti is more than a chat &mdash; he has tools. Try asking him to&hellip;
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {CAPABILITIES.map((cap) => (
-                  <button
-                    key={cap.title}
-                    type="button"
-                    onClick={() => onUseExample(cap.example)}
-                    tabIndex={expanded ? 0 : -1}
-                    aria-label={`Drop into message: ${cap.example}`}
-                    className="group text-left px-4 py-3.5 rounded-xl border border-ink/8 hover:border-accent/40 hover:bg-ink/3 transition-all duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 active:scale-[0.99]"
+      <div
+        id="capability-intro-content"
+        className={`grid transition-[grid-template-rows] duration-300 ease-out ${
+          expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+        }`}
+        aria-hidden={!expanded}
+      >
+        <div className="overflow-hidden">
+          <div className="border-t border-ink/15">
+            <p className="text-muted/80 px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
+              Alti is more than a chat &mdash; he has tools. Try asking him to&hellip;
+            </p>
+            {/* Numbered hairline rows; each floods with the accent on hover. */}
+            <div className="grid grid-cols-1 border-t border-ink/15 sm:grid-cols-2 lg:grid-cols-1">
+              {CAPABILITIES.map((cap, index) => (
+                <button
+                  key={cap.title}
+                  type="button"
+                  onClick={() => onUseExample(cap.example)}
+                  tabIndex={expanded ? 0 : -1}
+                  aria-label={`Drop into message: ${cap.example}`}
+                  className="group relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-2 border-b border-ink/15 px-5 py-4 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 touch-manipulation sm:px-8 sm:odd:border-r lg:pl-12 lg:pr-6 lg:odd:border-r-0"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="label-mono relative pt-1 text-accent transition-colors duration-300 group-hover:text-on-accent"
                   >
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <Icon
-                        name={cap.icon}
-                        className="text-accent/70 group-hover:text-accent text-base leading-none transition-colors duration-200"
-                        aria-hidden="true"
-                      />
-                      <span className="text-ink" style={typography.bodyText}>
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="relative block min-w-0">
+                    <span className="mb-1 flex items-center gap-2">
+                      <span
+                        className="text-ink transition-colors duration-300 group-hover:text-on-accent"
+                        style={typography.cardTitleSmall}
+                      >
                         {cap.title}
                       </span>
-                    </div>
-                    <p className="text-muted/80 mb-2.5" style={typography.smallText}>
-                      {cap.description}
-                    </p>
-                    <p
-                      className="text-accent/75 italic group-hover:text-accent flex items-start gap-1.5 transition-colors duration-200"
+                      <Icon
+                        name={cap.icon}
+                        className="text-muted text-base leading-none transition-colors duration-300 group-hover:text-on-accent"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span
+                      className="text-muted/80 mb-2 block transition-colors duration-300 group-hover:text-on-accent"
                       style={typography.smallText}
                     >
-                      <Icon name="north_east" className="text-xs leading-tight mt-0.5 shrink-0" aria-hidden="true" />
+                      {cap.description}
+                    </span>
+                    <span className="font-serif flex items-start gap-1.5 text-[1.125rem] italic leading-snug text-accent transition-colors duration-300 group-hover:text-on-accent">
+                      <Icon name="north_east" className="mt-1 shrink-0 text-xs leading-tight" aria-hidden="true" />
                       <span>&ldquo;{cap.example}&rdquo;</span>
-                    </p>
-                  </button>
-                ))}
-              </div>
-              <p className="text-muted/80 mt-4 text-center" style={typography.smallText}>
-                Tap a card to drop it into your message. Results deep-link to the page, post, or moment &mdash; and you
-                can ask Alti to forget you anytime.
-              </p>
+                    </span>
+                  </span>
+                </button>
+              ))}
             </div>
+            <p className="text-muted/80 px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
+              Tap a card to drop it into your message. Results deep-link to the page, post, or moment &mdash; and you
+              can ask Alti to forget you anytime.
+            </p>
           </div>
         </div>
       </div>
