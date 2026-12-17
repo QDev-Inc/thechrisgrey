@@ -2,10 +2,12 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import gsap from 'gsap';
 import { pipelineNodes, pipelineEdges } from '../../data/architectureNodes';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useLenisContext } from '../../hooks/useLenis';
 import { isMotionDisabled } from '../../utils/motion';
 import { getSessionToken } from '../../utils/sessionToken';
 import { PipelineNode } from './PipelineNode';
 import { PipelineEdge } from './PipelineEdge';
+import { PipelineList } from './PipelineList';
 import { NodeDetailPanel } from './NodeDetailPanel';
 import { TraceInput } from './TraceInput';
 import { TraceResponseBubble } from './TraceResponseBubble';
@@ -19,7 +21,9 @@ const NODE_HEIGHT = 60;
 
 // Spacing between node centers
 const DESKTOP_SPACING = 140;
-const MOBILE_SPACING = 78;
+
+/** Clearance for the fixed navigation when scrolling the answer into view. */
+const NAV_CLEARANCE = 96;
 
 const CHAT_ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT;
 const SYSTEM_MESSAGE_PREFIX = '\x00SYS\x00';
@@ -40,12 +44,32 @@ export function ArchitectureXRay() {
   const [traceState, setTraceState] = useState<'idle' | 'tracing' | 'complete' | 'error'>('idle');
   const [responseContent, setResponseContent] = useState('');
   const [isSystemMessage, setIsSystemMessage] = useState(false);
+  const [question, setQuestion] = useState('');
+  // True once the stage-by-stage animation has played to its end (or was cut short).
+  const [pipelineSettled, setPipelineSettled] = useState(true);
 
   // Refs
   const cachedTrace = useRef<{ response: string; isSystem: boolean } | null>(null);
   const replayTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  const responseRef = useRef<HTMLDivElement>(null);
+  const { lenis } = useLenisContext();
+
+  // The pipeline is taller than a phone screen, so a visitor watching the stages
+  // light up cannot see the answer arrive beneath it. Once the answer has
+  // settled and the animation has finished, bring the answer into view unless
+  // it is already there.
+  const answerReady = pipelineSettled && (traceState === 'complete' || traceState === 'error');
+  useEffect(() => {
+    const el = responseRef.current;
+    if (!answerReady || !el) return;
+    const rect = el.getBoundingClientRect();
+    const visible = rect.top >= NAV_CLEARANCE && rect.bottom <= window.innerHeight;
+    if (visible) return;
+    if (lenis) lenis.scrollTo(el, { offset: -NAV_CLEARANCE });
+    else el.scrollIntoView({ block: 'center', behavior: isMotionDisabled() ? 'auto' : 'smooth' });
+  }, [answerReady, lenis]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -58,36 +82,14 @@ export function ArchitectureXRay() {
 
   const nodeCount = pipelineNodes.length;
 
-  // Calculate positions and viewBox
+  // Node centres and viewBox for the desktop SVG (narrow screens use PipelineList).
   const { positions, viewBox } = useMemo(() => {
     const pos: Record<string, { x: number; y: number }> = {};
-
-    if (isDesktop) {
-      const totalWidth = nodeCount * DESKTOP_SPACING;
-      for (let i = 0; i < nodeCount; i++) {
-        pos[pipelineNodes[i].id] = {
-          x: i * DESKTOP_SPACING + DESKTOP_SPACING / 2,
-          y: NODE_HEIGHT / 2 + 10,
-        };
-      }
-      return {
-        positions: pos,
-        viewBox: `0 0 ${totalWidth} ${NODE_HEIGHT + 20}`,
-      };
-    } else {
-      const totalHeight = nodeCount * MOBILE_SPACING;
-      for (let i = 0; i < nodeCount; i++) {
-        pos[pipelineNodes[i].id] = {
-          x: NODE_WIDTH / 2 + 10,
-          y: i * MOBILE_SPACING + MOBILE_SPACING / 2,
-        };
-      }
-      return {
-        positions: pos,
-        viewBox: `0 0 ${NODE_WIDTH + 20} ${totalHeight}`,
-      };
+    for (let i = 0; i < nodeCount; i++) {
+      pos[pipelineNodes[i].id] = { x: i * DESKTOP_SPACING + DESKTOP_SPACING / 2, y: NODE_HEIGHT / 2 + 10 };
     }
-  }, [isDesktop, nodeCount]);
+    return { positions: pos, viewBox: `0 0 ${nodeCount * DESKTOP_SPACING} ${NODE_HEIGHT + 20}` };
+  }, [nodeCount]);
 
   function handleNodeClick(nodeId: string) {
     if (expandedNodeId === nodeId) {
@@ -124,6 +126,7 @@ export function ArchitectureXRay() {
         }
         return states;
       });
+      setPipelineSettled(true);
       return;
     }
 
@@ -135,6 +138,7 @@ export function ArchitectureXRay() {
 
     // Reset all to dim first
     setNodeStates(allDim());
+    setPipelineSettled(false);
 
     for (let i = 0; i < pipelineNodes.length; i++) {
       const nodeId = pipelineNodes[i].id;
@@ -164,6 +168,8 @@ export function ArchitectureXRay() {
         );
       }
     }
+
+    tl.to({}, { duration: 0.01, onStart: () => setPipelineSettled(true) });
   }, []);
 
   // Replay cached trace with animation
@@ -218,6 +224,7 @@ export function ArchitectureXRay() {
       setIsSystemMessage(false);
       setExpandedNodeId(null);
       setNodeStates(allDim());
+      setQuestion(message);
 
       // Start the pipeline animation
       runPipelineAnimation();
@@ -287,6 +294,7 @@ export function ArchitectureXRay() {
         if (isSys) {
           // System message: stop animation at guardrail node with warning
           timelineRef.current?.kill();
+          setPipelineSettled(true);
           setNodeStates((prev) => {
             const states: Record<string, NodeState> = {};
             // Activate nodes up to guardrail, set guardrail to warning
@@ -318,6 +326,7 @@ export function ArchitectureXRay() {
         }
       } catch (error) {
         timelineRef.current?.kill();
+        setPipelineSettled(true);
         clearTimeout(timeoutId);
 
         if (error instanceof Error && error.name === 'AbortError') {
@@ -358,83 +367,83 @@ export function ArchitectureXRay() {
           </p>
         </div>
 
-        {/* SVG Pipeline */}
-        <div className="w-full overflow-x-auto border border-ink/15 px-4 py-6 md:px-8 md:py-10">
-          <svg
-            viewBox={viewBox}
-            className={isDesktop ? 'w-full' : 'mx-auto w-full max-w-[12.5rem]'}
-            style={{ minWidth: isDesktop ? nodeCount * DESKTOP_SPACING : undefined }}
-            role="img"
-            aria-label="Architecture pipeline diagram showing the Alti chat data flow"
-          >
-            {/* Edges first (behind nodes) */}
-            {pipelineEdges.map((edge) => {
-              const fromPos = positions[edge.from];
-              const toPos = positions[edge.to];
-              if (!fromPos || !toPos) return null;
+        {/* Pipeline: a row of boxes on wide screens, a list of stages on narrow ones. */}
+        {isDesktop ? (
+          <div className="w-full overflow-x-auto border border-ink/15 px-8 py-10">
+            <svg
+              viewBox={viewBox}
+              className="w-full"
+              style={{ minWidth: nodeCount * DESKTOP_SPACING }}
+              role="img"
+              aria-label="Architecture pipeline diagram showing the Alti chat data flow"
+            >
+              {/* Edges first (behind nodes) */}
+              {pipelineEdges.map((edge) => {
+                const fromPos = positions[edge.from];
+                const toPos = positions[edge.to];
+                if (!fromPos || !toPos) return null;
 
-              let x1: number, y1: number, x2: number, y2: number;
-              if (isDesktop) {
-                x1 = fromPos.x + NODE_WIDTH / 2;
-                y1 = fromPos.y;
-                x2 = toPos.x - NODE_WIDTH / 2;
-                y2 = toPos.y;
-              } else {
-                x1 = fromPos.x;
-                y1 = fromPos.y + NODE_HEIGHT / 2;
-                x2 = toPos.x;
-                y2 = toPos.y - NODE_HEIGHT / 2;
-              }
+                const isActive =
+                  nodeStates[edge.from] === 'active' ||
+                  nodeStates[edge.to] === 'active' ||
+                  nodeStates[edge.from] === 'warning' ||
+                  nodeStates[edge.to] === 'warning';
 
-              const isActive =
-                nodeStates[edge.from] === 'active' ||
-                nodeStates[edge.to] === 'active' ||
-                nodeStates[edge.from] === 'warning' ||
-                nodeStates[edge.to] === 'warning';
+                return (
+                  <PipelineEdge
+                    key={`${edge.from}-${edge.to}`}
+                    edge={edge}
+                    x1={fromPos.x + NODE_WIDTH / 2}
+                    y1={fromPos.y}
+                    x2={toPos.x - NODE_WIDTH / 2}
+                    y2={toPos.y}
+                    state={isActive ? 'active' : 'dim'}
+                  />
+                );
+              })}
 
-              return (
-                <PipelineEdge
-                  key={`${edge.from}-${edge.to}`}
-                  edge={edge}
-                  x1={x1}
-                  y1={y1}
-                  x2={x2}
-                  y2={y2}
-                  state={isActive ? 'active' : 'dim'}
-                />
-              );
-            })}
+              {/* Nodes */}
+              {pipelineNodes.map((node) => {
+                const pos = positions[node.id];
+                if (!pos) return null;
 
-            {/* Nodes */}
-            {pipelineNodes.map((node) => {
-              const pos = positions[node.id];
-              if (!pos) return null;
-
-              return (
-                <PipelineNode
-                  key={node.id}
-                  node={node}
-                  state={nodeStates[node.id]}
-                  isExpanded={expandedNodeId === node.id}
-                  onClick={() => handleNodeClick(node.id)}
-                  x={pos.x}
-                  y={pos.y}
-                />
-              );
-            })}
-          </svg>
-        </div>
+                return (
+                  <PipelineNode
+                    key={node.id}
+                    node={node}
+                    state={nodeStates[node.id]}
+                    isExpanded={expandedNodeId === node.id}
+                    onClick={() => handleNodeClick(node.id)}
+                    x={pos.x}
+                    y={pos.y}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+        ) : (
+          <PipelineList
+            nodes={pipelineNodes}
+            edges={pipelineEdges}
+            nodeStates={nodeStates}
+            expandedNodeId={expandedNodeId}
+            onNodeClick={handleNodeClick}
+          />
+        )}
 
         {/* Trace input */}
         <TraceInput onTrace={handleTrace} disabled={traceState === 'tracing'} />
 
         {/* Trace response bubble */}
         {traceState !== 'idle' && (
-          <TraceResponseBubble
-            content={responseContent}
-            isStreaming={traceState === 'tracing'}
-            isSystemMessage={isSystemMessage}
-          />
+          <div ref={responseRef}>
+            <TraceResponseBubble
+              content={responseContent}
+              isStreaming={traceState === 'tracing'}
+              isSystemMessage={isSystemMessage}
+              question={question}
+            />
+          </div>
         )}
 
         {/* Detail panel below SVG */}

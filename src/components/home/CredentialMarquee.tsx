@@ -5,7 +5,14 @@ import { isMotionDisabled } from '../../utils/motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const CREDENTIALS = ['Green Beret · 18D', 'Bronze Star', 'AWS Community Builder', 'Author'] as const;
+const CREDENTIALS = [
+  'Green Beret · 18D',
+  'Bronze Star',
+  '12× AWS Certified',
+  'AWS Community Builder',
+  'Author',
+  'Host · The Vector Podcast',
+] as const;
 
 const Run = ({ hidden = false }: { hidden?: boolean }) => (
   <ul aria-hidden={hidden || undefined} className="flex shrink-0 items-center">
