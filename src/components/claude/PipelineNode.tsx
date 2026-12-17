@@ -13,23 +13,33 @@ interface PipelineNodeProps {
 
 const NODE_WIDTH = 100;
 const NODE_HEIGHT = 60;
-const CORNER_RADIUS = 8;
 
-const stateStyles: Record<NodeState, { stroke: string; strokeOpacity: number; fill: string }> = {
+const stateStyles: Record<
+  NodeState,
+  { stroke: string; strokeOpacity: number; fill: string; text: string; subtext: string }
+> = {
   dim: {
-    stroke: 'var(--color-edge)',
-    strokeOpacity: 0.5,
-    fill: 'color-mix(in oklab, var(--color-surface) 20%, transparent)',
+    stroke: 'var(--color-ink)',
+    strokeOpacity: 0.3,
+    fill: 'var(--color-canvas)',
+    text: 'var(--color-ink)',
+    subtext: 'var(--color-muted)',
   },
+  // A stage the trace has reached: solid signal fill.
   active: {
     stroke: 'var(--color-accent)',
     strokeOpacity: 1,
-    fill: 'color-mix(in oklab, var(--color-accent) 10%, transparent)',
+    fill: 'var(--color-accent)',
+    text: 'var(--color-on-accent)',
+    subtext: 'var(--color-on-accent)',
   },
+  // The stage that stopped the trace (guardrail): inverted, ink on canvas.
   warning: {
-    stroke: '#F59E0B',
+    stroke: 'var(--color-ink)',
     strokeOpacity: 1,
-    fill: 'rgba(245,158,11,0.1)',
+    fill: 'var(--color-ink)',
+    text: 'var(--color-canvas)',
+    subtext: 'var(--color-canvas)',
   },
 };
 
@@ -60,11 +70,9 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
         y={y - NODE_HEIGHT / 2}
         width={NODE_WIDTH}
         height={NODE_HEIGHT}
-        rx={CORNER_RADIUS}
-        ry={CORNER_RADIUS}
         stroke={style.stroke}
         strokeOpacity={style.strokeOpacity}
-        strokeWidth={1.5}
+        strokeWidth={1}
         fill={style.fill}
       />
       <text
@@ -72,10 +80,11 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
         y={y - 6}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="var(--color-ink)"
-        fontSize={13}
-        fontFamily='"SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif'
-        fontWeight={300}
+        fill={style.text}
+        fontSize={12.5}
+        fontFamily="var(--font-display)"
+        fontWeight={700}
+        style={{ fontStretch: '82%', textTransform: 'uppercase', letterSpacing: '-0.01em' }}
       >
         {node.label}
       </text>
@@ -84,10 +93,11 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
         y={y + 14}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="var(--color-muted)"
-        fontSize={10}
-        fontFamily='"SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif'
-        fontWeight={200}
+        fill={style.subtext}
+        fontSize={7.5}
+        fontFamily="var(--font-mono)"
+        fontWeight={500}
+        style={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}
       >
         {node.sublabel}
       </text>

@@ -6,7 +6,7 @@ import { isMotionDisabled } from '../../utils/motion';
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Motion for the editorial inner pages (Altivum, Foundation, the book).
+ * Motion for the editorial inner pages.
  *
  * Every piece here renders its final state as plain markup and lets GSAP move
  * it afterwards, so the prerendered HTML, reduced-motion visitors and jsdom all
@@ -133,22 +133,29 @@ export const Parallax = ({ children, className, amount = 6 }: ParallaxProps) => 
   );
 };
 
+const formatCount = (n: number, decimals: number, pad: number, prefix: string, suffix: string) => {
+  const [whole, fraction] = n.toFixed(decimals).split('.');
+  return `${prefix}${whole.padStart(pad, '0')}${fraction ? `.${fraction}` : ''}${suffix}`;
+};
+
 interface CountUpProps {
   /** The number to land on. */
   value: number;
   decimals?: number;
+  /** Left-pad the integer part with zeros to this many digits. */
+  pad?: number;
   prefix?: string;
   suffix?: string;
+  className?: string;
 }
 
 /**
  * A statistic that counts up from zero the first time it is seen. The markup
  * always carries the final figure; a zero target is left alone.
  */
-export const CountUp = ({ value, decimals = 0, prefix = '', suffix = '' }: CountUpProps) => {
+export const CountUp = ({ value, decimals = 0, pad = 0, prefix = '', suffix = '', className = '' }: CountUpProps) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const format = (n: number) => `${prefix}${n.toFixed(decimals)}${suffix}`;
-  const final = format(value);
+  const final = formatCount(value, decimals, pad, prefix, suffix);
 
   useEffect(() => {
     const el = ref.current;
@@ -156,7 +163,7 @@ export const CountUp = ({ value, decimals = 0, prefix = '', suffix = '' }: Count
 
     const counter = { n: 0 };
     const write = () => {
-      el.textContent = `${prefix}${counter.n.toFixed(decimals)}${suffix}`;
+      el.textContent = formatCount(counter.n, decimals, pad, prefix, suffix);
     };
     const context = gsap.context(() => {
       gsap.to(counter, {
@@ -171,13 +178,82 @@ export const CountUp = ({ value, decimals = 0, prefix = '', suffix = '' }: Count
 
     return () => {
       context.revert();
-      el.textContent = `${prefix}${value.toFixed(decimals)}${suffix}`;
+      el.textContent = formatCount(value, decimals, pad, prefix, suffix);
     };
-  }, [value, decimals, prefix, suffix]);
+  }, [value, decimals, pad, prefix, suffix]);
 
   return (
-    <span ref={ref} className="tabular-nums">
+    <span ref={ref} className={`tabular-nums ${className}`}>
       {final}
     </span>
   );
+};
+
+interface ScrubDriftProps {
+  children: ReactNode;
+  /** Horizontal offset, in percent of the element's own width, at the start and end of the pass. */
+  from?: number;
+  to?: number;
+  className?: string;
+}
+
+/**
+ * Slides its content sideways as the section crosses the viewport: the
+ * oversized line of display type that reads as the section's graphic.
+ * Decorative movement only; the text is always present and in place without it.
+ */
+export const ScrubDrift = ({ children, from = 6, to = -10, className = '' }: ScrubDriftProps) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isMotionDisabled()) return;
+    const el = ref.current;
+    if (!el) return;
+
+    const tl = gsap.timeline({
+      scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 0.6 },
+    });
+    tl.fromTo(el, { xPercent: from }, { xPercent: to, ease: 'none' });
+
+    return () => {
+      tl.scrollTrigger?.kill();
+      tl.kill();
+    };
+  }, [from, to]);
+
+  return (
+    <div ref={ref} className={`will-change-transform ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+interface RuleDrawProps {
+  className?: string;
+}
+
+/**
+ * A hairline that draws itself from the left as it enters the viewport. Used
+ * above numbered rows so a list assembles as you reach it.
+ */
+export const RuleDraw = ({ className = '' }: RuleDrawProps) => {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (isMotionDisabled()) return;
+    const el = ref.current;
+    if (!el) return;
+
+    const tl = gsap.timeline({
+      scrollTrigger: { trigger: el, start: 'top 92%', once: true },
+    });
+    tl.fromTo(el, { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: 'power3.out' });
+
+    return () => {
+      tl.scrollTrigger?.kill();
+      tl.kill();
+    };
+  }, []);
+
+  return <span ref={ref} aria-hidden="true" className={`block h-px origin-left bg-ink/20 ${className}`} />;
 };

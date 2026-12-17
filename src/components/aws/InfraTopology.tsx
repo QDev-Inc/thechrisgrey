@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from 'react';
-import { typography } from '../../utils/typography';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -10,7 +9,11 @@ import type { TopologyControlHandle } from './TopologyScene';
 import { TopologyFallback2D } from './TopologyFallback2D';
 import { TopologyControls } from './TopologyControls';
 import { FallbackDetail } from './FallbackDetail';
-import QuestionHeading from '../aeo/QuestionHeading';
+import { slugify } from '../../utils/slugify';
+import { PAGE_CONTAINER } from '../page/pageContainer';
+
+const HEADING = 'What is the infrastructure stack?';
+const pad = (n: number) => String(n).padStart(2, '0');
 
 export function InfraTopology() {
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -36,77 +39,122 @@ export function InfraTopology() {
     setHintVisible(false);
   };
 
+  const serviceCount = clusters.reduce((total, cluster) => total + cluster.services.length, 0);
+  const selectedCluster = clusters.find((c) => c.id === selectedClusterId) ?? null;
+
   return (
-    <section className="h-screen flex flex-col">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-6 shrink-0">
-        <QuestionHeading as="h2" className="mb-2 text-center">
-          What is the infrastructure stack?
-        </QuestionHeading>
-        <p style={typography.subtitle} className="text-muted text-center">
-          Infrastructure powering thechrisgrey.com
-        </p>
+    <section className="relative overflow-hidden border-t border-ink/15 bg-canvas pt-14 md:pt-24">
+      <div className={PAGE_CONTAINER}>
+        <div className="mb-8 grid items-end gap-8 md:mb-12 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <p className="label-mono mb-5 flex items-center gap-3 text-accent">
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
+              Infrastructure powering thechrisgrey.com
+            </p>
+            <h2
+              id={slugify(HEADING)}
+              className="type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink"
+            >
+              {HEADING}
+            </h2>
+          </div>
+          {/* The size of the system, read straight from the topology data. */}
+          <dl className="grid grid-cols-2 border-t border-ink/20 lg:col-span-4">
+            <div className="border-r border-ink/20 py-4 pr-4">
+              <dd className="type-display text-[clamp(3.5rem,6vw,5.5rem)] text-ink">{pad(clusters.length)}</dd>
+              <dt className="label-mono mt-2 text-muted">Clusters</dt>
+            </div>
+            <div className="py-4 pl-4">
+              <dd className="type-display text-[clamp(3.5rem,6vw,5.5rem)] text-accent">{pad(serviceCount)}</dd>
+              <dt className="label-mono mt-2 text-muted">Services</dt>
+            </div>
+          </dl>
+        </div>
       </div>
 
       {use3D ? (
-        <ErrorBoundary fallback={<TopologyFallback2D />}>
-          <div className="relative flex-1 min-h-0" onPointerDown={() => setHintVisible(false)}>
-            <TopologyScene
-              selectedClusterId={selectedClusterId}
-              onSelectCluster={handleSelectCluster}
-              controlRef={controlRef}
-            />
+        <ErrorBoundary
+          fallback={
+            <div className={`${PAGE_CONTAINER} pb-14 md:pb-24`}>
+              <TopologyFallback2D />
+            </div>
+          }
+        >
+          {/* Full-bleed stage: the canvas runs edge to edge between two hairlines. */}
+          <div
+            className="relative h-[min(72vh,46rem)] min-h-[26rem] border-y border-ink/15"
+            onPointerDown={() => setHintVisible(false)}
+          >
+            <div className="absolute inset-0">
+              <TopologyScene
+                selectedClusterId={selectedClusterId}
+                onSelectCluster={handleSelectCluster}
+                controlRef={controlRef}
+              />
+            </div>
 
-            {/* Interaction hint -- fades out after first interaction or 5s */}
+            <span
+              aria-hidden="true"
+              className="label-mono pointer-events-none absolute left-5 top-4 text-muted sm:left-8 lg:left-12"
+            >
+              Fig. 01 / Topology
+            </span>
+
+            {/* Interaction hint -- hidden after the first interaction or 5s */}
             {hintVisible && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-surface/70 backdrop-blur-xs border border-edge/20 rounded-full px-4 py-2 text-muted text-sm transition-opacity duration-500 pointer-events-none">
+              <p className="label-mono pointer-events-none absolute bottom-4 left-5 z-10 bg-ink px-3 py-2 text-canvas sm:left-8 lg:left-12">
                 Drag to rotate. Click a cluster to explore.
-              </div>
+              </p>
             )}
 
             {/* Manual controls */}
             <TopologyControls controlRef={controlRef} />
           </div>
 
-          {/* Detail card -- rendered as regular HTML below the canvas so it's never clipped */}
-          {selectedClusterId && (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 shrink-0 max-h-[35vh] overflow-y-auto">
-              <FallbackDetail
-                cluster={clusters.find((c) => c.id === selectedClusterId) ?? null}
-                allClusters={clusters}
-                onClose={() => controlRef.current?.reset()}
-              />
-            </div>
-          )}
-
-          {/* Cluster navigation bar */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 shrink-0">
-            <div className="flex flex-wrap justify-center gap-2">
-              {clusters.map((cluster) => (
+          {/* Cluster index: one numbered cell per cluster, flush under the stage. */}
+          <div className="grid grid-cols-2 border-b border-ink/15 sm:grid-cols-3 lg:grid-cols-6">
+            {clusters.map((cluster, index) => {
+              const isSelected = selectedClusterId === cluster.id;
+              return (
                 <button
                   key={cluster.id}
                   type="button"
-                  className={`px-4 py-2 text-sm rounded-full border transition-all duration-200 ${
-                    selectedClusterId === cluster.id
-                      ? 'bg-accent/15 border-accent/50 text-accent'
-                      : 'bg-surface/30 border-edge/20 text-muted hover:border-accent/30 hover:text-accent'
+                  aria-pressed={isSelected}
+                  className={`group flex min-h-20 flex-col justify-between gap-3 border-r border-t border-ink/15 px-5 py-4 text-left transition-colors duration-300 touch-manipulation sm:px-6 lg:border-t-0 ${
+                    isSelected ? 'bg-accent text-on-accent' : 'text-ink hover:bg-accent hover:text-on-accent'
                   }`}
                   onClick={() => {
-                    if (selectedClusterId === cluster.id) {
+                    if (isSelected) {
                       controlRef.current?.reset();
                     } else {
                       controlRef.current?.flyTo(cluster.id);
                     }
                   }}
                 >
-                  {cluster.label}
-                  <span className="ml-1.5 text-xs opacity-50">{cluster.services.length}</span>
+                  <span className="label-mono flex items-center justify-between">
+                    <span aria-hidden="true">{pad(index + 1)}</span>
+                    <span className="opacity-70">{cluster.services.length}</span>
+                  </span>
+                  <span className="type-display text-xl leading-none sm:text-2xl">{cluster.label}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+
+          {/* Detail panel -- regular HTML below the stage so it is never clipped */}
+          {selectedCluster && (
+            <div className={`${PAGE_CONTAINER} pb-4`}>
+              <FallbackDetail
+                cluster={selectedCluster}
+                allClusters={clusters}
+                onClose={() => controlRef.current?.reset()}
+              />
+            </div>
+          )}
+          <div className="h-14 md:h-24" />
         </ErrorBoundary>
       ) : (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className={`${PAGE_CONTAINER} pb-14 md:pb-24`}>
           <TopologyFallback2D />
         </div>
       )}

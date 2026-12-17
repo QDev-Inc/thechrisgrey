@@ -33,8 +33,8 @@ export function TraceInput({ onTrace, disabled }: TraceInputProps) {
   const isEmpty = input.trim().length === 0;
 
   return (
-    <div className="mt-8">
-      <div className="flex gap-3">
+    <div className="mt-6">
+      <div className="flex flex-col gap-2.5 sm:flex-row">
         <input
           type="text"
           value={input}
@@ -42,24 +42,24 @@ export function TraceInput({ onTrace, disabled }: TraceInputProps) {
           onKeyDown={handleKeyDown}
           placeholder="Ask Alti something..."
           disabled={disabled}
-          className="flex-1 bg-surface/30 border border-edge/30 rounded-lg px-4 py-3 text-muted text-sm placeholder:text-muted focus:outline-hidden focus:border-accent/50 transition-colors disabled:opacity-50"
+          className="min-h-12 min-w-0 flex-1 border border-ink/25 bg-transparent px-4 text-base text-ink placeholder:text-muted transition-colors focus:border-ink disabled:opacity-50"
         />
         <button
           onClick={handleSubmit}
           disabled={isEmpty || disabled}
-          className="bg-accent text-canvas font-semibold rounded-sm px-6 py-3 text-sm hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
+          className="label-mono inline-flex min-h-12 items-center justify-center border border-accent bg-accent px-7 text-on-accent transition-colors hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-accent disabled:hover:bg-accent disabled:hover:text-on-accent touch-manipulation"
         >
           Trace It
         </button>
       </div>
 
       {isEmpty && !disabled && suggestions && (
-        <div className="flex flex-wrap gap-2 mt-4">
+        <div className="mt-4 flex flex-wrap gap-2">
           {suggestions.map((suggestion) => (
             <button
               key={suggestion}
               onClick={() => handleSuggestionClick(suggestion)}
-              className="px-3 py-1.5 border border-ink/10 rounded-full text-muted hover:text-ink hover:bg-ink/5 transition-all duration-200 text-xs touch-manipulation"
+              className="label-mono min-h-11 border border-ink/20 px-3.5 text-left text-muted transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-on-accent touch-manipulation"
             >
               {suggestion}
             </button>

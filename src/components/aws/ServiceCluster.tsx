@@ -45,7 +45,7 @@ export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterP
     groupRef.current.position.y = baseY + Math.sin(t * 1.2) * 0.03;
   });
 
-  const opacity = isSelected ? 0.8 : hovered ? 0.55 : 0.3;
+  const opacity = isSelected ? 0.95 : hovered ? 0.7 : 0.42;
 
   return (
     <group
@@ -75,12 +75,13 @@ export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterP
       <Text
         font={LABEL_FONT}
         position={[0, cluster.size + 0.15, 0]}
-        color={hovered || isSelected ? colors.accent : colors.muted}
-        fontSize={0.2}
+        color={hovered || isSelected ? colors.accent : colors.ink}
+        fontSize={0.17}
+        letterSpacing={0.14}
         anchorX="center"
         anchorY="middle"
       >
-        {cluster.label}
+        {cluster.label.toUpperCase()}
       </Text>
 
       {/* Service count */}
@@ -88,11 +89,12 @@ export function ServiceCluster({ cluster, isSelected, onClick }: ServiceClusterP
         font={LABEL_FONT}
         position={[0, cluster.size + 0.35, 0]}
         color={colors.muted}
-        fontSize={0.12}
+        fontSize={0.1}
+        letterSpacing={0.14}
         anchorX="center"
         anchorY="middle"
       >
-        {`${cluster.services.length} service${cluster.services.length !== 1 ? 's' : ''}`}
+        {`${cluster.services.length} service${cluster.services.length !== 1 ? 's' : ''}`.toUpperCase()}
       </Text>
     </group>
   );

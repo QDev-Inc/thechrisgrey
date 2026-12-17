@@ -14,21 +14,17 @@ const costSignalTone: Record<string, string> = {
 
 export function ServiceList({ services }: ServiceListProps) {
   return (
-    <ul className="space-y-3" aria-label="Services in this architecture">
+    <ul className="list-none border-t border-ink/20" aria-label="Services in this architecture">
       {services.map((entry, idx) => {
         const tone = costSignalTone[entry.cost_signal] || 'text-muted border-ink/10 bg-ink/5';
         return (
-          <li
-            key={`${entry.service}-${idx}`}
-            className="p-4 rounded-lg bg-surface/60 border border-ink/5 hover:border-accent/20 transition-colors"
-          >
+          <li key={`${entry.service}-${idx}`} className="border-b border-ink/20 py-5">
             <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
               <h4 className="text-ink" style={typography.cardTitleSmall}>
                 {entry.service}
               </h4>
               <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-full border ${tone}`}
-                style={typography.smallText}
+                className={`label-mono inline-flex items-center border px-2.5 py-1 ${tone}`}
                 aria-label={`Cost tier ${COST_SIGNAL_LABELS[entry.cost_signal] ?? entry.cost_signal}`}
               >
                 {COST_SIGNAL_LABELS[entry.cost_signal] ?? entry.cost_signal}
@@ -37,7 +33,7 @@ export function ServiceList({ services }: ServiceListProps) {
             <p className="text-muted mb-2" style={typography.bodyText}>
               {entry.purpose}
             </p>
-            <p className="text-muted/80" style={typography.smallText}>
+            <p className="text-muted" style={typography.smallText}>
               <span className="text-accent">Why:</span> {entry.rationale}
             </p>
           </li>

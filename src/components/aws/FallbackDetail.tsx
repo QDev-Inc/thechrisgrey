@@ -58,52 +58,56 @@ export function FallbackDetail({ cluster, allClusters, onClose }: FallbackDetail
       aria-modal="true"
       aria-labelledby={headingId}
       onKeyDown={handleFocusTrapKeyDown}
-      className="bg-surface/30 border border-edge/30 rounded-lg p-6 mt-4"
+      className="mt-6 border border-ink/20 bg-surface"
       style={{ overflow: 'hidden' }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 id={headingId} style={typography.cardTitleSmall} className="text-ink">
-            {cluster.label}
-          </h3>
-          <p style={typography.smallText} className="text-muted mt-1">
+      <div className="flex items-end justify-between gap-4 border-b border-ink/20 px-5 py-4 sm:px-6">
+        <div className="min-w-0">
+          <p className="label-mono mb-2 text-accent">
             {cluster.services.length} service{cluster.services.length !== 1 ? 's' : ''}
           </p>
+          <h3 id={headingId} className="type-display text-[clamp(1.75rem,4vw,3rem)] text-ink">
+            {cluster.label}
+          </h3>
         </div>
         <button
           onClick={onClose}
-          className="text-muted hover:text-ink transition-colors p-1"
+          className="flex size-11 shrink-0 items-center justify-center border border-ink/25 text-ink transition-colors hover:bg-accent hover:text-on-accent touch-manipulation"
           aria-label="Close detail panel"
         >
           <Icon name="close" style={{ fontSize: 20 }} />
         </button>
       </div>
 
-      {/* Services grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-        {cluster.services.map((service) => (
-          <div key={service.name} className="space-y-1">
-            <p style={typography.bodyText} className="text-ink">
-              {service.name}
-            </p>
-            <p style={typography.smallText} className="text-accent">
-              {service.type}
-            </p>
-            <p style={typography.smallText} className="text-muted/50">
-              {service.region}
-            </p>
-            <p style={typography.smallText} className="text-muted">
+      {/* Services: one hairline row each */}
+      <ul className="list-none">
+        {cluster.services.map((service, index) => (
+          <li
+            key={service.name}
+            className="grid gap-x-6 gap-y-1 border-b border-ink/15 px-5 py-4 sm:px-6 md:grid-cols-[2rem_minmax(0,14rem)_minmax(0,1fr)]"
+          >
+            <span aria-hidden="true" className="label-mono hidden pt-1 text-accent md:block">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <div className="min-w-0">
+              <p style={typography.cardTitleSmall} className="text-ink">
+                {service.name}
+              </p>
+              <p className="label-mono mt-1 text-accent">{service.type}</p>
+              <p className="label-mono text-muted">{service.region}</p>
+            </div>
+            <p style={typography.smallText} className="text-muted max-md:mt-2">
               {service.description}
             </p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
       {/* Connections */}
       {connectedClusterNames.length > 0 && (
-        <div className="pt-4 border-t border-edge/20">
-          <p style={typography.smallText} className="text-muted">
+        <div className="px-5 py-4 sm:px-6">
+          <p className="label-mono text-muted">
             Connected to:{' '}
             {connectedClusterNames.map((name, i) => (
               <span key={name}>

@@ -1,7 +1,8 @@
 import changelog from '../../data/generatedClaudeChangelog.json';
-import QuestionHeading from '../aeo/QuestionHeading';
 import Icon from '../icons/Icon';
 import { typography } from '../../utils/typography';
+import { BUTTON_OUTLINE, BUTTON_QUIET } from '../page/PagePrimitives';
+import { PAGE_CONTAINER } from '../page/pageContainer';
 
 interface ChangelogItem {
   title: string;
@@ -39,63 +40,66 @@ const ClaudeChangelog = ({ items = changelog.items, limit = 6 }: ClaudeChangelog
   if (visible.length === 0) return null;
 
   return (
-    <section className="py-14 md:py-24 bg-surface/10" aria-labelledby="whats-new-in-claude">
-      <div className="max-w-4xl mx-auto px-6 lg:px-8">
-        <div className="mb-10">
-          <div className="inline-block px-4 py-1 bg-accent/10 border border-accent/20 rounded-full mb-6">
-            <span className="text-accent text-xs uppercase tracking-widest font-medium">Claude changelog</span>
-          </div>
-          <QuestionHeading as="h2" id="whats-new-in-claude" className="mb-4">
-            What's new in Claude?
-          </QuestionHeading>
-          <p className="text-muted max-w-2xl" style={typography.bodyText}>
-            The latest releases from Anthropic's public changelog for Claude.
+    <section className="band-inverse pt-14 md:pt-24" aria-labelledby="whats-new-in-claude">
+      <div className={`${PAGE_CONTAINER} mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12`}>
+        <div className="lg:col-span-8">
+          <p className="label-mono mb-5 flex items-center gap-3 text-accent">
+            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            Claude changelog
           </p>
+          <h2
+            id="whats-new-in-claude"
+            className="type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink"
+          >
+            What's new in Claude?
+          </h2>
         </div>
+        <p className="max-w-[26em] text-muted lg:col-span-4" style={typography.bodyText}>
+          The latest releases from Anthropic's public changelog for Claude.
+        </p>
+      </div>
 
-        <ul className="list-none divide-y divide-ink/10 border-y border-ink/10">
-          {visible.map((item) => (
-            <li key={item.url}>
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex min-h-[56px] flex-col gap-1 py-4 touch-manipulation sm:flex-row sm:items-baseline sm:gap-6"
+      <ul className="list-none border-t border-ink/20">
+        {visible.map((item) => (
+          <li key={item.url} className="border-b border-ink/20">
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group relative grid min-h-[56px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 touch-manipulation sm:px-8 md:grid-cols-[9rem_minmax(0,1fr)_auto] md:gap-x-6 md:py-5 lg:px-12"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
+              />
+              <time
+                dateTime={item.publishedAt}
+                className="label-mono relative col-span-2 text-accent transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent md:col-span-1"
               >
-                <time
-                  dateTime={item.publishedAt}
-                  className="shrink-0 text-xs font-medium uppercase tracking-wider text-accent sm:w-28"
-                >
-                  {DATE_FORMAT.format(new Date(item.publishedAt))}
-                </time>
-                <span className="flex-1 text-ink group-hover:text-accent transition-colors">{item.title}</span>
-                <Icon
-                  name="north_east"
-                  className="hidden shrink-0 text-base text-muted group-hover:text-accent group-hover:translate-x-0.5 transition sm:inline-block"
-                />
-              </a>
-            </li>
-          ))}
-        </ul>
+                {DATE_FORMAT.format(new Date(item.publishedAt))}
+              </time>
+              <span
+                className="relative text-ink transition-[color,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-2 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                style={typography.cardTitleSmall}
+              >
+                {item.title}
+              </span>
+              <Icon
+                name="north_east"
+                className="relative text-xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <a
-            href={changelog.changelogUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-accent/60 px-5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-canvas active:scale-[0.98] touch-manipulation"
-          >
-            Full changelog <Icon name="north_east" />
-          </a>
-          <a
-            href={changelog.feedUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-ink/15 px-5 text-sm font-medium text-muted transition-colors hover:border-accent/50 hover:text-ink active:scale-[0.98] touch-manipulation"
-          >
-            RSS feed
-          </a>
-        </div>
+      <div className={`${PAGE_CONTAINER} flex flex-wrap gap-2.5 py-10 md:py-14`}>
+        <a href={changelog.changelogUrl} target="_blank" rel="noopener noreferrer" className={BUTTON_OUTLINE}>
+          Full changelog <Icon name="north_east" />
+        </a>
+        <a href={changelog.feedUrl} target="_blank" rel="noopener noreferrer" className={BUTTON_QUIET}>
+          RSS feed
+        </a>
       </div>
     </section>
   );

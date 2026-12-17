@@ -56,38 +56,39 @@ export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
   const configEntries = Object.entries(node.config);
 
   return (
-    <div ref={panelRef} className="mt-8 overflow-hidden bg-surface/30 border border-edge/30 rounded-lg p-6">
+    <div ref={panelRef} className="mt-6 overflow-hidden border border-ink/20 bg-surface">
       {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h3 className="text-ink text-lg font-light tracking-wide">{node.service}</h3>
-        </div>
+      <div className="flex items-center justify-between gap-4 border-b border-ink/20 px-5 py-4 sm:px-6">
+        <h3 className="type-display text-[clamp(1.5rem,3vw,2.25rem)] text-ink">{node.service}</h3>
         <button
           onClick={handleClose}
-          className="text-muted hover:text-ink transition-colors ml-4 shrink-0"
+          className="flex size-11 shrink-0 items-center justify-center border border-ink/25 text-ink transition-colors hover:bg-accent hover:text-on-accent touch-manipulation"
           aria-label="Close detail panel"
         >
           <Icon name="close" className="text-xl" />
         </button>
       </div>
 
-      {/* Description */}
-      <p className="text-muted text-sm leading-relaxed mb-6">{node.description}</p>
-
-      {/* Config grid */}
-      {configEntries.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 mb-6">
-          {configEntries.map(([key, value]) => (
-            <div key={key} className="flex flex-col">
-              <span className="text-accent text-xs font-light tracking-wide uppercase">{key}</span>
-              <span className="text-muted text-sm">{value}</span>
-            </div>
-          ))}
+      <div className="grid gap-8 px-5 py-6 sm:px-6 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          {/* Description */}
+          <p className="text-base leading-relaxed text-muted">{node.description}</p>
+          {/* Reasoning */}
+          <p className="mt-5 font-serif text-xl italic leading-snug text-ink">{node.reasoning}</p>
         </div>
-      )}
 
-      {/* Reasoning */}
-      <p className="text-muted text-sm leading-relaxed italic">{node.reasoning}</p>
+        {/* Config grid */}
+        {configEntries.length > 0 && (
+          <dl className="grid grid-cols-1 gap-x-8 border-t border-ink/15 sm:grid-cols-2 lg:col-span-6">
+            {configEntries.map(([key, value]) => (
+              <div key={key} className="flex flex-col gap-1 border-b border-ink/15 py-3">
+                <dt className="label-mono text-accent">{key}</dt>
+                <dd className="text-sm text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
     </div>
   );
 }

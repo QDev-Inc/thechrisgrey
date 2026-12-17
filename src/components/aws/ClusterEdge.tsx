@@ -60,14 +60,14 @@ export function ClusterEdge({ start, end }: ClusterEdgeProps) {
   return (
     <group>
       {/* Connection line */}
-      <Line points={[start, end]} color={colors.accent} opacity={0.15} transparent lineWidth={1} />
+      <Line points={[start, end]} color={colors.ink} opacity={0.28} transparent lineWidth={1} />
 
       {/* Traveling particles */}
       <points ref={pointsRef}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} count={PARTICLE_COUNT} />
         </bufferGeometry>
-        <PointMaterial size={0.04} color={colors.accent} transparent opacity={0.6} />
+        <PointMaterial size={0.05} color={colors.accent} transparent opacity={0.9} />
       </points>
     </group>
   );
