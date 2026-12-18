@@ -6,6 +6,7 @@ import { execSync } from 'child_process';
 import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { responsiveImagesPlugin } from './vite-plugins/responsive-images';
+import { preloadFontsPlugin } from './vite-plugins/preload-fonts';
 
 // Git commit hash for RUM release ID (source map resolution in CloudWatch).
 // Amplify sets AWS_COMMIT_ID during builds; fall back to local git, then 'dev'.
@@ -69,6 +70,9 @@ export default defineConfig({
       webpQuality: 70,
       jpegQuality: 78,
     }),
+    // Archivo sets the headings and the page summary that phones record as the
+    // largest paint; start its download with the stylesheet, not after it.
+    preloadFontsPlugin(['archivo-latin-standard-normal']),
     ViteImageOptimizer({
       include: ['**/*.{jpg,jpeg,png,webp}'],
       exclude: [/^[^/]+\.(jpg|jpeg|png|webp)$/],

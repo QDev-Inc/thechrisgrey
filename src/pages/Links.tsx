@@ -339,7 +339,7 @@ const Links = () => {
                 className="aspect-square w-full"
               />
             </div>
-            <figcaption className="label-mono relative mt-4 flex justify-between text-muted">
+            <figcaption className="label-mono relative mt-4 flex justify-between bg-canvas text-muted">
               <span>Scan to connect</span>
               <span aria-hidden="true">QR</span>
             </figcaption>

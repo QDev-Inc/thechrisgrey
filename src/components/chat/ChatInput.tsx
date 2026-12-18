@@ -126,7 +126,7 @@ const ChatInput = ({ onSend, disabled = false, ref, className = '' }: ChatInputP
           <div className="mt-1.5 text-right">
             <span
               className={`label-mono tabular-nums transition-colors duration-200 ${
-                value.length > 3600 ? 'text-accent' : 'text-muted/80'
+                value.length > 3600 ? 'text-accent' : 'text-muted'
               }`}
             >
               {value.length}/4,000

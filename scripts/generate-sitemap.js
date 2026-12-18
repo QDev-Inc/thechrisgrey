@@ -27,7 +27,8 @@ const client = createBuildClient();
 // crawl / the sitemap):
 //   - /chat    — app-shell page, noIndex in routes.ts (VAL-AEO-008, VAL-SEO-010)
 //   - /admin   — Cognito-gated, noIndex in routes.ts
-//   - /blueprint — feature-flagged, noIndex in routes.ts (excluded when flag off)
+//   - /blueprint — feature-flagged, noIndex in routes.ts (prerendered as an
+//                  app-shell route in scripts/prerender.js so it returns 200)
 //
 // `contentFile` maps each route to the page component whose content determines
 // the sitemap <lastmod>. At build time we read the git commit date of that file

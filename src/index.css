@@ -149,7 +149,7 @@
   --color-edge: #8c8c88;
   --color-muted: #55554f;
   --color-ink: #0a0a0a;
-  --color-accent: #d5190b;
+  --color-accent: #cc1709;
   --color-on-accent: #ffffff;
 }
 
@@ -182,7 +182,7 @@
   --color-surface: #cb1207;
   --color-raised: #b30f05;
   --color-edge: #ffb4ab;
-  --color-muted: #fff0ed;
+  --color-muted: #fff7f5;
   --color-ink: #ffffff;
   --color-accent: #0a0a0a;
   --color-on-accent: #ffffff;
@@ -197,7 +197,7 @@
   --color-edge: #8c8c88;
   --color-muted: #55554f;
   --color-ink: #0a0a0a;
-  --color-accent: #d5190b;
+  --color-accent: #cc1709;
   --color-on-accent: #ffffff;
 }
 :root[data-theme='light'] .band-inverse {

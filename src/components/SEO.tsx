@@ -12,6 +12,12 @@ import {
 import { ogImageForUrl } from '../utils/ogCards';
 import { preconnectsForPath } from '../routes';
 
+/**
+ * The homepage title. Every other page is "<page title> | Christian Perez";
+ * the homepage passes this whole string so the name is not printed twice.
+ */
+export const SITE_TITLE = 'Christian Perez | thechrisgrey';
+
 interface BreadcrumbItem {
   name: string;
   url: string;
@@ -58,8 +64,7 @@ export const SEO = ({
   noindex = false,
   structuredData: customStructuredData,
 }: SEOProps & { structuredData?: Record<string, unknown>[] }) => {
-  const siteTitle = 'Christian Perez | thechrisgrey';
-  const fullTitle = title === siteTitle ? title : `${title} | Christian Perez`;
+  const fullTitle = title === SITE_TITLE ? title : `${title} | Christian Perez`;
 
   // og:image / twitter:image. An explicit `image` prop wins (e.g. BlogPost
   // passes the post's Sanity image); otherwise derive the per-route generated

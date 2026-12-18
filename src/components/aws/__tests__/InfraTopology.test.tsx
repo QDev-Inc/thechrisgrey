@@ -57,4 +57,12 @@ describe('InfraTopology', () => {
     expect(screen.getByTestId('topology-fallback')).toBeInTheDocument();
     expect(screen.queryByTestId('topology-scene')).not.toBeInTheDocument();
   });
+
+  it('loads the 3D scene on demand on a desktop with WebGL', async () => {
+    mockedCheckWebGL.mockReturnValue(true);
+    render(<InfraTopology />);
+
+    expect(await screen.findByTestId('topology-scene')).toBeInTheDocument();
+    expect(screen.queryByTestId('topology-fallback')).not.toBeInTheDocument();
+  });
 });

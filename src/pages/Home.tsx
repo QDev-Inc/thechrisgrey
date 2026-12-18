@@ -1,5 +1,5 @@
 import ViewTransitionLink from '../components/ViewTransitionLink';
-import { SEO } from '../components/SEO';
+import { SEO, SITE_TITLE } from '../components/SEO';
 import HomeHero from '../components/home/HomeHero';
 import QdevBand from '../components/home/QdevBand';
 import CredentialMarquee from '../components/home/CredentialMarquee';
@@ -22,7 +22,7 @@ const Home = () => {
   return (
     <div className="min-h-screen">
       <SEO
-        title="Christian Perez"
+        title={SITE_TITLE}
         description="Personal website of Christian Perez, Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret, Bronze Star Recipient, and Host of The Vector Podcast."
         keywords="Christian Perez, thechrisgrey, Altivum Inc, Green Beret, The Vector Podcast, veteran entrepreneur, AI technology, cloud architecture"
         url="https://thechrisgrey.com"
@@ -90,7 +90,7 @@ const Home = () => {
               decoding="async"
               className="relative aspect-[5/6] w-full object-cover shadow-[0_30px_70px_rgba(0,0,0,0.25)]"
             />
-            <figcaption className="label-mono relative mt-4 flex justify-between text-muted">
+            <figcaption className="label-mono relative mt-4 flex justify-between bg-canvas text-muted">
               <span>Christian Perez</span>
               <span>@thechrisgrey</span>
             </figcaption>

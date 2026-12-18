@@ -13,7 +13,6 @@ import FAQSection from '../components/aeo/FAQSection';
 import {
   BUTTON_OUTLINE,
   BUTTON_QUIET,
-  EYEBROW_CLASS,
   PageHero,
   PhotoFrame,
   SectionBand,
@@ -35,6 +34,10 @@ const FACTS = [
 ] as const;
 
 const PROSE = 'max-w-[36em] text-ink/80';
+// On the red field, reduced white (3.42:1) and the black accent (4.14:1) are
+// both below 4.5:1 for body-size text, so that band uses full white.
+const PROSE_ON_SIGNAL = 'max-w-[36em] text-ink';
+const EYEBROW_ON_SIGNAL = 'label-mono text-ink';
 
 const About = () => {
   return (
@@ -193,7 +196,7 @@ const About = () => {
       <SectionBand tone="blue">
         <div className="grid items-start gap-8 md:grid-cols-2 md:gap-14">
           <div className="min-w-0">
-            <p className={`${EYEBROW_CLASS} mb-3`}>What drives me</p>
+            <p className={`${EYEBROW_ON_SIGNAL} mb-3`}>What drives me</p>
             <h2
               id="what-drives-me"
               className="type-display mb-6 text-balance text-[clamp(2.75rem,1.5rem+5vw,6rem)] text-ink"
@@ -201,15 +204,15 @@ const About = () => {
               At my core, I'm a{' '}
               <em className="font-serif font-normal normal-case italic tracking-normal text-accent">builder</em>.
             </h2>
-            <p className={`${PROSE} mb-5`} style={typography.readingText}>
+            <p className={`${PROSE_ON_SIGNAL} mb-5`} style={typography.readingText}>
               I create systems that turn experience into opportunity. I work with veterans, students, and small
               businesses to help them step confidently into a rapidly changing world.
             </p>
-            <p className={PROSE} style={typography.readingText}>
+            <p className={PROSE_ON_SIGNAL} style={typography.readingText}>
               I believe the next decade belongs to those who understand how to combine{' '}
-              <span className="text-ink">human judgment</span> with{' '}
-              <span className="text-ink">intelligent machines</span>, and my mission is to ensure the people I serve are
-              among them.
+              <span className="font-semibold">human judgment</span> with{' '}
+              <span className="font-semibold">intelligent machines</span>, and my mission is to ensure the people I
+              serve are among them.
             </p>
           </div>
           <ViewTransitionLink

@@ -54,10 +54,13 @@ export interface RouteDefinition {
    */
   noPrefetch?: boolean;
   /**
-   * Exclude this route from the sitemap AND the build-time prerender crawl.
+   * Exclude this route from the sitemap and from the indexable prerender set.
    * Used for routes that must NOT be indexed by search engines: `/admin`
    * (Cognito-gated) and `/blueprint` (feature-flagged, waitlist-only, still in
-   * development). Dynamic routes (`/blog/:slug`) are excluded by their `:param`
+   * development). A noIndex route that other pages link to still needs a
+   * prerendered file, or the host answers it with 404.html and an HTTP 404:
+   * list it in `PRERENDER_ONLY_ROUTES` in `scripts/prerender.js`, as
+   * `/blueprint` is. Dynamic routes (`/blog/:slug`) are excluded by their `:param`
    * regardless of this flag — they're enumerated from Sanity separately.
    *
    * The single source of truth for the indexable set is `scripts/generate-sitemap.js`

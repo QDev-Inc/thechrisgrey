@@ -275,7 +275,16 @@ async function crawl() {
   // meta from the SPA shell. It is intentionally NOT in STATIC_ROUTES (so the
   // sitemap and validate-prerender-seo gate do not include it) — it is an app
   // shell, not indexable content.
-  const PRERENDER_ONLY_ROUTES = ['/chat', '/newsletter/confirm'];
+  //
+  // /blueprint is linked from the homepage and the About menu but is noIndex
+  // while it is waitlist-only. Without a file of its own, Cloudflare Pages
+  // answered it with 404.html and an HTTP 404 before the app drew the
+  // waitlist, so crawlers saw a broken internal link. Prerendering it serves
+  // the waitlist with a 200 and its noindex robots meta, still outside the
+  // sitemap. The app mounts with createRoot, not hydrateRoot, so a visitor
+  // whose flag is on (override or remote rollout) gets the full generator
+  // with no hydration mismatch.
+  const PRERENDER_ONLY_ROUTES = ['/chat', '/newsletter/confirm', '/blueprint'];
   const routes = [...STATIC_ROUTES, ...PRERENDER_ONLY_ROUTES, ...blogRoutes];
   console.log(
     `[prerender] Routes to prerender: ${routes.length} (${STATIC_ROUTES.length} static + ${PRERENDER_ONLY_ROUTES.length} app-shell + ${blogRoutes.length} blog)`,

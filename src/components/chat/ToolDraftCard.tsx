@@ -81,7 +81,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
         <p className="text-ink mb-1" style={typography.bodyText}>
           Open <span className="font-medium">{action.path}</span>
         </p>
-        <p className="text-muted/80 mb-3" style={typography.smallText}>
+        <p className="text-muted mb-3" style={typography.smallText}>
           {action.reason}
         </p>
         <div className="flex gap-2">
@@ -129,10 +129,10 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
         <p className="text-ink mb-1" style={typography.bodyText}>
           {action.subject}
         </p>
-        <p className="text-muted/80 mb-3 whitespace-pre-wrap" style={typography.smallText}>
+        <p className="text-muted mb-3 whitespace-pre-wrap" style={typography.smallText}>
           {action.body}
         </p>
-        <p className="text-muted/80 mb-3" style={typography.smallText}>
+        <p className="text-muted mb-3" style={typography.smallText}>
           You'll be sent to the contact form to review and send.
         </p>
         <div className="flex gap-2">
@@ -157,7 +157,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
           <Icon name="mail" className="text-accent text-lg mt-0.5 shrink-0" />
           <span>Subscribe to Christian's updates</span>
         </p>
-        <p className="text-muted/80 mb-4" style={typography.smallText}>
+        <p className="text-muted mb-4" style={typography.smallText}>
           {action.pitch}
         </p>
         <NewsletterForm variant="compact" source="chat" />
@@ -188,7 +188,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
           {action.title}
         </p>
         {action.excerpt ? (
-          <p className="text-muted/80 mb-3 italic" style={typography.smallText}>
+          <p className="text-muted mb-3 italic" style={typography.smallText}>
             "{action.excerpt}"
           </p>
         ) : null}
@@ -223,7 +223,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
           {action.episodeTitle}
         </p>
         {action.quote ? (
-          <p className="text-muted/80 mb-3 italic" style={typography.smallText}>
+          <p className="text-muted mb-3 italic" style={typography.smallText}>
             "{action.quote}"
           </p>
         ) : null}
@@ -270,7 +270,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
                 {result.title}
               </p>
               {result.excerpt ? (
-                <p className="text-muted/80 mb-2 italic" style={typography.smallText}>
+                <p className="text-muted mb-2 italic" style={typography.smallText}>
                   "{result.excerpt}"
                 </p>
               ) : null}

@@ -57,7 +57,7 @@ function Timeline({ block }: { block: TimelineBlock }) {
             <p className="text-ink" style={typography.bodyText}>
               {item.heading}
             </p>
-            <p className="text-muted/80" style={typography.smallText}>
+            <p className="text-muted" style={typography.smallText}>
               {item.detail}
             </p>
           </li>
@@ -80,7 +80,7 @@ function ComparisonColumn({ heading, points }: { heading: string; points: string
       </p>
       <ul className="space-y-1.5">
         {points.map((point, i) => (
-          <li key={i} className="text-muted/90 flex items-start gap-2" style={typography.smallText}>
+          <li key={i} className="text-muted flex items-start gap-2" style={typography.smallText}>
             <span className="text-accent mt-0.5 shrink-0" aria-hidden="true">
               —
             </span>
@@ -127,7 +127,7 @@ function ProfileMini({ block }: { block: ProfileMiniBlock }) {
         {block.name}
       </p>
       <p className="label-mono text-accent mb-2">{block.role}</p>
-      <p className="text-muted/90 mb-3" style={typography.smallText}>
+      <p className="text-muted mb-3" style={typography.smallText}>
         {block.blurb}
       </p>
       {block.ctaPath && isInternalPath(block.ctaPath) ? (
@@ -158,7 +158,7 @@ function Explainer({ block }: { block: ExplainerBlock }) {
           secondary captions — BlockTitle, timeline detail, link blurbs. */}
       <div className="space-y-2">
         {block.paragraphs.map((paragraph, i) => (
-          <p key={i} className="text-muted/90" style={typography.bodyText}>
+          <p key={i} className="text-muted" style={typography.bodyText}>
             {paragraph}
           </p>
         ))}
@@ -166,7 +166,7 @@ function Explainer({ block }: { block: ExplainerBlock }) {
       {block.bullets && block.bullets.length > 0 ? (
         <ul className="mt-3 space-y-1.5">
           {block.bullets.map((bullet, i) => (
-            <li key={i} className="text-muted/90 flex items-start gap-2" style={typography.bodyText}>
+            <li key={i} className="text-muted flex items-start gap-2" style={typography.bodyText}>
               <span className="text-accent mt-0.5 shrink-0" aria-hidden="true">
                 —
               </span>
@@ -203,7 +203,7 @@ function LinkGrid({ block }: { block: LinkGridBlock }) {
                 aria-hidden="true"
               />
             </span>
-            <span className="text-muted/80 block" style={typography.smallText}>
+            <span className="text-muted block" style={typography.smallText}>
               {link.blurb}
             </span>
           </ViewTransitionLink>
