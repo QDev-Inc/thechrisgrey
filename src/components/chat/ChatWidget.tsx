@@ -3,7 +3,6 @@ import ChatWidgetButton from './ChatWidgetButton';
 import ErrorBoundary from '../ErrorBoundary';
 import Icon from '../icons/Icon';
 import { typography } from '../../utils/typography';
-import { isMotionDisabled } from '../../utils/motion';
 import { trackEvent } from '../../utils/analytics';
 
 // The chat panel (message list, input, suggestions, focus trap, chat engine)
@@ -34,9 +33,7 @@ const CHAT_TRANSCRIPT_KEY = 'chat-messages';
 const PanelLoadingFallback = () => (
   <div className={`${PANEL_SHELL} flex items-center justify-center`} role="status" aria-label="Loading chat">
     <div
-      className={`w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full ${
-        isMotionDisabled() ? '' : 'animate-spin'
-      }`}
+      className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full motion-safe:animate-spin"
       aria-hidden="true"
     />
   </div>

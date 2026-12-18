@@ -1,7 +1,7 @@
 import { useRef, useEffect, type ReactNode, type CSSProperties, type RefObject } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { isMotionDisabled } from '../utils/motion';
+import { useMotionDisabled } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,8 +28,11 @@ const FadeReveal = ({
 }: FadeRevealProps) => {
   const ref = useRef<HTMLDivElement>(null);
 
+  // Still on the prerender and while hydrating, so the static markup is adopted.
+  const motionDisabled = useMotionDisabled();
+
   useEffect(() => {
-    if (isMotionDisabled()) return;
+    if (motionDisabled) return;
 
     const el = ref.current;
     if (!el) return;
@@ -52,13 +55,13 @@ const FadeReveal = ({
       tl.scrollTrigger?.kill();
       tl.kill();
     };
-  }, [direction, delay, triggerRef, triggerStart, triggerEnd]);
+  }, [motionDisabled, direction, delay, triggerRef, triggerStart, triggerEnd]);
 
   // Render the final post-animation state when motion is disabled — either the
   // visitor prefers reduced motion, OR the build-time prerender crawl is running
   // (rendering `opacity: 0` here would put hidden content in the static HTML
   // AI/SEO crawlers consume, which is exactly what PR #104 was trying to prevent).
-  if (isMotionDisabled()) {
+  if (motionDisabled) {
     return (
       <div className={className} style={style}>
         {children}

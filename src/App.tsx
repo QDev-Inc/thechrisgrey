@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Navigation from './components/Navigation';
 import Footer from './components/Footer';
@@ -12,28 +12,37 @@ import { enablePostHog, capturePostHogPageview } from './utils/posthog';
 import { isRumInitialized, recordPageView, setUserContext, addBreadcrumb } from './utils/rum';
 import { setSentryUserContext, addSentryBreadcrumb, enableSentry } from './utils/sentry';
 import { getOrCreateDeviceId } from './utils/deviceId';
+import { lazyPage } from './utils/lazyPage';
+import { ROUTES_BY_PATH } from './routes';
 
 // Static import — critical first-load path
 import Home from './pages/Home';
 
-// Lazy-loaded page chunks
-const About = lazy(() => import('./pages/About'));
-const Altivum = lazy(() => import('./pages/Altivum'));
-const Foundation = lazy(() => import('./pages/Foundation'));
-const Podcast = lazy(() => import('./pages/Podcast'));
-const BeyondTheAssessment = lazy(() => import('./pages/BeyondTheAssessment'));
-const Blog = lazy(() => import('./pages/Blog'));
-const BlogPost = lazy(() => import('./pages/BlogPost'));
-const Links = lazy(() => import('./pages/Links'));
-const Contact = lazy(() => import('./pages/Contact'));
-const NewsletterConfirm = lazy(() => import('./pages/NewsletterConfirm'));
-const Chat = lazy(() => import('./pages/Chat'));
-const Privacy = lazy(() => import('./pages/Privacy'));
-const AWS = lazy(() => import('./pages/AWS'));
-const Claude = lazy(() => import('./pages/Claude'));
-const Admin = lazy(() => import('./pages/Admin'));
-const Blueprint = lazy(() => import('./pages/Blueprint'));
-const NotFound = lazy(() => import('./pages/NotFound'));
+// Lazy-loaded page chunks, built from the importers in the ROUTES table so the
+// boot code in main.tsx can preload the current page before hydrating it.
+function routePage(path: string) {
+  const route = ROUTES_BY_PATH.get(path);
+  if (!route) throw new Error(`No ROUTES entry for ${path}`);
+  return lazyPage(route.importer);
+}
+
+const About = routePage('/about');
+const Altivum = routePage('/altivum');
+const Foundation = routePage('/foundation');
+const Podcast = routePage('/podcast');
+const BeyondTheAssessment = routePage('/beyond-the-assessment');
+const Blog = routePage('/blog');
+const BlogPost = routePage('/blog/:slug');
+const Links = routePage('/links');
+const Contact = routePage('/contact');
+const NewsletterConfirm = routePage('/newsletter/confirm');
+const Chat = routePage('/chat');
+const Privacy = routePage('/privacy');
+const AWS = routePage('/aws');
+const Claude = routePage('/claude');
+const Admin = routePage('/admin');
+const Blueprint = routePage('/blueprint');
+const NotFound = lazyPage(() => import('./pages/NotFound'));
 
 const PageLoadingFallback = () => (
   <div className="min-h-screen bg-canvas flex items-center justify-center" role="status" aria-label="Loading page">

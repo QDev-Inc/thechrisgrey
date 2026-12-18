@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -62,15 +62,20 @@ export function useLenisInstance() {
     };
   }, []);
 
-  const scrollTo = (target: string | number | HTMLElement, options?: { immediate?: boolean; offset?: number }) => {
-    if (lenis) {
-      lenis.scrollTo(target, options);
-    } else {
-      if (typeof target === 'number') {
-        window.scrollTo({ top: target, left: 0, behavior: 'instant' });
+  const scrollTo = useCallback(
+    (target: string | number | HTMLElement, options?: { immediate?: boolean; offset?: number }) => {
+      if (lenis) {
+        lenis.scrollTo(target, options);
+      } else {
+        if (typeof target === 'number') {
+          window.scrollTo({ top: target, left: 0, behavior: 'instant' });
+        }
       }
-    }
-  };
+    },
+    [lenis],
+  );
 
-  return { lenis, scrollTo };
+  // Stable while the instance is unchanged, so the context does not re-render
+  // every consumer (or update a page still hydrating) on each provider render.
+  return useMemo(() => ({ lenis, scrollTo }), [lenis, scrollTo]);
 }

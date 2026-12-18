@@ -34,6 +34,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "verify:hydration": "node scripts/verify-hydration.mjs",
     "test:coverage": "vitest run --coverage",
     "test:lambda": "node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=lambda-test-results.xml lambda/shared/__tests__/*.test.mjs lambda/blueprint/__tests__/*.test.mjs lambda/chat-stream/__tests__/*.test.mjs lambda/chat-stream/__tests__/tools/*.test.mjs lambda/mcp-server/__tests__/*.test.mjs lambda/metrics/__tests__/*.test.mjs lambda/kb-builder/__tests__/*.test.mjs lambda/kb-sync/__tests__/*.test.mjs lambda/session-token/__tests__/*.test.mjs lambda/contact-email/__tests__/*.test.mjs lambda/newsletter-subscription/__tests__/*.test.mjs",
     "test:lambda:coverage": "node scripts/check-lambda-coverage.mjs",

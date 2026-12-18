@@ -1,4 +1,4 @@
-import { isMotionDisabled } from '../utils/motion';
+import { useMotionDisabled } from '../hooks/useReducedMotion';
 import { PAGE_CONTAINER } from './page/pageContainer';
 
 const ShimmerBlock = ({ className }: { className: string }) => (
@@ -24,7 +24,7 @@ const ShimmerBlock = ({ className }: { className: string }) => (
  * article in it.
  */
 const BlogPostArticleSkeleton = () => {
-  const shimmer = isMotionDisabled() ? '' : '[&_[data-shimmer]]:animate-pulse';
+  const shimmer = useMotionDisabled() ? '' : '[&_[data-shimmer]]:animate-pulse';
 
   return (
     <div className={`min-h-screen bg-canvas ${shimmer}`} role="status" aria-label="Loading article">

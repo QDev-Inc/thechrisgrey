@@ -1,6 +1,10 @@
+import { useSyncExternalStore } from 'react';
 import ViewTransitionLink from './ViewTransitionLink';
 import { typography } from '../utils/typography';
 import { SOCIAL_LINKS } from '../constants/links';
+
+const BUILD_YEAR = Number(import.meta.env.VITE_BUILD_YEAR) || new Date().getFullYear();
+const noopSubscribe = () => () => {};
 
 const LINK_CLASS =
   'inline-flex min-h-11 items-center text-lg font-semibold text-ink transition-colors hover:text-accent link-underline md:min-h-0 md:py-1';
@@ -11,7 +15,14 @@ const HEADING_CLASS = 'label-mono mb-3 text-muted';
  * then the name set as wide as the page and cropped by the bottom edge.
  */
 const Footer = () => {
-  const currentYear = new Date().getFullYear();
+  // The year the page was built on the server render and while hydrating, so a
+  // visit after New Year still matches the prerendered markup; the visitor's
+  // own year in the render right after.
+  const currentYear = useSyncExternalStore(
+    noopSubscribe,
+    () => new Date().getFullYear(),
+    () => BUILD_YEAR,
+  );
 
   return (
     <footer data-vt-persist="footer" className="band-ink overflow-hidden border-t border-ink/15">

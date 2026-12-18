@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { SEO } from '../components/SEO';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { typography } from '../utils/typography';
@@ -8,12 +8,18 @@ import { BUTTON_OUTLINE, BUTTON_SOLID } from '../components/page/PagePrimitives'
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 
 export default function NewsletterConfirm() {
-  const [token] = useState(() => window.location.hash.slice(1));
+  // Empty for the first render: the prerendered page has no token, and the
+  // visitor's hydration render has to match it. The layout effect reads the
+  // token before the browser paints, then strips it from the address bar.
+  const [token, setToken] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('Confirm that you want to receive the updates you requested.');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const fromHash = window.location.hash.slice(1);
     window.history.replaceState(window.history.state, '', window.location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the hash is browser-only input that the prerendered markup cannot contain; read once on mount.
+    if (fromHash) setToken(fromHash);
   }, []);
 
   const confirm = async () => {

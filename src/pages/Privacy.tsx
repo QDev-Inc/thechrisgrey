@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { SEO } from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
@@ -114,14 +114,17 @@ const useActiveSection = (): string => {
   return active;
 };
 
+const subscribeNever = () => () => {};
+const hasGrantedAnalytics = () => !isPrerender() && isPostHogConfigured() && getConsent() === 'granted';
+
 const Privacy = () => {
   const lastUpdated = 'December 17, 2026';
 
   // The reset control is only meaningful once the visitor has actually opted in
-  // to PostHog. Computed once at mount (lazy initializer, no effect). isPrerender()
-  // short-circuits before any localStorage access so the button never serializes
-  // into the prerendered HTML — same client-only pattern as ConsentBanner.
-  const [showResetPreference] = useState(() => !isPrerender() && isPostHogConfigured() && getConsent() === 'granted');
+  // to PostHog. Absent on the server render and while hydrating (the prerendered
+  // markup has no button), then the visitor's stored choice; isPrerender()
+  // short-circuits before any localStorage access. Same pattern as ConsentBanner.
+  const showResetPreference = useSyncExternalStore(subscribeNever, hasGrantedAnalytics, () => false);
 
   const resetAnalyticsPreference = () => {
     clearConsent();

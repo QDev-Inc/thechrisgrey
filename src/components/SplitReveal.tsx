@@ -1,7 +1,7 @@
 import { useRef, useEffect, type CSSProperties, type RefObject } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { isMotionDisabled } from '../utils/motion';
+import { useMotionDisabled } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -33,8 +33,11 @@ const SplitReveal = ({
 }: SplitRevealProps) => {
   const containerRef = useRef<HTMLElement>(null);
 
+  // Still on the prerender and while hydrating, so the static markup is adopted.
+  const motionDisabled = useMotionDisabled();
+
   useEffect(() => {
-    if (isMotionDisabled()) return;
+    if (motionDisabled) return;
 
     const container = containerRef.current;
     if (!container) return;
@@ -60,14 +63,14 @@ const SplitReveal = ({
       tl.scrollTrigger?.kill();
       tl.kill();
     };
-  }, [children, direction, stagger, triggerRef, triggerStart, triggerEnd]);
+  }, [motionDisabled, children, direction, stagger, triggerRef, triggerStart, triggerEnd]);
 
   // Render the final post-animation state when motion is disabled — either the
   // visitor prefers reduced motion, OR the build-time prerender crawl is running
   // (we never want opacity:0 placeholder markup in the static HTML AI/SEO
   // crawlers consume; that hides the home page's 8 key points from anything
   // that doesn't execute JS).
-  if (isMotionDisabled()) {
+  if (motionDisabled) {
     return (
       <Tag id={id} className={className} style={style}>
         {children}

@@ -11,6 +11,7 @@ import TypingIndicator from '../components/chat/TypingIndicator';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { ChatErrorFallback } from '../components/ErrorFallbacks';
 import { useChatEngine, usePageContext, CHAT_STORAGE_KEY } from '../hooks';
+import { useHydrated } from '../hooks/useHydrated';
 // Imported from the hook module rather than the barrel: the confirmation copy
 // lives beside the forget implementation so both surfaces prompt with one string.
 import { FORGET_CONFIRMATION } from '../hooks/useChatEngine';
@@ -48,6 +49,11 @@ const ChatContent = () => {
   } = useChatEngine(pageContext);
 
   const chatInputRef = useRef<ChatInputHandle>(null);
+  // The hydration render shows the seed transcript; the saved one is restored
+  // right after (useSessionStorage). The intro reads `initiallyExpanded` once,
+  // so it is mounted again at that point to start collapsed for a visitor with
+  // a conversation in progress. Both renders happen before the first paint.
+  const hydrated = useHydrated();
   const handleUseExample = useCallback((example: string) => {
     chatInputRef.current?.prefill(example);
   }, []);
@@ -177,7 +183,11 @@ const ChatContent = () => {
             className="lg:sticky lg:top-0 lg:h-[100cqh] lg:overflow-y-auto lg:border-r lg:border-ink/15"
             data-lenis-prevent
           >
-            <CapabilityIntro onUseExample={handleUseExample} initiallyExpanded={showSuggestions} />
+            <CapabilityIntro
+              key={hydrated ? 'client' : 'server'}
+              onUseExample={handleUseExample}
+              initiallyExpanded={showSuggestions}
+            />
           </div>
 
           <div className="flex min-w-0 flex-col lg:min-h-[100cqh]">

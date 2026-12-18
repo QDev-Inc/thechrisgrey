@@ -1,9 +1,10 @@
 /**
  * React hooks for consuming feature flags in components.
  *
- * Flags are resolved synchronously from env vars (build-time) or localStorage
- * overrides (runtime). Since flags don't change during a render cycle, these
- * hooks return the resolved value directly without state subscriptions.
+ * Flags are resolved synchronously from env vars (build-time), localStorage
+ * overrides or PostHog (runtime). The hooks subscribe through
+ * useSyncExternalStore so an override or a remote rollout re-renders, and so
+ * hydration can use the build-time value (see useFeatureFlag).
  *
  * For runtime testing, use setFeatureFlagOverride() to toggle flags via
  * localStorage, then navigate/reload to see the effect.
@@ -16,7 +17,9 @@
 import { useSyncExternalStore } from 'react';
 import {
   isFeatureEnabled,
+  isFeatureEnabledAtBuild,
   getFeatureFlag,
+  getBuildFeatureFlag,
   setFeatureFlagOverride,
   getAllFeatureFlags,
   type FlagKey,
@@ -59,12 +62,17 @@ export function setFlagOverride<K extends FlagKey>(flagKey: K, value: FlagValue<
 /**
  * React hook that returns the value of a feature flag.
  * Re-renders when an override is set via setFlagOverride().
+ *
+ * The server render and hydration use the build-time value only: the
+ * prerendered markup cannot know a visitor's localStorage override or PostHog
+ * rollout, so reading them while hydrating would discard that markup. The
+ * visitor's resolved value applies in the render straight after hydration.
  */
 export function useFeatureFlag<K extends FlagKey>(flagKey: K): FlagValue<K> {
   return useSyncExternalStore(
     subscribe,
     () => getFeatureFlag(flagKey),
-    () => getFeatureFlag(flagKey),
+    () => getBuildFeatureFlag(flagKey),
   );
 }
 
@@ -76,7 +84,7 @@ export function useIsFeatureEnabled(flagKey: FlagKey): boolean {
   return useSyncExternalStore(
     subscribe,
     () => isFeatureEnabled(flagKey),
-    () => isFeatureEnabled(flagKey),
+    () => isFeatureEnabledAtBuild(flagKey),
   );
 }
 

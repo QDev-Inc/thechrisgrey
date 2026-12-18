@@ -142,6 +142,39 @@ jobs:
           VITE_COGNITO_CLIENT_ID: placeholder
           VITE_KB_BUILDER_ENDPOINT: https://placeholder.example.com
           VITE_METRICS_ENDPOINT: https://placeholder.example.com
+          # Production sets PostHog, and the consent banner only renders when
+          # it is configured, so the hydration check below needs these to see
+          # what visitors get. The check blocks every request off the local
+          # server, so nothing reaches PostHog.
+          VITE_POSTHOG_KEY: phc_ci_placeholder
+          VITE_POSTHOG_HOST: https://us.i.posthog.com
+          VITE_BLUEPRINT_ENABLED: 'false'
+
+      # Opens every hydratable prerendered page in headless Chrome under several
+      # visitor profiles and fails if React throws the server markup away.
+      # Unit tests in jsdom cannot see a hydration mismatch.
+      - name: Verify prerendered pages hydrate
+        run: npm run verify:hydration
+
+      # Production React does not report an attribute that differs between the
+      # server markup and the first client render, and it never repairs one.
+      # The development build reports it, so the check runs again on that build.
+      - name: Verify hydration on a development React build
+        run: NODE_ENV=development npx vite build && node scripts/prerender.js && npm run verify:hydration
+        env:
+          VITE_CONTACT_ENDPOINT: https://placeholder.example.com
+          VITE_NEWSLETTER_ENDPOINT: https://placeholder.example.com
+          VITE_CHAT_ENDPOINT: https://placeholder.example.com
+          VITE_CHAT_SIGNING_KEY: ci-placeholder-key
+          VITE_SESSION_ENDPOINT: https://placeholder.example.com
+          VITE_TURNSTILE_SITE_KEY: ci-placeholder-turnstile
+          VITE_COGNITO_USER_POOL_ID: us-east-1_placeholder
+          VITE_COGNITO_CLIENT_ID: placeholder
+          VITE_KB_BUILDER_ENDPOINT: https://placeholder.example.com
+          VITE_METRICS_ENDPOINT: https://placeholder.example.com
+          VITE_POSTHOG_KEY: phc_ci_placeholder
+          VITE_POSTHOG_HOST: https://us.i.posthog.com
+          VITE_BLUEPRINT_ENABLED: 'false'
 
   cypress-mocked:
     runs-on: ubuntu-latest
