@@ -144,7 +144,7 @@ export function Waitlist({
               placeholder="you@example.com"
               disabled={isLoading}
               required
-              className="min-h-12 min-w-0 flex-1 border border-ink/50 bg-transparent px-4 text-base text-ink placeholder:text-ink/65 transition-colors focus:border-ink disabled:opacity-60"
+              className="min-h-12 min-w-0 flex-1 border border-ink/50 bg-transparent px-4 text-base text-ink placeholder:text-muted transition-colors focus:border-ink disabled:opacity-60"
               aria-invalid={status.kind === 'error'}
               aria-describedby={status.kind === 'error' ? 'blueprint-waitlist-error' : undefined}
             />

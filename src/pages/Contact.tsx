@@ -50,7 +50,7 @@ const EMPTY_EVENT_DETAILS = { organization: '', eventDate: '', audienceSize: '',
 const LABEL_CLASS = 'label-mono mb-2 block text-muted';
 const REQUIRED_LABEL_CLASS = 'label-mono mb-2 block text-accent';
 const FIELD_CLASS =
-  'w-full min-h-12 rounded-none border-b-2 border-ink/25 bg-transparent px-0 py-3 text-ink placeholder:text-muted/80 transition-colors duration-300 focus:border-accent focus:outline-hidden';
+  'w-full min-h-12 rounded-none border-b-2 border-ink/25 bg-transparent px-0 py-3 text-ink placeholder:text-muted transition-colors duration-300 focus:border-accent focus:outline-hidden';
 const SELECT_CLASS = `${FIELD_CLASS} cursor-pointer appearance-none`;
 const FIELD_ERROR_CLASS = 'label-mono mt-2 normal-case tracking-[0.02em] text-accent';
 

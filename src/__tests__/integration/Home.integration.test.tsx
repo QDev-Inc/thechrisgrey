@@ -167,11 +167,11 @@ describe('Home Page Integration', () => {
   });
 
   describe('SEO metadata', () => {
-    it('sets the page title correctly', async () => {
+    it('sets the site title without repeating the name', async () => {
       renderHome();
       // react-helmet-async sets document.title asynchronously in jsdom
       await vi.waitFor(() => {
-        expect(document.title).toBe('Christian Perez | Christian Perez');
+        expect(document.title).toBe('Christian Perez | thechrisgrey');
       });
     });
 

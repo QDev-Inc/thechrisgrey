@@ -4,8 +4,10 @@ name: Error Insights
 # CI failures so they can be tracked and resolved instead of sitting unnoticed.
 #
 # Two triggers:
-# 1. workflow_run — fires when the CI workflow completes with failure, creating
-#    an issue immediately so the team knows the main branch is broken.
+# 1. workflow_run — fires when the CI workflow completes with failure on a push
+#    to main, creating an issue immediately so the team knows main is broken.
+#    workflow_run fires for CI on every branch (Dependabot branches included),
+#    so the job filters on the triggering run's branch and event.
 # 2. schedule — daily check of CloudWatch alarm states and Lambda error logs.
 #    If any alarms are in ALARM state or error logs are found, creates an issue.
 
@@ -24,14 +26,21 @@ permissions:
 
 jobs:
   ci-failure-issue:
-    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' }}
+    if: >-
+      ${{ github.event_name == 'workflow_run' &&
+          github.event.workflow_run.conclusion == 'failure' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.event == 'push' }}
     runs-on: ubuntu-latest
     steps:
       - name: Create issue for CI failure
         uses: actions/github-script@v9
         with:
           script: |
-            const run = github.event.workflow_run;
+            // `github` here is the Octokit client, not the event; the triggering
+            // run is on the webhook payload. Reading `github.event` threw on
+            // every CI failure, so no failure issue was ever opened.
+            const run = context.payload.workflow_run;
             const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${run.id}`;
             const title = `CI failed on main (${run.head_commit?.id?.substring(0, 7) || 'unknown'})`;
             const body = [
@@ -46,7 +55,7 @@ jobs:
             ].join('\n');
             const { data: open } = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo,
-              state: 'open', labels: 'error-insight',
+              state: 'open', labels: 'error-insight,ci',
             });
             if (open.length) {
               await github.rest.issues.createComment({
@@ -181,7 +190,9 @@ jobs:
 
             const { data: open } = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo,
-              state: 'open', labels: 'error-insight',
+              // AND-match on both labels, so an open CI-failure issue
+              // (error-insight + ci) never swallows the production report.
+              state: 'open', labels: 'error-insight,production',
             });
             if (open.length) {
               await github.rest.issues.createComment({

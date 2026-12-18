@@ -220,7 +220,7 @@ const AskTheVector = () => {
             aria-busy={busy}
           >
             {question && (
-              <p className="text-muted/70 flex items-start gap-2" style={typography.smallText}>
+              <p className="text-muted flex items-start gap-2" style={typography.smallText}>
                 <Icon name="help_outline" className="text-muted text-base mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{question.content}</span>
               </p>
@@ -254,14 +254,14 @@ const AskTheVector = () => {
             )}
 
             {memoryEvents.map((event, idx) => (
-              <p key={`memory-${idx}`} className="text-muted/80 flex items-center gap-2" style={typography.smallText}>
+              <p key={`memory-${idx}`} className="text-muted flex items-center gap-2" style={typography.smallText}>
                 <Icon name="bookmark_added" className="text-accent/70 text-base shrink-0" aria-hidden="true" />
                 <span>{event.action === 'remembered' ? 'Saved that for next time.' : 'Cleared what I had saved.'}</span>
               </p>
             ))}
 
             {notice && (
-              <p className="text-muted/80 flex items-start gap-2" style={typography.smallText}>
+              <p className="text-muted flex items-start gap-2" style={typography.smallText}>
                 <Icon name="info" className="text-muted/60 text-base mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{notice.content}</span>
               </p>

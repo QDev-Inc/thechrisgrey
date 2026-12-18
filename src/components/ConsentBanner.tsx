@@ -66,7 +66,7 @@ const ConsentBanner = () => {
     >
       <p className="text-muted text-[13px] leading-[1.45] sm:flex-1">
         Allow optional analytics? Messages and form fields are never recorded.{' '}
-        <ViewTransitionLink to="/privacy" className="text-accent/90 hover:text-accent underline">
+        <ViewTransitionLink to="/privacy" className="text-accent underline hover:text-ink">
           Privacy policy
         </ViewTransitionLink>
       </p>

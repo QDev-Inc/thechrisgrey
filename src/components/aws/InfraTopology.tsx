@@ -1,16 +1,21 @@
-import { useState, useRef, useEffect } from 'react';
+import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { clusters } from '../../data/infrastructureTopology';
 import ErrorBoundary from '../ErrorBoundary';
-import { TopologyScene } from './TopologyScene';
 import type { TopologyControlHandle } from './TopologyScene';
 import { TopologyFallback2D } from './TopologyFallback2D';
 import { TopologyControls } from './TopologyControls';
 import { FallbackDetail } from './FallbackDetail';
 import { slugify } from '../../utils/slugify';
 import { PAGE_CONTAINER } from '../page/pageContainer';
+
+// The scene pulls in three.js, React Three Fiber and drei (about 300 KB). It
+// only renders on desktops with WebGL, so it loads on demand: imported
+// statically, every phone preloaded it at high priority on /aws, competing
+// with the stylesheet for bandwidth before the first paint.
+const TopologyScene = lazy(() => import('./TopologyScene').then((module) => ({ default: module.TopologyScene })));
 
 const HEADING = 'What is the infrastructure stack?';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -86,11 +91,13 @@ export function InfraTopology() {
             onPointerDown={() => setHintVisible(false)}
           >
             <div className="absolute inset-0">
-              <TopologyScene
-                selectedClusterId={selectedClusterId}
-                onSelectCluster={handleSelectCluster}
-                controlRef={controlRef}
-              />
+              <Suspense fallback={null}>
+                <TopologyScene
+                  selectedClusterId={selectedClusterId}
+                  onSelectCluster={handleSelectCluster}
+                  controlRef={controlRef}
+                />
+              </Suspense>
             </div>
 
             <span

@@ -88,7 +88,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Icon name="auto_awesome" className="text-accent text-base leading-none" aria-hidden="true" />
           <span className="label-mono text-ink">What Alti can do</span>
-          <span className="label-mono text-muted/80 hidden sm:inline">&middot; search, draft, navigate, remember</span>
+          <span className="label-mono text-muted hidden sm:inline">&middot; search, draft, navigate, remember</span>
         </span>
         <Icon
           name="expand_more"
@@ -106,7 +106,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
       >
         <div className="overflow-hidden">
           <div className="border-t border-ink/15">
-            <p className="text-muted/80 px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
+            <p className="text-muted px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
               Alti is more than a chat &mdash; he has tools. Try asking him to&hellip;
             </p>
             {/* Numbered hairline rows; each floods with the accent on hover. */}
@@ -145,7 +145,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
                       />
                     </span>
                     <span
-                      className="text-muted/80 mb-2 block transition-colors duration-300 group-hover:text-on-accent"
+                      className="text-muted mb-2 block transition-colors duration-300 group-hover:text-on-accent"
                       style={typography.smallText}
                     >
                       {cap.description}
@@ -158,7 +158,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
                 </button>
               ))}
             </div>
-            <p className="text-muted/80 px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
+            <p className="text-muted px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
               Tap a card to drop it into your message. Results deep-link to the page, post, or moment &mdash; and you
               can ask Alti to forget you anytime.
             </p>

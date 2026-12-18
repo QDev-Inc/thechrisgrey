@@ -76,7 +76,11 @@ function BlueprintHero() {
 /** What a blueprint contains, as numbered full-width rows on the inverse band. */
 function Highlights() {
   return (
-    <section className="band-inverse py-6 md:py-10">
+    <section aria-labelledby="highlights-heading" className="band-inverse py-6 md:py-10">
+      {/* The rows are h3s; this keeps the outline from jumping from the h1 to them. */}
+      <h2 id="highlights-heading" className="sr-only">
+        What a blueprint contains
+      </h2>
       <ol className={`${PAGE_CONTAINER} list-none`}>
         {HIGHLIGHT_ITEMS.map((item, index) => (
           <li key={item.title}>
