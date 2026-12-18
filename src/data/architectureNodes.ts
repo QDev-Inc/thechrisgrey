@@ -21,7 +21,7 @@ export const pipelineNodes: PipelineNodeData[] = [
     sublabel: 'Browser',
     service: 'React Frontend',
     description:
-      'The visitor types a message in the chat interface. The message is validated client-side (4000 char limit) and prepared for signing.',
+      'The visitor types a message in the chat interface. The message is validated client-side (4000 char limit) before it is sent.',
     config: {
       'Max Length': '4,000 characters',
       Framework: 'React 19 + TypeScript',
@@ -31,19 +31,20 @@ export const pipelineNodes: PipelineNodeData[] = [
       'Client-side validation prevents oversized payloads from reaching the Lambda, reducing unnecessary invocations and costs.',
   },
   {
-    id: 'hmac-signing',
-    label: 'HMAC',
-    sublabel: 'Signing',
-    service: 'Web Crypto API',
+    id: 'session-token',
+    label: 'Session',
+    sublabel: 'Token',
+    service: 'Cloudflare Turnstile + session-token Lambda',
     description:
-      'Generates an HMAC-SHA256 signature using a shared secret. The signature and timestamp are sent as headers to authenticate the request.',
+      'The browser passes a Cloudflare Turnstile check, and an issuer Lambda returns a short-lived token scoped to chat. The token is cached and sent as a bearer header with each message.',
     config: {
-      Algorithm: 'HMAC-SHA256',
-      Format: 'timestamp.body',
-      Headers: 'X-Chat-Timestamp, X-Chat-Signature',
+      'Bot Check': 'Cloudflare Turnstile',
+      'Token Lifetime': '30 minutes',
+      Scope: 'chat',
+      Header: 'Authorization: Bearer',
     },
     reasoning:
-      'HMAC signing prevents unauthorized callers from invoking the Lambda directly. The 5-minute timestamp window prevents replay attacks.',
+      'The signing secret stays on the server. An earlier version signed requests in the browser, which put the key in the shipped JavaScript where anyone could read it.',
   },
   {
     id: 'lambda-handler',
@@ -51,10 +52,10 @@ export const pipelineNodes: PipelineNodeData[] = [
     sublabel: 'Handler',
     service: 'AWS Lambda -- Streaming Function',
     description:
-      'Receives the request, verifies the HMAC signature with timing-safe comparison, validates input structure, and orchestrates the downstream pipeline.',
+      'Receives the request, verifies the session token, applies the rate limit, validates input structure, and orchestrates the downstream pipeline.',
     config: {
       Function: 'thechrisgrey-chat-stream',
-      Runtime: 'Node.js 20.x',
+      Runtime: 'Node.js 22.x',
       Region: 'us-east-1',
       Streaming: 'awslambda.streamifyResponse()',
     },
@@ -69,49 +70,43 @@ export const pipelineNodes: PipelineNodeData[] = [
     description:
       'Screens the user message against content policies before it reaches the model. Blocks prompt attacks, hate speech, and off-topic requests.',
     config: {
-      'Guardrail ID': '5kofhp46ssob',
-      // Source of truth: GUARDRAIL_VERSION in lambda/chat-stream/index.mjs. Keep in
-      // sync when the live guardrail version is bumped.
-      Version: '5',
       Filters: 'PROMPT_ATTACK, HATE, SEXUAL, VIOLENCE, MISCONDUCT',
       'Denied Topics': 'Code assistance, general trivia, other public figures',
     },
     reasoning:
-      'Pre-inference guardrails reject harmful content before it consumes Bedrock tokens, saving cost and ensuring the AI agent stays on-topic.',
+      'Pre-inference guardrails reject harmful content before it reaches the model, saving cost and ensuring the AI agent stays on-topic.',
   },
   {
     id: 'rag-retrieval',
     label: 'RAG',
     sublabel: 'Retrieval',
-    service: 'Bedrock Knowledge Base + S3 Vectors',
+    service: 'Sanity Content Lake + podcast transcript index',
     description:
-      'Retrieves the 5 most relevant text chunks from the knowledge base using Titan Embeddings v2 (1024 dimensions, cosine distance).',
+      'Searches the published biography entries in Sanity and a packaged index of podcast transcripts, then passes the best matches to the model as context.',
     config: {
-      'KB ID': 'ARFYABW8HP',
-      Embeddings: 'Amazon Titan Text Embeddings v2',
-      Dimensions: '1,024',
-      'Vector Store': 'S3 Vectors',
-      'Top K': '5 chunks',
+      'Biography Source': 'Published Sanity entries',
+      'Podcast Source': 'Transcript index, 659 passages',
+      Matching: 'Keyword ranking',
+      'Designed For': 'Bedrock Knowledge Bases + S3 Vectors',
     },
     reasoning:
-      "RAG grounds Claude's responses in verified biographical content, preventing hallucination. S3 Vectors replaced OpenSearch Serverless to eliminate the $345/month minimum OCU cost.",
+      'Retrieval grounds the answer in verified biographical content. The pipeline was built on Bedrock Knowledge Bases with S3 Vectors and returns there once Amazon Bedrock is enabled on the new AWS account.',
   },
   {
-    id: 'bedrock-inference',
-    label: 'Bedrock',
+    id: 'model-inference',
+    label: 'Model',
     sublabel: 'Inference',
-    service: 'Amazon Bedrock -- ConverseStream API',
+    service: 'Cloudflare Workers AI, through an authenticated Worker',
     description:
-      'Claude Haiku 4.5 generates a response using the conversation history and retrieved knowledge base context. Responses stream token-by-token.',
+      'The model writes a response from the conversation history and the retrieved context. Alti was built on Claude Haiku 4.5 through Amazon Bedrock. Since the site moved AWS accounts in November 2026, Mistral Small 3.1 has been standing in until Bedrock is enabled on the new account.',
     config: {
-      Model: 'Claude Haiku 4.5',
-      'Model ID': 'us.anthropic.claude-haiku-4-5-20251001-v1:0',
+      'Current Model': 'Mistral Small 3.1',
+      'Designed For': 'Claude Haiku 4.5 on Amazon Bedrock',
       'Max Tokens': '350',
       Temperature: '0.6',
-      Timeout: '10 seconds',
     },
     reasoning:
-      'Haiku 4.5 balances speed and quality for conversational use. The 350 token limit and 0.6 temperature keep responses concise and focused.',
+      'The agent loop talks to the model through one adapter, so the provider can change without touching the tools, the guardrails or the frontend. The 350 token limit and 0.6 temperature keep responses concise.',
   },
   {
     id: 'streaming-response',
@@ -123,7 +118,7 @@ export const pipelineNodes: PipelineNodeData[] = [
     config: {
       Protocol: 'HTTP chunked transfer',
       CORS: 'thechrisgrey.com',
-      'Client Timeout': '30 seconds',
+      'Client Timeout': '45 seconds',
       'Sliding Window': '20 messages',
     },
     reasoning:
@@ -132,10 +127,10 @@ export const pipelineNodes: PipelineNodeData[] = [
 ];
 
 export const pipelineEdges: PipelineEdgeData[] = [
-  { from: 'user-input', to: 'hmac-signing', estimatedLatencyMs: '~1ms' },
-  { from: 'hmac-signing', to: 'lambda-handler', estimatedLatencyMs: '~50ms' },
+  { from: 'user-input', to: 'session-token', estimatedLatencyMs: '~1ms' },
+  { from: 'session-token', to: 'lambda-handler', estimatedLatencyMs: '~50ms' },
   { from: 'lambda-handler', to: 'guardrail-check', estimatedLatencyMs: '~120ms' },
   { from: 'guardrail-check', to: 'rag-retrieval', estimatedLatencyMs: '~300ms' },
-  { from: 'rag-retrieval', to: 'bedrock-inference', estimatedLatencyMs: '~1.2s' },
-  { from: 'bedrock-inference', to: 'streaming-response', estimatedLatencyMs: '~10ms' },
+  { from: 'rag-retrieval', to: 'model-inference', estimatedLatencyMs: '~1.2s' },
+  { from: 'model-inference', to: 'streaming-response', estimatedLatencyMs: '~10ms' },
 ];

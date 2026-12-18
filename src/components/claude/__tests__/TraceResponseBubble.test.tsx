@@ -31,4 +31,21 @@ describe('TraceResponseBubble', () => {
     render(<TraceResponseBubble content="off topic" isStreaming={false} isSystemMessage />);
     expect(screen.getByText('Off-topic')).toBeInTheDocument();
   });
+
+  it('keeps the question on screen above the answer', () => {
+    render(
+      <TraceResponseBubble content="An answer" isStreaming={false} isSystemMessage={false} question="Who is he?" />,
+    );
+    expect(screen.getByText('You asked')).toBeInTheDocument();
+    expect(screen.getByText('Who is he?')).toBeInTheDocument();
+  });
+
+  it('says whether the answer is pending, arriving or received', () => {
+    const { rerender } = render(<TraceResponseBubble content="" isStreaming isSystemMessage={false} />);
+    expect(screen.getByText('Waiting for Alti')).toBeInTheDocument();
+    rerender(<TraceResponseBubble content="Par" isStreaming isSystemMessage={false} />);
+    expect(screen.getByText('Alti is answering')).toBeInTheDocument();
+    rerender(<TraceResponseBubble content="Partial no more" isStreaming={false} isSystemMessage={false} />);
+    expect(screen.getByText('Answer received')).toBeInTheDocument();
+  });
 });

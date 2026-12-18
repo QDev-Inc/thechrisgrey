@@ -70,7 +70,7 @@ export const OG_CARDS = {
   // used one - a changed URL is what makes X re-scrape a cached card.
   '/podcast': { asset: 'podcast-hero.png' },
   '/beyond-the-assessment': { asset: 'beyond-the-assessment-hero.png' },
-  '/aws': { eyebrow: 'AMAZON WEB SERVICES', title: 'AWS Community Builder in AI Engineering.' },
+  '/aws': { eyebrow: 'AMAZON WEB SERVICES', title: 'Community Builder. 12× AWS Certified.' },
   '/claude': { eyebrow: 'CLAUDE', title: 'Applied AI engineering with Anthropic’s Claude.' },
   '/blog': { eyebrow: 'BLOG', title: 'Field notes on AI, cloud, and leadership.' },
   '/links': { eyebrow: 'LINKS', title: 'Find me across the web.' },

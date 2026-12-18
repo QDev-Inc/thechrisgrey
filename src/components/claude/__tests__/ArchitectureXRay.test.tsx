@@ -26,6 +26,11 @@ vi.mock('../../../hooks/useMediaQuery', () => ({
   useMediaQuery: () => true,
 }));
 
+// Smooth scrolling is not under test; the real hook registers GSAP plugins at import.
+vi.mock('../../../hooks/useLenis', () => ({
+  useLenisContext: () => ({ lenis: null, scrollTo: vi.fn() }),
+}));
+
 // Mock session-token issuance (ArchitectureXRay attaches a bearer token to its live trace)
 vi.mock('../../../utils/sessionToken', () => ({
   getSessionToken: vi.fn().mockResolvedValue(''),
