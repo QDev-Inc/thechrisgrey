@@ -1,7 +1,10 @@
 // Archivo (self-hosted, see index.css) carries the whole site. Its width axis is
 // what separates the voices: headlines run condensed and heavy, body copy runs
 // at normal width and weight. `fontStretch` drives that axis.
-const baseFontFamily = '"Archivo Variable", Archivo, "Helvetica Neue", Arial, system-ui, sans-serif';
+// Keep in step with --font-sans in index.css: the two "Archivo Fallback" families
+// are metric-matched stand-ins shown until Archivo loads.
+const baseFontFamily =
+  '"Archivo Variable", "Archivo Fallback", "Archivo Fallback Android", Archivo, "Helvetica Neue", Arial, system-ui, sans-serif';
 const displayFontFamily = baseFontFamily;
 const displayFontWeight = 800;
 const displayFontStretch = '80%';

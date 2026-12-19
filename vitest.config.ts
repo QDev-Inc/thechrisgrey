@@ -49,7 +49,7 @@ export default defineConfig({
       VITE_COGNITO_CLIENT_ID: 'test-client-id',
     },
     setupFiles: ['./src/__tests__/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs', 'vite-plugins/**/*.test.ts'],
     css: false,
     reporters: ['default', ['junit', { outputFile: 'test-results/junit.xml' }]],
     coverage: {

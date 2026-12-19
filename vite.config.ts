@@ -7,6 +7,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { responsiveImagesPlugin } from './vite-plugins/responsive-images';
 import { preloadFontsPlugin } from './vite-plugins/preload-fonts';
+import { serverRendererGuardPlugin } from './vite-plugins/server-renderer-guard';
 
 // Git commit hash for RUM release ID (source map resolution in CloudWatch).
 // Amplify sets AWS_COMMIT_ID during builds; fall back to local git, then 'dev'.
@@ -81,6 +82,7 @@ export default defineConfig({
       'jetbrains-mono-latin-wght-normal',
       'instrument-serif-latin-400-italic',
     ]),
+    serverRendererGuardPlugin(),
     ViteImageOptimizer({
       include: ['**/*.{jpg,jpeg,png,webp}'],
       exclude: [/^[^/]+\.(jpg|jpeg|png|webp)$/],
@@ -119,7 +121,11 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'router', test: /[\\/]react-router(?:-dom)?[\\/]/, priority: 30 },
-            { name: 'vendor', test: /[\\/]react(?:-dom)?[\\/]/, priority: 20 },
+            // Every page loads `vendor`, so it must not take react-dom's server
+            // renderer: only the prerender (src/ssr/renderStatic.tsx) uses it,
+            // and grouping it here added about 55 KB gzipped to every visit.
+            // serverRendererGuardPlugin fails the build if it comes back.
+            { name: 'vendor', test: /[\\/]react(?:-dom)?[\\/](?!server|cjs[\\/]react-dom-server)/, priority: 20 },
             {
               name: 'sanity',
               test: /[\\/](?:@sanity[\\/](?:client|image-url)|@portabletext[\\/]react)[\\/]/,
