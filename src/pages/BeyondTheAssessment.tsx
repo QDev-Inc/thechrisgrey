@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { SEO } from '../components/SEO';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
@@ -24,8 +23,6 @@ const breadcrumbs = [
 const WARNING = 'type-display text-[clamp(2.25rem,1rem+5.6vw,6.25rem)]';
 
 const BeyondTheAssessment = () => {
-  const warningRef = useRef<HTMLParagraphElement>(null);
-
   return (
     <div className="min-h-screen bg-canvas">
       <SEO
@@ -87,23 +84,13 @@ const BeyondTheAssessment = () => {
 
         <div className="band-signal relative overflow-hidden py-16 md:py-28">
           <div className={PAGE_CONTAINER}>
-            <p ref={warningRef} className={`${WARNING} max-w-[12em]`}>
-              <SplitReveal
-                as="span"
-                className="text-ink"
-                triggerRef={warningRef}
-                triggerStart="top 85%"
-                triggerEnd="top 45%"
-              >
+            <p className={`${WARNING} max-w-[12em]`}>
+              <SplitReveal as="span" className="text-ink">
                 “Do not make the catastrophic mistake of forgetting the following:
               </SplitReveal>{' '}
-              <SplitReveal
-                as="span"
-                className="text-accent"
-                triggerRef={warningRef}
-                triggerStart="top 50%"
-                triggerEnd="top 15%"
-              >
+              {/* The payoff triggers from its own words, a beat after the
+                  warning when both arrive together. */}
+              <SplitReveal as="span" className="text-accent" delay={0.45}>
                 you are always being assessed.”
               </SplitReveal>
             </p>

@@ -19,8 +19,10 @@ export interface AeoSummary {
   text: string;
 }
 
-const home =
-  'Christian Perez (@thechrisgrey) is the Founder & CEO of QDEV INC and Altivum Inc., a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, host of The Vector Podcast, and author of Beyond the Assessment. This site is the hub for his writing, podcast, consulting work, and the AI tools he builds for veterans and small businesses.';
+/** The home summary's opening clause, which the home page sets as its headline. */
+export const HOME_SUMMARY_LEAD = 'Christian Perez (@thechrisgrey) is the Founder & CEO of QDEV INC and Altivum Inc.,';
+
+const home = `${HOME_SUMMARY_LEAD} a former Green Beret and Special Forces Medic (18D), Bronze Star recipient, host of The Vector Podcast, and author of Beyond the Assessment. This site is the hub for his writing, podcast, consulting work, and the AI tools he builds for veterans and small businesses.`;
 
 const about =
   'Christian Perez is a former U.S. Army Special Forces Medic (18D) and Green Beret who served with 1st Special Forces Group (Airborne) and was awarded the Bronze Star for his deployment to Afghanistan with SFOD-A 1236. Today he is the Founder & CEO of QDEV INC and Altivum Inc., host of The Vector Podcast, and author of Beyond the Assessment.';

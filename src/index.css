@@ -558,6 +558,15 @@
   }
 }
 
+/* In-page anchors: the one offset every fragment target lands at, clear of the
+   fixed nav (73px desktop, 65px phone) with room for a section's eyebrow above
+   its heading. The browser's own jump (reduced motion, a URL opened with a
+   hash, scrollIntoView) and Lenis's smooth anchor scroll (useLenis.ts, which
+   subtracts this value) both read it, so targets need no scroll-margin. */
+html {
+  scroll-padding-top: 7.5rem;
+}
+
 /* Lenis smooth scroll */
 html.lenis,
 html.lenis body {

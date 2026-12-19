@@ -268,7 +268,7 @@ export default function Blueprint() {
         )}
 
         {showResult && output && (
-          <section ref={resultRef} aria-labelledby="result-heading" className={`${PAGE_CONTAINER} scroll-mt-24`}>
+          <section ref={resultRef} aria-labelledby="result-heading" className={PAGE_CONTAINER}>
             <h2 id="result-heading" className="sr-only">
               Generated blueprint
             </h2>

@@ -3,11 +3,12 @@ import { render, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
-// Mock GSAP — the Home page uses FadeReveal/SplitReveal which register ScrollTrigger
+// Mock GSAP — the pages under test use GSAP components (CredentialMarquee,
+// SplitReveal, the ScrollMotion primitives) which register ScrollTrigger
 // at module-eval time. Without this mock, ScrollTrigger's internal _sync setTimeout
 // fires after jsdom teardown and throws "requestAnimationFrame is not defined",
 // surfacing as an Unhandled Error that fails CI even though every test passed.
-// Matches the pattern in FadeReveal.test.tsx and AWS.integration.test.tsx.
+// Matches the pattern in AWS.integration.test.tsx.
 vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
 vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 

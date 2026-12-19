@@ -397,12 +397,7 @@ const Altivum = () => {
             </p>
             <DisplayHeading size="lg">What is Altivum's mission?</DisplayHeading>
           </div>
-          <SplitReveal
-            as="p"
-            className={`${STATEMENT} lg:col-span-7 lg:pt-10`}
-            triggerStart="top 85%"
-            triggerEnd="top 35%"
-          >
+          <SplitReveal as="p" className={`${STATEMENT} lg:col-span-7 lg:pt-10`}>
             To engineer artificial intelligence systems that empower people and organizations to adapt and excel. From
             local business enablement to national mission alignment, we translate real-world experience into
             transformative digital solutions.

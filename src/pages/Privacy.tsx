@@ -51,7 +51,7 @@ const PolicySection = ({ title, children }: { title: SectionTitle; children: Rea
     <div className="min-w-0">
       <h2
         id={slugify(title)}
-        className="type-display mb-6 scroll-mt-28 text-balance text-[clamp(2.25rem,1.4rem+3vw,4rem)] text-ink md:mb-8"
+        className="type-display mb-6 text-balance text-[clamp(2.25rem,1.4rem+3vw,4rem)] text-ink md:mb-8"
         style={{ lineHeight: 0.9 }}
       >
         {title}
@@ -83,7 +83,7 @@ const Bullet = ({ children }: { children: ReactNode }) => (
 const Term = ({ children }: { children: ReactNode }) => <strong className="font-semibold text-ink">{children}</strong>;
 
 const Subheading = ({ children }: { children: string }) => (
-  <h3 id={slugify(children)} className="label-mono mb-3 scroll-mt-28 text-ink">
+  <h3 id={slugify(children)} className="label-mono mb-3 text-ink">
     {children}
   </h3>
 );

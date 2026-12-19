@@ -23,7 +23,7 @@ const NODE_HEIGHT = 60;
 // Spacing between node centers
 const DESKTOP_SPACING = 140;
 
-/** Clearance for the fixed navigation when scrolling the answer into view. */
+/** Clearance for the fixed navigation: an answer whose top is above this is not in view. */
 const NAV_CLEARANCE = 96;
 
 const CHAT_ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT;
@@ -71,7 +71,8 @@ export function ArchitectureXRay() {
     const rect = el.getBoundingClientRect();
     const visible = rect.top >= NAV_CLEARANCE && rect.bottom <= window.innerHeight;
     if (visible) return;
-    if (lenis) lenis.scrollTo(el, { offset: -NAV_CLEARANCE });
+    // Lenis lands it at the page's scroll-padding-top (src/index.css), clear of the nav.
+    if (lenis) lenis.scrollTo(el);
     else el.scrollIntoView({ block: 'center', behavior: isMotionDisabled() ? 'auto' : 'smooth' });
   }, [answerReady, lenis]);
 
