@@ -201,6 +201,7 @@ export default function HomeHero() {
         </p>
         <div
           ref={actionsRef}
+          data-launcher-clearance=""
           data-hero-fade
           style={staggerStyle(5)}
           className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row"
@@ -226,6 +227,7 @@ export default function HomeHero() {
         </div>
         <ViewTransitionLink
           ref={storyRef}
+          data-launcher-clearance=""
           to="/about"
           data-hero-fade
           style={staggerStyle(6)}

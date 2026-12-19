@@ -183,8 +183,12 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   return (
     <span
       ref={anchorRef}
-      className={`group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex transition-[opacity,visibility] duration-200 motion-reduce:transition-none ${
-        steppedAside ? 'invisible opacity-0' : 'visible opacity-100'
+      // Stepping aside is instant, so a region scrolling under the launcher is
+      // never covered by a fading, still-tappable button; only the return fades.
+      className={`group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex ${
+        steppedAside
+          ? 'invisible opacity-0'
+          : 'visible opacity-100 transition-[opacity,visibility] duration-200 motion-reduce:transition-none'
       }`}
     >
       <button

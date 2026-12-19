@@ -129,7 +129,7 @@ describe('BlogPost failure branches', () => {
     const embedPost = (post: object, slug = 'a-real-post') => {
       const block = document.createElement('script');
       block.type = 'application/json';
-      block.id = 'post-data';
+      block.id = '__post-data';
       block.dataset.slug = slug;
       block.textContent = JSON.stringify(post).replace(/</g, '\\u003c');
       document.body.appendChild(block);
@@ -146,7 +146,7 @@ describe('BlogPost failure branches', () => {
     };
 
     afterEach(() => {
-      document.getElementById('post-data')?.remove();
+      document.getElementById('__post-data')?.remove();
       delete window.__PRERENDER_POST_DATA__;
     });
 
@@ -173,7 +173,7 @@ describe('BlogPost failure branches', () => {
       expect(await screen.findByRole('heading', { level: 1, name: updated.title })).toBeInTheDocument();
       expect(mockSetPostCache).toHaveBeenCalledWith('a-real-post', updated);
       // The build-time copy is spent: a later visit in this tab uses the cache or the network.
-      expect(document.getElementById('post-data')).toBeNull();
+      expect(document.getElementById('__post-data')).toBeNull();
     });
 
     it('keeps the build-time article on screen when the revalidation fails', async () => {
@@ -262,7 +262,7 @@ describe('BlogPost failure branches', () => {
 
       expect(screen.getByRole('status', { name: /loading article/i })).toBeInTheDocument();
       expect(await screen.findByRole('heading', { level: 1, name: 'From Keating to Coding' })).toBeInTheDocument();
-      expect(window.__PRERENDER_POST_DATA__).toMatchObject({ id: 'post-data', slug: 'a-real-post' });
+      expect(window.__PRERENDER_POST_DATA__).toMatchObject({ id: '__post-data', slug: 'a-real-post' });
       expect(JSON.parse(window.__PRERENDER_POST_DATA__!.json)).toEqual(buildCopy);
     });
   });

@@ -11,7 +11,7 @@
  * (exposePostForPrerender), and the crawl writes it into the page as a data
  * block after #root:
  *
- *   <script type="application/json" id="post-data" data-slug="...">{...}</script>
+ *   <script type="application/json" id="__post-data" data-slug="...">{...}</script>
  *
  * A JSON script is never executed, so the CSP's script-src does not apply to
  * it. Script text is serialized raw, so every `<`, `>` and `&` in the JSON is
@@ -24,8 +24,13 @@ import { isPrerender } from '../utils/prerender';
 import { isSanityPost } from './guards';
 import type { SanityPost } from './types';
 
-/** The data block's element id. The crawl takes it from the page (see PrerenderPostData). */
-export const POST_DATA_ID = 'post-data';
+/**
+ * The data block's element id. The crawl takes it from the page (see
+ * PrerenderPostData). The leading underscores keep it out of the ids that
+ * article headings get from slugify(), which strips underscores, so a heading
+ * such as "Post data" can never share it.
+ */
+export const POST_DATA_ID = '__post-data';
 
 /** What BlogPost leaves on window for the crawl to embed. */
 export interface PrerenderPostData {

@@ -365,7 +365,7 @@ async function swapInStaticMarkup({ route, maxMissingWordShare }) {
 // window.__PRERENDER_POST_DATA__ (crawl only; src/sanity/embeddedPost.ts owns
 // the format and the escaping), and this writes it after #root as
 //
-//   <script type="application/json" id="post-data" data-slug="...">{...}</script>
+//   <script type="application/json" id="__post-data" data-slug="...">{...}</script>
 //
 // which BlogPost's first render reads back. Never executed, so the CSP does not
 // apply. Script text is serialized verbatim, so the JSON must arrive with every
@@ -379,8 +379,11 @@ function embedPostData({ route }) {
   if (typeof data.json !== 'string' || /[<>&]/.test(data.json)) {
     return { embedded: false, reason: 'the post JSON is not escaped for a <script> element' };
   }
-  if (!/^[a-z][a-z0-9-]*$/.test(data.id || '')) return { embedded: false, reason: 'the block id is not a plain name' };
-  document.getElementById(data.id)?.remove();
+  if (!/^[_a-z][_a-z0-9-]*$/.test(data.id || ''))
+    return { embedded: false, reason: 'the block id is not a plain name' };
+  // Replace an earlier block only; never remove some other element that has the id.
+  const previous = document.getElementById(data.id);
+  if (previous?.tagName === 'SCRIPT' && previous.type === 'application/json') previous.remove();
   const block = document.createElement('script');
   block.type = 'application/json';
   block.id = data.id;

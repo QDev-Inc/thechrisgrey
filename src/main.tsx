@@ -84,6 +84,10 @@ async function mount(container: HTMLElement) {
     ReactDOM.createRoot(container).render(<AppTree />);
     return;
   }
+  // A hydration mismatch makes React fall back to a client render that replaces
+  // the nodes too; the same carry-over applies. When hydration adopts the
+  // nodes, nothing is replaced and the watcher stops on its own.
+  continueBootAnimations(container);
   ReactDOM.hydrateRoot(container, <AppTree />);
 }
 

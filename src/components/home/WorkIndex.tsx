@@ -45,6 +45,9 @@ const number = (index: number) => String(index + 1).padStart(2, '0');
  * is hidden: moving from one row to the next, it is already following the
  * pointer and keeps easing, instead of snapping at every row boundary.
  */
+// The preview's fade (duration-500 on the preview element).
+const PREVIEW_FADE_MS = 500;
+
 const subscribeNever = () => () => {};
 const canShowPreview = () => !isMotionDisabled() && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -110,6 +113,17 @@ export default function WorkIndex() {
   const activeItem = active === null || !placed ? null : WORK[active];
   const previewShown = activeItem !== null;
 
+  // When the preview last started fading out. Re-entering the list before that
+  // fade (PREVIEW_FADE_MS) ends finds a card that is still partly visible, so it
+  // eases back from where it is instead of jumping.
+  const hiddenAtRef = useRef(Number.NEGATIVE_INFINITY);
+  const wasShownRef = useRef(false);
+  useEffect(() => {
+    // Only a shown -> hidden change starts a fade; the first render does not.
+    if (wasShownRef.current && !previewShown) hiddenAtRef.current = performance.now();
+    wasShownRef.current = previewShown;
+  }, [previewShown]);
+
   return (
     <>
       <ol ref={listRef} className="border-t border-ink/20" onPointerLeave={() => setActive(null)}>
@@ -118,7 +132,8 @@ export default function WorkIndex() {
             <ViewTransitionLink
               to={item.link}
               onPointerEnter={(event) => {
-                if (!previewShown) place(event.clientX, event.clientY);
+                const stillVisible = previewShown || performance.now() - hiddenAtRef.current < PREVIEW_FADE_MS;
+                if (!stillVisible) place(event.clientX, event.clientY);
                 setActive(index);
               }}
               onFocus={(event) => {

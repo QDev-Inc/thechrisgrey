@@ -108,15 +108,31 @@ describe('WorkIndex hover preview', () => {
   });
 
   it('jumps again once it has hidden, so it never eases in from where it was left', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
     renderIndex();
     fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
     fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
+    // The 500ms fade-out has finished.
+    now.mockReturnValue(1600);
 
     fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 500, clientY: 700 });
 
     const target = expected(500, 700);
     expect(quick.setters.x).toHaveBeenLastCalledWith(target.x, target.x);
     expect(quick.setters.y).toHaveBeenLastCalledWith(target.y, target.y);
+  });
+
+  it('eases back instead of jumping when the pointer returns while the card is still fading out', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    renderIndex();
+    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
+    fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
+    now.mockReturnValue(1200);
+    const jumps = quick.setters.x.mock.calls.length;
+
+    fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 500, clientY: 700 });
+
+    expect(quick.setters.x.mock.calls.length).toBe(jumps);
   });
 
   it('anchors beside the title when a row takes keyboard focus', () => {

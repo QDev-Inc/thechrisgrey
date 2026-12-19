@@ -51,6 +51,7 @@ describe('continueBootAnimations', () => {
   afterEach(() => {
     delete (document as unknown as { getAnimations?: unknown }).getAnimations;
     document.body.innerHTML = '';
+    document.documentElement.classList.remove('motion-ok');
     vi.useRealTimers();
   });
 
@@ -161,5 +162,37 @@ describe('continueBootAnimations', () => {
     delete (document as unknown as { getAnimations?: unknown }).getAnimations;
     const container = prerendered();
     expect(() => continueBootAnimations(container)()).not.toThrow();
+  });
+
+  it('keeps a finished backwards-fill entrance finished: the replacement takes the earliest start still running', async () => {
+    document.documentElement.classList.add('motion-ok');
+    const container = document.createElement('div');
+    container.innerHTML = '<div data-hero-intro><h1>Foundation</h1><p data-intro>Intro</p></div>';
+    document.body.appendChild(container);
+    // hero-wipe (backwards fill) has finished and is gone; the intro fade is still running.
+    animate(container.querySelector('[data-intro]')!, 'hero-fade-up', 150);
+
+    continueBootAnimations(container);
+    container.innerHTML = '<div data-hero-intro><h1>Foundation</h1><p data-intro>Intro</p></div>';
+    const wipe = animate(container.querySelector('h1')!, 'hero-wipe', 2400);
+    await microtasks();
+
+    expect(wipe.startTime).toBe(150);
+  });
+
+  it('starts every entrance finished when all of them had ended before React replaced the markup', async () => {
+    document.documentElement.classList.add('motion-ok');
+    const container = document.createElement('div');
+    container.innerHTML = '<div data-hero-intro><h1>Altivum</h1></div>';
+    document.body.appendChild(container);
+
+    continueBootAnimations(container);
+    container.innerHTML = '<div data-hero-intro><h1>Altivum</h1><span class="spinner"></span></div>';
+    const wipe = animate(container.querySelector('h1')!, 'hero-wipe', 3000);
+    const spinner = animate(container.querySelector('.spinner')!, 'spin', 3000);
+    await microtasks();
+
+    expect(wipe.startTime).toBe(0);
+    expect(spinner.startTime).toBe(3000);
   });
 });

@@ -36,8 +36,18 @@ export function subscribeLauncherClearance(listener: () => void): () => void {
   };
 }
 
+/**
+ * Marks an element in the markup itself as a region to keep clear. The
+ * registry fills only in effects, and the launcher sits outside the route's
+ * Suspense boundary, so on a hydrating load it can mount and measure before
+ * the page's effects run; the attribute is in the prerendered HTML, so the
+ * first measurement already sees the region.
+ */
+export const LAUNCHER_CLEARANCE_ATTRIBUTE = 'data-launcher-clearance';
+
 export function launcherClearanceRegions(): Element[] {
-  return [...regions];
+  const marked = typeof document === 'undefined' ? [] : document.querySelectorAll(`[${LAUNCHER_CLEARANCE_ATTRIBUTE}]`);
+  return [...new Set([...regions, ...marked])];
 }
 
 type Box = Pick<DOMRectReadOnly, 'top' | 'right' | 'bottom' | 'left'>;
