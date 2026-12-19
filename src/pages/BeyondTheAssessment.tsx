@@ -13,7 +13,7 @@ import Icon from '../components/icons/Icon';
 import { BUTTON_SOLID, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, STATEMENT } from '../components/page/EditorialBlocks';
-import { HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
+import { Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
 const breadcrumbs = [
@@ -42,27 +42,25 @@ const BeyondTheAssessment = () => {
 
       {/* Hero: breadcrumb trail, the title as real text, and the direct-answer
           summary (first viewport, before the first H2: VAL-AEO-001, VAL-AEO-002). */}
-      <HeroIntro>
-        <PageHero
-          breadcrumbs={breadcrumbs}
-          eyebrow="A book by Christian Perez"
-          title="Beyond the Assessment"
-          titleSuffix="- A Book by Christian Perez"
-          summary={AEO_SUMMARIES['/beyond-the-assessment']}
-          media={
-            <Parallax>
-              <PhotoFrame
-                src={readingImage}
-                alt="Christian Perez reading Beyond the Assessment"
-                sizes="(min-width: 768px) 520px, 100vw"
-                className="aspect-[4/3] md:aspect-[4/5]"
-                position="50% 22%"
-                priority
-              />
-            </Parallax>
-          }
-        />
-      </HeroIntro>
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="A book by Christian Perez"
+        title="Beyond the Assessment"
+        titleSuffix="- A Book by Christian Perez"
+        summary={AEO_SUMMARIES['/beyond-the-assessment']}
+        media={
+          <Parallax>
+            <PhotoFrame
+              src={readingImage}
+              alt="Christian Perez reading Beyond the Assessment"
+              sizes="(min-width: 768px) 520px, 100vw"
+              className="aspect-[4/3] md:aspect-[4/5]"
+              position="50% 22%"
+              priority
+            />
+          </Parallax>
+        }
+      />
 
       {/* The book, in three bands under one heading: the congratulations, the
           warning that followed (the page's red moment), then what the book does with it. */}

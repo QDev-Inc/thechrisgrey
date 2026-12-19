@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { isMotionDisabled } from '../../utils/motion';
+import { MotionScopeContext, useMotionScope, useScrollReveal } from './scrollReveal';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,8 +11,9 @@ gsap.registerPlugin(ScrollTrigger);
  *
  * Every piece here renders its final state as plain markup and only moves it
  * afterwards, so the prerendered HTML, reduced-motion visitors and jsdom all
- * get the finished page. Nothing is hidden by a class or an inline style that
- * JavaScript then has to undo.
+ * get the finished page. Nothing is hidden by a class or an inline style in
+ * the markup; the only start state script applies is useScrollReveal's, and
+ * only to an element that is still below the viewport (RuleDraw).
  */
 
 interface HeroIntroProps {
@@ -47,10 +49,13 @@ interface RevealProps {
 /**
  * Plays once when the block scrolls into view: each descendant marked
  * `data-reveal` rises into place in order (the block itself when none is
- * marked). Used for numbered rows, so a list assembles line by line.
+ * marked). Used for numbered rows, so a list assembles line by line. The
+ * primitives inside (PhotoFrame, RuleDraw) leave their own reveal out.
  */
 export const Reveal = ({ children, className, as: Tag = 'div', stagger = 0.09 }: RevealProps) => {
   const ref = useRef<HTMLElement>(null);
+  const parentScope = useMotionScope();
+  const scope = useMemo(() => ({ ...parentScope, entrance: true }), [parentScope]);
 
   useEffect(() => {
     const root = ref.current;
@@ -73,7 +78,7 @@ export const Reveal = ({ children, className, as: Tag = 'div', stagger = 0.09 }:
 
   return (
     <Tag ref={ref as never} className={className}>
-      {children}
+      <MotionScopeContext.Provider value={scope}>{children}</MotionScopeContext.Provider>
     </Tag>
   );
 };
@@ -88,10 +93,13 @@ interface ParallaxProps {
 /**
  * Scroll-linked drift for a photograph: the `<img>` inside is slightly
  * oversized and slides within its (overflow-hidden) frame as the block crosses
- * the viewport.
+ * the viewport. A PhotoFrame inside keeps its wipe but leaves the image's
+ * scale to this.
  */
 export const Parallax = ({ children, className, amount = 6 }: ParallaxProps) => {
   const ref = useRef<HTMLDivElement>(null);
+  const parentScope = useMotionScope();
+  const scope = useMemo(() => ({ ...parentScope, parallax: true }), [parentScope]);
 
   useEffect(() => {
     const root = ref.current;
@@ -115,7 +123,7 @@ export const Parallax = ({ children, className, amount = 6 }: ParallaxProps) => 
 
   return (
     <div ref={ref} className={className}>
-      {children}
+      <MotionScopeContext.Provider value={scope}>{children}</MotionScopeContext.Provider>
     </div>
   );
 };
@@ -221,26 +229,16 @@ interface RuleDrawProps {
 
 /**
  * A hairline that draws itself from the left as it enters the viewport. Used
- * above numbered rows so a list assembles as you reach it.
+ * above numbered rows so a list assembles as you reach it, and beside every
+ * SectionHeading eyebrow. A CSS reveal (useScrollReveal, `[data-rule-draw]` in
+ * src/index.css): a rule already on screen at load stays drawn, and rules that
+ * arrive together draw one after another.
  */
 export const RuleDraw = ({ className = '' }: RuleDrawProps) => {
   const ref = useRef<HTMLSpanElement>(null);
+  useScrollReveal(ref, !useMotionScope().entrance);
 
-  useEffect(() => {
-    if (isMotionDisabled()) return;
-    const el = ref.current;
-    if (!el) return;
-
-    const tl = gsap.timeline({
-      scrollTrigger: { trigger: el, start: 'top 92%', once: true },
-    });
-    tl.fromTo(el, { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: 'power3.out' });
-
-    return () => {
-      tl.scrollTrigger?.kill();
-      tl.kill();
-    };
-  }, []);
-
-  return <span ref={ref} aria-hidden="true" className={`block h-px origin-left bg-ink/20 ${className}`} />;
+  return (
+    <span ref={ref} aria-hidden="true" data-rule-draw className={`block h-px origin-left bg-ink/20 ${className}`} />
+  );
 };

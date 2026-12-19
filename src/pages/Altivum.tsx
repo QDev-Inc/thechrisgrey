@@ -243,11 +243,7 @@ const Altivum = () => {
           titleSuffix="- Veteran-Founded AI Technology Company"
           summary={AEO_SUMMARIES['/altivum']}
           below={
-            <div
-              data-intro
-              style={staggerStyle(1)}
-              className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16"
-            >
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16">
               <a
                 href="https://www.clarksvilleonline.com/2025/12/12/clarksville-area-chamber-of-commerces-veteran-business-of-the-month-altivum-inc/"
                 target="_blank"
