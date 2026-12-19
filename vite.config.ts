@@ -7,7 +7,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { responsiveImagesPlugin } from './vite-plugins/responsive-images';
 import { preloadFontsPlugin } from './vite-plugins/preload-fonts';
-import { serverRendererGuardPlugin } from './vite-plugins/server-renderer-guard';
+import { serverRendererGuardPlugin, skipPrerenderChunkPreload } from './vite-plugins/server-renderer-guard';
 
 // Git commit hash for RUM release ID (source map resolution in CloudWatch).
 // Amplify sets AWS_COMMIT_ID during builds; fall back to local git, then 'dev'.
@@ -116,6 +116,10 @@ export default defineConfig({
     'import.meta.env.VITE_BUILD_YEAR': JSON.stringify(String(new Date().getFullYear())),
   },
   build: {
+    // The crawl's import of the prerender-only chunk must not leave a
+    // modulepreload link in the HTML it saves (see skipPrerenderChunkPreload);
+    // scripts/validate-prerender-seo.mjs fails the build if one ships.
+    modulePreload: { resolveDependencies: skipPrerenderChunkPreload },
     rolldownOptions: {
       output: {
         codeSplitting: {

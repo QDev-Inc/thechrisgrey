@@ -1,34 +1,61 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ROUTES_BY_PATH } from '../routes';
+
+const { preloadPage } = vi.hoisted(() => ({ preloadPage: vi.fn() }));
+vi.mock('./lazyPage', () => ({ preloadPage }));
+
 import { prefetchRoute, prefetchBlogPostChunk } from './routeManifest';
 
-// We cannot fully mock the dynamic imports since they are captured at module level,
-// but we can test the prefetchRoute deduplication and error handling logic.
+const importerOf = (path: string) => ROUTES_BY_PATH.get(path)!.importer;
 
 describe('routeManifest', () => {
+  beforeEach(() => {
+    preloadPage.mockReset();
+    preloadPage.mockResolvedValue(undefined);
+  });
+
   describe('prefetchRoute', () => {
-    it('should not throw for unknown routes', () => {
+    it('ignores unknown routes', () => {
       expect(() => prefetchRoute('/nonexistent')).not.toThrow();
+      expect(preloadPage).not.toHaveBeenCalled();
     });
 
-    it('should not throw for known routes', () => {
-      expect(() => prefetchRoute('/about')).not.toThrow();
+    it("preloads the route's page through lazyPage, so the page renders without suspending", () => {
+      prefetchRoute('/about');
+      expect(preloadPage).toHaveBeenCalledWith(importerOf('/about'));
     });
 
-    it('should handle duplicate calls without error (deduplication)', () => {
-      // Calling the same route twice should not throw
+    it('preloads each route once', () => {
       prefetchRoute('/contact');
-      expect(() => prefetchRoute('/contact')).not.toThrow();
+      prefetchRoute('/contact');
+      expect(preloadPage).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips routes marked noPrefetch', () => {
+      prefetchRoute('/admin');
+      prefetchRoute('/blog/:slug');
+      expect(preloadPage).not.toHaveBeenCalled();
+    });
+
+    it('tries again after a failed prefetch', async () => {
+      preloadPage.mockRejectedValueOnce(new Error('chunk failed'));
+      prefetchRoute('/links');
+      await vi.waitFor(() => expect(preloadPage).toHaveBeenCalledTimes(1));
+      await Promise.resolve();
+      prefetchRoute('/links');
+      expect(preloadPage).toHaveBeenCalledTimes(2);
     });
   });
 
   describe('prefetchBlogPostChunk', () => {
-    it('should be a function that returns a promise', () => {
-      expect(typeof prefetchBlogPostChunk).toBe('function');
-      // The import will attempt to resolve but we just verify it returns a thenable
-      const result = prefetchBlogPostChunk();
-      expect(result).toHaveProperty('then');
-      // Catch any potential module resolution errors in test environment
-      result.catch(() => {});
+    it('preloads the BlogPost page with the importer App.tsx renders it from', async () => {
+      await prefetchBlogPostChunk();
+      expect(preloadPage).toHaveBeenCalledWith(importerOf('/blog/:slug'));
+    });
+
+    it('never rejects', async () => {
+      preloadPage.mockRejectedValueOnce(new Error('chunk failed'));
+      await expect(prefetchBlogPostChunk()).resolves.toBeUndefined();
     });
   });
 });

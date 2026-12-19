@@ -60,13 +60,12 @@ async function mount(container: HTMLElement) {
     }
   }
 
-  if (!matchesServerRender(container)) {
-    // The prerendered markup stays on screen until React's first commit replaces it.
-    ReactDOM.createRoot(container).render(<AppTree />);
-    return;
-  }
-
-  // Load the page's chunk first so React hydrates it in one pass (see lazyPage).
+  // Load the page's chunk first so React renders it in one pass (see lazyPage).
+  // Hydration needs that, and so does a fresh render: a page that suspends on
+  // its first render commits the Suspense fallback, which would replace a
+  // prerendered client snapshot (a blog post, a /blog?series= visit) with the
+  // full-page spinner until the chunk arrives. The markup stays on screen while
+  // the chunk loads.
   const route = ROUTES.find((r) => matchPath(r.path, window.location.pathname));
   if (route) {
     try {
@@ -74,6 +73,12 @@ async function mount(container: HTMLElement) {
     } catch {
       // A failed chunk fetch surfaces through React.lazy and the error boundary.
     }
+  }
+
+  if (!matchesServerRender(container)) {
+    // The prerendered markup stays on screen until React's first commit replaces it.
+    ReactDOM.createRoot(container).render(<AppTree />);
+    return;
   }
   ReactDOM.hydrateRoot(container, <AppTree />);
 }

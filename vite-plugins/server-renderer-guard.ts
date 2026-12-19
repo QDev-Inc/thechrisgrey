@@ -24,6 +24,32 @@ import type { Plugin } from 'vite';
 const SERVER_RENDERER_MODULE = /[\\/]react-dom[\\/](?:server(?:\.|$)|cjs[\\/]react-dom-server)/;
 const PRERENDER_ENTRY_MODULE = /[\\/]src[\\/]ssr[\\/]renderStatic\.tsx$/;
 
+/**
+ * File name of the built prerender chunk. Rolldown names a dynamically imported
+ * chunk after its module, so src/ssr/renderStatic.tsx becomes
+ * `assets/renderStatic-<hash>.js`. The guard fails the build if the chunk
+ * stops matching, since skipPrerenderChunkPreload would then quietly stop
+ * applying; scripts/validate-prerender-seo.mjs keeps the same pattern for its
+ * check of the prerendered HTML.
+ */
+export const PRERENDER_CHUNK_FILE = /(?:^|\/)renderStatic(?:-[\w-]+)?\.js$/;
+
+/**
+ * `build.modulePreload.resolveDependencies` (vite.config.ts): preload nothing
+ * for the prerender chunk.
+ *
+ * Vite's preload helper adds a `<link rel="modulepreload">` to the live
+ * `<head>` for each dependency of a dynamic import when the import runs. Only
+ * the crawl runs main.tsx's import of the prerender chunk, but the crawl then
+ * saves that `<head>`, so the link to the server renderer (about 40 KB
+ * compressed) shipped in every prerendered page and every visitor fetched it.
+ * With no dependencies listed the helper adds no links; the import still loads
+ * the chunk and what it imports.
+ */
+export function skipPrerenderChunkPreload(filename: string, deps: string[]): string[] {
+  return PRERENDER_CHUNK_FILE.test(filename) ? [] : deps;
+}
+
 /** The parts of an emitted chunk the guard reads. */
 export interface GuardChunk {
   fileName: string;
@@ -57,6 +83,12 @@ export function findServerRendererInVisitorChunks(chunks: readonly GuardChunk[])
   }
 
   const prerenderFile = prerenderChunks[0].fileName;
+  if (!PRERENDER_CHUNK_FILE.test(prerenderFile)) {
+    throw new Error(
+      `server-renderer-guard: the prerender chunk is named ${prerenderFile}, which PRERENDER_CHUNK_FILE does not match; ` +
+        'update the pattern here and in scripts/validate-prerender-seo.mjs',
+    );
+  }
   const leaks = new Set<string>();
   const reached = new Set<string>();
   const queue = chunks
