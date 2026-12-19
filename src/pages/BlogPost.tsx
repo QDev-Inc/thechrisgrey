@@ -33,6 +33,7 @@ import {
 import { isRenderableImageSource } from '../sanity/guards';
 import { sanityError, isRetryableSanityError } from '../sanity/errors';
 import { isAllowedHref } from '../sanity/href';
+import { discardEmbeddedPost, exposePostForPrerender, readEmbeddedPost } from '../sanity/embeddedPost';
 import ReadingProgressBar from '../components/ReadingProgressBar';
 import BlogPostArticleSkeleton from '../components/BlogPostArticleSkeleton';
 import Breadcrumbs from '../components/Breadcrumbs';
@@ -197,14 +198,46 @@ function ArticleNotice({
   );
 }
 
+/**
+ * The post the first render can show without waiting for Sanity: the post
+ * cache (a hover prefetch, a back navigation), else the copy the prerendered
+ * page carries (src/sanity/embeddedPost.ts). `fromBuild` marks that copy, which
+ * may be older than the CMS and so is revalidated.
+ *
+ * This reads the DOM during the first render, which the hydration rule
+ * (CLAUDE.md) forbids for a hydrated component. It holds here because a blog
+ * post never hydrates: during the prerender crawl this returns nothing, so the
+ * crawl's server render is the loading skeleton, which lacks the article's
+ * heading, and the crawl keeps the client snapshot, which boots with
+ * createRoot. Letting posts hydrate means feeding the server render the same
+ * post AND making its output independent of the visitor (formatDate renders
+ * publishedAt in the visitor's time zone).
+ */
+function initialPost(slug: string | undefined): { post: SanityPost | null; fromBuild: boolean } {
+  if (!slug || isPrerender()) return { post: null, fromBuild: false };
+  const cached = getPostCache(slug);
+  if (cached) return { post: cached, fromBuild: false };
+  const embedded = readEmbeddedPost(slug);
+  return { post: embedded, fromBuild: embedded !== null };
+}
+
+/** Same content, so a revalidation that changed nothing does not re-render the article. */
+const samePost = (a: SanityPost | null, b: SanityPost) => a !== null && JSON.stringify(a) === JSON.stringify(b);
+
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
-  const [post, setPost] = useState<SanityPost | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // App keys the route by pathname, so a new slug mounts a new BlogPost and
+  // this runs once per post.
+  const [initial] = useState(() => initialPost(slug));
+  const [post, setPost] = useState<SanityPost | null>(initial.post);
+  const [isLoading, setIsLoading] = useState(initial.post === null);
   const [notFound, setNotFound] = useState(false);
   const [fetchError, setFetchError] = useState<SanityError | null>(null);
   const [copied, setCopied] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  // While true, the article on screen is the build-time copy, and fetchPost
+  // revalidates it quietly instead of showing the skeleton.
+  const showingBuildCopyRef = useRef(initial.fromBuild);
 
   const fetchPost = useCallback(async () => {
     if (!slug) {
@@ -230,13 +263,21 @@ const BlogPost = () => {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    setIsLoading(true);
-    setFetchError(null);
-    setNotFound(false);
+    // Revalidating the build-time copy: it stays on screen, with no skeleton,
+    // and only a definite answer from Sanity (the live post, or no such post)
+    // replaces it.
+    const revalidating = showingBuildCopyRef.current;
+    if (!revalidating) {
+      setIsLoading(true);
+      setFetchError(null);
+      setNotFound(false);
+    }
 
     try {
       const data = await client.fetch<SanityPost>(POST_BY_SLUG_QUERY, { slug }, { signal: controller.signal });
       if (!data) {
+        showingBuildCopyRef.current = false;
+        discardEmbeddedPost(slug);
         setNotFound(true);
       } else if (!isSanityPost(data)) {
         // Shape drift — don't cache or render a malformed post. The HTTP call
@@ -246,11 +287,15 @@ const BlogPost = () => {
         // not a string) and recorded, because breadcrumbs alone only surface
         // when some *other* error is captured.
         const shapeError = new Error(`Sanity post failed shape validation: ${slug}`);
-        reportFailure('shape_validation_failed', shapeError, { slug, kind: 'malformed' });
-        setFetchError(sanityError('malformed', 'Blog post'));
+        reportFailure('shape_validation_failed', shapeError, { slug, kind: 'malformed', revalidating });
+        // A build-time copy that passed the same guard beats an error page.
+        if (!revalidating) setFetchError(sanityError('malformed', 'Blog post'));
       } else {
-        setPost(data);
+        showingBuildCopyRef.current = false;
+        discardEmbeddedPost(slug);
+        setPost((shown) => (samePost(shown, data) ? shown : data));
         setPostCache(slug, data);
+        exposePostForPrerender(slug, data);
       }
     } catch (error) {
       // Ignore abort errors (expected on unmount or slug change)
@@ -260,8 +305,10 @@ const BlogPost = () => {
         slug,
         kind: classified.kind,
         message: classified.message,
+        revalidating,
       });
-      setFetchError(classified);
+      // Offline or Sanity down: the build-time copy stays readable.
+      if (!revalidating) setFetchError(classified);
     } finally {
       setIsLoading(false);
     }

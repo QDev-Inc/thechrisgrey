@@ -14,6 +14,12 @@ declare global {
      * route with react-dom/server so the crawl can save hydratable markup.
      */
     __PRERENDER_STATIC_MARKUP__?: () => Promise<string>;
+    /**
+     * Set by BlogPost during the prerender crawl only: the post it fetched,
+     * which scripts/prerender.js embeds as a JSON data block (see
+     * src/sanity/embeddedPost.ts).
+     */
+    __PRERENDER_POST_DATA__?: import('./sanity/embeddedPost').PrerenderPostData;
   }
 }
 

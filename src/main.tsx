@@ -4,6 +4,7 @@ import { matchPath } from 'react-router-dom';
 import { isPrerender } from './utils/prerender';
 import { preloadPage } from './utils/lazyPage';
 import { ROUTES } from './routes';
+import { continueBootAnimations } from './utils/continueBootAnimations';
 import './index.css';
 import { initWebVitals } from './utils/webVitals';
 import './utils/rum';
@@ -76,7 +77,10 @@ async function mount(container: HTMLElement) {
   }
 
   if (!matchesServerRender(container)) {
-    // The prerendered markup stays on screen until React's first commit replaces it.
+    // The prerendered markup stays on screen until React's first commit
+    // replaces it. Its running CSS entrances carry over to the new nodes
+    // instead of starting again (see continueBootAnimations).
+    continueBootAnimations(container);
     ReactDOM.createRoot(container).render(<AppTree />);
     return;
   }

@@ -49,6 +49,20 @@ async function preloadWithinBudget(importer: PageImporter): Promise<void> {
 
 const commitWaiters = new Set<() => void>();
 
+/** Counts route commits (see useRouteCommitSignal), whatever started them. */
+let routeCommits = 0;
+
+/**
+ * The browser history entry's key. React Router's BrowserRouter writes a fresh
+ * one into history.state on every push, replace and back/forward the moment it
+ * happens, before React commits the new route (a transition that suspends on a
+ * page chunk can hold that commit back). Null under a router that leaves
+ * window.history alone, such as MemoryRouter; routeCommits covers those.
+ */
+function historyKey(): unknown {
+  return (window.history.state as { key?: unknown } | null)?.key ?? null;
+}
+
 /** Resolves once the router commits a new location (see useRouteCommitSignal), or after COMMIT_BUDGET_MS. */
 function waitForRouteCommit(): Promise<void> {
   return new Promise((resolve) => {
@@ -71,12 +85,23 @@ function waitForRouteCommit(): Promise<void> {
 export function useRouteCommitSignal(): void {
   const { key } = useLocation();
   useLayoutEffect(() => {
+    routeCommits += 1;
     for (const done of [...commitWaiters]) done();
   }, [key]);
 }
 
 /** Bumped by every navigation so a slower, earlier click never lands after a later one. */
 let latestNavigation = 0;
+
+/**
+ * Whether a click's deferred navigation still stands. It is dropped when a
+ * later click took over, or when the visitor went somewhere else while the
+ * click waited for its page chunk: the back button, a plain link, a redirect.
+ * Landing on the clicked page after that would undo what they just did.
+ */
+function isStillCurrent(click: { navigation: number; commits: number; historyKey: unknown }): boolean {
+  return click.navigation === latestNavigation && click.commits === routeCommits && click.historyKey === historyKey();
+}
 
 /**
  * Navigates inside `document.startViewTransition()` so the old page cross-fades
@@ -97,13 +122,15 @@ let latestNavigation = 0;
  *    promise that useRouteCommitSignal resolves from App's layout effect.
  *
  * Without View Transitions, or with reduced motion, it navigates at once.
+ * While a click waits, any other navigation (a later click, the back button, a
+ * plain link) cancels it; see isStillCurrent.
  */
 export function useViewTransitionNavigate() {
   const navigate = useNavigate();
 
   const transitionNavigate = useCallback(
     (to: string, options?: NavigateOptions) => {
-      const navigation = ++latestNavigation;
+      const click = { navigation: ++latestNavigation, commits: routeCommits, historyKey: historyKey() };
       if (!supportsViewTransitions() || prefersReducedMotion()) {
         navigate(to, options);
         return;
@@ -111,10 +138,10 @@ export function useViewTransitionNavigate() {
 
       const importer = routeImporter(to);
       void (importer ? preloadWithinBudget(importer) : Promise.resolve()).then(() => {
-        if (navigation !== latestNavigation) return;
+        if (!isStillCurrent(click)) return;
         document.startViewTransition(() => {
-          // A later click may have arrived while the old page was captured.
-          if (navigation !== latestNavigation) return;
+          // Another click or navigation may have arrived while the old page was captured.
+          if (!isStillCurrent(click)) return;
           const committed = waitForRouteCommit();
           navigate(to, options);
           return committed;
