@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -281,6 +284,47 @@ describe('Navigation Integration', () => {
     it('keeps the page roles on pages that open on the canvas', () => {
       renderNavigation('/about');
       expect(nav()).not.toHaveClass('tone-signal');
+    });
+
+    it('sets the resting links and the wordmark caption in ink on the red field, muted elsewhere', () => {
+      // muted on the red field is 4.52:1, a hair over AA for 12px labels.
+      const { unmount } = renderNavigation('/this-does-not-exist');
+      const resting = [screen.getByRole('link', { name: 'Blog' }), screen.getByText('thechrisgrey')];
+      resting.forEach((el) => {
+        expect(el).toHaveClass('text-ink');
+        expect(el).not.toHaveClass('text-muted');
+      });
+      unmount();
+
+      renderNavigation('/about');
+      expect(screen.getByRole('link', { name: 'Blog' })).toHaveClass('text-muted');
+      expect(screen.getByText('thechrisgrey')).toHaveClass('text-muted');
+    });
+
+    /**
+     * The signal tokens, read from index.css as text (vitest runs with css:
+     * false). Guards the numbers the bar relies on: a red or a white nudged in
+     * the stylesheet would otherwise drop the bar's labels under AA unnoticed.
+     */
+    it('keeps ink, and muted, at AA on the red field', () => {
+      const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../index.css'), 'utf8');
+      const block = css.match(/\.band-signal,\s*\.tone-signal\s*\{([^}]*)\}/)?.[1] ?? '';
+      const token = (name: string) => block.match(new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6})`, 'i'))?.[1];
+      const luminance = (hex: string) =>
+        [1, 3, 5]
+          .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+          .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const contrast = (a: string, b: string) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+
+      const [canvas, ink, muted] = ['canvas', 'ink', 'muted'].map(token);
+      expect(canvas && ink && muted, 'signal tokens not found in index.css').toBeTruthy();
+      expect(contrast(ink!, canvas!)).toBeGreaterThanOrEqual(4.7);
+      expect(contrast(muted!, canvas!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(ink!, canvas!)).toBeGreaterThan(contrast(muted!, canvas!));
     });
   });
 });

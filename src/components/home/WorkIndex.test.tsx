@@ -89,6 +89,36 @@ describe('WorkIndex hover preview', () => {
     expect(quick.setters.y).toHaveBeenLastCalledWith(target.y);
   });
 
+  it('eases from row to row while showing instead of snapping at each boundary', () => {
+    const { container } = renderIndex();
+    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
+    expect(quick.setters.x).toHaveBeenCalledTimes(1);
+
+    // Crossing into the next row: the preview is already following the
+    // pointer, so it must keep easing rather than jump (and reset its tilt).
+    fireEvent.pointerEnter(row(/beyond the assessment/i), { clientX: 320, clientY: 520 });
+    expect(quick.setters.x).toHaveBeenCalledTimes(1);
+    expect(quick.setters.rotation).toHaveBeenCalledTimes(1);
+    expect(isShown(preview(container))).toBe(true);
+
+    fireEvent.pointerMove(container.querySelector('ol')!, { clientX: 320, clientY: 520 });
+    const target = expected(320, 520);
+    expect(quick.setters.x).toHaveBeenLastCalledWith(target.x);
+    expect(quick.setters.y).toHaveBeenLastCalledWith(target.y);
+  });
+
+  it('jumps again once it has hidden, so it never eases in from where it was left', () => {
+    renderIndex();
+    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
+    fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
+
+    fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 500, clientY: 700 });
+
+    const target = expected(500, 700);
+    expect(quick.setters.x).toHaveBeenLastCalledWith(target.x, target.x);
+    expect(quick.setters.y).toHaveBeenLastCalledWith(target.y, target.y);
+  });
+
   it('anchors beside the title when a row takes keyboard focus', () => {
     const { container } = renderIndex();
     const link = row(/beyond the assessment/i);

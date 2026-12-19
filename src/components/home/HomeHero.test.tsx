@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import gsap from 'gsap';
 import HomeHero from './HomeHero';
 import QdevBand from './QdevBand';
+import { launcherClearanceRegions } from '../chat/launcherClearance';
 
 vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
 vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
@@ -118,6 +119,54 @@ describe('HomeHero', () => {
         expect(el.style.transform).toBe('');
         expect(el.style.visibility).toBe('');
       });
+    });
+
+    it('never hands GSAP an element the CSS entrance animates', () => {
+      // GSAP folds the computed translate/scale of a mid-entrance element into
+      // the inline transform it writes and never lets go: the pointer parallax
+      // on the portrait left it shifted 15-24px and scaled 1.02-1.03 for good.
+      const fine = '(hover: hover) and (pointer: fine)';
+      const matchMedia = vi
+        .spyOn(window, 'matchMedia')
+        .mockImplementation((query: string) => ({ matches: query === fine, media: query }) as MediaQueryList);
+      const quickTo = vi.spyOn(gsap, 'quickTo');
+      const { container } = renderHero();
+
+      const targets = [
+        ...quickTo.mock.calls.map(([target]) => target),
+        ...vi.mocked(gsap.to).mock.calls.map(([target]) => target),
+        ...vi.mocked(gsap.set).mock.calls.map(([target]) => target),
+      ];
+      // The parallax ran: the three depths, the portrait's through its wrapper.
+      expect(quickTo.mock.calls.map(([target]) => target)).toEqual([
+        '[data-hero-back]',
+        '[data-hero-figure]',
+        '[data-hero-front]',
+      ]);
+      const entrance = '[data-hero-letter], [data-hero-portrait], [data-hero-fade]';
+      for (const target of targets) {
+        expect(typeof target).toBe('string');
+        const elements = [...container.querySelectorAll(target as string)];
+        expect(elements.length, `${String(target)} matches nothing`).toBeGreaterThan(0);
+        elements.forEach((el) => expect(el.matches(entrance), `${String(target)} runs a CSS entrance`).toBe(false));
+      }
+      matchMedia.mockRestore();
+      quickTo.mockRestore();
+    });
+  });
+
+  describe('chat launcher clearance', () => {
+    it('reserves the CTAs and the story link while mounted, and releases them on unmount', () => {
+      const { unmount } = renderHero();
+
+      const regions = launcherClearanceRegions();
+      const actions = screen.getByRole('link', { name: /discuss a project/i }).parentElement;
+      expect(actions).toContainElement(screen.getByRole('link', { name: /see what qdev is building/i }));
+      expect(regions).toEqual(expect.arrayContaining([actions, screen.getByRole('link', { name: /the story/i })]));
+      expect(regions).toHaveLength(2);
+
+      unmount();
+      expect(launcherClearanceRegions()).toEqual([]);
     });
   });
 });

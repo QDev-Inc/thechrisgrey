@@ -1,9 +1,10 @@
-import { lazy, useCallback, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import SafeCanvas from '../SafeCanvas';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
 import Icon from '../icons/Icon';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { launcherClearanceRegions, overlapsAny, subscribeLauncherClearance } from './launcherClearance';
 
 const AltiMascot = lazy(() => import('./AltiMascot'));
 
@@ -38,6 +39,90 @@ const MascotFallback = ({ isOpen }: { isOpen: boolean }) => (
   </div>
 );
 
+// Space kept between the launcher and a page's own controls.
+const CLEARANCE_GAP = 8;
+
+/**
+ * Whether the launcher at `anchorRef` overlaps a region a page reserved with
+ * useLauncherClearance (launcherClearance.ts): true or false once measured,
+ * null before the first measurement.
+ *
+ * null is also the server snapshot, so the prerendered launcher and the first
+ * client render agree (the hydration rule). The launcher does nothing before
+ * hydration anyway, so it waits for the measurement rather than painting over
+ * the home hero's CTAs and then stepping aside.
+ *
+ * It listens to scroll and resize only while some page has a region
+ * registered, so every other page pays nothing per scroll frame. Besides
+ * scroll and resize, the launcher's own box moves when the consent strip
+ * changes the body's padding (--consent-bottom), and a region moves when its
+ * entrance animation ends; a ResizeObserver on <body> and an animationend
+ * listener catch those.
+ */
+function useCoversReservedRegion(anchorRef: RefObject<HTMLElement | null>): boolean | null {
+  const [covers, setCovers] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const regions = launcherClearanceRegions();
+      setCovers(
+        regions.length > 0 &&
+          overlapsAny(
+            anchor.getBoundingClientRect(),
+            regions.map((region) => region.getBoundingClientRect()),
+            CLEARANCE_GAP,
+          ),
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    let watching = false;
+    const watch = (on: boolean) => {
+      if (on === watching) return;
+      watching = on;
+      if (on) {
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        document.addEventListener('animationend', schedule);
+      } else {
+        window.removeEventListener('scroll', schedule);
+        window.removeEventListener('resize', schedule);
+        document.removeEventListener('animationend', schedule);
+        resizeObserver?.disconnect();
+      }
+    };
+
+    const sync = () => {
+      const regions = launcherClearanceRegions();
+      watch(regions.length > 0);
+      if (resizeObserver && regions.length > 0) {
+        resizeObserver.disconnect();
+        resizeObserver.observe(document.body);
+        regions.forEach((region) => resizeObserver.observe(region));
+      }
+      schedule();
+    };
+
+    const unsubscribe = subscribeLauncherClearance(sync);
+    sync();
+    return () => {
+      unsubscribe();
+      watch(false);
+      cancelAnimationFrame(frame);
+    };
+  }, [anchorRef]);
+
+  return covers;
+}
+
 const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const [readyFor3D, setReadyFor3D] = useState(false);
   const markReady = useCallback(() => setReadyFor3D(true), []);
@@ -62,6 +147,22 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const [contextLost, setContextLost] = useState(false);
   const handleContextLost = useCallback(() => setContextLost(true), []);
 
+  // The launcher steps aside while it would cover a page's own primary actions
+  // (the home hero's CTAs sit in the same corner) and returns once they scroll
+  // away. visibility:hidden, not just opacity, so a hidden launcher is out of
+  // the tab order and the accessibility tree instead of an invisible stop.
+  // It never hides while the panel is open (it is the close control then) or
+  // while it holds focus, which hiding would silently drop to <body>.
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const coversReserved = useCoversReservedRegion(anchorRef);
+  const [focused, setFocused] = useState(false);
+  const handleFocus = useCallback(() => {
+    setFocused(true);
+    markReady();
+  }, [markReady]);
+  const handleBlur = useCallback(() => setFocused(false), []);
+  const steppedAside = !isOpen && !focused && coversReserved !== false;
+
   // checkWebGLSupport() gates the mount so unsupported GPUs never attempt a
   // Canvas (which can throw outside React's reach — useFrame rAF errors are NOT
   // catchable by an error boundary). SafeCanvas then contains GLB-parse /
@@ -80,12 +181,18 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const tooltipText = isOpen ? 'Close chat' : 'Chat with Alti';
 
   return (
-    <span className="group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex">
+    <span
+      ref={anchorRef}
+      className={`group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex transition-[opacity,visibility] duration-200 motion-reduce:transition-none ${
+        steppedAside ? 'invisible opacity-0' : 'visible opacity-100'
+      }`}
+    >
       <button
         onClick={onClick}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
-        onFocus={markReady}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         aria-label={isOpen ? 'Close chat' : 'Open chat with Alti'}
         aria-expanded={isOpen}
         aria-describedby={isOpen ? undefined : 'chat-widget-tooltip'}

@@ -41,7 +41,9 @@ const number = (index: number) => String(index + 1).padStart(2, '0');
  * entered (including a row that scrolls under a resting cursor, where no
  * pointermove has happened yet), or beside the title when a row takes keyboard
  * focus. It stays hidden until it has been placed once, so it never appears at
- * its unpositioned top-left origin.
+ * its unpositioned top-left origin. That jump happens only while the preview
+ * is hidden: moving from one row to the next, it is already following the
+ * pointer and keeps easing, instead of snapping at every row boundary.
  */
 const subscribeNever = () => () => {};
 const canShowPreview = () => !isMotionDisabled() && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -106,6 +108,7 @@ export default function WorkIndex() {
   };
 
   const activeItem = active === null || !placed ? null : WORK[active];
+  const previewShown = activeItem !== null;
 
   return (
     <>
@@ -115,7 +118,7 @@ export default function WorkIndex() {
             <ViewTransitionLink
               to={item.link}
               onPointerEnter={(event) => {
-                place(event.clientX, event.clientY);
+                if (!previewShown) place(event.clientX, event.clientY);
                 setActive(index);
               }}
               onFocus={(event) => {

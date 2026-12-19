@@ -6,6 +6,7 @@ import Icon from '../icons/Icon';
 import { SOCIAL_LINKS } from '../../constants/links';
 import { typography } from '../../utils/typography';
 import { isMotionDisabled, staggerStyle } from '../../utils/motion';
+import { useLauncherClearance } from '../chat/launcherClearance';
 import cutoutSmall from '../../assets/portrait-cutout-720.webp';
 import cutoutLarge from '../../assets/portrait-cutout-1200.webp';
 
@@ -44,9 +45,23 @@ const Letters = ({ word, start = 0 }: { word: string; start?: number }) => (
  * first paint of the prerendered HTML and hydration never replays it. GSAP
  * only adds the motion that needs JavaScript: the layers drift apart on scroll
  * and lean toward the pointer. With motion disabled the composition is still.
+ *
+ * GSAP never touches an element that runs one of those CSS entrances. On its
+ * first tween of an element, GSAP's CSSPlugin folds the computed `translate`
+ * and `scale` into the inline `transform` it writes, so a tween begun
+ * mid-entrance froze the entrance's offset there for good: the pointer
+ * parallax on the portrait left it shifted and enlarged. Motion goes on the
+ * wrappers instead (`[data-hero-figure]` around the portrait, the word spans
+ * around the letters).
  */
 export default function HomeHero() {
   const rootRef = useRef<HTMLElement>(null);
+  // The two actions and the story link sit in the bottom-right corner, where
+  // the chat launcher is fixed; it steps aside while they are under it.
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const storyRef = useRef<HTMLAnchorElement>(null);
+  useLauncherClearance(actionsRef);
+  useLauncherClearance(storyRef);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -63,7 +78,7 @@ export default function HomeHero() {
       if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
         const layers = [
           { target: '[data-hero-back]', depth: -14 },
-          { target: '[data-hero-portrait]', depth: 10 },
+          { target: '[data-hero-figure]', depth: 10 },
           { target: '[data-hero-front]', depth: 24 },
         ].map(({ target, depth }) => ({
           depth,
@@ -84,6 +99,7 @@ export default function HomeHero() {
   return (
     <section
       ref={rootRef}
+      data-hero-root
       className="band-signal relative isolate flex flex-col overflow-hidden lg:h-svh lg:max-h-[62rem] lg:min-h-[46rem]"
     >
       {/* Charcoal column: holds the edge labels on desktop. */}
@@ -184,6 +200,7 @@ export default function HomeHero() {
           The Vector Podcast.
         </p>
         <div
+          ref={actionsRef}
           data-hero-fade
           style={staggerStyle(5)}
           className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row"
@@ -208,6 +225,7 @@ export default function HomeHero() {
           </ViewTransitionLink>
         </div>
         <ViewTransitionLink
+          ref={storyRef}
           to="/about"
           data-hero-fade
           style={staggerStyle(6)}

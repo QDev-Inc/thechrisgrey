@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToStaticMarkup } from 'react-dom/server';
 import ChatWidgetButton from './ChatWidgetButton';
+import { addLauncherClearance } from './launcherClearance';
 
 // Mock AltiMascot since Three.js Canvas doesn't work in jsdom. It records the
 // context-loss callback so the recovery path can be driven from a test.
@@ -162,14 +164,21 @@ describe('ChatWidgetButton', () => {
       }
     });
 
-    it('still activates once the subtree has swapped under the pointer', async () => {
+    // The dropped click itself needs a real browser's hit testing (jsdom has
+    // none, so a press here "lands" whatever the CSS says). What jsdom can
+    // check is the other half of the contract: the <button> that took the
+    // press is the same node after the swap, so the release completes a click
+    // on the element that saw the pointerdown.
+    it('keeps the pressed <button> node in place while the 3D subtree swaps in', async () => {
       const user = userEvent.setup();
       const onClick = vi.fn();
       render(<ChatWidgetButton isOpen={false} onClick={onClick} />);
+      const pressed = screen.getByRole('button');
 
-      await user.pointer({ keys: '[MouseLeft>]', target: screen.getByRole('button') });
+      await user.pointer({ keys: '[MouseLeft>]', target: pressed });
       expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
-      await user.pointer({ keys: '[/MouseLeft]', target: screen.getByRole('button') });
+      expect(screen.getByRole('button')).toBe(pressed);
+      await user.pointer({ keys: '[/MouseLeft]', target: pressed });
 
       expect(onClick).toHaveBeenCalledOnce();
     });
@@ -321,5 +330,112 @@ describe('ChatWidgetButton', () => {
     expect(closeGlyph).not.toBeNull();
     // Not the sub-legible 10px glyph that used to sit inside the glow platform.
     expect(closeGlyph).toHaveClass('text-xl');
+  });
+  describe("stepping aside for a page's own controls", () => {
+    // jsdom has no layout: stand in boxes for the launcher and a page region.
+    const LAUNCHER_BOX = new DOMRect(292, 700, 74, 84);
+    const UNDER_LAUNCHER = new DOMRect(20, 664, 350, 48);
+    const SCROLLED_AWAY = new DOMRect(20, 100, 350, 48);
+
+    const launcher = () => screen.getByRole('button').parentElement as HTMLElement;
+    const isHidden = () => launcher().classList.contains('invisible');
+    const nextFrame = () =>
+      act(async () => {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      });
+
+    let cleanups: Array<() => void> = [];
+    const reserve = (rect: DOMRect) => {
+      const region = document.createElement('div');
+      const box = vi.spyOn(region, 'getBoundingClientRect').mockReturnValue(rect);
+      document.body.appendChild(region);
+      const remove = addLauncherClearance(region);
+      cleanups.push(() => {
+        remove();
+        region.remove();
+      });
+      return { box, remove };
+    };
+
+    beforeEach(() => {
+      vi.spyOn(HTMLSpanElement.prototype, 'getBoundingClientRect').mockReturnValue(LAUNCHER_BOX);
+    });
+
+    afterEach(() => {
+      cleanups.forEach((cleanup) => cleanup());
+      cleanups = [];
+      vi.restoreAllMocks();
+    });
+
+    it('is hidden in the server markup too, so hydration matches the first client render', () => {
+      const html = renderToStaticMarkup(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      expect(html).toMatch(/^<span class="[^"]*\binvisible opacity-0\b/);
+    });
+
+    it('waits for its first measurement hidden, then shows on a page that reserves nothing', async () => {
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      // The first render is also the prerendered markup: it must not paint over
+      // the controls before it knows where they are.
+      expect(isHidden()).toBe(true);
+
+      await nextFrame();
+      expect(isHidden()).toBe(false);
+      expect(launcher()).toHaveClass('visible', 'opacity-100');
+    });
+
+    it('hides out of the tab order while a reserved control is under it, and returns once it scrolls away', async () => {
+      const { box } = await act(async () => reserve(UNDER_LAUNCHER));
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      await nextFrame();
+
+      // visibility:hidden (Tailwind invisible) takes it out of the tab order
+      // and the accessibility tree; opacity alone would leave an invisible stop.
+      expect(launcher()).toHaveClass('invisible', 'opacity-0');
+
+      box.mockReturnValue(SCROLLED_AWAY);
+      window.dispatchEvent(new Event('scroll'));
+      await nextFrame();
+      expect(isHidden()).toBe(false);
+
+      box.mockReturnValue(UNDER_LAUNCHER);
+      window.dispatchEvent(new Event('scroll'));
+      await nextFrame();
+      expect(isHidden()).toBe(true);
+    });
+
+    it('comes back when the page that reserved the corner goes away', async () => {
+      const { remove } = await act(async () => reserve(UNDER_LAUNCHER));
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      await nextFrame();
+      expect(isHidden()).toBe(true);
+
+      await act(async () => remove());
+      await nextFrame();
+      expect(isHidden()).toBe(false);
+    });
+
+    it('stays put while the panel is open, as the close control', async () => {
+      await act(async () => reserve(UNDER_LAUNCHER));
+      render(<ChatWidgetButton isOpen onClick={vi.fn()} />);
+      await nextFrame();
+
+      expect(isHidden()).toBe(false);
+    });
+
+    it('does not hide under focus, which would drop it to <body>', async () => {
+      const { box } = await act(async () => reserve(SCROLLED_AWAY));
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      await nextFrame();
+      act(() => screen.getByRole('button').focus());
+
+      box.mockReturnValue(UNDER_LAUNCHER);
+      window.dispatchEvent(new Event('scroll'));
+      await nextFrame();
+      expect(isHidden()).toBe(false);
+      expect(screen.getByRole('button')).toHaveFocus();
+
+      act(() => screen.getByRole('button').blur());
+      expect(isHidden()).toBe(true);
+    });
   });
 });
