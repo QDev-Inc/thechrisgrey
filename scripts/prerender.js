@@ -1,3 +1,4 @@
+/* global window, document -- swapInStaticMarkup runs inside the crawled page (page.evaluate). */
 /**
  * Build-time prerender (Recommendation 3 Part B).
  *
@@ -258,6 +259,108 @@ async function attachSanityProxy(page) {
   });
 }
 
+// --- Hydratable markup -------------------------------------------------------
+//
+// The crawl's DOM snapshot is a client render serialized as HTML. React cannot
+// hydrate that: it lacks the Suspense boundary and text-separator comments a
+// server render carries, so src/main.tsx used to discard it with createRoot and
+// draw the page again. That second draw is what Lighthouse and Chrome counted as
+// the largest paint, about a second after the prerendered text had already
+// appeared.
+//
+// So, once the client render is ready, the page renders the same app again with
+// react-dom/server (window.__PRERENDER_STATIC_MARKUP__, a prerender-only chunk;
+// see src/main.tsx) and the crawl swaps that markup into #root, marked
+// data-ssr="hydrate" (and data-ssr-path, the route) so the visitor's browser
+// hydrates it instead. A server render is the FIRST render: no effects, no
+// fetches. A route whose static render is missing any heading of the client
+// render, or more than a sliver of its main-content words (content that only
+// arrives after a fetch, like a blog post body or the podcast guest list),
+// keeps the client snapshot and boots with createRoot as before, so no crawler
+// ever loses content to this step.
+//
+// React emits the hoistable head tags it renders (<title>, <meta>, <link>,
+// <base>) as a preamble ahead of the first body element. The live <head> holds
+// them already from the client render, so they are lifted out of the body: a
+// tag the head lacks is moved there, a duplicate is dropped, and the head's own
+// <title> always wins.
+//
+// Runs INSIDE the page (page.evaluate), so it must stay self-contained.
+async function swapInStaticMarkup({ route, maxMissingWordShare }) {
+  const render = window.__PRERENDER_STATIC_MARKUP__;
+  if (typeof render !== 'function') return { swapped: false, reason: 'no static renderer on the page' };
+  const root = document.getElementById('root');
+  // Compare against the client render as it stood at the ready signal. A fetch
+  // that lands during the static render below must not decide the outcome.
+  const clientRender = root.cloneNode(true);
+  const template = document.createElement('template');
+  try {
+    template.innerHTML = await render();
+  } catch (err) {
+    return {
+      swapped: false,
+      reason: `static render failed: ${String(err && err.message ? err.message : err).slice(0, 200)}`,
+    };
+  }
+  const markup = template.content;
+
+  const normalize = (text) => (text || '').replace(/\s+/g, ' ').trim();
+  const headings = (scope) => [...scope.querySelectorAll('h1, h2, h3')].map((h) => normalize(h.textContent));
+  const staticHeadings = new Set(headings(markup));
+  const lostHeading = headings(clientRender).find((heading) => heading && !staticHeadings.has(heading));
+  if (lostHeading !== undefined) {
+    return { swapped: false, reason: `static render lacks the heading "${lostHeading.slice(0, 60)}"` };
+  }
+
+  // Words of the client render's <main> that the static render does not have,
+  // counted with repeats, as a share of the client render's words.
+  const words = (scope) => normalize(scope.querySelector('main')?.textContent).split(' ').filter(Boolean);
+  const staticWords = new Map();
+  for (const word of words(markup)) staticWords.set(word, (staticWords.get(word) || 0) + 1);
+  const clientWords = words(clientRender);
+  let missing = 0;
+  for (const word of clientWords) {
+    const left = staticWords.get(word) || 0;
+    if (left > 0) staticWords.set(word, left - 1);
+    else missing += 1;
+  }
+  if (missing > clientWords.length * maxMissingWordShare) {
+    return {
+      swapped: false,
+      reason: `static render lacks ${missing} of the client render's ${clientWords.length} main-content words`,
+    };
+  }
+
+  const HOISTABLE = new Set(['TITLE', 'META', 'LINK', 'BASE']);
+  const moved = [];
+  while (
+    markup.firstElementChild &&
+    markup.firstChild === markup.firstElementChild &&
+    HOISTABLE.has(markup.firstElementChild.tagName)
+  ) {
+    const tag = markup.firstElementChild;
+    const inHead =
+      tag.tagName === 'TITLE'
+        ? document.head.querySelector('title')
+        : [...document.head.children].find((existing) => existing.isEqualNode(tag));
+    if (inHead) tag.remove();
+    else {
+      document.head.appendChild(tag);
+      moved.push(tag.outerHTML.slice(0, 80));
+    }
+  }
+
+  root.replaceChildren(markup);
+  root.setAttribute('data-ssr', 'hydrate');
+  root.setAttribute('data-ssr-path', route);
+  return { swapped: true, moved };
+}
+
+// Share of the client render's main-content words the static render may lack
+// before the route keeps its client snapshot (see swapInStaticMarkup). Room for
+// a responsive variant that words a label differently, not for missing content.
+const MAX_MISSING_WORD_SHARE = 0.01;
+
 async function crawl() {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.warn('[prerender] dist/index.html not found — skipping prerender (run vite build first).');
@@ -281,9 +384,10 @@ async function crawl() {
   // answered it with 404.html and an HTTP 404 before the app drew the
   // waitlist, so crawlers saw a broken internal link. Prerendering it serves
   // the waitlist with a 200 and its noindex robots meta, still outside the
-  // sitemap. The app mounts with createRoot, not hydrateRoot, so a visitor
-  // whose flag is on (override or remote rollout) gets the full generator
-  // with no hydration mismatch.
+  // sitemap. The server render resolves the feature flag from the build
+  // (useFeatureFlag's server snapshot), so a visitor whose flag is on
+  // (override or remote rollout) hydrates the waitlist and then switches to
+  // the full generator without a mismatch.
   const PRERENDER_ONLY_ROUTES = ['/chat', '/newsletter/confirm', '/blueprint'];
   const routes = [...STATIC_ROUTES, ...PRERENDER_ONLY_ROUTES, ...blogRoutes];
   console.log(
@@ -295,6 +399,10 @@ async function crawl() {
   // metadata, so the shell MUST be captured up front and served from memory —
   // otherwise every route crawled after '/' inherits Home's <title>/canonical/og.
   const shellHtml = readFileSync(join(DIST, 'index.html'), 'utf-8');
+  // Cloudflare Pages answers every unknown path with 404.html. It must be the
+  // bare shell: written after the loop it would be Home's markup, which a
+  // visitor to a dead link would see until the app drew the NotFound page.
+  writeFileSync(join(DIST, '404.html'), shellHtml, 'utf-8');
 
   const { server, port } = await startServer(shellHtml);
   const base = `http://127.0.0.1:${port}`;
@@ -312,6 +420,7 @@ async function crawl() {
 
   let ok = 0;
   let failed = 0;
+  let hydratable = 0;
   const skippedCritical = [];
   try {
     for (const route of routes) {
@@ -328,6 +437,10 @@ async function crawl() {
           await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
           // Wait for React commit + react-helmet-async flush (deterministic signal).
           await page.waitForFunction('window.__PRERENDER_READY__ === true', { timeout: 15000 });
+          const swap = await page.evaluate(swapInStaticMarkup, { route, maxMissingWordShare: MAX_MISSING_WORD_SHARE });
+          if (swap.swapped) hydratable += 1;
+          else console.warn(`  [prerender] client snapshot kept for ${route} (boots with createRoot): ${swap.reason}`);
+          for (const tag of swap.moved || []) console.log(`  [prerender] moved ${tag} into <head> for ${route}`);
           const html = await page.content();
           // A blog slug is never legitimately noindex, so this snapshot is the
           // degraded "Article Not Found" shell rather than the post — the Sanity
@@ -362,7 +475,9 @@ async function crawl() {
     server.close();
   }
 
-  console.log(`[prerender] Done: ${ok} prerendered, ${failed} skipped (of ${routes.length}).`);
+  console.log(
+    `[prerender] Done: ${ok} prerendered (${hydratable} hydratable), ${failed} skipped (of ${routes.length}).`,
+  );
 
   // Opt-in visibility: surface degraded CRITICAL routes prominently. Off by
   // default so normal-build output is unchanged; never fatal here (main() owns

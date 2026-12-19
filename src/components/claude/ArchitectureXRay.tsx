@@ -8,6 +8,7 @@ import { getSessionToken } from '../../utils/sessionToken';
 import { PipelineNode } from './PipelineNode';
 import { PipelineEdge } from './PipelineEdge';
 import { PipelineList } from './PipelineList';
+import { useHydrated } from '../../hooks/useHydrated';
 import { NodeDetailPanel } from './NodeDetailPanel';
 import { TraceInput } from './TraceInput';
 import { TraceResponseBubble } from './TraceResponseBubble';
@@ -37,6 +38,9 @@ function allDim(): Record<string, NodeState> {
 
 export function ArchitectureXRay() {
   const isDesktop = useMediaQuery('(min-width: 768px)');
+  // The server render cannot know the screen width, so it carries both layouts
+  // and CSS shows the right one; the client keeps only that one once hydrated.
+  const hydrated = useHydrated();
   const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
   const [nodeStates, setNodeStates] = useState<Record<string, NodeState>>(allDim);
 
@@ -368,67 +372,72 @@ export function ArchitectureXRay() {
         </div>
 
         {/* Pipeline: a row of boxes on wide screens, a list of stages on narrow ones. */}
-        {isDesktop ? (
-          <div className="w-full overflow-x-auto border border-ink/15 px-8 py-10">
-            <svg
-              viewBox={viewBox}
-              className="w-full"
-              style={{ minWidth: nodeCount * DESKTOP_SPACING }}
-              role="img"
-              aria-label="Architecture pipeline diagram showing the Alti chat data flow"
-            >
-              {/* Edges first (behind nodes) */}
-              {pipelineEdges.map((edge) => {
-                const fromPos = positions[edge.from];
-                const toPos = positions[edge.to];
-                if (!fromPos || !toPos) return null;
+        {(!hydrated || isDesktop) && (
+          <div className={hydrated ? undefined : 'hidden md:block'}>
+            <div className="w-full overflow-x-auto border border-ink/15 px-8 py-10">
+              <svg
+                viewBox={viewBox}
+                className="w-full"
+                style={{ minWidth: nodeCount * DESKTOP_SPACING }}
+                role="img"
+                aria-label="Architecture pipeline diagram showing the Alti chat data flow"
+              >
+                {/* Edges first (behind nodes) */}
+                {pipelineEdges.map((edge) => {
+                  const fromPos = positions[edge.from];
+                  const toPos = positions[edge.to];
+                  if (!fromPos || !toPos) return null;
 
-                const isActive =
-                  nodeStates[edge.from] === 'active' ||
-                  nodeStates[edge.to] === 'active' ||
-                  nodeStates[edge.from] === 'warning' ||
-                  nodeStates[edge.to] === 'warning';
+                  const isActive =
+                    nodeStates[edge.from] === 'active' ||
+                    nodeStates[edge.to] === 'active' ||
+                    nodeStates[edge.from] === 'warning' ||
+                    nodeStates[edge.to] === 'warning';
 
-                return (
-                  <PipelineEdge
-                    key={`${edge.from}-${edge.to}`}
-                    edge={edge}
-                    x1={fromPos.x + NODE_WIDTH / 2}
-                    y1={fromPos.y}
-                    x2={toPos.x - NODE_WIDTH / 2}
-                    y2={toPos.y}
-                    state={isActive ? 'active' : 'dim'}
-                  />
-                );
-              })}
+                  return (
+                    <PipelineEdge
+                      key={`${edge.from}-${edge.to}`}
+                      edge={edge}
+                      x1={fromPos.x + NODE_WIDTH / 2}
+                      y1={fromPos.y}
+                      x2={toPos.x - NODE_WIDTH / 2}
+                      y2={toPos.y}
+                      state={isActive ? 'active' : 'dim'}
+                    />
+                  );
+                })}
 
-              {/* Nodes */}
-              {pipelineNodes.map((node) => {
-                const pos = positions[node.id];
-                if (!pos) return null;
+                {/* Nodes */}
+                {pipelineNodes.map((node) => {
+                  const pos = positions[node.id];
+                  if (!pos) return null;
 
-                return (
-                  <PipelineNode
-                    key={node.id}
-                    node={node}
-                    state={nodeStates[node.id]}
-                    isExpanded={expandedNodeId === node.id}
-                    onClick={() => handleNodeClick(node.id)}
-                    x={pos.x}
-                    y={pos.y}
-                  />
-                );
-              })}
-            </svg>
+                  return (
+                    <PipelineNode
+                      key={node.id}
+                      node={node}
+                      state={nodeStates[node.id]}
+                      isExpanded={expandedNodeId === node.id}
+                      onClick={() => handleNodeClick(node.id)}
+                      x={pos.x}
+                      y={pos.y}
+                    />
+                  );
+                })}
+              </svg>
+            </div>
           </div>
-        ) : (
-          <PipelineList
-            nodes={pipelineNodes}
-            edges={pipelineEdges}
-            nodeStates={nodeStates}
-            expandedNodeId={expandedNodeId}
-            onNodeClick={handleNodeClick}
-          />
+        )}
+        {(!hydrated || !isDesktop) && (
+          <div className={hydrated ? undefined : 'md:hidden'}>
+            <PipelineList
+              nodes={pipelineNodes}
+              edges={pipelineEdges}
+              nodeStates={nodeStates}
+              expandedNodeId={expandedNodeId}
+              onNodeClick={handleNodeClick}
+            />
+          </div>
         )}
 
         {/* Trace input */}

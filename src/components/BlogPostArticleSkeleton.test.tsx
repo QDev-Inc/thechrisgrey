@@ -4,7 +4,10 @@ import BlogPostArticleSkeleton from './BlogPostArticleSkeleton';
 
 const { mockIsMotionDisabled } = vi.hoisted(() => ({ mockIsMotionDisabled: vi.fn(() => false) }));
 
-vi.mock('../utils/motion', () => ({ isMotionDisabled: mockIsMotionDisabled }));
+vi.mock('../utils/motion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/motion')>()),
+  isMotionDisabled: mockIsMotionDisabled,
+}));
 
 describe('BlogPostArticleSkeleton', () => {
   beforeEach(() => {

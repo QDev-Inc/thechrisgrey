@@ -78,8 +78,11 @@ writeFileSync(resolve(DIST, '_headers'), text);
 // Without a top-level 404.html, Pages switches into SPA mode and answers EVERY
 // unknown path with index.html and a 200, turning typos and dead links into
 // indexable soft-404s. The shell renders the NotFound route client-side; Pages
-// serves it with a real 404 status.
-copyFileSync(resolve(DIST, 'index.html'), resolve(DIST, '404.html'));
+// serves it with a real 404 status. scripts/prerender.js writes it from the
+// bare shell before it prerenders Home into index.html; when the prerender did
+// not run, index.html is still that shell.
+const notFoundPage = resolve(DIST, '404.html');
+if (!existsSync(notFoundPage)) copyFileSync(resolve(DIST, 'index.html'), notFoundPage);
 
 const cspLen = security.find(([k]) => k === 'Content-Security-Policy')[1].length;
 console.log(

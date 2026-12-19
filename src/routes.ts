@@ -25,14 +25,17 @@
  * It's noted in `HOME_CONTEXT` below.
  */
 
+import type { PageImporter } from './utils/lazyPage';
+
 export interface RouteDefinition {
   /** URL path, exactly as it appears in `<Route path>`. */
   path: string;
   /**
-   * Lazy importer for the route's page component. Used for both `React.lazy()`
-   * in App.tsx (manually wired) and for hover/focus prefetch.
+   * Lazy importer for the route's page component. App.tsx builds each page's
+   * lazy component from it (`lazyPage`), main.tsx preloads the current page
+   * with it before hydrating, and it drives hover/focus prefetch.
    */
-  importer: () => Promise<unknown>;
+  importer: PageImporter;
   /**
    * Grounding context Alti receives in the system prompt when the visitor is
    * on this page. The `section` shapes what details Alti prioritizes; the

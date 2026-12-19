@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { getConsent, setConsent } from '../utils/consent';
 import { isPostHogConfigured, enablePostHog } from '../utils/posthog';
 import { grantRumCookies, revokeRumCookies } from '../utils/rum';
@@ -10,16 +10,22 @@ import ViewTransitionLink from './ViewTransitionLink';
  * Opt-in consent banner for cookie-based analytics (PostHog).
  *
  * Shows only when PostHog is configured AND the visitor hasn't chosen yet. It is
- * client-only (gated behind a mount effect) so it never serializes into the
- * prerendered HTML. Accept initializes PostHog; Decline keeps the site cookie-free.
+ * client-only: absent from the prerendered HTML and from the hydration render,
+ * then shown in the render right after. Accept initializes PostHog; Decline keeps the site cookie-free.
  * Non-modal and positioned bottom-left so it doesn't cover the chat widget. Kept to
  * a slim bar (two lines of copy plus one button row on phones, a single row from
  * `sm` up): the earlier card was 213px tall and covered a quarter of a phone screen.
  */
+const subscribeNever = () => () => {};
+const isUndecided = () => !isPrerender() && isPostHogConfigured() && getConsent() === null;
+
 const ConsentBanner = () => {
-  // Computed once at mount (no effect). isPrerender() short-circuits before any
-  // localStorage access so the banner never serializes into prerendered HTML.
-  const [visible, setVisible] = useState(() => !isPrerender() && isPostHogConfigured() && getConsent() === null);
+  // Hidden on the server render and while hydrating (the prerendered markup has
+  // no banner), then the visitor's stored choice. isPrerender() short-circuits
+  // before any localStorage access during the build crawl.
+  const undecided = useSyncExternalStore(subscribeNever, isUndecided, () => false);
+  const [dismissed, setDismissed] = useState(false);
+  const visible = undecided && !dismissed;
 
   const bannerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -47,14 +53,14 @@ const ConsentBanner = () => {
     // RUM is already running cookieless; upgrade it to cookie-backed sessions.
     grantRumCookies();
     enableSentry();
-    setVisible(false);
+    setDismissed(true);
   };
 
   const decline = () => {
     setConsent('denied');
     // Ensure RUM stays cookieless and purge any cookies set this session.
     revokeRumCookies();
-    setVisible(false);
+    setDismissed(true);
   };
 
   return (

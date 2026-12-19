@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { isMotionDisabled } from '../../utils/motion';
+import { useMotionDisabled } from '../../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -33,7 +33,8 @@ const Run = ({ hidden = false }: { hidden?: boolean }) => (
  */
 export default function CredentialMarquee() {
   const trackRef = useRef<HTMLDivElement>(null);
-  const still = isMotionDisabled();
+  // Still on the prerender and while hydrating (see useMotionDisabled).
+  const still = useMotionDisabled();
 
   useEffect(() => {
     const track = trackRef.current;

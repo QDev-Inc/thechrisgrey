@@ -135,6 +135,13 @@ function resolveFlag<K extends FlagKey>(flagKey: K): FlagValue<K> {
     }
   }
 
+  return resolveBuildFlag(flagKey);
+}
+
+/** Steps 3 and 4 of the resolution order: the build-time env var, then the default. */
+function resolveBuildFlag<K extends FlagKey>(flagKey: K): FlagValue<K> {
+  const def = FLAGS[flagKey];
+
   // 3. Check env var
   const envValue = readEnvVar(def.envVar);
   if (envValue !== undefined && envValue !== '') {
@@ -167,6 +174,21 @@ export function isFeatureEnabled<K extends FlagKey>(flagKey: K): boolean {
  */
 export function getFeatureFlag<K extends FlagKey>(flagKey: K): FlagValue<K> {
   return resolveFlag(flagKey);
+}
+
+/**
+ * The flag's build-time value: env var, else default, ignoring the visitor's
+ * localStorage override and PostHog. The prerendered server render uses this,
+ * so a visitor's hydration render must too (see useFeatureFlag).
+ */
+export function getBuildFeatureFlag<K extends FlagKey>(flagKey: K): FlagValue<K> {
+  return resolveBuildFlag(flagKey);
+}
+
+/** Boolean form of getBuildFeatureFlag. */
+export function isFeatureEnabledAtBuild<K extends FlagKey>(flagKey: K): boolean {
+  const value = resolveBuildFlag(flagKey);
+  return typeof value === 'boolean' ? value : Boolean(value);
 }
 
 /**

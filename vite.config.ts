@@ -71,8 +71,16 @@ export default defineConfig({
       jpegQuality: 78,
     }),
     // Archivo sets the headings and the page summary that phones record as the
-    // largest paint; start its download with the stylesheet, not after it.
-    preloadFontsPlugin(['archivo-latin-standard-normal']),
+    // largest paint; start its download with the stylesheet, not after it. The
+    // mono captions and the serif accent sit on most first screens too, and the
+    // pages hydrate their prerendered markup instead of drawing it again, so a
+    // late face reflows text the visitor is already reading (on /chat that swap
+    // alone measured CLS 0.1). Preloading all three lands them together.
+    preloadFontsPlugin([
+      'archivo-latin-standard-normal',
+      'jetbrains-mono-latin-wght-normal',
+      'instrument-serif-latin-400-italic',
+    ]),
     ViteImageOptimizer({
       include: ['**/*.{jpg,jpeg,png,webp}'],
       exclude: [/^[^/]+\.(jpg|jpeg|png|webp)$/],
@@ -101,6 +109,9 @@ export default defineConfig({
   ],
   define: {
     'import.meta.env.VITE_RUM_RELEASE_ID': JSON.stringify(releaseId),
+    // The footer's copyright year as of the build. The prerendered markup
+    // carries it, so hydration must render the same year (see Footer.tsx).
+    'import.meta.env.VITE_BUILD_YEAR': JSON.stringify(String(new Date().getFullYear())),
   },
   build: {
     rolldownOptions: {
