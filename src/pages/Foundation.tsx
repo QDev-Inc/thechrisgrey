@@ -3,7 +3,7 @@ import { SEO } from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import foundationImage from '../assets/foundation.webp?responsive';
+import foundationImage from '../assets/foundation-hero-4x3.webp?responsive';
 import { typography } from '../utils/typography';
 import { staggerStyle } from '../utils/motion';
 import { foundationFAQs, buildFoundationOrganizationSchema } from '../utils/schemas';
@@ -15,6 +15,18 @@ import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
 import { CountUp, HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+
+/**
+ * `sizes` for the hero photo: the width the picture is DRAWN at, not the frame
+ * width. The master is a 4:3 crop (the phone frame's shape) and the desktop
+ * frame is 4:5, so there `object-cover` fills the frame's height and draws the
+ * image 4/3 x 5/4 = 1.67x wider than the frame; Parallax then scales it by 1.15.
+ * Choosing by frame width picked the 480w file for a 527px-tall frame (a 2x
+ * upscale). Desktop frame: four of twelve columns (gap 40px) in the 90rem
+ * container (48px gutters), i.e. min(100vw, 1440px) / 3 - 58.7px wide.
+ * Phones: the frame is the 4:3 container width (20px gutters), times 1.15.
+ */
+const HERO_PHOTO_SIZES = '(min-width: 90rem) 810px, (min-width: 64rem) calc(64vw - 112px), calc(115vw - 46px)';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -137,7 +149,7 @@ const Foundation = () => {
                   <PhotoFrame
                     src={foundationImage}
                     alt="Veterans pursuing education in technology"
-                    sizes="(min-width: 1024px) 30vw, 100vw"
+                    sizes={HERO_PHOTO_SIZES}
                     className="aspect-[4/3] lg:aspect-[4/5]"
                     position="62% 50%"
                     priority

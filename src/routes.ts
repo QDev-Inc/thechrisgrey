@@ -25,7 +25,16 @@
  * It's noted in `HOME_CONTEXT` below.
  */
 
+import { matchPath } from 'react-router-dom';
 import type { PageImporter } from './utils/lazyPage';
+
+/**
+ * The band a page's first section is painted in, when the fixed navigation
+ * floats over it. Only red heroes need it today: over `band-signal` the bar's
+ * default paper/ink roles turn into grey text on red, so it takes the band's
+ * own roles (`tone-signal`) until the page scrolls.
+ */
+export type HeroTone = 'signal';
 
 export interface RouteDefinition {
   /** URL path, exactly as it appears in `<Route path>`. */
@@ -88,6 +97,20 @@ export interface RouteDefinition {
    * `<link>` tags via react-helmet-async so they land in the prerendered head.
    */
   preconnects?: readonly string[];
+  /**
+   * Set when the page opens with a full-bleed coloured band the navigation sits
+   * on. `Navigation.tsx` reads it through `heroToneForPath()`; a page whose
+   * first section is the default canvas leaves it unset.
+   */
+  heroTone?: HeroTone;
+  /**
+   * An app-shell page that fills the viewport itself and has no footer or chat
+   * launcher (`/chat`, `/admin`). Such a page sizes its own shell around fixed
+   * layers (it reads `--consent-bottom`), so page-level bottom padding would
+   * only make the document scroll. App.tsx's `isFullscreenPage` lists the same
+   * paths; `routes.test.ts` keeps the two in step.
+   */
+  fullscreen?: boolean;
 }
 
 /**
@@ -106,6 +129,16 @@ export const HOME_CONTEXT = {
   // The home signal field is self-contained. Keep route-specific preconnects
   // empty until an actual first-viewport network dependency is introduced.
   preconnects: [] as readonly string[],
+  // HomeHero is a red poster that runs under the navigation.
+  heroTone: 'signal' as HeroTone,
+};
+
+/**
+ * The catch-all 404 (`<Route path="*">`), which has no `ROUTES` entry. Its
+ * poster is the same red field as Home's hero.
+ */
+export const NOT_FOUND_ROUTE = {
+  heroTone: 'signal' as HeroTone,
 };
 
 export const ROUTES: readonly RouteDefinition[] = [
@@ -269,6 +302,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     ],
     noPrefetch: true,
     noIndex: true, // App-shell page — never index (VAL-AEO-008, VAL-SEO-010).
+    fullscreen: true,
   },
   {
     path: '/privacy',
@@ -288,6 +322,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     context: { pageTitle: 'Admin', section: 'Admin' },
     noPrefetch: true,
     noIndex: true, // Cognito-gated — never index.
+    fullscreen: true,
   },
   {
     path: '/blueprint',
@@ -330,6 +365,23 @@ export function preconnectsForPath(pathname: string): readonly string[] {
   const isBlogPost = normalized.startsWith('/blog/') && normalized !== '/blog';
   const lookupKey = isBlogPost ? '/blog/:slug' : normalized;
   return ROUTES_BY_PATH.get(lookupKey)?.preconnects ?? [];
+}
+
+/**
+ * The hero band the navigation floats over on `pathname`, if any. Paths are
+ * matched the way App.tsx's `<Routes>` matches them (case-insensitive, an
+ * optional trailing slash, `:param` segments), and anything that matches no
+ * route is the catch-all 404.
+ */
+export function heroToneForPath(pathname: string): HeroTone | undefined {
+  if (matchPath(HOME_CONTEXT.path, pathname)) return HOME_CONTEXT.heroTone;
+  const route = ROUTES.find((r) => matchPath(r.path, pathname));
+  return route ? route.heroTone : NOT_FOUND_ROUTE.heroTone;
+}
+
+/** Whether `pathname` is a full-viewport app-shell page (see `RouteDefinition.fullscreen`). */
+export function isFullscreenPath(pathname: string): boolean {
+  return ROUTES.some((r) => r.fullscreen === true && matchPath(r.path, pathname) !== null);
 }
 
 /** A single header-nav / About-dropdown entry. */

@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { ROUTES, ROUTES_BY_PATH, HOME_CONTEXT, NAVIGATION_CONFIG, preconnectsForPath } from './routes';
+import {
+  ROUTES,
+  ROUTES_BY_PATH,
+  HOME_CONTEXT,
+  NAVIGATION_CONFIG,
+  preconnectsForPath,
+  heroToneForPath,
+  isFullscreenPath,
+} from './routes';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -301,5 +309,59 @@ describe('preconnectsForPath — per-route preconnect resolution (VAL-PERF-008)'
     for (const origin of dead) {
       expect(preconnectsForPath('/'), `Home must not preconnect to dead origin ${origin}`).not.toContain(origin);
     }
+  });
+});
+
+describe('heroToneForPath — the band the navigation floats over', () => {
+  it('is signal on Home, whose poster runs under the navigation', () => {
+    expect(heroToneForPath('/')).toBe('signal');
+  });
+
+  it('is signal on the catch-all 404, which has no ROUTES entry', () => {
+    expect(heroToneForPath('/this-does-not-exist')).toBe('signal');
+    expect(heroToneForPath('/about/extra')).toBe('signal');
+  });
+
+  it('is unset on pages that open on the default canvas', () => {
+    for (const path of ['/about', '/aws', '/blog', '/chat', '/foundation']) {
+      expect(heroToneForPath(path), path).toBeUndefined();
+    }
+  });
+
+  it('matches routes the way <Routes> does: trailing slash, any case, :params', () => {
+    expect(heroToneForPath('/about/')).toBeUndefined();
+    expect(heroToneForPath('/blog/')).toBeUndefined();
+    expect(heroToneForPath('/ABOUT')).toBeUndefined();
+    expect(heroToneForPath('/blog/some-post')).toBeUndefined();
+  });
+
+  it('agrees with every ROUTES entry', () => {
+    for (const route of ROUTES) {
+      const sample = route.path.replace(/:[^/]+/g, 'sample');
+      expect(heroToneForPath(sample), route.path).toBe(route.heroTone);
+    }
+  });
+});
+
+describe('isFullscreenPath — app-shell pages ↔ App.tsx', () => {
+  it('flags /chat and /admin only', () => {
+    expect(isFullscreenPath('/chat')).toBe(true);
+    expect(isFullscreenPath('/admin')).toBe(true);
+    expect(isFullscreenPath('/')).toBe(false);
+    expect(isFullscreenPath('/about')).toBe(false);
+    expect(isFullscreenPath('/nope')).toBe(false);
+  });
+
+  it('lists the same paths as App.tsx hides the footer and launcher on', () => {
+    // App.tsx decides fullscreen with its own literal comparison; the consent
+    // banner reads the route flag. Keep the two from drifting apart.
+    const app = readFileSync(resolve(HERE, 'App.tsx'), 'utf-8');
+    const expr = app.match(/const isFullscreenPage = ([^;]+);/);
+    expect(expr, 'App.tsx must still define isFullscreenPage').not.toBeNull();
+    const appPaths = [...expr![1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+    const flagged = ROUTES.filter((r) => r.fullscreen)
+      .map((r) => r.path)
+      .sort();
+    expect(appPaths).toEqual(flagged);
   });
 });

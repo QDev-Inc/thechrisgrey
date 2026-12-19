@@ -1,14 +1,13 @@
-import { Suspense, useRef, useEffect, useCallback } from 'react';
+import { Suspense, useRef, useEffect, useCallback, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useDocumentVisible } from '../../hooks/useDocumentVisible';
 
-function AltiModel({ animate }: { animate: boolean }) {
+function AltiModel({ animate, hoveredRef }: { animate: boolean; hoveredRef?: RefObject<boolean> }) {
   const { scene } = useGLTF('/alti.glb');
   const groupRef = useRef<THREE.Group>(null);
-  const hoveredRef = useRef(false);
   const liftRef = useRef(0);
   const baseY = useRef(0);
 
@@ -20,7 +19,7 @@ function AltiModel({ animate }: { animate: boolean }) {
     const float = Math.sin(t * 1.5) * 0.05;
 
     // Hover lift lerp — elevates on hover
-    const liftTarget = hoveredRef.current ? 0.15 : 0;
+    const liftTarget = hoveredRef?.current ? 0.15 : 0;
     liftRef.current = THREE.MathUtils.lerp(liftRef.current, liftTarget, 0.08);
 
     groupRef.current.position.y = baseY.current + float + liftRef.current;
@@ -35,26 +34,12 @@ function AltiModel({ animate }: { animate: boolean }) {
     // Slow idle turn — looks around subtly
     const idleTurn = Math.sin(t * 0.4) * 0.08;
     // On hover, turn slightly toward viewer
-    const hoverTurn = hoveredRef.current ? 0 : idleTurn;
+    const hoverTurn = hoveredRef?.current ? 0 : idleTurn;
     groupRef.current.rotation.y = hoverTurn;
   });
 
   return (
-    <group
-      ref={groupRef}
-      // Raycast hover drives ONLY the 3D lift, which legitimately wants a mesh
-      // hit. The launcher's visible hover affordance (the platform glow) is CSS
-      // on the button in ChatWidgetButton, so it covers the whole 64px target
-      // and keyboard focus instead of just the model's silhouette.
-      onPointerEnter={(e) => {
-        e.stopPropagation();
-        hoveredRef.current = true;
-      }}
-      onPointerLeave={(e) => {
-        e.stopPropagation();
-        hoveredRef.current = false;
-      }}
-    >
+    <group ref={groupRef}>
       <primitive object={scene} />
     </group>
   );
@@ -72,9 +57,16 @@ interface AltiMascotProps {
    * observe it.
    */
   onContextLost?: () => void;
+  /**
+   * Whether the pointer is over the launcher, owned by ChatWidgetButton. It
+   * drives the hover lift; a ref so hovering never re-renders the canvas. The
+   * lift used to come from a raycast on the canvas, which made the canvas a hit
+   * target, and swapping the launcher's subtree mid-tap then dropped the click.
+   */
+  hoveredRef?: RefObject<boolean>;
 }
 
-const AltiMascot = ({ onContextLost }: AltiMascotProps) => {
+const AltiMascot = ({ onContextLost, hoveredRef }: AltiMascotProps) => {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const docVisible = useDocumentVisible();
 
@@ -102,22 +94,23 @@ const AltiMascot = ({ onContextLost }: AltiMascotProps) => {
   useEffect(() => () => detachRef.current?.(), []);
 
   return (
-    // pointerEvents is off on the wrapper and back on for the canvas so the
-    // surrounding launcher chrome stays click-through while the model can still
-    // be raycast for the hover lift.
+    // Click-through all the way down, canvas included (R3F's wrapper sets
+    // pointer-events: auto unless told otherwise): the launcher <button> must
+    // stay the target of every pointer event so a subtree swap mid-tap cannot
+    // drop the click. Hover reaches the model through hoveredRef instead.
     <div className="w-full h-full" style={{ pointerEvents: 'none' }}>
       <Canvas
         frameloop={frameloop}
         dpr={[1, 2]}
         gl={{ alpha: true, antialias: false }}
         camera={{ position: [0, 0, 3], fov: 45 }}
-        style={{ pointerEvents: 'auto' }}
+        style={{ pointerEvents: 'none' }}
         onCreated={handleCreated}
       >
         <ambientLight intensity={0.6} />
         <directionalLight position={[2, 2, 5]} intensity={0.8} />
         <Suspense fallback={null}>
-          <AltiModel animate={!reducedMotion} />
+          <AltiModel animate={!reducedMotion} hoveredRef={hoveredRef} />
         </Suspense>
       </Canvas>
     </div>

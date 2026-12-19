@@ -94,6 +94,10 @@ const ChatContent = () => {
     // a scroll keeps that class of bug from ever making the input unreachable again.
     // data-lenis-prevent lets it take the wheel/touch gesture natively rather than
     // having site-wide Lenis hijack it.
+    //
+    // --consent-bottom is the height of the analytics consent strip while it is
+    // up (ConsentBanner publishes it at every width), so the shell ends above
+    // the strip and the composer is never underneath it.
     <div
       className="h-[calc(100dvh-var(--consent-bottom,0px))] pt-16 lg:pt-[4.5rem] flex flex-col bg-canvas overflow-y-auto"
       data-lenis-prevent

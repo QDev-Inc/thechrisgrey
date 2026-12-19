@@ -5,10 +5,14 @@ import ChatWidgetButton from './ChatWidgetButton';
 
 // Mock AltiMascot since Three.js Canvas doesn't work in jsdom. It records the
 // context-loss callback so the recovery path can be driven from a test.
-const mascot = vi.hoisted(() => ({ onContextLost: null as (() => void) | null }));
+const mascot = vi.hoisted(() => ({
+  onContextLost: null as (() => void) | null,
+  hoveredRef: null as { current: boolean } | null,
+}));
 vi.mock('./AltiMascot', () => ({
-  default: ({ onContextLost }: { onContextLost?: () => void }) => {
+  default: ({ onContextLost, hoveredRef }: { onContextLost?: () => void; hoveredRef?: { current: boolean } }) => {
     mascot.onContextLost = onContextLost ?? null;
+    mascot.hoveredRef = hoveredRef ?? null;
     return <div data-testid="alti-mascot" />;
   },
 }));
@@ -40,6 +44,7 @@ describe('ChatWidgetButton', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mascot.onContextLost = null;
+    mascot.hoveredRef = null;
     mockedCheckWebGL.mockReturnValue(true);
     mockedIsPrerender.mockReturnValue(false);
   });
@@ -140,6 +145,53 @@ describe('ChatWidgetButton', () => {
 
     await user.click(screen.getByRole('button'));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  describe('first-tap activation', () => {
+    // The first pointerenter/focus swaps the glyph for the 3D subtree in the
+    // middle of the gesture. When an inner node was the pointerdown target, its
+    // removal made the browser drop the click: on a phone the first tap opened
+    // nothing. jsdom has no hit testing, so the contract is the CSS that makes
+    // the persistent <button> the only hit target.
+    it('makes everything inside the button click-through', () => {
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      const button = screen.getByRole('button');
+      expect(button.children.length).toBeGreaterThan(0);
+      for (const child of Array.from(button.children)) {
+        expect(child).toHaveClass('pointer-events-none');
+      }
+    });
+
+    it('still activates once the subtree has swapped under the pointer', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(<ChatWidgetButton isOpen={false} onClick={onClick} />);
+
+      await user.pointer({ keys: '[MouseLeft>]', target: screen.getByRole('button') });
+      expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
+      await user.pointer({ keys: '[/MouseLeft]', target: screen.getByRole('button') });
+
+      expect(onClick).toHaveBeenCalledOnce();
+    });
+
+    it('hands the hover state to the model instead of letting the canvas raycast it', async () => {
+      const user = userEvent.setup();
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      await signalIntent(user);
+      await screen.findByTestId('alti-mascot');
+
+      expect(mascot.hoveredRef?.current).toBe(true);
+      await user.unhover(screen.getByRole('button'));
+      expect(mascot.hoveredRef?.current).toBe(false);
+    });
+  });
+
+  it('sits on a square, solid backplate drawn from the role tokens', () => {
+    render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+    const button = screen.getByRole('button');
+    expect(button).toHaveClass('bg-surface', 'border', 'border-ink/15');
+    expect(button.className).not.toMatch(/\brounded/);
+    expect(screen.getByRole('tooltip').className).not.toMatch(/\brounded/);
   });
 
   describe('deferred 3D mount', () => {

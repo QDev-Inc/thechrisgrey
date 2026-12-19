@@ -1,4 +1,4 @@
-import { lazy, useCallback, useState } from 'react';
+import { lazy, useCallback, useRef, useState } from 'react';
 import SafeCanvas from '../SafeCanvas';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
@@ -42,6 +42,18 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const [readyFor3D, setReadyFor3D] = useState(false);
   const markReady = useCallback(() => setReadyFor3D(true), []);
 
+  // Pointer hover is tracked on the button and handed to the model as a ref, so
+  // the canvas never has to be a hit target (see the slot comment below) and
+  // hovering does not re-render the launcher.
+  const hoveredRef = useRef(false);
+  const handlePointerEnter = useCallback(() => {
+    hoveredRef.current = true;
+    markReady();
+  }, [markReady]);
+  const handlePointerLeave = useCallback(() => {
+    hoveredRef.current = false;
+  }, []);
+
   // A context lost after mount is unrecoverable from React's side: three.js
   // preventDefaults the event and stops rendering, and neither the error
   // boundary nor the mount-time probe can see it. Latch it for the page and
@@ -71,18 +83,26 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
     <span className="group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex">
       <button
         onClick={onClick}
-        onPointerEnter={markReady}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
         onFocus={markReady}
         aria-label={isOpen ? 'Close chat' : 'Open chat with Alti'}
         aria-expanded={isOpen}
         aria-describedby={isOpen ? undefined : 'chat-widget-tooltip'}
-        className="peer flex flex-col items-center cursor-pointer bg-transparent border-none p-0 transition-transform duration-200 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className="peer flex flex-col items-center cursor-pointer border border-ink/15 bg-surface p-1 transition-transform duration-200 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       >
         {/* Fixed 64px slot for whichever branch renders. The launcher is
             bottom-anchored with a content-driven height, so letting the taller
             3D column set the height made the button and its tooltip hop upward
-            the moment the lazy chunk landed. */}
-        <span className="relative block w-16 h-16">
+            the moment the lazy chunk landed.
+
+            pointer-events-none keeps the persistent <button> the target of
+            every pointer event. The first pointerenter or focus swaps this
+            subtree (glyph -> Suspense stand-in -> canvas) mid-gesture; when the
+            glyph under the finger was the pointerdown target, its removal made
+            the browser drop the click, so the first tap on a phone did nothing.
+            AltiMascot keeps its canvas click-through for the same reason. */}
+        <span className="pointer-events-none relative block w-16 h-16">
           <span
             className={`absolute inset-0 transition-opacity duration-200 ${
               isOpen && showMascot ? 'opacity-30' : 'opacity-100'
@@ -90,7 +110,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
           >
             {showMascot ? (
               <SafeCanvas fallback={<MascotFallback isOpen={isOpen} />} pageName="Alti mascot">
-                <AltiMascot onContextLost={handleContextLost} />
+                <AltiMascot onContextLost={handleContextLost} hoveredRef={hoveredRef} />
               </SafeCanvas>
             ) : (
               <MascotFallback isOpen={isOpen} />
@@ -112,7 +132,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
             only covered the mesh silhouette, so hovering the button's corners
             lit the tooltip but not the platform, and keyboard focus lit
             neither. */}
-        <span className="relative -mt-1.5 flex h-4 w-14 items-center justify-center">
+        <span className="pointer-events-none relative -mt-1.5 flex h-4 w-14 items-center justify-center">
           <span aria-hidden="true" className="absolute inset-0 rounded-[50%]" style={PLATFORM_IDLE} />
           <span
             aria-hidden="true"
@@ -124,7 +144,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
       <span
         id="chat-widget-tooltip"
         role="tooltip"
-        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-surface px-3 py-1.5 text-sm text-muted opacity-0 shadow-lg ring-1 ring-ink/10 transition-opacity duration-200 group-hover:opacity-100 peer-focus-visible:opacity-100"
+        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap border border-ink/15 bg-surface px-3 py-1.5 text-sm text-muted opacity-0 transition-opacity duration-200 group-hover:opacity-100 peer-focus-visible:opacity-100"
       >
         {tooltipText}
       </span>

@@ -1,7 +1,7 @@
 import { SEO } from '../components/SEO';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import awsCommunityBuilder from '../assets/aws-community-builder.webp?responsive';
+import awsCommunityBuilder from '../assets/aws-community-builder-hero-4x3.webp?responsive';
 import { buildWebPageSchema, buildCredentialSchema, awsFAQs } from '../utils/schemas';
 import { ogImageForUrl } from '../utils/ogCards';
 import { InfraTopology } from '../components/aws/InfraTopology';
@@ -14,6 +14,17 @@ import { PageHero, PhotoFrame } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { AWS_CERTIFICATIONS, awsCertificationTitle } from '../data/awsCertifications';
+
+/**
+ * `sizes` for the hero photo: the width the picture is DRAWN at, not the frame
+ * width. The master is a 4:3 crop (the phone frame's shape); from md the frame
+ * is square, so `object-cover` fills its height and draws the image 4/3 as wide
+ * as the frame. Choosing by frame width upscaled the photo 1.2-1.6x. The square
+ * is PageHero's 0.8fr media column (40% of the container less the 56px gap):
+ * 515px at the 90rem container, with 48px gutters from lg and 32px at md.
+ */
+const HERO_PHOTO_SIZES =
+  '(min-width: 90rem) 687px, (min-width: 64rem) calc(53.33vw - 81px), (min-width: 48rem) calc(53.33vw - 64px), calc(100vw - 40px)';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -79,7 +90,7 @@ const AWS = () => {
           <PhotoFrame
             src={awsCommunityBuilder}
             alt="Christian Perez - AWS Community Builder"
-            sizes="(min-width: 768px) 520px, 100vw"
+            sizes={HERO_PHOTO_SIZES}
             className="aspect-[4/3] md:aspect-[1/1]"
             position="14% 50%"
             priority

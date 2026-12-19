@@ -6,12 +6,12 @@ import Foundation from '../../pages/Foundation';
 
 // Mock responsive image import (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Returns the ResponsiveImageSource shape.
-vi.mock('../../assets/foundation.webp?responsive', () => ({
+vi.mock('../../assets/foundation-hero-4x3.webp?responsive', () => ({
   default: {
-    fallback: { src: '/mock-foundation.webp', width: 1920, height: 1080 },
-    avif: [{ src: '/mock-foundation.avif', width: 1920 }],
-    webp: [{ src: '/mock-foundation.webp', width: 1920 }],
-    width: 1920,
+    fallback: { src: '/mock-foundation.webp', width: 1440, height: 1080 },
+    avif: [{ src: '/mock-foundation.avif', width: 1440 }],
+    webp: [{ src: '/mock-foundation.webp', width: 1440 }],
+    width: 1440,
     height: 1080,
   },
 }));

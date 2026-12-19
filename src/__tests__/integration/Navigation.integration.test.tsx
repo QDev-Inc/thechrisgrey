@@ -262,4 +262,25 @@ describe('Navigation Integration', () => {
       expect(screen.getByRole('button', { name: /about menu/i })).toBeInTheDocument();
     });
   });
+
+  describe('Tone over a red hero', () => {
+    const nav = () => screen.getByRole('navigation');
+
+    it('takes the red band roles over the Home hero', () => {
+      renderNavigation('/');
+      expect(nav()).toHaveClass('tone-signal');
+    });
+
+    it('takes them over the 404 poster as well, not only on Home', () => {
+      // The 404 opens on the same red field; without the tone its links were
+      // grey on red.
+      renderNavigation('/this-does-not-exist');
+      expect(nav()).toHaveClass('tone-signal');
+    });
+
+    it('keeps the page roles on pages that open on the canvas', () => {
+      renderNavigation('/about');
+      expect(nav()).not.toHaveClass('tone-signal');
+    });
+  });
 });
