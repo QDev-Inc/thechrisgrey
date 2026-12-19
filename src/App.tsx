@@ -14,7 +14,7 @@ import { setSentryUserContext, addSentryBreadcrumb, enableSentry } from './utils
 import { getOrCreateDeviceId } from './utils/deviceId';
 import { lazyPage } from './utils/lazyPage';
 import { useRouteCommitSignal } from './hooks/useViewTransitionNavigate';
-import { ROUTES_BY_PATH } from './routes';
+import { ROUTES_BY_PATH, isFullscreenPath } from './routes';
 
 // Static import — critical first-load path
 import Home from './pages/Home';
@@ -64,7 +64,7 @@ async function sha256Hex(value: string): Promise<string | null> {
 
 function App() {
   const location = useLocation();
-  const isFullscreenPage = location.pathname === '/chat' || location.pathname === '/admin';
+  const isFullscreenPage = isFullscreenPath(location.pathname);
   // Lets a view-transition navigation know the new route has committed, so the
   // browser snapshots the new page rather than the old one.
   useRouteCommitSignal();

@@ -352,16 +352,10 @@ describe('isFullscreenPath — app-shell pages ↔ App.tsx', () => {
     expect(isFullscreenPath('/nope')).toBe(false);
   });
 
-  it('lists the same paths as App.tsx hides the footer and launcher on', () => {
-    // App.tsx decides fullscreen with its own literal comparison; the consent
-    // banner reads the route flag. Keep the two from drifting apart.
+  it('is what App.tsx hides the footer and launcher by', () => {
+    // App.tsx and the consent banner must read the same flag, so a page marked
+    // fullscreen loses its footer and its body padding together.
     const app = readFileSync(resolve(HERE, 'App.tsx'), 'utf-8');
-    const expr = app.match(/const isFullscreenPage = ([^;]+);/);
-    expect(expr, 'App.tsx must still define isFullscreenPage').not.toBeNull();
-    const appPaths = [...expr![1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
-    const flagged = ROUTES.filter((r) => r.fullscreen)
-      .map((r) => r.path)
-      .sort();
-    expect(appPaths).toEqual(flagged);
+    expect(app).toMatch(/const isFullscreenPage = isFullscreenPath\(location\.pathname\);/);
   });
 });

@@ -107,8 +107,8 @@ export interface RouteDefinition {
    * An app-shell page that fills the viewport itself and has no footer or chat
    * launcher (`/chat`, `/admin`). Such a page sizes its own shell around fixed
    * layers (it reads `--consent-bottom`), so page-level bottom padding would
-   * only make the document scroll. App.tsx's `isFullscreenPage` lists the same
-   * paths; `routes.test.ts` keeps the two in step.
+   * only make the document scroll. App.tsx hides the footer and launcher on
+   * these routes through `isFullscreenPath()`.
    */
   fullscreen?: boolean;
 }
