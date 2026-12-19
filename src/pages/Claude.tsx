@@ -213,6 +213,7 @@ const Claude = () => {
             <img
               src={claudeWorkPhoto}
               alt=""
+              aria-hidden="true"
               width={640}
               height={800}
               decoding="async"

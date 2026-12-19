@@ -25,7 +25,7 @@ const AWS = () => {
     <div className="min-h-screen bg-canvas">
       <SEO
         title="Amazon Web Services"
-        description="Christian Perez is an AWS Community Builder in AI Engineering with twelve active AWS Certifications, building cloud-native AI systems on Amazon Bedrock and serverless."
+        description="Christian Perez is an AWS Community Builder in AI Engineering with twelve active AWS Certifications, building cloud-native AI on Amazon Bedrock and serverless."
         keywords="AWS Community Builder, AWS Certified, AWS Certifications, AI Engineering, Amazon Bedrock, cloud architecture, serverless, Christian Perez AWS, Amazon Web Services"
         url="https://thechrisgrey.com/aws"
         imageAlt="AWS Community Builder in AI Engineering — Christian Perez"
