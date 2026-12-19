@@ -5,6 +5,7 @@ import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
 import foundationImage from '../assets/foundation.webp?responsive';
 import { typography } from '../utils/typography';
+import { staggerStyle } from '../utils/motion';
 import { foundationFAQs, buildFoundationOrganizationSchema } from '../utils/schemas';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
@@ -114,7 +115,7 @@ const Foundation = () => {
                 </h1>
                 {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
                 <DirectAnswerSummary text={AEO_SUMMARIES['/foundation']} className="max-w-[34em]" />
-                <div data-intro className="flex flex-wrap gap-2.5">
+                <div data-intro style={staggerStyle(1)} className="flex flex-wrap gap-2.5">
                   <FoundationCtaButton href={FOUNDATION_URL} variant="gold">
                     Visit altivumfoundation.org
                   </FoundationCtaButton>
@@ -123,7 +124,7 @@ const Foundation = () => {
                   </FoundationCtaButton>
                 </div>
               </div>
-              <div data-intro className="relative min-w-0 lg:col-span-4">
+              <div data-intro style={staggerStyle(2)} className="relative min-w-0 lg:col-span-4">
                 <div
                   aria-hidden="true"
                   className="absolute -left-3 -top-3 size-20 bg-accent md:-left-4 md:-top-4 md:size-28"

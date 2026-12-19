@@ -5,7 +5,7 @@ import ViewTransitionLink from '../ViewTransitionLink';
 import Icon from '../icons/Icon';
 import { SOCIAL_LINKS } from '../../constants/links';
 import { typography } from '../../utils/typography';
-import { isMotionDisabled } from '../../utils/motion';
+import { isMotionDisabled, staggerStyle } from '../../utils/motion';
 import cutoutSmall from '../../assets/portrait-cutout-720.webp';
 import cutoutLarge from '../../assets/portrait-cutout-1200.webp';
 
@@ -13,12 +13,18 @@ gsap.registerPlugin(ScrollTrigger);
 
 const FALLBACK_PORTRAIT = '/press-kit/headshots/Professional%20Headshot.png';
 
-/** One word of the name, split into letters so each can rise on its own. */
-const Letters = ({ word }: { word: string }) => (
+const FIRST_NAME = 'Christian';
+const LAST_NAME = 'Perez';
+
+/**
+ * One word of the name, split into letters so each can rise on its own.
+ * `start` continues the stagger from the previous word.
+ */
+const Letters = ({ word, start = 0 }: { word: string; start?: number }) => (
   <>
     {word.split('').map((letter, index) => (
       <span key={index} className="inline-block overflow-hidden align-bottom">
-        <span data-hero-letter className="inline-block will-change-transform">
+        <span data-hero-letter className="inline-block" style={staggerStyle(start + index)}>
           {letter}
         </span>
       </span>
@@ -32,9 +38,12 @@ const Letters = ({ word }: { word: string }) => (
  * FRONT of it, so the figure stands inside his own name. The introduction and
  * the two actions sit on a black block anchored to the bottom-right corner.
  *
- * Everything is real DOM text and one <img>; GSAP only moves it (letters rise
- * on load, the layers drift apart on scroll and lean toward the pointer). With
- * motion disabled, or before the script runs, the composition is simply still.
+ * Everything is real DOM text and one <img>. The entrance (letters rise, the
+ * portrait settles, the copy fades up) is CSS in src/index.css, keyed to the
+ * `data-hero-*` attributes and each element's `--i`, so it starts with the
+ * first paint of the prerendered HTML and hydration never replays it. GSAP
+ * only adds the motion that needs JavaScript: the layers drift apart on scroll
+ * and lean toward the pointer. With motion disabled the composition is still.
  */
 export default function HomeHero() {
   const rootRef = useRef<HTMLElement>(null);
@@ -44,13 +53,6 @@ export default function HomeHero() {
     if (!root || isMotionDisabled()) return;
 
     const context = gsap.context(() => {
-      const letters = gsap.utils.toArray<HTMLElement>('[data-hero-letter]');
-      const intro = gsap.timeline({ defaults: { ease: 'power4.out' } });
-      intro
-        .from(letters, { yPercent: 110, duration: 1.1, stagger: 0.035 })
-        .from('[data-hero-portrait]', { yPercent: 6, scale: 1.06, duration: 1.4, ease: 'power3.out' }, 0)
-        .from('[data-hero-fade]', { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.08 }, 0.45);
-
       // The three depths separate as the page scrolls: back word lags, front word leads.
       const drift = { trigger: root, start: 'top top', end: 'bottom top', scrub: 0.6 };
       gsap.to('[data-hero-back]', { yPercent: 28, ease: 'none', scrollTrigger: drift });
@@ -89,11 +91,16 @@ export default function HomeHero() {
 
       {/* Edge labels */}
       <div className="pointer-events-none absolute bottom-10 left-6 z-30 hidden flex-col items-center gap-6 text-white lg:flex xl:left-9">
-        <p data-hero-fade className="vertical-label label-mono">
+        <p data-hero-fade style={staggerStyle(0)} className="vertical-label label-mono">
           Founder · Operator · Builder
         </p>
         <span aria-hidden="true" className="h-16 w-px bg-white/40" />
-        <span aria-hidden="true" data-hero-fade className="vertical-label label-mono text-white/60">
+        <span
+          aria-hidden="true"
+          data-hero-fade
+          style={staggerStyle(1)}
+          className="vertical-label label-mono text-white/60"
+        >
           01 — 08
         </span>
       </div>
@@ -112,7 +119,7 @@ export default function HomeHero() {
             data-hero-back
             className="absolute inset-x-0 top-[7.25rem] block whitespace-nowrap text-center text-[21.2vw] leading-[0.8] lg:top-[12vh]"
           >
-            <Letters word="Christian" />
+            <Letters word={FIRST_NAME} />
           </span>
           {/* Front word: crosses in front of the portrait. */}
           <span
@@ -120,7 +127,7 @@ export default function HomeHero() {
             data-hero-front
             className="absolute bottom-[4%] left-[4%] z-30 block whitespace-nowrap text-[27vw] leading-[0.8] lg:bottom-[7%] lg:left-[23.5%] lg:text-[15.5vw]"
           >
-            <Letters word="Perez" />
+            <Letters word={LAST_NAME} start={FIRST_NAME.length} />
           </span>
         </h1>
 
@@ -150,21 +157,37 @@ export default function HomeHero() {
           />
         </div>
 
-        <p data-hero-fade className="label-mono absolute left-5 top-[5.5rem] z-30 text-white lg:hidden">
+        <p
+          data-hero-fade
+          style={staggerStyle(2)}
+          className="label-mono absolute left-5 top-[5.5rem] z-30 text-white lg:hidden"
+        >
           Founder · Operator · Builder
         </p>
       </div>
 
       {/* Introduction: a black block on the bottom-right corner (full width on phones). */}
       <div className="band-ink relative z-40 px-5 py-8 sm:px-8 lg:absolute lg:bottom-0 lg:right-0 lg:w-[27rem] lg:px-9 lg:py-9 xl:w-[30rem]">
-        <p data-hero-fade className="font-serif text-[1.75rem] italic leading-[1.1] text-ink sm:text-[2rem]">
+        <p
+          data-hero-fade
+          style={staggerStyle(3)}
+          className="font-serif text-[1.75rem] italic leading-[1.1] text-ink sm:text-[2rem]"
+        >
           A life in service, applied to systems.
         </p>
-        <p data-hero-fade className="mt-4 text-muted" style={{ ...typography.bodyText, fontSize: '1rem' }}>
+        <p
+          data-hero-fade
+          className="mt-4 text-muted"
+          style={{ ...typography.bodyText, fontSize: '1rem', ...staggerStyle(4) }}
+        >
           Founder &amp; CEO of QDEV INC, building software for quantum computing developers. Former Green Beret. Host of
           The Vector Podcast.
         </p>
-        <div data-hero-fade className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+        <div
+          data-hero-fade
+          style={staggerStyle(5)}
+          className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row"
+        >
           <a
             href={SOCIAL_LINKS.qdev}
             target="_blank"
@@ -187,6 +210,7 @@ export default function HomeHero() {
         <ViewTransitionLink
           to="/about"
           data-hero-fade
+          style={staggerStyle(6)}
           className="group label-mono mt-6 inline-flex min-h-11 items-center gap-3 text-muted transition-colors hover:text-ink touch-manipulation"
         >
           The story

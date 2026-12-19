@@ -7,6 +7,7 @@ import ResponsiveImage from '../components/ResponsiveImage';
 import altivumImage from '../assets/altivum.jpg?responsive';
 import awsPartnerLogo from '../assets/aws-partner-dark.png?responsive';
 import { typography } from '../utils/typography';
+import { staggerStyle } from '../utils/motion';
 import { altivumFAQs, buildAltivumServicesSchemas } from '../utils/schemas';
 import FAQSection from '../components/aeo/FAQSection';
 import MobileCollapse from '../components/MobileCollapse';
@@ -229,7 +230,7 @@ const Altivum = () => {
         {/* Plus-mark field with the red block, in the space beside the summary. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
           <div className={`${PAGE_CONTAINER} relative h-full`}>
-            <div data-intro className="absolute bottom-[24%] right-12 top-[47%] w-[30%]">
+            <div data-intro style={staggerStyle(2)} className="absolute bottom-[24%] right-12 top-[47%] w-[30%]">
               <div className="plus-grid absolute inset-0" />
               <div className="absolute right-0 top-0 size-28 bg-accent xl:size-36" />
             </div>
@@ -244,6 +245,7 @@ const Altivum = () => {
           below={
             <div
               data-intro
+              style={staggerStyle(1)}
               className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16"
             >
               <a

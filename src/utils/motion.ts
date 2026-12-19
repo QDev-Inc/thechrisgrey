@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { isPrerender } from './prerender';
 
 /**
@@ -35,3 +36,11 @@ export function isMotionDisabled(): boolean {
   if (typeof window === 'undefined') return false;
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
+
+/**
+ * Inline style giving an element its place in a CSS entrance sequence: the
+ * `--i` custom property that the `.motion-ok` hero entrance rules in
+ * src/index.css multiply into `animation-delay`. Plain markup, so the server
+ * render, the prerendered HTML and the client all carry the same value.
+ */
+export const staggerStyle = (index: number): CSSProperties => ({ '--i': index }) as CSSProperties;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { isMotionDisabled } from './motion';
+import { isMotionDisabled, staggerStyle } from './motion';
 
 describe('isMotionDisabled', () => {
   afterEach(() => {
@@ -133,5 +133,62 @@ describe('reduced-motion coverage in index.css', () => {
     // isMotionDisabled(). Only the animation is stopped: forcing opacity or
     // transform here would stomp the layout classes those elements carry.
     expect(reducedMotionBlock()).toMatch(/\.animate-pulse\s*\{[^}]*animation:\s*none\s*!important/);
+  });
+});
+
+describe('staggerStyle', () => {
+  it('sets the --i custom property the entrance delays read', () => {
+    expect(staggerStyle(3)).toEqual({ '--i': 3 });
+  });
+});
+
+/**
+ * The load-time hero entrances (HomeHero, HeroIntro) are CSS so they start
+ * with the first paint instead of after hydration. Two gates keep them from
+ * hiding content they should not: reduced motion, and the html.motion-ok class
+ * that public/theme-init.js withholds from the prerender crawl.
+ */
+describe('hero entrance gating in index.css', () => {
+  const CSS = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../index.css'), 'utf8');
+
+  function noPreferenceBlock(): string {
+    const start = CSS.indexOf('@media (prefers-reduced-motion: no-preference)');
+    expect(start, 'index.css must gate the hero entrances on no-preference').toBeGreaterThan(-1);
+    const open = CSS.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < CSS.length; i++) {
+      if (CSS[i] === '{') depth++;
+      else if (CSS[i] === '}' && --depth === 0) return CSS.slice(open + 1, i);
+    }
+    throw new Error('unbalanced braces in the no-preference block');
+  }
+
+  const ENTRANCE_KEYFRAMES = ['hero-rise', 'hero-settle', 'hero-fade-up', 'hero-wipe'];
+
+  it('defines each entrance keyframe', () => {
+    for (const name of ENTRANCE_KEYFRAMES) expect(CSS).toContain(`@keyframes ${name} {`);
+  });
+
+  it('runs every entrance only inside the no-preference block and only under .motion-ok', () => {
+    const block = noPreferenceBlock();
+    const outside = CSS.replace(block, '');
+    for (const name of ENTRANCE_KEYFRAMES) {
+      expect(block, `${name} is never used`).toMatch(new RegExp(`animation:\\s*${name}\\b`));
+      expect(outside, `${name} runs outside the reduced-motion gate`).not.toMatch(
+        new RegExp(`animation:\\s*${name}\\b`),
+      );
+    }
+    const rules = block.replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = [...rules.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const selector of selectors) expect(selector.startsWith('.motion-ok ')).toBe(true);
+  });
+
+  it('staggers the letters, the fading copy and the inner-page followers by --i', () => {
+    const block = noPreferenceBlock();
+    for (const selector of ['[data-hero-letter]', '[data-hero-fade]', ':is([data-aio-summary], [data-intro])']) {
+      const rule = block.slice(block.indexOf(selector));
+      expect(rule.slice(0, rule.indexOf('}'))).toMatch(/animation-delay:\s*calc\([^;]*var\(--i, 0\)/);
+    }
   });
 });
