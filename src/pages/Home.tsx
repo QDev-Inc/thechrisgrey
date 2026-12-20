@@ -12,7 +12,7 @@ import NewsletterForm from '../components/NewsletterForm';
 import Testimonials from '../components/Testimonials';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
-import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { AEO_SUMMARIES, HOME_SUMMARY_LEAD } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
 import casualSmall from '../assets/portrait-casual-480.jpg';
@@ -55,15 +55,13 @@ const Home = () => {
               <span aria-hidden="true" className="h-px w-8 bg-accent" />
               Profile
             </p>
-            <div
-              className="[&_[data-aio-summary]]:text-ink"
-              style={{ ['--summary-size' as string]: 'clamp(1.5rem, 1rem + 2vw, 2.625rem)' }}
-            >
-              <DirectAnswerSummary
-                text={AEO_SUMMARIES['/']}
-                className="!text-[length:var(--summary-size)] !font-medium !leading-[1.12] !tracking-[-0.03em] text-balance"
-              />
-            </div>
+            {/* One paragraph: who he is at display size, the rest of the
+                summary beneath it in the lead-text voice. */}
+            <DirectAnswerSummary
+              text={AEO_SUMMARIES['/']}
+              lead={HOME_SUMMARY_LEAD}
+              className="text-balance text-[clamp(1.5rem,1rem+2vw,2.625rem)] font-medium leading-[1.12] tracking-[-0.03em] text-ink"
+            />
             <ViewTransitionLink
               to="/about"
               className="group label-mono mt-8 inline-flex min-h-12 items-center gap-4 border-b border-ink pb-1 text-ink transition-colors hover:border-accent hover:text-accent md:mt-10 touch-manipulation"
@@ -100,7 +98,7 @@ const Home = () => {
 
       <QdevBand />
 
-      <section id="work" className="scroll-mt-24 bg-canvas pt-16 md:pt-24">
+      <section id="work" className="bg-canvas pt-16 md:pt-24">
         <div className="mb-10 grid gap-6 px-5 sm:px-8 md:mb-14 lg:grid-cols-12 lg:items-end lg:px-12">
           <h2
             id="work-service-ideas"

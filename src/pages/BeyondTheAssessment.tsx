@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { SEO } from '../components/SEO';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
@@ -13,7 +12,7 @@ import Icon from '../components/icons/Icon';
 import { BUTTON_SOLID, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, STATEMENT } from '../components/page/EditorialBlocks';
-import { HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
+import { Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
 const breadcrumbs = [
@@ -24,8 +23,6 @@ const breadcrumbs = [
 const WARNING = 'type-display text-[clamp(2.25rem,1rem+5.6vw,6.25rem)]';
 
 const BeyondTheAssessment = () => {
-  const warningRef = useRef<HTMLParagraphElement>(null);
-
   return (
     <div className="min-h-screen bg-canvas">
       <SEO
@@ -42,27 +39,25 @@ const BeyondTheAssessment = () => {
 
       {/* Hero: breadcrumb trail, the title as real text, and the direct-answer
           summary (first viewport, before the first H2: VAL-AEO-001, VAL-AEO-002). */}
-      <HeroIntro>
-        <PageHero
-          breadcrumbs={breadcrumbs}
-          eyebrow="A book by Christian Perez"
-          title="Beyond the Assessment"
-          titleSuffix="- A Book by Christian Perez"
-          summary={AEO_SUMMARIES['/beyond-the-assessment']}
-          media={
-            <Parallax>
-              <PhotoFrame
-                src={readingImage}
-                alt="Christian Perez reading Beyond the Assessment"
-                sizes="(min-width: 768px) 520px, 100vw"
-                className="aspect-[4/3] md:aspect-[4/5]"
-                position="50% 22%"
-                priority
-              />
-            </Parallax>
-          }
-        />
-      </HeroIntro>
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="A book by Christian Perez"
+        title="Beyond the Assessment"
+        titleSuffix="- A Book by Christian Perez"
+        summary={AEO_SUMMARIES['/beyond-the-assessment']}
+        media={
+          <Parallax>
+            <PhotoFrame
+              src={readingImage}
+              alt="Christian Perez reading Beyond the Assessment"
+              sizes="(min-width: 768px) 520px, 100vw"
+              className="aspect-[4/3] md:aspect-[4/5]"
+              position="50% 22%"
+              priority
+            />
+          </Parallax>
+        }
+      />
 
       {/* The book, in three bands under one heading: the congratulations, the
           warning that followed (the page's red moment), then what the book does with it. */}
@@ -89,23 +84,14 @@ const BeyondTheAssessment = () => {
 
         <div className="band-signal relative overflow-hidden py-16 md:py-28">
           <div className={PAGE_CONTAINER}>
-            <p ref={warningRef} className={`${WARNING} max-w-[12em]`}>
-              <SplitReveal
-                as="span"
-                className="text-ink"
-                triggerRef={warningRef}
-                triggerStart="top 85%"
-                triggerEnd="top 45%"
-              >
+            <p className={`${WARNING} max-w-[12em]`}>
+              <SplitReveal as="span" className="text-ink">
                 “Do not make the catastrophic mistake of forgetting the following:
               </SplitReveal>{' '}
-              <SplitReveal
-                as="span"
-                className="text-accent"
-                triggerRef={warningRef}
-                triggerStart="top 50%"
-                triggerEnd="top 15%"
-              >
+              {/* The payoff triggers from its own words: a beat after the
+                  warning when one scroll brings both in, at once when it
+                  arrives on its own. */}
+              <SplitReveal as="span" className="text-accent" follow={0.45}>
                 you are always being assessed.”
               </SplitReveal>
             </p>

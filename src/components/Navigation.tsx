@@ -135,7 +135,8 @@ const Navigation = () => {
         Skip to main content
       </a>
       <div className="px-5 sm:px-8 lg:px-12">
-        <div className="flex h-16 items-center justify-between lg:h-[4.5rem]">
+        {/* --nav-height (src/index.css) is also the in-page anchor landing line. */}
+        <div className="flex h-(--nav-height) items-center justify-between">
           {/* Wordmark */}
           <ViewTransitionLink
             to="/"

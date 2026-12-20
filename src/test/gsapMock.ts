@@ -31,6 +31,7 @@ export function createGsapMock() {
     totalTime: vi.fn(),
     duration: () => 1,
     timeScale: vi.fn(),
+    paused: vi.fn(),
     kill: vi.fn(),
     scrollTrigger: { kill: vi.fn() },
   });
@@ -45,6 +46,7 @@ export function createGsapMock() {
     from: vi.fn(tween),
     fromTo: vi.fn(tween),
     set: vi.fn(),
+    delayedCall: vi.fn(() => ({ kill: vi.fn() })),
     quickTo: () => vi.fn(),
     utils: {
       toArray: () => [],
@@ -55,6 +57,11 @@ export function createGsapMock() {
 }
 
 export function createScrollTriggerMock() {
-  const ScrollTrigger = { create: vi.fn(() => ({ kill: vi.fn() })), refresh: vi.fn(), getAll: () => [] };
+  const ScrollTrigger = {
+    create: vi.fn(() => ({ kill: vi.fn() })),
+    refresh: vi.fn(),
+    getAll: () => [],
+    isInViewport: vi.fn(() => false),
+  };
   return { default: ScrollTrigger, ScrollTrigger };
 }

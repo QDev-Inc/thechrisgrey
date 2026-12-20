@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import DirectAnswerSummary from './DirectAnswerSummary';
 import FAQSection from './FAQSection';
 import QuestionHeading from './QuestionHeading';
-import { AEO_SUMMARIES } from '../../data/aeoSummaries';
+import { AEO_SUMMARIES, HOME_SUMMARY_LEAD } from '../../data/aeoSummaries';
+// @ts-expect-error -- the build-time gate is plain ESM JavaScript without types
+import { aeoViolations } from '../../../scripts/validate-prerender-seo.mjs';
 
 const wordCount = (text: string): number =>
   text
@@ -27,6 +30,34 @@ describe('DirectAnswerSummary', () => {
   it('renders the chosen tag when `as` is provided', () => {
     const { container } = render(<DirectAnswerSummary text="x" as="div" />);
     expect(container.querySelector('div[data-aio-summary]')).toBeTruthy();
+  });
+
+  describe('with a lead clause', () => {
+    const text = 'Jane Doe is the founder of Example Co., a builder of things for people.';
+    const lead = 'Jane Doe is the founder of Example Co.,';
+
+    it('keeps one element whose text is the whole summary, the rest in a nested span', () => {
+      const { container } = render(<DirectAnswerSummary text={text} lead={lead} className="headline" />);
+      const node = container.querySelector('p[data-aio-summary]')!;
+      expect(node.textContent).toBe(text);
+      expect(node).toHaveClass('headline');
+      expect(node).not.toHaveClass('text-muted');
+      const rest = node.querySelector('span')!;
+      expect(rest.textContent).toBe('a builder of things for people.');
+      expect(rest).toHaveClass('text-muted');
+    });
+
+    it('renders the plain summary when the lead is not the start of the text', () => {
+      const { container } = render(<DirectAnswerSummary text={text} lead="Someone else" />);
+      const node = container.querySelector('[data-aio-summary]')!;
+      expect(node.querySelector('span')).toBeNull();
+      expect(node).toHaveClass('text-muted');
+    });
+
+    it('passes the prerender SEO gate as the whole summary (VAL-AEO-001/002)', () => {
+      const markup = renderToStaticMarkup(<DirectAnswerSummary text={AEO_SUMMARIES['/']} lead={HOME_SUMMARY_LEAD} />);
+      expect(aeoViolations(`<main>${markup}<h2 id="next">Next</h2></main>`, '/')).toEqual([]);
+    });
   });
 });
 

@@ -243,11 +243,7 @@ const Altivum = () => {
           titleSuffix="- Veteran-Founded AI Technology Company"
           summary={AEO_SUMMARIES['/altivum']}
           below={
-            <div
-              data-intro
-              style={staggerStyle(1)}
-              className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16"
-            >
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16">
               <a
                 href="https://www.clarksvilleonline.com/2025/12/12/clarksville-area-chamber-of-commerces-veteran-business-of-the-month-altivum-inc/"
                 target="_blank"
@@ -401,12 +397,7 @@ const Altivum = () => {
             </p>
             <DisplayHeading size="lg">What is Altivum's mission?</DisplayHeading>
           </div>
-          <SplitReveal
-            as="p"
-            className={`${STATEMENT} lg:col-span-7 lg:pt-10`}
-            triggerStart="top 85%"
-            triggerEnd="top 35%"
-          >
+          <SplitReveal as="p" className={`${STATEMENT} lg:col-span-7 lg:pt-10`}>
             To engineer artificial intelligence systems that empower people and organizations to adapt and excel. From
             local business enablement to national mission alignment, we translate real-world experience into
             transformative digital solutions.

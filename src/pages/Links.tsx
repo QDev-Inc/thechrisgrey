@@ -87,7 +87,7 @@ const IndexHeading = ({ children, count, label }: { children: string; count: num
   <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-12">
     <h2
       id={slugify(children)}
-      className="type-display scroll-mt-24 text-balance text-[clamp(2.5rem,1rem+6.5vw,7rem)] text-ink"
+      className="type-display text-balance text-[clamp(2.5rem,1rem+6.5vw,7rem)] text-ink"
       style={{ lineHeight: 0.86 }}
     >
       {children}
@@ -306,7 +306,7 @@ const Links = () => {
             </p>
             <h2
               id={slugify('AWS Community Builder')}
-              className="type-display scroll-mt-24 text-balance text-[clamp(2.75rem,1rem+7vw,7.5rem)] text-ink"
+              className="type-display text-balance text-[clamp(2.75rem,1rem+7vw,7.5rem)] text-ink"
               style={{ lineHeight: 0.84 }}
             >
               AWS Community Builder

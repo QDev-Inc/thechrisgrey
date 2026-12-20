@@ -16,6 +16,14 @@ interface DirectAnswerSummaryProps {
   as?: 'p' | 'div';
   /** Extra className for the rendered element. */
   className?: string;
+  /**
+   * The opening clause of `text`, to set apart as the headline of the summary.
+   * When given (and `text` starts with it), the element's own text is that
+   * clause, styled only by `className`, and the rest of the sentence follows
+   * in a nested span in the summary's usual lead-text voice. Still one element
+   * holding the whole summary, so the AEO contract is unchanged.
+   */
+  lead?: string;
 }
 
 /**
@@ -28,19 +36,24 @@ interface DirectAnswerSummaryProps {
  * intentionally NOT inside an `<h2>`-headed section so it appears first in the
  * DOM source order, ahead of every question-based heading.
  */
-const DirectAnswerSummary = ({ text, as = 'p', className = '' }: DirectAnswerSummaryProps) => {
-  const classNames = `text-muted ${className}`;
-  if (as === 'div') {
+const DirectAnswerSummary = ({ text, as: Tag = 'p', className = '', lead }: DirectAnswerSummaryProps) => {
+  if (lead && text.startsWith(lead) && text.length > lead.length) {
+    // The space stays in the outer text so the element's text content reads
+    // as the original sentence; the gate reads it up to the span's closing tag.
     return (
-      <div data-aio-summary className={classNames} style={typography.leadText}>
-        {text}
-      </div>
+      <Tag data-aio-summary className={className}>
+        {`${lead} `}
+        <span className="mt-5 block text-muted md:mt-6" style={typography.leadText}>
+          {text.slice(lead.length).trimStart()}
+        </span>
+      </Tag>
     );
   }
+
   return (
-    <p data-aio-summary className={classNames} style={typography.leadText}>
+    <Tag data-aio-summary className={`text-muted ${className}`} style={typography.leadText}>
       {text}
-    </p>
+    </Tag>
   );
 };
 

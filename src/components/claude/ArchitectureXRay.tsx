@@ -23,8 +23,14 @@ const NODE_HEIGHT = 60;
 // Spacing between node centers
 const DESKTOP_SPACING = 140;
 
-/** Clearance for the fixed navigation when scrolling the answer into view. */
-const NAV_CLEARANCE = 96;
+/**
+ * The page's anchor line (`scroll-padding-top` in src/index.css), just under
+ * the fixed navigation: an answer whose top is above it is not in view, and it
+ * is where Lenis and scrollIntoView land the answer.
+ */
+function anchorLine(): number {
+  return parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+}
 
 const CHAT_ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT;
 const SYSTEM_MESSAGE_PREFIX = '\x00SYS\x00';
@@ -69,9 +75,11 @@ export function ArchitectureXRay() {
     const el = responseRef.current;
     if (!answerReady || !el) return;
     const rect = el.getBoundingClientRect();
-    const visible = rect.top >= NAV_CLEARANCE && rect.bottom <= window.innerHeight;
+    // 1px of slack: Lenis rounds the position it lands on.
+    const visible = rect.top >= anchorLine() - 1 && rect.bottom <= window.innerHeight;
     if (visible) return;
-    if (lenis) lenis.scrollTo(el, { offset: -NAV_CLEARANCE });
+    // Lenis lands it at the page's scroll-padding-top (src/index.css), clear of the nav.
+    if (lenis) lenis.scrollTo(el);
     else el.scrollIntoView({ block: 'center', behavior: isMotionDisabled() ? 'auto' : 'smooth' });
   }, [answerReady, lenis]);
 
