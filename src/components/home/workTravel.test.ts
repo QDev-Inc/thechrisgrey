@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { WORK_TRAVEL_QUERY, panelAt, railFill, travelToReveal } from './workTravel';
+import {
+  WORK_TRAVEL_QUERY,
+  outOfStep,
+  panelAt,
+  railFill,
+  titleMeasure,
+  travelStretch,
+  travelToReveal,
+} from './workTravel';
 
 describe('WORK_TRAVEL_QUERY', () => {
   it('is the media query the "Work index" CSS sizes the hold with', () => {
@@ -70,5 +78,46 @@ describe('the progress cue', () => {
     expect(railFill(1, 8)).toBe(1);
     expect(railFill(2, 8)).toBe(1);
     expect(railFill(0.5, 8)).toBeCloseTo(4.5 / 8);
+  });
+});
+
+describe('travelStretch', () => {
+  it('runs for exactly the travel, a third of the rest after the band arrives', () => {
+    expect(travelStretch(2000, 2000 + 270, 2000)).toEqual({ start: 2090, end: 4090 });
+  });
+
+  it('starts with the band when the hold has no rest to give', () => {
+    // A classic scrollbar: the measured travel is a little longer than the one CSS sized the band for.
+    expect(travelStretch(2000, 1985, 2000)).toEqual({ start: 2000, end: 4000 });
+  });
+
+  it('never has a zero length, even when the track fits', () => {
+    const { start, end } = travelStretch(500, 270, 0);
+    expect(end).toBeGreaterThan(start);
+  });
+});
+
+describe('outOfStep', () => {
+  const now = { start: 2090, end: 4090 };
+
+  it('agrees within a pixel', () => {
+    expect(outOfStep({ start: 2090.4, end: 4089.5 }, now)).toBe(false);
+  });
+
+  it('notices a start that has moved, and an end that has moved alone', () => {
+    expect(outOfStep({ start: 2050, end: 4050 }, now)).toBe(true);
+    expect(outOfStep({ start: 2090, end: 4390 }, now)).toBe(true);
+  });
+});
+
+describe('titleMeasure', () => {
+  it('is the same column for every title whose words fit it', () => {
+    for (const title of ['Claude', 'Personal Biography', 'Beyond the Assessment', 'The Altivum Foundation']) {
+      expect(titleMeasure(title)).toBe(5.7);
+    }
+  });
+
+  it('asks for more only for a longer word', () => {
+    expect(titleMeasure('thechrisgrey Blueprint')).toBe(6.5);
   });
 });

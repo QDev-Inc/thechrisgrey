@@ -49,3 +49,45 @@ export const panelAt = (progress: number, count: number) =>
 /** The rail's fill (0 to 1): one panel's share at rest, full at the end. */
 export const railFill = (progress: number, count: number) =>
   (1 + Math.min(1, Math.max(0, progress)) * (count - 1)) / count;
+
+/** A stretch of the page's scroll, in px. */
+interface Stretch {
+  start: number;
+  end: number;
+}
+
+/**
+ * The share of the band's rest (the scroll it holds for beyond the travel:
+ * --work-rest in the "Work index" CSS) that comes before the track moves. The
+ * remainder follows the travel, with the last panel whole.
+ */
+const REST_BEFORE = 1 / 3;
+
+/**
+ * Where on the page the track travels: it starts `REST_BEFORE` of the rest
+ * after the band's top reaches the top of the screen and runs for exactly
+ * `travel` px, so the track moves one pixel per pixel scrolled whatever the
+ * band's height says. `bandTop` is the band's offset on the page, `hold` the
+ * scroll the stage stays stuck for (the band's height less the stage's).
+ */
+export function travelStretch(bandTop: number, hold: number, travel: number): Stretch {
+  const run = Math.max(1, travel);
+  const start = bandTop + Math.max(0, hold - run) * REST_BEFORE;
+  return { start, end: start + run };
+}
+
+/** Whether a trigger measured earlier no longer covers the stretch the layout now gives. */
+export const outOfStep = (measured: Stretch, now: Stretch) =>
+  Math.abs(measured.start - now.start) > 1 || Math.abs(measured.end - now.end) > 1;
+
+/**
+ * How long a title's widest word is, in em of its display type: the measure
+ * its panel's text column is divided by (--work-measure). Condensed Archivo
+ * 800 in capitals averages `EM_PER_LETTER` a letter across the words used
+ * ("thechrisgrey", the widest, is 6.38em); no title sets larger than a column
+ * of `BASE_MEASURE` em allows, so all but the longest word share one size.
+ */
+const EM_PER_LETTER = 0.542;
+const BASE_MEASURE = 5.7;
+export const titleMeasure = (title: string) =>
+  Math.max(BASE_MEASURE, ...title.split(/\s+/).map((word) => Number((word.length * EM_PER_LETTER).toFixed(2))));

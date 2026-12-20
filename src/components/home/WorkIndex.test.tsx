@@ -15,6 +15,7 @@ const scrub = vi.hoisted(() => ({
   trigger: { start: 2000, end: 4000, kill: () => {} },
   revert: null as unknown as ReturnType<typeof vi.fn>,
   update: null as unknown as ReturnType<typeof vi.fn>,
+  refresh: null as unknown as ReturnType<typeof vi.fn>,
 }));
 
 interface ScrubVars {
@@ -22,8 +23,8 @@ interface ScrubVars {
   ease: string;
   scrollTrigger: {
     trigger: Element;
-    start: string;
-    end: string;
+    start: () => number;
+    end: () => number;
     scrub: boolean;
     invalidateOnRefresh: boolean;
     onUpdate: (self: { progress: number }) => void;
@@ -49,6 +50,7 @@ vi.mock('gsap', async () => {
 vi.mock('gsap/ScrollTrigger', async () => {
   const mock = (await import('../../test/gsapMock')).createScrollTriggerMock();
   scrub.update = mock.ScrollTrigger.update;
+  scrub.refresh = mock.ScrollTrigger.refresh;
   return mock;
 });
 
@@ -63,9 +65,9 @@ const stubScreen = ({ roomy = true, reducedMotion = false } = {}) => {
 };
 
 const scrollTo = vi.fn();
-const renderIndex = () =>
+const renderIndex = ({ lenis = null as Lenis | null } = {}) =>
   render(
-    <LenisContext.Provider value={{ lenis: null as Lenis | null, scrollTo }}>
+    <LenisContext.Provider value={{ lenis, scrollTo }}>
       <MemoryRouter>
         <WorkIndex />
       </MemoryRouter>
@@ -77,6 +79,22 @@ const viewport = (container: HTMLElement) => container.querySelector<HTMLElement
 const track = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-track]')!;
 const cue = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-cue]')!;
 const rail = (container: HTMLElement) => cue(container).querySelector<HTMLElement>('.origin-left')!;
+const stage = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-stage]')!;
+
+/**
+ * Where the band sits on the page (jsdom has no layout): its top `top` px down
+ * the page, a stage one screen tall, and the band `hold` px taller than that.
+ */
+const placeBand = (container: HTMLElement, { top = 2000, screen: height = 900, hold = 2270 } = {}) => {
+  vi.spyOn(band(container), 'getBoundingClientRect').mockImplementation(
+    () => ({ top: top - window.scrollY }) as DOMRect,
+  );
+  Object.defineProperty(band(container), 'offsetHeight', { configurable: true, value: height + hold });
+  Object.defineProperty(stage(container), 'offsetHeight', { configurable: true, value: height });
+};
+
+/** A finger on the row at (x, y). */
+const touch = (x: number, y: number) => ({ touches: [{ clientX: x, clientY: y }] });
 
 /** jsdom has no layout: give the track and its panels the geometry of a 1440px screen. */
 const layOut = (container: HTMLElement, { view = 1440, panel = 400, gutter = 48 } = {}) => {
@@ -125,6 +143,9 @@ beforeEach(() => {
   window.scrollY = 0;
   scrub.revert.mockClear();
   scrub.update.mockClear();
+  scrub.refresh.mockClear();
+  scrub.trigger.start = 2000;
+  scrub.trigger.end = 4000;
   scrollTo.mockClear();
   stubScreen();
 });
@@ -168,14 +189,30 @@ describe('WorkIndex content', () => {
     links.forEach((link) => expect(link.querySelector('[data-work-number]')).toHaveAttribute('aria-hidden', 'true'));
   });
 
-  it('keeps the blurb and gives each title its slug id', () => {
+  it('keeps the blurb, and gives no title an id: a fragment cannot land on a panel in a travelling track', () => {
     const { container } = renderIndex();
 
     expect(band(container)).toHaveTextContent(/the companies, community work, and conversations/i);
-    expect(screen.getByRole('heading', { level: 3, name: 'The Altivum Foundation' })).toHaveAttribute(
-      'id',
-      'the-altivum-foundation',
-    );
+    screen.getAllByRole('heading', { level: 3 }).forEach((title) => expect(title).not.toHaveAttribute('id'));
+  });
+
+  it('sets every title at one size, and only the title with the longest word smaller', () => {
+    renderIndex();
+
+    const measures = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((title) => Number(title.style.getPropertyValue('--work-measure')));
+    expect(new Set(measures.slice(0, 7))).toEqual(new Set([5.7]));
+    // "thechrisgrey", twelve letters.
+    expect(measures[7]).toBe(6.5);
+  });
+
+  it('gives every role the same row, with the hairline its own', () => {
+    renderIndex();
+
+    const roles = screen.getAllByRole('link').map((link) => link.querySelector('[data-work-role]'));
+    expect(roles).toHaveLength(8);
+    roles.forEach((role, index) => expect(role).toHaveTextContent(ENTRIES[index][1]));
   });
 
   it('marks the Blueprint panel "Soon", as the menus do, and no other panel', () => {
@@ -266,6 +303,8 @@ describe('WorkIndex without the travel', () => {
     viewport(container).scrollLeft = travel / 2;
     fireEvent.scroll(viewport(container));
     expect(cue(container)).toHaveTextContent('05 / 08');
+    // Panels passing under a resting pointer do not flood here either.
+    expect(band(container)).toHaveAttribute('data-moving');
   });
 
   it('brings a panel focused from the keyboard wholly into its own scroller, and leaves the page alone', () => {
@@ -312,13 +351,162 @@ describe('WorkIndex scroll travel', () => {
     expect(target).toBe(track(container));
     expect(vars.ease).toBe('none');
     expect(vars.scrollTrigger.trigger).toBe(band(container));
-    const { start, end, scrub: scrubbing, invalidateOnRefresh } = vars.scrollTrigger;
-    expect({ start, end, scrubbing, invalidateOnRefresh }).toEqual({
-      start: 'top top',
-      end: 'bottom bottom',
-      scrubbing: true,
-      invalidateOnRefresh: true,
+    const { scrub: scrubbing, invalidateOnRefresh } = vars.scrollTrigger;
+    expect({ scrubbing, invalidateOnRefresh }).toEqual({ scrubbing: true, invalidateOnRefresh: true });
+  });
+
+  it('travels one pixel per pixel scrolled, resting before the first panel moves and after the last arrives', () => {
+    const { container } = renderIndex();
+    const [{ vars }] = scrub.to;
+    const travel = layOut(container);
+    // The band holds 270px longer than the 1856px travel.
+    placeBand(container, { top: 2000, hold: travel + 270 });
+
+    const start = vars.scrollTrigger.start();
+    const end = vars.scrollTrigger.end();
+    expect(end - start).toBe(travel);
+    // A third of the rest before the travel, the remainder after it.
+    expect(start).toBe(2090);
+    expect(2000 + travel + 270 - end).toBe(180);
+  });
+
+  it('measures again when the layout no longer matches what the trigger measured', () => {
+    let resized: () => void = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 0;
     });
+    const { container } = renderIndex();
+    const travel = layOut(container);
+    placeBand(container, { top: 2000, hold: travel + 270 });
+
+    // The trigger agrees with the layout: nothing to do.
+    scrub.trigger.start = 2090;
+    scrub.trigger.end = 2090 + travel;
+    resized();
+    fireEvent(window, new Event('resize'));
+    expect(scrub.refresh).not.toHaveBeenCalled();
+
+    // Its end was measured against a window 300px shorter (a height-only
+    // resize into this mode): the start still agrees, the end does not.
+    scrub.trigger.end = 2090 + travel + 300;
+    fireEvent(window, new Event('resize'));
+    expect(scrub.refresh).toHaveBeenCalledTimes(1);
+
+    // The bands above grew (web fonts): the start has moved.
+    scrub.trigger.end = 2090 + travel;
+    placeBand(container, { top: 2040, hold: travel + 270 });
+    resized();
+    expect(scrub.refresh).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
+  it('marks the band moving while the page scrolls, until the pointer itself moves', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { container, unmount } = renderIndex();
+    expect(band(container)).not.toHaveAttribute('data-moving');
+
+    // A mouse resting on the band: the panels pass under it and none floods.
+    fireEvent.scroll(window);
+    expect(band(container)).toHaveAttribute('data-moving');
+
+    // The pointer shifting under a scrolling hand is not the visitor pointing.
+    now.mockReturnValue(1100);
+    fireEvent.pointerMove(band(container));
+    expect(band(container)).toHaveAttribute('data-moving');
+
+    // Once the track is still, the next movement is.
+    now.mockReturnValue(1300);
+    fireEvent.pointerMove(band(container));
+    expect(band(container)).not.toHaveAttribute('data-moving');
+
+    // Nothing is left listening once the band is gone.
+    const marked = band(container);
+    unmount();
+    fireEvent.scroll(window);
+    expect(marked).not.toHaveAttribute('data-moving');
+  });
+
+  it('turns a sideways swipe on the held row into travel, and stops at the end of it', () => {
+    const { container } = renderIndex();
+    layOut(container);
+    placeBand(container, { top: 1910 });
+    window.scrollY = 2500;
+
+    fireEvent.touchStart(viewport(container), touch(600, 400));
+    // Within the slop: not yet a swipe.
+    fireEvent.touchMove(viewport(container), touch(596, 401));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    fireEvent.touchMove(viewport(container), touch(400, 410));
+    expect(scrollTo).toHaveBeenLastCalledWith(2700, { immediate: true });
+    expect(scrub.update).toHaveBeenCalled();
+
+    // Far past the last panel: the page stops where the travel ends.
+    fireEvent.touchMove(viewport(container), touch(-3000, 410));
+    expect(scrollTo).toHaveBeenLastCalledWith(4000, { immediate: true });
+    // And back the other way, to where it starts.
+    fireEvent.touchMove(viewport(container), touch(4000, 410));
+    expect(scrollTo).toHaveBeenLastCalledWith(2000, { immediate: true });
+  });
+
+  it('leaves an up-and-down swipe, and a swipe before the stage is held, to the browser', () => {
+    const { container } = renderIndex();
+    layOut(container);
+    placeBand(container, { top: 1910 });
+    window.scrollY = 2500;
+
+    fireEvent.touchStart(viewport(container), touch(600, 400));
+    fireEvent.touchMove(viewport(container), touch(590, 300));
+    // Once read as up-and-down it stays that, however far across it then goes.
+    fireEvent.touchMove(viewport(container), touch(300, 250));
+    fireEvent.touchEnd(viewport(container));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    // The band is only part of the way onto the screen.
+    window.scrollY = 1500;
+    fireEvent.touchStart(viewport(container), touch(600, 400));
+    fireEvent.touchMove(viewport(container), touch(300, 400));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('lets a flicked swipe carry on through Lenis, and a rested finger carry nothing', () => {
+    const { container } = renderIndex({ lenis: {} as Lenis });
+    layOut(container);
+    placeBand(container, { top: 1910 });
+    window.scrollY = 2500;
+    const at = (type: string, x: number, timeStamp: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      Object.assign(event, type === 'touchend' ? { touches: [] } : touch(x, 400));
+      fireEvent(viewport(container), event);
+    };
+
+    at('touchstart', 600, 0);
+    at('touchmove', 580, 16);
+    // 160px in 16ms: 10px a millisecond.
+    at('touchmove', 420, 32);
+    expect(scrollTo).toHaveBeenLastCalledWith(2680, { immediate: true });
+    at('touchend', 0, 40);
+    // Eased by Lenis (no `immediate`), and no further than the travel's end.
+    expect(scrollTo).toHaveBeenLastCalledWith(4000);
+
+    scrollTo.mockClear();
+    at('touchstart', 600, 1000);
+    at('touchmove', 400, 1016);
+    scrollTo.mockClear();
+    at('touchend', 0, 1400);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('measures the travel from the track and the viewport each time it is asked', () => {
@@ -396,14 +584,35 @@ describe('WorkIndex scroll travel', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('leaves the page where it is when the focused panel is already whole', () => {
+  it('leaves the page where it is when the focused panel is already whole and the stage is held', () => {
     focusFrom('keyboard');
     const { container } = renderIndex();
     layOut(container);
+    placeBand(container, { top: 1910 });
+    window.scrollY = 1950;
 
     screen.getByRole('link', { name: /the vector podcast/i }).focus();
 
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('brings the stage to its hold around a focused panel the browser stopped short of', () => {
+    focusFrom('keyboard');
+    const { container } = renderIndex();
+    layOut(container);
+    placeBand(container, { top: 1910 });
+
+    // Tab from above: the band is only part of the way in, and the chat
+    // launcher's corner is over the row.
+    window.scrollY = 1600;
+    screen.getByRole('link', { name: /personal biography/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(1910, { immediate: true });
+
+    // Shift+Tab from below: the stage has started to leave.
+    window.scrollY = 4400;
+    scrub.trigger.end = 4000;
+    screen.getByRole('link', { name: /thechrisgrey blueprint/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(1910 + 2270, { immediate: true });
   });
 
   it('reverts the track when it unmounts', () => {

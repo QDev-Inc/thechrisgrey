@@ -1048,15 +1048,23 @@ select:focus:not(:focus-visible) {
 
    A panel's width is --work-panel and the track's side padding --work-gutter,
    both set here, so the distance the track has to travel to show its last
-   panel (--work-travel) is known to CSS: with motion allowed, on a screen
-   at least a tablet wide and tall enough to hold the stage, the band is that much taller than the screen and its
-   stage ([data-work-stage]) is sticky for the whole of it, under the fixed
-   nav (--nav-height) and above the consent strip (--consent-bottom). The page
-   is its final height from the first paint, before any script. WorkIndex then
-   marks the band data-travel, which stops the scroller scrolling
-   (overflow: clip, so focus cannot move it either), and scrubs the track's
-   transform across the hold with GSAP. Keep the media query identical to
-   WORK_TRAVEL_QUERY in src/components/home/workTravel.ts.
+   panel (--work-travel) is known to CSS. Panels are wide enough for their
+   titles to be the largest thing in them, and never a width that leaves a
+   sliver of the next panel at the edge: the first screen shows one or two
+   whole panels and most of another.
+
+   With motion allowed, on a screen at least a tablet wide and tall enough to
+   hold the stage, the band is taller than the screen by that travel plus a
+   rest (--work-rest), and its stage ([data-work-stage]) is sticky for the
+   whole of it, under the fixed nav (--nav-height) and above the consent strip
+   (--consent-bottom). The page is its final height from the first paint,
+   before any script. WorkIndex then marks the band data-travel, which stops
+   the scroller scrolling (overflow: clip, so focus cannot move it either),
+   and scrubs the track's transform with GSAP, one pixel per pixel scrolled;
+   the rest is split before and after the travel, so panel 01 is still when
+   the band arrives and panel 08 stays whole for a moment before it lets go.
+   Keep the media query identical to WORK_TRAVEL_QUERY in
+   src/components/home/workTravel.ts.
 
    While the band holds, the cue's row is as tall as the chat launcher's
    corner (--work-cue) and stops short of it, so the launcher never sits on a
@@ -1070,13 +1078,15 @@ select:focus:not(:focus-visible) {
 @media (width >= 40rem) {
   [data-work-band] {
     --work-gutter: 2rem;
-    --work-panel: clamp(18rem, 40vw, 24rem);
+    --work-panel: clamp(20rem, 56vw, 34rem);
   }
 }
+/* A tall, narrow desktop (a large tablet upright) takes its panel width from
+   its height, so the row is not a strip across the top of the screen. */
 @media (width >= 64rem) {
   [data-work-band] {
     --work-gutter: 3rem;
-    --work-panel: clamp(20rem, 31vw, 32rem);
+    --work-panel: clamp(22rem, max(36vw, 42svh), 36rem);
   }
 }
 [data-work-viewport] {
@@ -1107,29 +1117,95 @@ select:focus:not(:focus-visible) {
 [data-work-panel]:last-child {
   border-right-width: 1px;
 }
-/* The longest word of any title ("thechrisgrey", 6.35em wide) fits the
-   panel's text column (the panel less its padding, 3rem at most) at this size
-   at every panel width. */
+
+/* A panel's colours are properties of its link, so one state turns all of
+   them: the flood rises and the type crosses to the page colour. Keyboard
+   focus always floods. A pointer floods only while the page and the track
+   are still (WorkIndex sets data-moving on the band while either scrolls and
+   clears it when the pointer next moves), so a mouse resting on the band does
+   not light one panel after another as they pass under it. */
+[data-work-link] {
+  --work-flood: 0;
+  --work-type: var(--color-ink);
+  --work-role: var(--color-muted);
+  --work-rule: var(--color-edge);
+  /* Between the page and the type, the same step in both themes. */
+  --work-outline: color-mix(in srgb, var(--color-ink) 45%, var(--color-canvas));
+  --work-arrow: 0deg;
+}
+[data-work-link]:focus-visible {
+  --work-flood: 1;
+  --work-type: var(--color-canvas);
+  --work-role: var(--color-canvas);
+  --work-rule: color-mix(in srgb, var(--color-canvas) 40%, transparent);
+  --work-outline: var(--color-canvas);
+  --work-arrow: 45deg;
+  /* Inside the panel: the scroller clips a ring drawn outside it. */
+  outline-offset: -5px;
+}
+@media (hover: hover) {
+  [data-work-band]:not([data-moving]) [data-work-link]:hover {
+    --work-flood: 1;
+    --work-type: var(--color-canvas);
+    --work-role: var(--color-canvas);
+    --work-rule: color-mix(in srgb, var(--color-canvas) 40%, transparent);
+    --work-outline: var(--color-canvas);
+    --work-arrow: 45deg;
+  }
+}
+/* The flood and the arrow share one curve (expo.out). */
+[data-work-flood] {
+  transform: scaleY(var(--work-flood));
+  transform-origin: bottom;
+  transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+}
+[data-work-arrow] {
+  color: var(--work-type);
+  rotate: var(--work-arrow);
+  transition:
+    color 0.3s,
+    rotate 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+}
+/* Every title is one size: the panel's text column (the panel less its
+   padding, 3rem at most) divided by --work-measure, the width in em it must
+   hold, which WorkIndex sets from the title's longest word. Only "thechrisgrey"
+   asks for more than the rest. A short panel (a laptop with the consent strip
+   up) sets it from its height instead, so two lines still fit. */
 [data-work-title] {
-  font-size: clamp(1.75rem, calc((100cqw - 3rem) / 6.5), 4.5rem);
+  color: var(--work-type);
+  font-size: clamp(1.75rem, min(calc((100cqw - 3rem) / var(--work-measure)), 17cqh), 5.75rem);
+  transition: color 0.3s;
+}
+/* The role's row is two caption lines tall in every panel, whether the role
+   takes one line, two, or carries a badge, so the hairline above it and the
+   title above that sit at one height across the row. */
+[data-work-role] {
+  align-content: flex-start;
+  min-height: calc(2 * 1.5 * 0.6875rem + 0.75rem + 1px);
+  border-top: 1px solid var(--work-rule);
+  color: var(--work-role);
+  transition:
+    color 0.3s,
+    border-color 0.3s;
 }
 /* The panel's number, in outline: as large as the column allows without
    reaching the title on a short screen. */
 [data-work-number] {
+  --outline-color: var(--work-outline);
   font-size: min(46cqw, 34cqh);
   line-height: 0.8;
+  transition: -webkit-text-stroke-color 0.3s;
 }
-/* A panel on a short screen keeps its title, role and arrow and drops the
-   outline. */
+/* A panel on a short screen keeps its title, role and arrow, closer
+   together, and drops the outline. */
 @container (height < 19rem) {
   [data-work-number] {
     visibility: hidden;
     font-size: 1.5rem;
   }
-}
-/* Inside the panel: the scroller clips a ring drawn outside it. */
-[data-work-panel] a:focus-visible {
-  outline-offset: -5px;
+  [data-work-link] {
+    gap: 0.75rem;
+  }
 }
 [data-work-cue] {
   height: var(--work-cue);
@@ -1140,7 +1216,8 @@ select:focus:not(:focus-visible) {
     /* The launcher is 5.25rem tall, 1.5rem above the bottom edge, and keeps
        0.5rem clear of anything it must not cover. */
     --work-cue: 7.5rem;
-    height: calc(100svh + var(--work-travel));
+    --work-rest: 30svh;
+    height: calc(100svh + var(--work-travel) + var(--work-rest));
   }
   /* The rail stops short of the launcher (4.625rem wide, 1.5rem in). */
   .motion-ok [data-work-cue] {
@@ -1153,13 +1230,21 @@ select:focus:not(:focus-visible) {
     padding-top: calc(var(--nav-height) + 1px);
     padding-bottom: var(--consent-bottom, 0px);
   }
-  /* The row of panels takes the height the heading and the cue leave, up to
-     a column's good proportions, and sits in the middle of what is left. */
+  /* A fragment link to the heading lands the band's top on the top of the
+     screen (the page's scroll-padding-top is 0.75rem below the nav, and the
+     heading 3rem), where the hold begins with panel 01 at rest. */
+  .motion-ok [data-work-heading] > h2 {
+    scroll-margin-top: 2.25rem;
+  }
+  /* The row of panels is one and a half times as tall as a panel is wide,
+     or what the heading and the cue leave of the screen if that is less.
+     Heading, row and cue sit together under the nav; a tall screen keeps what
+     is left over below them. */
   .motion-ok [data-work-viewport] {
-    flex: 1 1 0;
+    flex: 0 1 auto;
+    height: calc(var(--work-panel) * 1.5);
+    max-height: 46rem;
     min-height: 0;
-    max-height: 40rem;
-    margin-block: auto;
   }
   .motion-ok [data-work-panel] {
     height: 100%;
@@ -1170,10 +1255,16 @@ select:focus:not(:focus-visible) {
     .motion-ok [data-work-heading] {
       padding-block: 1.5rem 1rem;
     }
+    .motion-ok [data-work-heading] > h2 {
+      scroll-margin-top: 0.75rem;
+    }
   }
+  /* A sideways swipe on the row is the component's to turn into travel; an
+     up-and-down one stays the browser's. */
   .motion-ok [data-work-band][data-travel] [data-work-viewport] {
     overflow: clip;
     scroll-snap-type: none;
+    touch-action: pan-y;
   }
   .motion-ok [data-work-band][data-travel] [data-work-track] {
     will-change: transform;

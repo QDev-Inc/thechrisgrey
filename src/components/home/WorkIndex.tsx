@@ -4,14 +4,21 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ViewTransitionLink from '../ViewTransitionLink';
 import Icon from '../icons/Icon';
 import NavBadge from '../NavBadge';
-import { slugify } from '../../utils/slugify';
 import { typography } from '../../utils/typography';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMotionDisabled } from '../../hooks/useReducedMotion';
 import { useLenisContext } from '../../hooks/useLenis';
 import { LAUNCHER_CLEARANCE_ATTRIBUTE, useLauncherClearance } from '../chat/launcherClearance';
 import { navigationBadgeForPath } from '../../routes';
-import { WORK_TRAVEL_QUERY, panelAt, railFill, travelToReveal } from './workTravel';
+import {
+  WORK_TRAVEL_QUERY,
+  outOfStep,
+  panelAt,
+  railFill,
+  titleMeasure,
+  travelStretch,
+  travelToReveal,
+} from './workTravel';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -43,11 +50,6 @@ const WorkBadge = ({ link }: { link: string }) => {
   return badge ? <NavBadge badge={badge} /> : null;
 };
 
-// The flood and the type that crosses it share one curve (expo.out).
-const EASE = 'duration-500 ease-[cubic-bezier(0.19,1,0.22,1)]';
-// Type that turns to the page colour when its panel floods with ink.
-const FLOODED = 'group-hover:text-canvas group-focus-visible:text-canvas';
-
 /**
  * The homepage's work index: one black-and-white band whose eight entries are
  * panels in a horizontal track. Text only: a number, the title at display
@@ -64,21 +66,40 @@ const FLOODED = 'group-hover:text-canvas group-focus-visible:text-canvas';
  * by the track's travel and holds its stage with `position: sticky`, and this
  * component scrubs the track's `x` with a GSAP ScrollTrigger: scrolling down
  * moves the panels right to left, 01 at rest when the band arrives and 08
- * whole when it lets go. The hold is CSS, so it survives resize, anchors and
- * scroll restoration with nothing to re-pin, and the page is already its
- * final height before this script runs; GSAP writes one transform. The travel
- * is measured from the track and the viewport on every ScrollTrigger refresh.
+ * whole, for a moment, before it lets go (travelStretch: the band holds a
+ * little longer than the travel, and the track rests at both ends). The hold
+ * is CSS, so it survives resize, anchors and scroll restoration with nothing
+ * to re-pin, and the page is already its final height before this script
+ * runs; GSAP writes one transform. The travel is measured from the track and
+ * the viewport on every ScrollTrigger refresh. On a touch screen a sideways
+ * swipe on the row scrolls the page through the same travel.
+ *
+ * A panel floods with ink under keyboard focus, and under a pointer only
+ * while nothing is scrolling: the band is marked data-moving while the page or
+ * the track scrolls, until the pointer next moves, so a mouse resting on the
+ * band does not light each panel that passes under it.
  *
  * In that mode the scroller is `overflow: clip`, so keyboard focus cannot
  * scroll it. Focusing a panel that is not wholly on screen scrolls the page to
  * the point of the travel that shows it, or the native scroller to the same
- * place (travelToReveal).
+ * place (travelToReveal), and a focused panel always has the stage held
+ * around it, which keeps the chat launcher in the cue's row and off the panel.
  *
  * The cue under the track (01 / 08 and a rail) follows the travel, or the
  * native scroller's position. It is decoration: the list is the content.
  */
+/** How long after the track last moved a pointer movement counts as the visitor's own (ms). */
+const SETTLE_MS = 150;
+/** How far a touch travels before it is read as a sideways or an up-and-down swipe (px). */
+const SWIPE_SLOP = 8;
+/** How far a released sideways swipe carries on, per px/ms of its speed (px). */
+const SWIPE_GLIDE = 220;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
 export default function WorkIndex() {
   const bandRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLOListElement>(null);
   const railRef = useRef<HTMLSpanElement>(null);
@@ -90,7 +111,12 @@ export default function WorkIndex() {
   const lastPanelRef = useRef<HTMLLIElement>(null);
   useLauncherClearance(lastPanelRef);
   const [current, setCurrent] = useState(0);
-  const { scrollTo } = useLenisContext();
+  const { lenis, scrollTo } = useLenisContext();
+  // Read by listeners that outlive a render: Lenis arrives after the first one.
+  const scroller = useRef({ scrollTo, glides: lenis !== null });
+  useEffect(() => {
+    scroller.current = { scrollTo, glides: lenis !== null };
+  }, [lenis, scrollTo]);
 
   // Both are false on the server render and during hydration, so the saved
   // markup is the swipeable track for everyone; the visitor's real answer
@@ -101,9 +127,10 @@ export default function WorkIndex() {
 
   useEffect(() => {
     const band = bandRef.current;
+    const stage = stageRef.current;
     const viewport = viewportRef.current;
     const track = trackRef.current;
-    if (!band || !viewport || !track) return;
+    if (!band || !stage || !viewport || !track) return;
 
     const show = (progress: number) => {
       // A state update with the value it already holds is dropped by React.
@@ -111,27 +138,59 @@ export default function WorkIndex() {
       if (railRef.current) railRef.current.style.transform = `scaleX(${railFill(progress, WORK.length)})`;
     };
 
+    // Panels do not flood under a pointer that scrolling carries them past:
+    // the page's scroll (which is also the travel) or the swipeable track's.
+    let movedAt = 0;
+    const moving = () => {
+      movedAt = performance.now();
+      if (!band.hasAttribute('data-moving')) band.setAttribute('data-moving', '');
+    };
+    const onPointerMove = () => {
+      if (band.hasAttribute('data-moving') && performance.now() - movedAt > SETTLE_MS) {
+        band.removeAttribute('data-moving');
+      }
+    };
+    band.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('scroll', moving, { passive: true });
+    const stopWatchingPointer = () => {
+      band.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', moving);
+      band.removeAttribute('data-moving');
+    };
+
     if (!travels) {
-      const onScroll = () => {
+      const follow = () => {
         const room = viewport.scrollWidth - viewport.clientWidth;
         show(room > 0 ? viewport.scrollLeft / room : 0);
       };
-      onScroll();
+      const onScroll = () => {
+        moving();
+        follow();
+      };
+      follow();
       viewport.addEventListener('scroll', onScroll, { passive: true });
-      return () => viewport.removeEventListener('scroll', onScroll);
+      return () => {
+        viewport.removeEventListener('scroll', onScroll);
+        stopWatchingPointer();
+      };
     }
 
     // Wherever the visitor had swiped the track to before this took over.
     viewport.scrollLeft = 0;
 
+    const travel = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
+    const bandTop = () => band.getBoundingClientRect().top + window.scrollY;
+    const stretch = () => travelStretch(bandTop(), band.offsetHeight - stage.offsetHeight, travel());
+
     const context = gsap.context(() => {
       const tween = gsap.to(track, {
-        x: () => -Math.max(0, track.scrollWidth - viewport.clientWidth),
+        x: () => -travel(),
         ease: 'none',
         scrollTrigger: {
           trigger: band,
-          start: 'top top',
-          end: 'bottom bottom',
+          // Page positions, measured from the layout on every refresh.
+          start: () => stretch().start,
+          end: () => stretch().end,
           // No smoothing of its own: Lenis already eases the scroll, and the
           // track must be exactly where the scroll position says (keyboard
           // focus, anchors and restored positions all land by position).
@@ -144,28 +203,101 @@ export default function WorkIndex() {
       triggerRef.current = tween.scrollTrigger ?? null;
     }, band);
 
-    // ScrollTrigger measures the band's place on the page once per refresh
-    // (load, resize). Anything that moves the band afterwards (web fonts
-    // settling the bands above it, a late image) would leave the travel out of
-    // step with the sticky hold, so measure again when the page's height
-    // changes and the band is no longer where the trigger thinks it starts.
+    // ScrollTrigger measures the band once per refresh (load, a resize it
+    // notices). Anything that moves or resizes the band afterwards (web fonts
+    // settling the bands above it, a late image, a window made taller across
+    // the height this mode starts at) would leave the travel out of step with
+    // the sticky hold, so compare the trigger with the layout whenever the
+    // page or the window changes size, and measure again if they differ.
     let frame = 0;
     const realign = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const trigger = triggerRef.current;
-        if (!trigger) return;
-        const top = band.getBoundingClientRect().top + window.scrollY;
-        if (Math.abs(top - trigger.start) > 1) ScrollTrigger.refresh();
+        if (trigger && outOfStep(trigger, stretch())) ScrollTrigger.refresh();
       });
     };
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(realign);
     observer?.observe(document.body);
+    window.addEventListener('resize', realign);
     void document.fonts?.ready.then(realign);
+
+    // A sideways swipe on the row scrolls the page through the travel (the
+    // row's CSS leaves only up-and-down swipes to the browser). It works while
+    // the stage is held, and stops at the ends of the travel.
+    let swipe: {
+      x: number;
+      y: number;
+      from: number;
+      min: number;
+      max: number;
+      sideways: boolean | null;
+      to: number;
+      speed: number;
+      at: number;
+    } | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      const trigger = triggerRef.current;
+      const from = window.scrollY;
+      const top = bandTop();
+      const held = from >= top - 1 && from <= top + band.offsetHeight - stage.offsetHeight + 1;
+      if (!trigger || !held || event.touches.length !== 1) {
+        swipe = null;
+        return;
+      }
+      const { clientX: x, clientY: y } = event.touches[0];
+      swipe = {
+        x,
+        y,
+        from,
+        min: Math.min(from, trigger.start),
+        max: Math.max(from, trigger.end),
+        sideways: null,
+        to: from,
+        speed: 0,
+        at: event.timeStamp,
+      };
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!swipe || event.touches.length !== 1) return;
+      const across = swipe.x - event.touches[0].clientX;
+      const down = swipe.y - event.touches[0].clientY;
+      if (swipe.sideways === null) {
+        if (Math.abs(across) < SWIPE_SLOP && Math.abs(down) < SWIPE_SLOP) return;
+        swipe.sideways = Math.abs(across) > Math.abs(down);
+      }
+      if (!swipe.sideways) return;
+      const to = clamp(swipe.from + across, swipe.min, swipe.max);
+      const elapsed = event.timeStamp - swipe.at;
+      if (elapsed > 0) swipe.speed = (to - swipe.to) / elapsed;
+      swipe.to = to;
+      swipe.at = event.timeStamp;
+      scroller.current.scrollTo(to, { immediate: true });
+      ScrollTrigger.update();
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const ended = swipe;
+      swipe = null;
+      // A finger that rested before lifting carries nothing on, and without
+      // Lenis there is nothing to ease a glide with.
+      if (!ended?.sideways || !scroller.current.glides || event.timeStamp - ended.at > 80) return;
+      const to = clamp(ended.to + ended.speed * SWIPE_GLIDE, ended.min, ended.max);
+      if (Math.abs(to - ended.to) > 1) scroller.current.scrollTo(Math.round(to));
+    };
+    viewport.addEventListener('touchstart', onTouchStart, { passive: true });
+    viewport.addEventListener('touchmove', onTouchMove, { passive: true });
+    viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+    viewport.addEventListener('touchcancel', onTouchEnd, { passive: true });
 
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      window.removeEventListener('resize', realign);
+      viewport.removeEventListener('touchstart', onTouchStart);
+      viewport.removeEventListener('touchmove', onTouchMove);
+      viewport.removeEventListener('touchend', onTouchEnd);
+      viewport.removeEventListener('touchcancel', onTouchEnd);
+      stopWatchingPointer();
       triggerRef.current = null;
       // Clears the track's inline transform too, so the swipeable track that
       // takes over (reduced motion switched on, a rotated phone) starts at 01.
@@ -190,10 +322,12 @@ export default function WorkIndex() {
     // After the browser's own scroll for this focus, which can move the page
     // into the hold (it centres the panel) and so move the track.
     revealFrame.current = requestAnimationFrame(() => {
+      const band = bandRef.current;
+      const stage = stageRef.current;
       const viewport = viewportRef.current;
       const track = trackRef.current;
       const panel = link.parentElement;
-      if (!viewport || !track || !panel || document.activeElement !== link) return;
+      if (!band || !stage || !viewport || !track || !panel || document.activeElement !== link) return;
       const travel = track.scrollWidth - viewport.clientWidth;
       if (travel <= 0) return;
       const gutter = (track.firstElementChild as HTMLElement | null)?.offsetLeft ?? 0;
@@ -206,13 +340,21 @@ export default function WorkIndex() {
         if (target !== null) viewport.scrollLeft = target;
         return;
       }
-      const hold = trigger.end - trigger.start;
-      if (!(hold > 0)) return;
+      const run = trigger.end - trigger.start;
+      if (!(run > 0)) return;
       // From the scroll position itself: the trigger's own progress is a tick behind.
-      const progress = Math.min(1, Math.max(0, (window.scrollY - trigger.start) / hold));
+      const progress = clamp((window.scrollY - trigger.start) / run, 0, 1);
       const target = travelToReveal(place, progress * travel, viewport.clientWidth, travel, gutter);
-      if (target === null) return;
-      scrollTo(Math.round(trigger.start + (target / travel) * hold), { immediate: true });
+      // A panel that is already whole still wants the stage held around it:
+      // the browser's focus scroll can stop with the band only part of the way
+      // in, where the launcher's corner is over the row.
+      const top = band.getBoundingClientRect().top + window.scrollY;
+      const to =
+        target === null
+          ? clamp(window.scrollY, top, top + band.offsetHeight - stage.offsetHeight)
+          : trigger.start + (target / travel) * run;
+      if (Math.abs(to - window.scrollY) < 1) return;
+      scrollTo(Math.round(to), { immediate: true });
       // Draw the track there now, not on the next tick: the focus ring is
       // already painted on the panel.
       ScrollTrigger.update();
@@ -229,7 +371,7 @@ export default function WorkIndex() {
       style={{ '--work-count': WORK.length } as CSSProperties}
       className="bg-canvas"
     >
-      <div data-work-stage="" className="flex flex-col">
+      <div ref={stageRef} data-work-stage="" className="flex flex-col">
         <div
           data-work-heading=""
           className="grid shrink-0 gap-x-10 gap-y-4 px-5 pb-6 pt-10 sm:px-8 md:pb-8 md:pt-12 lg:grid-cols-12 lg:items-end lg:px-12"
@@ -259,37 +401,27 @@ export default function WorkIndex() {
                 <ViewTransitionLink
                   to={item.link}
                   onFocus={revealFocused}
-                  className="group relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden p-5 md:p-6 touch-manipulation"
+                  data-work-link=""
+                  className="relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden p-5 md:p-6 touch-manipulation"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-0 -z-10 origin-bottom scale-y-0 bg-ink transition-transform ${EASE} group-hover:scale-y-100 group-focus-visible:scale-y-100`}
-                  />
+                  <span aria-hidden="true" data-work-flood="" className="absolute inset-0 -z-10 bg-ink" />
                   <span className="relative flex items-start justify-between gap-4">
-                    <span
-                      aria-hidden="true"
-                      data-work-number=""
-                      className="type-display type-outline transition-[-webkit-text-stroke-color] duration-300 [--outline-color:var(--color-edge)] group-hover:[--outline-color:var(--color-canvas)] group-focus-visible:[--outline-color:var(--color-canvas)]"
-                    >
+                    <span aria-hidden="true" data-work-number="" className="type-display type-outline">
                       {number(index)}
                     </span>
-                    <Icon
-                      name="north_east"
-                      className={`shrink-0 text-2xl text-ink transition-[color,transform] ${EASE} group-hover:rotate-45 ${FLOODED} md:text-3xl`}
-                    />
+                    <span data-work-arrow="" className="flex shrink-0">
+                      <Icon name="north_east" className="text-2xl md:text-3xl" />
+                    </span>
                   </span>
                   <span className="relative block">
                     <h3
-                      id={slugify(item.title)}
                       data-work-title=""
-                      className={`type-display text-ink transition-colors duration-300 ${FLOODED}`}
-                      style={{ lineHeight: 0.9 }}
+                      className="type-display"
+                      style={{ lineHeight: 0.9, '--work-measure': titleMeasure(item.title) } as CSSProperties}
                     >
                       {item.title}
                     </h3>
-                    <p
-                      className={`label-mono mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-edge pt-3 text-muted transition-colors duration-300 group-hover:border-canvas/40 group-focus-visible:border-canvas/40 ${FLOODED}`}
-                    >
+                    <p data-work-role="" className="label-mono mt-4 flex flex-wrap items-center gap-x-2.5 pt-3">
                       {item.subtitle}
                       <WorkBadge link={item.link} />
                     </p>
