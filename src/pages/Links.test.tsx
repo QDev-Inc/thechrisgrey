@@ -41,11 +41,33 @@ describe('/links page order', () => {
     expect(precedes(summary!, screen.getAllByRole('heading', { level: 2 })[0])).toBe(true);
   });
 
-  it('opens the lists with QDEV INC, the first outbound link on the page', () => {
+  it('makes QDEV INC the first outbound link on the page, in Start here and at the head of the lists', () => {
     const { container } = renderLinks();
     const firstOutbound = container.querySelector('a[target="_blank"]');
     expect(firstOutbound).toHaveAttribute('href', SOCIAL_LINKS.qdev);
-    expect(within(firstOutbound as HTMLElement).getByRole('heading', { level: 3 })).toHaveTextContent('QDEV INC');
+    const websites = document.getElementById('websites-projects')!.closest('section')!;
+    const firstListed = websites.querySelector('a[target="_blank"]');
+    expect(firstListed).toHaveAttribute('href', SOCIAL_LINKS.qdev);
+    expect(within(firstListed as HTMLElement).getByRole('heading', { level: 3 })).toHaveTextContent('QDEV INC');
+  });
+
+  it('puts the priority destinations under the summary, ahead of the jump links and the first H2', () => {
+    const { container } = renderLinks();
+    const startHere = screen.getByRole('list', { name: 'Start here' });
+    const rows = within(startHere).getAllByRole('link');
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      SOCIAL_LINKS.qdev,
+      SOCIAL_LINKS.linkedin,
+      '/podcast',
+      '/beyond-the-assessment',
+    ]);
+    expect(rows[0]).toHaveAccessibleName(/^QDEV INC.*\(opens in a new tab\)$/);
+    expect(rows[2]).not.toHaveAttribute('target');
+    // No headings in the rows: the summary stays ahead of the first H2, and the
+    // lists below keep the only h3 for each destination.
+    expect(within(startHere).queryAllByRole('heading')).toHaveLength(0);
+    expect(precedes(container.querySelector('[data-aio-summary]')!, startHere)).toBe(true);
+    expect(precedes(startHere, screen.getByRole('navigation', { name: 'Sections on this page' }))).toBe(true);
   });
 
   it('jumps to sections that exist, in the order they appear', () => {

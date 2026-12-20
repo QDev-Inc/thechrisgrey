@@ -82,6 +82,68 @@ const SocialRows = ({ socials, idPrefix }: { socials: SocialLink[]; idPrefix: st
   </ol>
 );
 
+/** Said after an outbound link's label, so a screen reader knows a new tab opens. */
+const NEW_TAB_NOTICE = <span className="sr-only"> (opens in a new tab)</span>;
+
+type StartHereEntry = { label: string; note: string } & ({ href: string } | { to: string });
+
+/**
+ * The destinations most visitors to a link-in-bio page come for, QDEV INC
+ * first. They sit in the hero, right under the summary, so a phone visitor
+ * arriving from a bio link has one to tap on the first screen; every one is
+ * also in the full lists below.
+ */
+const START_HERE: StartHereEntry[] = [
+  { label: 'QDEV INC', note: 'Quantum software', href: SOCIAL_LINKS.qdev },
+  { label: 'LinkedIn', note: 'Christian Perez', href: SOCIAL_LINKS.linkedin },
+  { label: 'The Vector Podcast', note: 'Episodes', to: '/podcast' },
+  { label: 'Beyond the Assessment', note: 'The book', to: '/beyond-the-assessment' },
+];
+
+const START_HERE_ROW =
+  'group flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation';
+
+const StartHere = () => (
+  <div className="mt-10 md:mt-16">
+    <p className="label-mono mb-3 text-muted">Start here</p>
+    <ul aria-label="Start here" className="grid border-t border-ink/20 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4">
+      {START_HERE.map((entry) => {
+        const content = (
+          <>
+            <span className="min-w-0 flex-1">
+              <span
+                className="type-display block text-balance text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)]"
+                style={{ lineHeight: 0.95 }}
+              >
+                {entry.label}
+              </span>
+              <span className="label-mono mt-1 block text-muted">{entry.note}</span>
+            </span>
+            {'href' in entry && NEW_TAB_NOTICE}
+            <Icon
+              name={'href' in entry ? 'north_east' : 'arrow_forward'}
+              className="text-xl transition-transform duration-300 group-hover:translate-x-0.5"
+            />
+          </>
+        );
+        return (
+          <li key={entry.label} className="border-b border-ink/20">
+            {'href' in entry ? (
+              <a href={entry.href} target="_blank" rel="noopener noreferrer" className={START_HERE_ROW}>
+                {content}
+              </a>
+            ) : (
+              <ViewTransitionLink to={entry.to} className={START_HERE_ROW}>
+                {content}
+              </ViewTransitionLink>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+);
+
 /** Section title in the display voice, with a mono count on the right. */
 const IndexHeading = ({ children, count, label }: { children: string; count: number; label: string }) => (
   <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-12">
@@ -235,38 +297,42 @@ const Links = () => {
       {/* Hero: breadcrumb trail (mirrors the BreadcrumbList JSON-LD), the giant
           title, and the direct-answer summary ahead of the first H2
           (VAL-AEO-001, VAL-AEO-002). Visitors here mostly arrive from a bio
-          link on a phone, so the three link lists follow it directly, QDEV INC
-          first; the newsletter and AWS Builder come after them. */}
+          link on a phone, so the priority destinations (Start here) sit right
+          under the summary and the three link lists follow the hero directly,
+          QDEV INC first; the newsletter and AWS Builder come after them. */}
       <PageHero
         breadcrumbs={breadcrumbs}
         eyebrow="@thechrisgrey"
         title="All My Links"
         summary={AEO_SUMMARIES['/links']}
         below={
-          <nav aria-label="Sections on this page" className="mt-10 border-t border-ink/20 md:mt-16">
-            <ul className="grid sm:grid-cols-3">
-              {sections.map((section, index) => (
-                <li
-                  key={section.title}
-                  className="border-b border-ink/20 sm:border-b-0 sm:border-r sm:pl-5 sm:pr-5 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
-                >
-                  <a
-                    href={`#${slugify(section.title)}`}
-                    className="group label-mono flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation"
+          <>
+            <StartHere />
+            <nav aria-label="Sections on this page" className="mt-8 border-t border-ink/20 md:mt-12">
+              <ul className="grid sm:grid-cols-3">
+                {sections.map((section, index) => (
+                  <li
+                    key={section.title}
+                    className="border-b border-ink/20 sm:border-b-0 sm:border-r sm:pl-5 sm:pr-5 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
                   >
-                    <span aria-hidden="true" className="text-accent">
-                      {number(index)}
-                    </span>
-                    <span className="flex-1">{section.title}</span>
-                    <Icon
-                      name="arrow_forward"
-                      className="rotate-90 text-base transition-transform duration-300 group-hover:translate-y-1"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+                    <a
+                      href={`#${slugify(section.title)}`}
+                      className="group label-mono flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation"
+                    >
+                      <span aria-hidden="true" className="text-accent">
+                        {number(index)}
+                      </span>
+                      <span className="flex-1">{section.title}</span>
+                      <Icon
+                        name="arrow_forward"
+                        className="rotate-90 text-base transition-transform duration-300 group-hover:translate-y-1"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </>
         }
       />
 
