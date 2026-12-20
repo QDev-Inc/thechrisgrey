@@ -73,6 +73,48 @@ describe('HomeHero', () => {
     expect(portrait).toHaveAttribute('src', '/assets/portrait-cutout-1200w.png');
   });
 
+  it('falls back to the PNG cutout when a source failed before hydration attached onError', () => {
+    // The prerendered portrait can settle broken before React is listening, so
+    // no error event ever reaches it: the mount check has to catch it.
+    const proto = HTMLImageElement.prototype;
+    const spies = [
+      vi.spyOn(proto, 'complete', 'get').mockReturnValue(true),
+      vi.spyOn(proto, 'naturalWidth', 'get').mockReturnValue(0),
+      vi.spyOn(proto, 'currentSrc', 'get').mockReturnValue('/assets/portrait-cutout-1200w.avif'),
+    ];
+    try {
+      renderHero();
+      const portrait = screen.getByRole('img', { name: 'Christian Perez' });
+
+      expect(portrait.closest('picture')!.querySelectorAll('source')).toHaveLength(0);
+      expect(portrait).toHaveAttribute('src', '/assets/portrait-cutout-1200w.png');
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+    }
+  });
+
+  it('keeps the AVIF and WebP sources when the portrait loaded or is still loading at mount', () => {
+    const proto = HTMLImageElement.prototype;
+    for (const [complete, naturalWidth] of [
+      [true, 1200],
+      [false, 0],
+    ] as const) {
+      const spies = [
+        vi.spyOn(proto, 'complete', 'get').mockReturnValue(complete),
+        vi.spyOn(proto, 'naturalWidth', 'get').mockReturnValue(naturalWidth),
+        vi.spyOn(proto, 'currentSrc', 'get').mockReturnValue('/assets/portrait-cutout-1200w.avif'),
+      ];
+      try {
+        const { unmount } = renderHero();
+        const portrait = screen.getByRole('img', { name: 'Christian Perez' });
+        expect(portrait.closest('picture')!.querySelectorAll('source')).toHaveLength(2);
+        unmount();
+      } finally {
+        spies.forEach((spy) => spy.mockRestore());
+      }
+    }
+  });
+
   it('presents a complete accessible introduction without relying on a video or canvas', () => {
     const { container } = renderHero();
 

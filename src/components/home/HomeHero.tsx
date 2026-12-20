@@ -71,7 +71,19 @@ export default function HomeHero() {
   // A portrait source that failed to load (a dropped request) falls back to the
   // PNG cutout, as ResponsiveImage does: the <source>s go and the <img>'s own
   // src is used.
+  const portraitRef = useRef<HTMLImageElement>(null);
   const [portraitFailed, setPortraitFailed] = useState(false);
+  const markPortraitFailed = () => setPortraitFailed(true);
+
+  // The portrait is in the prerendered HTML with a high fetch priority, so a
+  // failed source usually settles before hydration attaches onError, which then
+  // never fires. Look at it once on mount; a failure after that reports
+  // through onError.
+  useEffect(() => {
+    const portrait = portraitRef.current;
+    if (portrait?.complete && portrait.currentSrc && portrait.naturalWidth === 0) markPortraitFailed();
+    // Mount only: once the sources are gone, the PNG reports through onError.
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -165,9 +177,10 @@ export default function HomeHero() {
             {!portraitFailed && <source type="image/avif" srcSet={srcSet(cutout.avif)} sizes={PORTRAIT_SIZES} />}
             {!portraitFailed && <source type="image/webp" srcSet={srcSet(cutout.webp)} sizes={PORTRAIT_SIZES} />}
             <img
+              ref={portraitRef}
               data-hero-portrait
               src={cutout.fallback.src}
-              onError={() => setPortraitFailed(true)}
+              onError={markPortraitFailed}
               width={cutout.width}
               height={cutout.height}
               alt="Christian Perez"
