@@ -13,12 +13,18 @@
  *
  * In CI, the report is uploaded via actions/upload-artifact for trend analysis.
  * Locally, the report is printed to stdout for immediate feedback.
+ *
+ * The report also carries `calibrationMs`, the time this machine takes for a
+ * fixed workload (`scripts/lib/runner-speed.mjs`), measured before the build
+ * starts. The comparison script uses it to tell a slower runner from slower
+ * code.
  */
 
 import { execSync } from 'child_process';
 import { writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join, delimiter } from 'path';
+import { measureRunnerSpeed } from './lib/runner-speed.mjs';
 
 // Steps like `tsc` and `vite build` invoke binaries that live in
 // node_modules/.bin. npm adds that directory to PATH for `npm run` scripts, but
@@ -83,7 +89,9 @@ function formatDuration(ms) {
 }
 
 const startTime = new Date().toISOString();
-console.log(`Build performance tracking started at ${startTime}\n`);
+console.log(`Build performance tracking started at ${startTime}`);
+const calibrationMs = measureRunnerSpeed();
+console.log(`Runner calibration: ${calibrationMs}ms (fixed workload; lower is faster)\n`);
 
 const results = [];
 let totalMs = 0;
@@ -114,6 +122,7 @@ const report = {
   successCount: STEPS.length - failures,
   failureCount: failures,
   nodeVersion: process.version,
+  calibrationMs,
   steps: results.map(({ name, durationMs, success, error }) => ({ name, durationMs, success, error })),
 };
 
