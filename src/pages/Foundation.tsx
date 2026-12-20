@@ -1,15 +1,14 @@
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { SEO } from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
-import NewsletterCTA from '../components/NewsletterCTA';
-import CrossLinkBand from '../components/CrossLinkBand';
+import NextChapter from '../components/page/NextChapter';
 import { typography } from '../utils/typography';
 import { staggerStyle } from '../utils/motion';
 import { foundationFAQs, buildFoundationOrganizationSchema } from '../utils/schemas';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
 import FAQSection from '../components/aeo/FAQSection';
 import Icon from '../components/icons/Icon';
-import { BUTTON_OUTLINE, BUTTON_SOLID, PhotoFrame } from '../components/page/PagePrimitives';
+import { BUTTON_OUTLINE, BUTTON_SOLID, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
 import { CountUp, HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
@@ -165,8 +164,7 @@ const Foundation = () => {
       <section className="band-inverse py-16 md:py-28">
         <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-8 lg:grid-cols-12`}>
           <div className="lg:col-span-5">
-            <Eyebrow className="mb-5">Our Vision</Eyebrow>
-            <DisplayHeading size="lg">What is the Altivum Foundation's vision?</DisplayHeading>
+            <SectionHeading keyword="Vision">What is the Altivum Foundation's vision?</SectionHeading>
           </div>
           <Reveal className="lg:col-span-7 lg:pt-10">
             <p className={STATEMENT}>
@@ -213,8 +211,7 @@ const Foundation = () => {
         <div className={PAGE_CONTAINER}>
           <div className="mb-10 grid gap-6 md:mb-16 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
-              <Eyebrow className="mb-5">Eligible Paths</Eyebrow>
-              <DisplayHeading>What fields does the Foundation fund?</DisplayHeading>
+              <SectionHeading keyword="Fields">What fields does the Foundation fund?</SectionHeading>
             </div>
             <p className="max-w-sm text-ink lg:col-span-4 lg:justify-self-end" style={typography.subtitle}>
               Four fields. Each rewards exactly the skills veterans already have.
@@ -247,8 +244,9 @@ const Foundation = () => {
       <section className="band-inverse py-16 md:py-28">
         <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-8 lg:grid-cols-12`}>
           <div className="lg:col-span-5">
-            <Eyebrow className="mb-5">Founder &amp; President</Eyebrow>
-            <DisplayHeading size="lg">Why did I build the Foundation?</DisplayHeading>
+            <SectionHeading eyebrow="Founder & President" keyword="Origin">
+              Why did I build the Foundation?
+            </SectionHeading>
           </div>
           <div className="lg:col-span-6 lg:col-start-7 lg:pt-10">
             <div className="max-w-[38em] space-y-5">
@@ -284,7 +282,9 @@ const Foundation = () => {
       {/* CTA */}
       <section className="bg-canvas py-16 md:py-28">
         <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-10 lg:grid-cols-12 lg:items-end`}>
-          <DisplayHeading className="lg:col-span-8">Ready to invest in a veteran's future?</DisplayHeading>
+          <SectionHeading keyword="Invest" className="lg:col-span-8">
+            Ready to invest in a veteran's future?
+          </SectionHeading>
           <div className="lg:col-span-4">
             <p className="mb-2 text-ink" style={typography.subtitle}>
               Every contribution is tax-deductible.
@@ -306,33 +306,19 @@ const Foundation = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={foundationFAQs} align="page" />
 
-      <NewsletterCTA
-        source="foundation"
-        heading="Want to follow the Foundation?"
-        blurb="Updates on veteran grants, program launches, and partnerships. We email rarely and never share your address."
-      />
-
-      <CrossLinkBand
-        heading="Want to explore more?"
-        eyebrow="Keep exploring"
-        links={[
-          {
-            to: '/altivum',
-            label: 'Altivum Inc.',
-            description:
-              'The public benefit corporation whose mission the Foundation extends into veteran opportunity.',
-          },
-          {
-            to: '/about',
-            label: 'About Christian',
-            description: "The Green Beret-to-founder story behind the Foundation's mission.",
-          },
-          {
-            to: '/beyond-the-assessment',
-            label: 'Beyond the Assessment',
-            description:
-              "Christian's book on leadership, resilience, and the intangibles that define high-stakes success.",
-          },
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/foundation"
+        newsletter={{
+          source: 'foundation',
+          heading: 'Want to follow the Foundation?',
+          blurb:
+            'Updates on veteran grants, program launches, and partnerships. We email rarely and never share your address.',
+        }}
+        related={[
+          { to: '/altivum', label: 'Altivum Inc.' },
+          { to: '/about', label: 'About Christian' },
+          { to: '/beyond-the-assessment', label: 'Beyond the Assessment' },
         ]}
       />
     </div>

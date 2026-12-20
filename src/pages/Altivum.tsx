@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { SEO } from '../components/SEO';
-import NewsletterCTA from '../components/NewsletterCTA';
-import CrossLinkBand from '../components/CrossLinkBand';
+import NextChapter from '../components/page/NextChapter';
 import ResponsiveImage from '../components/ResponsiveImage';
 import awsPartnerLogo from '../assets/aws-partner-dark.png?responsive';
 import { typography } from '../utils/typography';
@@ -11,9 +10,9 @@ import FAQSection from '../components/aeo/FAQSection';
 import MobileCollapse from '../components/MobileCollapse';
 import SplitReveal from '../components/SplitReveal';
 import Icon from '../components/icons/Icon';
-import { BUTTON_OUTLINE, BUTTON_SOLID, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
+import { BUTTON_OUTLINE, BUTTON_SOLID, PageHero, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
-import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
+import { DisplayHeading, ROW, STATEMENT } from '../components/page/EditorialBlocks';
 import { Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY, SUPPORTING_IMAGERY } from '../data/imagery';
@@ -265,8 +264,7 @@ const Altivum = () => {
         <div className={PAGE_CONTAINER}>
           <div className="mb-10 grid gap-6 md:mb-16 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
-              <Eyebrow className="mb-5">Structure</Eyebrow>
-              <DisplayHeading>What is the Altivum ecosystem?</DisplayHeading>
+              <SectionHeading keyword="Structure">What is the Altivum ecosystem?</SectionHeading>
             </div>
             <p className="max-w-sm text-ink lg:col-span-4 lg:justify-self-end" style={typography.subtitle}>
               A unified structure designed for impact
@@ -314,10 +312,9 @@ const Altivum = () => {
       {/* Founder journey: the founder's Special Forces years hold still while the three entries scroll past. */}
       <section className="bg-canvas py-16 md:py-28">
         <div className={PAGE_CONTAINER}>
-          <Eyebrow className="mb-5">Founder</Eyebrow>
-          <DisplayHeading className="mb-12 max-w-[14em] md:mb-20">
+          <SectionHeading keyword="Founder" className="mb-12 max-w-5xl md:mb-20">
             What is Christian Perez's founder journey?
-          </DisplayHeading>
+          </SectionHeading>
 
           <div className="grid gap-x-10 gap-y-14 lg:grid-cols-12">
             <div className="lg:col-span-4">
@@ -384,11 +381,7 @@ const Altivum = () => {
         </span>
         <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-8 lg:grid-cols-12`}>
           <div className="lg:col-span-5">
-            <p className="label-mono mb-5 flex items-center gap-3 text-ink">
-              <span aria-hidden="true" className="h-px w-8 bg-ink" />
-              Mission
-            </p>
-            <DisplayHeading size="lg">What is Altivum's mission?</DisplayHeading>
+            <SectionHeading keyword="Mission">What is Altivum's mission?</SectionHeading>
           </div>
           <SplitReveal as="p" className={`${STATEMENT} lg:col-span-7 lg:pt-10`}>
             To engineer artificial intelligence systems that empower people and organizations to adapt and excel. From
@@ -401,10 +394,9 @@ const Altivum = () => {
       {/* Imperatives */}
       <section className="band-inverse py-16 md:py-28">
         <div className={PAGE_CONTAINER}>
-          <Eyebrow className="mb-5">Imperatives</Eyebrow>
-          <DisplayHeading as="h3" size="lg" className="mb-10 md:mb-16">
+          <SectionHeading as="h3" keyword="Imperatives" className="mb-10 md:mb-16">
             What are Altivum's imperatives?
-          </DisplayHeading>
+          </SectionHeading>
           <Reveal as="ol" className="list-none border-t border-ink/20">
             {IMPERATIVES.map((imperative, index) => (
               <li key={imperative.title} className={ROW}>
@@ -428,7 +420,9 @@ const Altivum = () => {
       {/* Learn more */}
       <section className="bg-canvas py-16 md:py-28">
         <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-10 lg:grid-cols-12 lg:items-end`}>
-          <DisplayHeading className="lg:col-span-8">Want to learn more about Altivum?</DisplayHeading>
+          <SectionHeading keyword="Connect" className="lg:col-span-8">
+            Want to learn more about Altivum?
+          </SectionHeading>
           <div className="flex flex-col gap-3 lg:col-span-4">
             <a
               href="https://altivum.ai"
@@ -457,32 +451,19 @@ const Altivum = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={altivumFAQs} align="page" />
 
-      <NewsletterCTA
-        source="altivum"
-        heading="Follow Altivum's build"
-        blurb="I share field notes on engineering AI systems, veteran opportunity, and the road from Special Operations to startup life. Get new pieces in your inbox."
-      />
-
-      <CrossLinkBand
-        heading="Explore more"
-        eyebrow="Keep exploring"
-        links={[
-          {
-            to: '/foundation',
-            label: 'Altivum Foundation',
-            description:
-              'The nonprofit arm investing in veteran futures across cloud, AI, robotics, and cybersecurity.',
-          },
-          {
-            to: '/aws',
-            label: 'AWS Work',
-            description: "Christian's AWS Community Builder practice in AI engineering and cloud-native architecture.",
-          },
-          {
-            to: '/about',
-            label: 'About Christian',
-            description: 'The journey from Green Beret medic to founder and CEO of Altivum Inc.',
-          },
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/altivum"
+        newsletter={{
+          source: 'altivum',
+          heading: "Follow Altivum's build",
+          blurb:
+            'I share field notes on engineering AI systems, veteran opportunity, and the road from Special Operations to startup life. Get new pieces in your inbox.',
+        }}
+        related={[
+          { to: '/foundation', label: 'Altivum Foundation' },
+          { to: '/aws', label: 'AWS Work' },
+          { to: '/about', label: 'About Christian' },
         ]}
       />
     </div>

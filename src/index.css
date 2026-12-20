@@ -927,6 +927,49 @@ select:focus:not(:focus-visible) {
   }
 }
 
+/* ── Poster keywords ────────────────────────────────────────────────────────
+   src/components/page/PosterKeyword.tsx: one short word at display scale over
+   a question heading (SectionHeading and NumberedQA take it as `keyword`). The
+   scope ([data-keyword-scope], 'band' or 'row') is the heading's wrapper; the
+   word ([data-poster-keyword]) and the heading ([data-keyword-target]) are its
+   children.
+
+   The word never wraps, so it is sized to fit its column as well as to its
+   scale: about 0.62em per capital at the display stretch, from
+   --keyword-chars (its length, set inline), against the scope's width in
+   container units. Unregistered custom properties keep their tokens until
+   they are used, so 100cqi resolves on the children, against the scope.
+
+   The heading is the fragment target (its id is the anchor), and the word
+   sits above it, so its scroll margin is everything above it in the scope:
+   --keyword-above (the eyebrow row, when the scope has one), the word's line
+   (type-display's 0.86 line height) and the gap under it. An anchor lands the
+   word, not the heading, on the scroll-padding line. */
+[data-keyword-scope] {
+  --keyword-max: clamp(3.5rem, 1rem + 9vw, 10rem);
+  --keyword-gap: 0.75rem;
+  --keyword-size: var(--keyword-max);
+}
+[data-keyword-scope='row'] {
+  --keyword-max: clamp(2.75rem, 1.5rem + 3.6vw, 5.5rem);
+  --keyword-gap: 0.5rem;
+}
+@supports (container-type: inline-size) {
+  [data-keyword-scope] {
+    container-type: inline-size;
+    --keyword-size: min(var(--keyword-max), 100cqi / (var(--keyword-chars, 8) * 0.62));
+  }
+}
+[data-poster-keyword] {
+  font-size: var(--keyword-size);
+  line-height: 0.86;
+  white-space: nowrap;
+  margin-bottom: var(--keyword-gap);
+}
+[data-keyword-scope] > [data-keyword-target] {
+  scroll-margin-top: calc(var(--keyword-above, 0px) + 0.86 * var(--keyword-size) + var(--keyword-gap));
+}
+
 /* ── ChapterStory: the About biography ─────────────────────────────────────
    src/components/about/ChapterStory.tsx. The markup is one column of chapters,
    each photograph above its text on phones and beside it from md: what reduced

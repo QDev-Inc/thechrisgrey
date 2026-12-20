@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Claude from '../../pages/Claude';
@@ -250,22 +250,21 @@ describe('Claude Page Integration', () => {
     });
   });
 
-  describe('Newsletter CTA + cross-link band', () => {
-    it('mounts the NewsletterCTA with an email input and subscribe control', () => {
+  describe('Ending: newsletter and next chapter', () => {
+    it('keeps the newsletter signup', () => {
       renderClaude();
       expect(screen.getByPlaceholderText('Enter your email address')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /subscribe/i })).toBeInTheDocument();
     });
 
-    it('renders a cross-link band with at least two internal links to related pages', () => {
+    it('leads on to the next chapter and keeps the related pages reachable', () => {
       renderClaude();
-      const nav = screen.getByRole('navigation', { name: /explore more/i });
-      const anchors = nav.querySelectorAll('a[href]');
-      expect(anchors.length).toBeGreaterThanOrEqual(2);
-      const hrefs = Array.from(anchors).map((a) => a.getAttribute('href'));
-      hrefs.forEach((href) => {
-        expect(href).toMatch(/^\//);
-      });
+      const nav = screen.getByRole('navigation', { name: /keep reading/i });
+      expect(within(nav).getByRole('link', { name: /^next chapter/i })).toHaveAttribute('href', '/podcast');
+      const hrefs = within(nav)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href'));
+      expect(hrefs).toEqual(expect.arrayContaining(['/aws', '/altivum', '/about']));
       expect(hrefs).not.toContain('/claude');
     });
   });

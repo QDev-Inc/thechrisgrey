@@ -4,7 +4,10 @@ import Breadcrumbs from '../Breadcrumbs';
 import DirectAnswerSummary from '../aeo/DirectAnswerSummary';
 import { slugify } from '../../utils/slugify';
 import { staggerStyle } from '../../utils/motion';
+import { typography } from '../../utils/typography';
 import { PAGE_CONTAINER } from './pageContainer';
+import { PosterKeyword } from './PosterKeyword';
+import { KEYWORD_TARGET, keywordScope } from './keywordScope';
 import { RuleDraw } from './ScrollMotion';
 import { useMotionScope, useScrollReveal } from './scrollReveal';
 import { PosterHero } from './PosterHero';
@@ -51,7 +54,17 @@ interface SectionHeadingProps {
   as?: 'h2' | 'h3';
   id?: string;
   className?: string;
+  /**
+   * A short poster word set at display scale above the heading, which then
+   * drops to sectionHeader size. For a band whose heading is a question, so
+   * it reads as a poster rather than an FAQ. Decoration only: aria-hidden,
+   * and the heading's text, level and id are unchanged (see PosterKeyword).
+   */
+  keyword?: string;
 }
+
+/** The eyebrow row above every SectionHeading: h-4 + mb-3, which its scroll margin matches. */
+const EYEBROW_ROW_HEIGHT = '1.75rem';
 
 /**
  * Short section heading with an optional eyebrow. The id is the slug of the
@@ -61,21 +74,53 @@ interface SectionHeadingProps {
  * The heading is the fragment target, and its scroll margin is exactly the
  * eyebrow row above it (h-4 + mb-3 = scroll-mt-7), so an in-page link lands
  * the eyebrow on the anchor line under the nav instead of hiding it there.
+ * With a `keyword`, the margin also covers the word (src/index.css, "Poster
+ * keywords").
  */
-export const SectionHeading = ({ eyebrow, children, as: Tag = 'h2', id, className = '' }: SectionHeadingProps) => (
-  <div className={className}>
+export const SectionHeading = ({
+  eyebrow,
+  children,
+  as: Tag = 'h2',
+  id,
+  className = '',
+  keyword,
+}: SectionHeadingProps) => {
+  const eyebrowRow = (
     <div className="mb-3 flex h-4 max-w-xl items-center gap-4">
       {eyebrow && <p className={`${EYEBROW} shrink-0`}>{eyebrow}</p>}
       <RuleDraw className="min-w-8 flex-1" />
     </div>
-    <Tag
-      id={id ?? slugify(children)}
-      className="scroll-mt-7 type-display text-balance text-[2.5rem] leading-[0.92] text-ink md:text-[3.5rem]"
-    >
-      {children}
-    </Tag>
-  </div>
-);
+  );
+
+  if (keyword) {
+    return (
+      <div {...keywordScope(keyword, 'band', EYEBROW_ROW_HEIGHT)} className={className}>
+        {eyebrowRow}
+        <PosterKeyword>{keyword}</PosterKeyword>
+        <Tag
+          {...KEYWORD_TARGET}
+          id={id ?? slugify(children)}
+          className="text-balance text-ink"
+          style={typography.sectionHeader}
+        >
+          {children}
+        </Tag>
+      </div>
+    );
+  }
+
+  return (
+    <div className={className}>
+      {eyebrowRow}
+      <Tag
+        id={id ?? slugify(children)}
+        className="scroll-mt-7 type-display text-balance text-[2.5rem] leading-[0.92] text-ink md:text-[3.5rem]"
+      >
+        {children}
+      </Tag>
+    </div>
+  );
+};
 
 interface PhotoFrameProps {
   src: ResponsiveImageSource;

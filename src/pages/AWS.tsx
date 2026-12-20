@@ -1,6 +1,5 @@
 import { SEO } from '../components/SEO';
-import NewsletterCTA from '../components/NewsletterCTA';
-import CrossLinkBand from '../components/CrossLinkBand';
+import NextChapter from '../components/page/NextChapter';
 import { buildWebPageSchema, buildCredentialSchema, awsFAQs } from '../utils/schemas';
 import { IMAGERY } from '../data/imagery';
 import { ogImageForUrl } from '../utils/ogCards';
@@ -129,18 +128,18 @@ const AWS = () => {
       {/* The program, the track and what it means: three numbered questions. */}
       <section className="band-inverse py-6 md:py-10">
         <div className={PAGE_CONTAINER}>
-          <NumberedQA index={0} question="What is the AWS Community Builders program?">
+          <NumberedQA index={0} keyword="Program" question="What is the AWS Community Builders program?">
             The <span className="text-ink">AWS Community Builders</span> program provides technical resources,
             mentorship, and networking opportunities to AWS enthusiasts and emerging thought leaders who are passionate
             about sharing knowledge and connecting with the technical community.
           </NumberedQA>
-          <NumberedQA index={1} question="How did Christian join the AI Engineering track?">
+          <NumberedQA index={1} keyword="Track" question="How did Christian join the AI Engineering track?">
             I was accepted into the program under the <span className="text-accent">AI Engineering</span> track,
             reflecting the work I do every day at <span className="text-ink">Altivum Inc.</span> — building production
             AI systems on AWS, from RAG-powered conversational agents to serverless inference pipelines and intelligent
             document processing.
           </NumberedQA>
-          <NumberedQA index={2} question="What does being a Community Builder mean?">
+          <NumberedQA index={2} keyword="Builder" question="What does being a Community Builder mean?">
             This isn't a certification or a partnership. It's a{' '}
             <span className="text-ink">recognition of builders</span> — people who are actively creating, learning, and
             sharing in the AWS ecosystem. For me, it's an extension of the same mission: translating complex cloud and
@@ -162,32 +161,19 @@ const AWS = () => {
           so the DOM text and structured data agree (VAL-AEO-004, VAL-SD-007). */}
       <FAQSection faqs={awsFAQs} align="page" />
 
-      <NewsletterCTA
-        source="aws"
-        heading="Stay sharp on AWS + AI"
-        blurb="Field notes on building with Amazon Bedrock, serverless, and agentic AI on AWS. No spam; unsubscribe anytime."
-      />
-
-      <CrossLinkBand
-        heading="Explore more"
-        eyebrow="Keep exploring"
-        links={[
-          {
-            to: '/claude',
-            label: 'Claude in Production',
-            description:
-              "How Christian ships agentic systems with Anthropic's Claude and the Anthropic Academy certifications behind them.",
-          },
-          {
-            to: '/altivum',
-            label: 'Altivum Inc.',
-            description: 'The veteran-founded firm where this AWS work becomes production AI for real-world missions.',
-          },
-          {
-            to: '/about',
-            label: 'About Christian',
-            description: 'From Special Forces medic (18D) to AWS Community Builder in AI engineering.',
-          },
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/aws"
+        newsletter={{
+          source: 'aws',
+          heading: 'Stay sharp on AWS + AI',
+          blurb:
+            'Field notes on building with Amazon Bedrock, serverless, and agentic AI on AWS. No spam; unsubscribe anytime.',
+        }}
+        related={[
+          { to: '/claude', label: 'Claude in Production' },
+          { to: '/altivum', label: 'Altivum Inc.' },
+          { to: '/about', label: 'About Christian' },
         ]}
       />
     </div>

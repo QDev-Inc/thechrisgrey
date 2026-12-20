@@ -40,7 +40,7 @@ import {
 } from '../data/podcastEpisodes';
 import EpisodeCard from '../components/EpisodeCard';
 import AskTheVector from '../components/podcast/AskTheVector';
-import NewsletterCTA from '../components/NewsletterCTA';
+import NextChapter from '../components/page/NextChapter';
 import YouTubeFacade from '../components/YouTubeFacade';
 import SpotifyFacade from '../components/SpotifyFacade';
 import { podcastClient, PODCAST_GUESTS_QUERY, classifySanityError, isPodcastGuestArray } from '../sanity';
@@ -403,10 +403,14 @@ const Podcast = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={podcastFAQs} align="page" />
 
-      <NewsletterCTA
-        source="podcast"
-        heading="Get new episodes in your inbox"
-        blurb="Prefer email? Subscribe and I'll send a note when a new episode of The Vector Podcast drops."
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/podcast"
+        newsletter={{
+          source: 'podcast',
+          heading: 'Get new episodes in your inbox',
+          blurb: "Prefer email? Subscribe and I'll send a note when a new episode of The Vector Podcast drops.",
+        }}
       />
     </div>
   );

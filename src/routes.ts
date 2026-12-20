@@ -479,3 +479,38 @@ export function navigationBadgeForPath(path: string): NavigationBadge | undefine
   }
   return undefined;
 }
+
+/** One inner page in the site's reading order (`CHAPTERS`). */
+export interface Chapter {
+  /** A `ROUTES` path. */
+  path: string;
+  /** The page's name, as the link to it from the chapter before sets it. */
+  title: string;
+}
+
+/**
+ * The inner pages in reading order. Each one ends with a NextChapter band
+ * (src/components/page/NextChapter.tsx) that links forward to the page after
+ * it, and the last links back to the first, so a visitor can read the site
+ * through. The order is the About menu's, without pages that are not yet open
+ * to everyone (a `badge`), then the podcast, which the menu lists at the top
+ * level because it is media rather than biography. routes.test.ts checks that
+ * every page here ends with that band and that no other page does.
+ */
+export const CHAPTERS: readonly Chapter[] = [
+  ...NAVIGATION_CONFIG.aboutDropdown
+    .filter((item) => item.badge === undefined)
+    .map(({ path, label }) => ({ path, title: label })),
+  { path: '/podcast', title: 'The Vector Podcast' },
+];
+
+/**
+ * The chapter after `path` and its 1-based place in `CHAPTERS` (the last
+ * chapter's is the first), or undefined when `path` is not a chapter.
+ */
+export function chapterAfter(path: string): { chapter: Chapter; position: number } | undefined {
+  const index = CHAPTERS.findIndex((chapter) => chapter.path === path);
+  if (index === -1) return undefined;
+  const next = (index + 1) % CHAPTERS.length;
+  return { chapter: CHAPTERS[next], position: next + 1 };
+}

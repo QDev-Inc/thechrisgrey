@@ -3,7 +3,7 @@ import { SEO } from '../components/SEO';
 import Icon from '../components/icons/Icon';
 import { typography } from '../utils/typography';
 import { aboutFAQs, buildProfilePageSchema } from '../utils/schemas';
-import NewsletterCTA from '../components/NewsletterCTA';
+import NextChapter from '../components/page/NextChapter';
 import Credentials from '../components/Credentials';
 import FAQSection from '../components/aeo/FAQSection';
 import { BUTTON_OUTLINE, BUTTON_QUIET, PageHero, SectionBand } from '../components/page/PagePrimitives';
@@ -219,10 +219,15 @@ const About = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={aboutFAQs} align="page" />
 
-      <NewsletterCTA
-        source="about"
-        heading="Want to follow Christian's work?"
-        blurb="I write about building with AI, the road from the military to tech, and lessons in leadership. Get new pieces in your inbox."
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/about"
+        newsletter={{
+          source: 'about',
+          heading: "Want to follow Christian's work?",
+          blurb:
+            'I write about building with AI, the road from the military to tech, and lessons in leadership. Get new pieces in your inbox.',
+        }}
       />
     </div>
   );
