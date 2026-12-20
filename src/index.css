@@ -781,8 +781,8 @@ select:focus:not(:focus-visible) {
      counts are set inline (--poster-back-chars, --poster-front-chars), and
      0.56em is about one character's advance in Archivo at the poster's width
      (70%) and weight (900). Caps keep a short word from turning into a wall,
-     and svh caps keep both lines inside a short or landscape window: 20svh
-     and 18svh below lg, where the lines share the screen with the black
+     and svh caps keep both lines inside a short or landscape window: 24svh
+     and 20svh below lg, where the lines share the screen with the black
      block, 30svh and 26svh from lg, where the band is the viewport's height.
    - --poster-width is the picture's frame, the width PosterHero's `sizes`
      states (POSTER_FRAMES in posterLayout.ts). The picture is drawn at that
@@ -814,7 +814,10 @@ select:focus:not(:focus-visible) {
      line and stops halfway down the front line: the composition is 0.48 of
      the back line's size, then the picture, then 0.4 of the front line's, and
      the lines' 0.8em boxes clear each other when the picture is at least
-     0.32 back + 0.4 front. --poster-floor is that plus 0.5rem. The
+     0.32 back + 0.4 front. PosterHero's scroll drift then carries the back
+     line down by 28% of its 0.8em box (0.224 back) while the front line only
+     slides sideways, so --poster-floor is 0.544 back + 0.4 front + 0.5rem:
+     the lines stay apart through the drift, not only at rest. The
      composition is built on --poster-span, the larger of the picture and the
      floor, with the picture at the span's foot, so the lines hold apart by
      construction, even where a frame is narrower than the floor (the 248px
@@ -845,7 +848,8 @@ select:focus:not(:focus-visible) {
   --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw, 24svh);
   --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 26cqw, 20svh);
   --poster-lines: calc(var(--poster-back) * 0.48 + var(--poster-front) * 0.4);
-  --poster-floor: calc(var(--poster-back) * 0.32 + var(--poster-front) * 0.4 + 0.5rem);
+  /* 0.32 at rest + 0.224 for the back line's drift (yPercent 28 of 0.8em, PosterHero.tsx). */
+  --poster-floor: calc(var(--poster-back) * 0.544 + var(--poster-front) * 0.4 + 0.5rem);
   --poster-room: calc(100svh - 17rem - var(--poster-lines));
   --poster-presence: 40svh;
   --poster-picture: min(var(--poster-width), max(var(--poster-room), var(--poster-presence), var(--poster-floor)));

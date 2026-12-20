@@ -43,8 +43,8 @@ const PosterLine = ({ text, line, order }: { text: string; line: 'back' | 'front
  * front of it, as "Christian" and "Perez" do on the homepage. The eyebrow,
  * the direct-answer summary and the actions sit on black: a block under the
  * composition on phones and tablets, a column down the band's right edge from
- * lg. The summary starts inside the first screen on every portrait phone and
- * is whole inside it on a 390x844 phone and from lg.
+ * lg. The summary starts inside the first screen on portrait phones down to
+ * 360x640 and is whole inside it on a 390x844 phone and from lg.
  *
  * The h1 is real text: the two lines are the title's own words, with any
  * screen-reader-only prefix and suffix around them. Its entrance is CSS (the
@@ -97,6 +97,7 @@ export function PosterHero({
     // sinks a little, while the band scrolls away.
     const context = gsap.context(() => {
       const drift = { trigger: band, start: 'top top', end: 'bottom top', scrub: 0.6 };
+      // yPercent 28 is in --poster-floor (index.css): change both together.
       gsap.to('[data-poster-back]', { yPercent: 28, ease: 'none', scrollTrigger: drift });
       gsap.to('[data-poster-front]', { xPercent: -9, ease: 'none', scrollTrigger: drift });
       gsap.to('[data-poster-figure]', { yPercent: 7, ease: 'none', scrollTrigger: drift });
