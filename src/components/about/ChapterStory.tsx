@@ -181,7 +181,7 @@ export const ChapterStory = ({ chapters, className = '' }: ChapterStoryProps) =>
                 data-chapter-placeholder
                 className="band-signal relative aspect-[4/5] overflow-hidden"
               >
-                <span className="plus-grid absolute inset-0 [--plus-color:rgb(0_0_0/0.35)]" />
+                <span className="plus-grid absolute inset-0 [--plus-color:color-mix(in_oklab,var(--color-accent)_35%,transparent)]" />
                 <span className="type-display relative block p-6 text-[clamp(3.5rem,1rem+6vw,8.5rem)] leading-[0.85] text-ink">
                   {chapter.title}
                 </span>
