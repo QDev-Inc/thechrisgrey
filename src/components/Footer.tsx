@@ -14,10 +14,14 @@ const LINK_CLASS =
 const HEADING_CLASS = 'label-mono mb-3 text-muted';
 const OUTBOUND = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
+/** Said after an outbound link's label, so a screen reader knows a new tab opens. */
+const NEW_TAB_NOTICE = <span className="sr-only"> (opens in a new tab)</span>;
+
 /** An outbound link: new tab, with the site's north-east arrow. */
 const ExternalLink = ({ href, children }: { href: string; children: string }) => (
   <a href={href} {...OUTBOUND} className={LINK_CLASS}>
     {children}
+    {NEW_TAB_NOTICE}
     <Icon name="north_east" className="text-base text-muted" />
   </a>
 );
@@ -77,6 +81,7 @@ const Footer = () => {
               <li>
                 <a href="/rss.xml" {...OUTBOUND} className={LINK_CLASS}>
                   RSS Feed
+                  {NEW_TAB_NOTICE}
                 </a>
               </li>
             </ul>

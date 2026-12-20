@@ -27,11 +27,19 @@ const number = (index: number) => String(index + 1).padStart(2, '0');
 const DESKTOP_OUTBOUND = { arrowSize: 'text-[1.1em]', layout: 'inline-flex items-center gap-1.5' };
 const MOBILE_OUTBOUND = { arrowSize: 'text-[0.6em]', layout: '' };
 
-/** The page regions the mobile sheet covers; inert while it is open. */
+/**
+ * The page regions the mobile sheet covers; inert while it is open. The chat
+ * widget (its launcher, and its panel when open) sits outside <main> and the
+ * footer as a fixed layer of its own, so it is listed too: otherwise it stayed
+ * operable, and reachable by a screen reader's virtual cursor, beside a sheet
+ * that traps focus.
+ */
 const backgroundRegions = () =>
-  [document.getElementById('main-content'), document.querySelector('footer[data-vt-persist="footer"]')].filter(
-    (el): el is HTMLElement => el !== null,
-  );
+  [
+    document.getElementById('main-content'),
+    document.querySelector('footer[data-vt-persist="footer"]'),
+    document.querySelector('[data-vt-persist="chat-widget"]'),
+  ].filter((el): el is HTMLElement => el !== null);
 
 const Navigation = () => {
   const location = useLocation();
@@ -204,6 +212,7 @@ const Navigation = () => {
           className={`group ${className(false)} ${layout}`}
         >
           {item.label}
+          <span className="sr-only"> (opens in a new tab)</span>
           <Icon
             name="north_east"
             className={`${arrowSize} transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5`}
@@ -372,12 +381,16 @@ const Navigation = () => {
           </div>
         </div>
 
-        {/* Mobile Navigation: a full sheet of display type under the bar. */}
+        {/* Mobile Navigation: a full sheet of display type under the bar. It
+            is always as tall as the viewport below the bar (and above the
+            consent strip), not as tall as its links: on a tablet in portrait
+            the links end well above the bottom edge, and the page showed
+            through below them. */}
         {isMobileMenuOpen && (
           <div
             id={MOBILE_MENU_ID}
             data-lenis-prevent
-            className="max-h-[calc(100svh-var(--nav-height)-var(--consent-bottom,0px))] overflow-y-auto overscroll-contain border-t border-ink/15 bg-canvas px-5 pb-10 sm:px-8 lg:hidden"
+            className="h-[calc(100svh-var(--nav-height)-var(--consent-bottom,0px))] overflow-y-auto overscroll-contain border-t border-ink/15 bg-canvas px-5 pb-10 sm:px-8 lg:hidden"
           >
             <div className="flex flex-col">
               {NAV_ITEMS.map((item) =>

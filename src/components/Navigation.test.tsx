@@ -67,6 +67,9 @@ const renderNav = (path = '/about') =>
         <footer data-vt-persist="footer">
           <a href="#y">Footer link</a>
         </footer>
+        <div data-vt-persist="chat-widget">
+          <button type="button">Open chat</button>
+        </div>
       </MemoryRouter>
     </LenisContext.Provider>,
   );
@@ -169,6 +172,25 @@ describe('Navigation: mobile sheet', () => {
     expect(lenis.start).toHaveBeenCalledTimes(1);
   });
 
+  it('makes the chat launcher inert while open, since it sits outside <main> and the footer', () => {
+    renderNav();
+    const widget = document.querySelector<HTMLElement>('[data-vt-persist="chat-widget"]')!;
+    expect(widget).not.toHaveAttribute('inert');
+
+    openMenu();
+    expect(widget).toHaveAttribute('inert');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(widget).not.toHaveAttribute('inert');
+  });
+
+  it('sizes the sheet to the viewport below the bar, not to its links', () => {
+    renderNav();
+    openMenu();
+    expect(sheet()!.className).toContain('h-[calc(100svh-var(--nav-height)-var(--consent-bottom,0px))]');
+    expect(sheet()!.className).not.toContain('max-h-');
+  });
+
   it('closes when a sheet link is followed, releasing the page before it navigates', () => {
     renderNav();
     openMenu();
@@ -204,7 +226,7 @@ describe('Navigation: mobile sheet', () => {
     renderNav();
     openMenu();
     const scope = within(sheet()!);
-    const qdev = scope.getByRole('link', { name: 'QDEV INC' });
+    const qdev = scope.getByRole('link', { name: /^QDEV INC ?\(opens in a new tab\)$/ });
     expect(qdev).toHaveAttribute('href', 'https://quantumdev.io');
     expect(qdev).toHaveAttribute('target', '_blank');
     expect(qdev).toHaveAttribute('rel', 'noopener noreferrer');
@@ -282,7 +304,7 @@ describe('Navigation: desktop bar and About menu', () => {
 
   it('has QDEV INC in the bar as an outbound link that opens in a new tab', () => {
     renderNav('/blog');
-    const [qdev] = screen.getAllByRole('link', { name: 'QDEV INC' });
+    const [qdev] = screen.getAllByRole('link', { name: /^QDEV INC ?\(opens in a new tab\)$/ });
     expect(qdev).toHaveAttribute('href', 'https://quantumdev.io');
     expect(qdev).toHaveAttribute('target', '_blank');
   });

@@ -18,25 +18,29 @@ const renderFooter = () =>
 /** The list under a column heading. */
 const column = (heading: string) => within(screen.getByRole('heading', { name: heading }).parentElement!);
 
+/** An outbound link's accessible name: its label, then the sr-only new-tab notice. */
+const outbound = (label: string) =>
+  new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ?\\(opens in a new tab\\)$`);
+
 describe('Footer', () => {
   it('lists every top-level page but Home under Site, from NAVIGATION_CONFIG, plus the RSS feed', () => {
     renderFooter();
     const site = column('Site');
     for (const item of NAVIGATION_CONFIG.mainNav) {
       if (isExternalNavigationItem(item)) {
-        expect(site.getByRole('link', { name: item.label })).toHaveAttribute('href', item.href);
+        expect(site.getByRole('link', { name: outbound(item.label) })).toHaveAttribute('href', item.href);
       } else if (item.path === '/') {
         expect(site.queryByRole('link', { name: item.label })).toBeNull();
       } else {
         expect(site.getByRole('link', { name: item.label })).toHaveAttribute('href', item.path);
       }
     }
-    expect(site.getByRole('link', { name: 'RSS Feed' })).toHaveAttribute('href', '/rss.xml');
+    expect(site.getByRole('link', { name: outbound('RSS Feed') })).toHaveAttribute('href', '/rss.xml');
   });
 
   it('opens QDEV INC in a new tab', () => {
     renderFooter();
-    const qdev = column('Site').getByRole('link', { name: 'QDEV INC' });
+    const qdev = column('Site').getByRole('link', { name: outbound('QDEV INC') });
     expect(qdev).toHaveAttribute('href', SOCIAL_LINKS.qdev);
     expect(qdev).toHaveAttribute('target', '_blank');
     expect(qdev).toHaveAttribute('rel', 'noopener noreferrer');
@@ -56,12 +60,15 @@ describe('Footer', () => {
     const connect = column('Connect');
     expect(connect.getAllByRole('link')).toHaveLength(FOOTER_SOCIALS.length);
     for (const { label, key } of FOOTER_SOCIALS) {
-      const link = connect.getByRole('link', { name: label });
+      const link = connect.getByRole('link', { name: outbound(label) });
       expect(link).toHaveAttribute('href', SOCIAL_LINKS[key]);
       expect(link).toHaveAttribute('target', '_blank');
     }
-    expect(connect.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', SOCIAL_LINKS.instagram);
-    expect(connect.getByRole('link', { name: 'YouTube' })).toHaveAttribute('href', SOCIAL_LINKS.altivumYouTube);
+    expect(connect.getByRole('link', { name: outbound('Instagram') })).toHaveAttribute('href', SOCIAL_LINKS.instagram);
+    expect(connect.getByRole('link', { name: outbound('YouTube') })).toHaveAttribute(
+      'href',
+      SOCIAL_LINKS.altivumYouTube,
+    );
   });
 
   it('names QDEV INC before Altivum in reading order', () => {
