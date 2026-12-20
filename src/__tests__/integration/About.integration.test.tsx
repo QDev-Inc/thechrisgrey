@@ -19,8 +19,8 @@ const { mockImage } = vi.hoisted(() => ({
 }));
 vi.mock('../../assets/profile1.jpeg?responsive', () => mockImage('chair'));
 vi.mock('../../assets/afg.jpg?responsive', () => mockImage('afg'));
-vi.mock('../../assets/horse-soldier.jpeg?responsive', () => mockImage('horse'));
 vi.mock('../../assets/reading.jpeg?responsive', () => mockImage('reading'));
+vi.mock('../../assets/portrait-studio.jpg?responsive', () => mockImage('studio'));
 
 const renderAbout = () =>
   render(
@@ -66,11 +66,25 @@ describe('About Page Integration', () => {
       expect(screen.getByRole('heading', { level: 2, name: /at my core, i'm a builder/i })).toBeInTheDocument();
     });
 
-    it('shows the service and reading photos with descriptive alt text', () => {
+    it('gives every chapter its own photograph, none of them the hero portrait', () => {
+      const { container } = renderAbout();
+      const chapters = Array.from(container.querySelectorAll('[data-chapter]'));
+      expect(chapters).toHaveLength(3);
+      const photos = chapters.map((chapter) => chapter.querySelector('[data-chapter-photo] img')!);
+      expect(photos.map((img) => img.getAttribute('alt'))).toEqual([
+        expect.stringMatching(/reading a book/i),
+        expect.stringMatching(/snow-covered mountains in Afghanistan/i),
+        expect.stringMatching(/studio portrait/i),
+      ]);
+      const sources = photos.map((img) => img.getAttribute('src'));
+      expect(new Set(sources).size).toBe(3);
+      expect(sources).not.toContain('/mock-chair.jpg');
+    });
+
+    it('opens the story at #boston from the hero', () => {
       renderAbout();
-      expect(screen.getByAltText(/snow-covered mountains in Afghanistan/i)).toBeInTheDocument();
-      expect(screen.getByAltText(/on horseback/i)).toBeInTheDocument();
-      expect(screen.getByAltText(/reading his book/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /read the story/i })).toHaveAttribute('href', '#boston');
+      expect(screen.getByRole('heading', { level: 2, name: 'Boston' })).toHaveAttribute('id', 'boston');
     });
 
     it('links QDEV INC to quantumdev.io', () => {
