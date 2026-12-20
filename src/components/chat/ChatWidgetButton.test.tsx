@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -391,11 +394,14 @@ describe('ChatWidgetButton', () => {
       // visibility:hidden (Tailwind invisible) takes it out of the tab order
       // and the accessibility tree; opacity alone would leave an invisible stop.
       expect(launcher()).toHaveClass('invisible', 'opacity-0');
+      // The "Chat landmark" CSS hides the <aside> around it on this attribute.
+      expect(launcher()).toHaveAttribute('data-stepped-aside');
 
       box.mockReturnValue(SCROLLED_AWAY);
       window.dispatchEvent(new Event('scroll'));
       await nextFrame();
       expect(isHidden()).toBe(false);
+      expect(launcher()).not.toHaveAttribute('data-stepped-aside');
 
       box.mockReturnValue(UNDER_LAUNCHER);
       window.dispatchEvent(new Event('scroll'));
@@ -437,5 +443,14 @@ describe('ChatWidgetButton', () => {
       act(() => screen.getByRole('button').blur());
       expect(isHidden()).toBe(true);
     });
+  });
+});
+
+describe('the chat landmark', () => {
+  it('is hidden with the launcher, so it is never an empty landmark', () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../index.css'), 'utf8');
+    const app = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../App.tsx'), 'utf8');
+    expect(app).toMatch(/<aside aria-label="Chat with Alti" data-chat-landmark="">/);
+    expect(css).toMatch(/\[data-chat-landmark\]:has\(\[data-stepped-aside\]\)\s*\{\s*visibility: hidden;/);
   });
 });

@@ -190,6 +190,10 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
           ? 'invisible opacity-0'
           : 'visible opacity-100 transition-[opacity,visibility] duration-200 motion-reduce:transition-none'
       }`}
+      // Read by the "Chat landmark" CSS in src/index.css, which hides App.tsx's
+      // <aside> too while the launcher is aside, so screen readers' landmark
+      // lists never show an empty "Chat with Alti" region.
+      data-stepped-aside={steppedAside ? '' : undefined}
     >
       <button
         onClick={onClick}

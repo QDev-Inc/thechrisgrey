@@ -601,6 +601,15 @@ html.app-route [data-not-found-snapshot] {
   display: none;
 }
 
+/* Chat landmark: App.tsx's <aside aria-label="Chat with Alti"> holds only the
+   chat launcher while the panel is closed. When the launcher steps aside for a
+   page's own controls (ChatWidgetButton, data-stepped-aside) the landmark is
+   hidden with it, which takes it out of the accessibility tree instead of
+   leaving an empty region in screen readers' landmark lists. */
+[data-chat-landmark]:has([data-stepped-aside]) {
+  visibility: hidden;
+}
+
 /* Lenis smooth scroll */
 html.lenis,
 html.lenis body {
