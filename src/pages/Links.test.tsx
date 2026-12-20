@@ -68,6 +68,8 @@ describe('/links page order', () => {
     expect(within(startHere).queryAllByRole('heading')).toHaveLength(0);
     expect(precedes(container.querySelector('[data-aio-summary]')!, startHere)).toBe(true);
     expect(precedes(startHere, screen.getByRole('navigation', { name: 'Sections on this page' }))).toBe(true);
+    // The chat launcher steps aside rather than covering the rows on a phone.
+    expect(startHere).toHaveAttribute('data-launcher-clearance');
   });
 
   it('jumps to sections that exist, in the order they appear', () => {

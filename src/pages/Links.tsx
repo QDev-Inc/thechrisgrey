@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { SEO } from '../components/SEO';
 import { typography } from '../utils/typography';
 import ViewTransitionLink from '../components/ViewTransitionLink';
@@ -14,6 +14,7 @@ import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
+import { useLauncherClearance } from '../components/chat/launcherClearance';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -103,46 +104,59 @@ const START_HERE: StartHereEntry[] = [
 const START_HERE_ROW =
   'group flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation';
 
-const StartHere = () => (
-  <div className="mt-10 md:mt-16">
-    <p className="label-mono mb-3 text-muted">Start here</p>
-    <ul aria-label="Start here" className="grid border-t border-ink/20 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4">
-      {START_HERE.map((entry) => {
-        const content = (
-          <>
-            <span className="min-w-0 flex-1">
-              <span
-                className="type-display block text-balance text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)]"
-                style={{ lineHeight: 0.95 }}
-              >
-                {entry.label}
+const StartHere = () => {
+  // On a phone the list fills the first screen's bottom edge, where the chat
+  // launcher sits; registering it makes the launcher step aside instead of
+  // covering the rows' arrows (the attribute covers the launcher's first
+  // measurement, before this effect runs).
+  const listRef = useRef<HTMLUListElement>(null);
+  useLauncherClearance(listRef);
+  return (
+    <div className="mt-10 md:mt-16">
+      <p className="label-mono mb-3 text-muted">Start here</p>
+      <ul
+        ref={listRef}
+        data-launcher-clearance=""
+        aria-label="Start here"
+        className="grid border-t border-ink/20 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4"
+      >
+        {START_HERE.map((entry) => {
+          const content = (
+            <>
+              <span className="min-w-0 flex-1">
+                <span
+                  className="type-display block text-balance text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)]"
+                  style={{ lineHeight: 0.95 }}
+                >
+                  {entry.label}
+                </span>
+                <span className="label-mono mt-1 block text-muted">{entry.note}</span>
               </span>
-              <span className="label-mono mt-1 block text-muted">{entry.note}</span>
-            </span>
-            {'href' in entry && NEW_TAB_NOTICE}
-            <Icon
-              name={'href' in entry ? 'north_east' : 'arrow_forward'}
-              className="text-xl transition-transform duration-300 group-hover:translate-x-0.5"
-            />
-          </>
-        );
-        return (
-          <li key={entry.label} className="border-b border-ink/20">
-            {'href' in entry ? (
-              <a href={entry.href} target="_blank" rel="noopener noreferrer" className={START_HERE_ROW}>
-                {content}
-              </a>
-            ) : (
-              <ViewTransitionLink to={entry.to} className={START_HERE_ROW}>
-                {content}
-              </ViewTransitionLink>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  </div>
-);
+              {'href' in entry && NEW_TAB_NOTICE}
+              <Icon
+                name={'href' in entry ? 'north_east' : 'arrow_forward'}
+                className="text-xl transition-transform duration-300 group-hover:translate-x-0.5"
+              />
+            </>
+          );
+          return (
+            <li key={entry.label} className="border-b border-ink/20">
+              {'href' in entry ? (
+                <a href={entry.href} target="_blank" rel="noopener noreferrer" className={START_HERE_ROW}>
+                  {content}
+                </a>
+              ) : (
+                <ViewTransitionLink to={entry.to} className={START_HERE_ROW}>
+                  {content}
+                </ViewTransitionLink>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
 
 /** Section title in the display voice, with a mono count on the right. */
 const IndexHeading = ({ children, count, label }: { children: string; count: number; label: string }) => (
