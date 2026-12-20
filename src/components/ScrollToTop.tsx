@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { FOCUSABLE, useLenisContext } from '../hooks/useLenis';
 
@@ -27,10 +27,20 @@ const ScrollToTop = () => {
   const { pathname, hash, key } = useLocation();
   const navigationType = useNavigationType();
   const { lenis } = useLenisContext();
+  // Lenis is loaded on demand (useLenisInstance), so the instance can arrive
+  // seconds after the visitor's first navigation. It is read through a ref, not
+  // listed as a dependency: its arrival is not a navigation, and re-running the
+  // effect then would scroll a PUSH back to the top (no remembered position)
+  // and pull focus back to <main> after the visitor had scrolled or tabbed on.
+  const lenisRef = useRef(lenis);
+  useLayoutEffect(() => {
+    lenisRef.current = lenis;
+  }, [lenis]);
 
   useLayoutEffect(() => {
     const remembered = navigationType === 'POP' ? positions.get(key) : undefined;
     const restore = () => {
+      const lenis = lenisRef.current;
       // Lenis clamps every target to a scroll limit it refreshes on a 250ms
       // debounce, so after a client navigation it still holds the previous
       // page's height and would land a long page's target (or remembered
@@ -68,7 +78,7 @@ const ScrollToTop = () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', remember);
     };
-  }, [pathname, hash, key, navigationType, lenis]);
+  }, [pathname, hash, key, navigationType]);
 
   return null;
 };
