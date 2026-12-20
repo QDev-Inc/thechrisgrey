@@ -137,7 +137,7 @@ describe('ScrollToTop with a URL fragment', () => {
   });
 
   it('lands it through Lenis when Lenis runs, which honours scroll-padding-top', () => {
-    const lenis = { scrollTo: vi.fn() } as unknown as Lenis;
+    const lenis = { scrollTo: vi.fn(), resize: vi.fn() } as unknown as Lenis;
     render(
       <LenisContext.Provider value={{ lenis, scrollTo: () => {} }}>
         <MemoryRouter initialEntries={firstVisit('/about#boston')}>
@@ -148,6 +148,25 @@ describe('ScrollToTop with a URL fragment', () => {
 
     expect(lenis.scrollTo).toHaveBeenCalledWith(target, { immediate: true });
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('re-measures the page before Lenis lands, so a stale scroll limit cannot clamp it short', () => {
+    // Lenis clamps to a limit refreshed on a 250ms debounce: right after a
+    // client navigation it still holds the previous page's height.
+    const order: string[] = [];
+    const lenis = {
+      resize: vi.fn(() => order.push('resize')),
+      scrollTo: vi.fn(() => order.push('scrollTo')),
+    } as unknown as Lenis;
+    render(
+      <LenisContext.Provider value={{ lenis, scrollTo: () => {} }}>
+        <MemoryRouter initialEntries={firstVisit('/about#boston')}>
+          <ScrollToTop />
+        </MemoryRouter>
+      </LenisContext.Provider>,
+    );
+
+    expect(order.slice(0, 2)).toEqual(['resize', 'scrollTo']);
   });
 
   it('decodes the fragment', () => {

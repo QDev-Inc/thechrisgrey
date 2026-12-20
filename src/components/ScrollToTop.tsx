@@ -31,6 +31,11 @@ const ScrollToTop = () => {
   useLayoutEffect(() => {
     const remembered = navigationType === 'POP' ? positions.get(key) : undefined;
     const restore = () => {
+      // Lenis clamps every target to a scroll limit it refreshes on a 250ms
+      // debounce, so after a client navigation it still holds the previous
+      // page's height and would land a long page's target (or remembered
+      // position) short. Measure the new page first.
+      lenis?.resize();
       const target = remembered === undefined ? fragmentTarget(hash) : null;
       if (target) {
         if (lenis) lenis.scrollTo(target, { immediate: true });
