@@ -28,6 +28,16 @@ const Run = ({ hidden = false }: { hidden?: boolean }) => (
   </ul>
 );
 
+/** Whether focus on `element` is keyboard focus, as the browser's :focus-visible heuristic decides. */
+function isFocusVisible(element: Element): boolean {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    // No :focus-visible (Safari before 15.4), where a click does not focus a button either.
+    return true;
+  }
+}
+
 /** Why the line is held still. It runs only while none of these is true. */
 type Holds = { offscreen: boolean; hover: boolean; focus: boolean; chosen: boolean };
 
@@ -53,9 +63,6 @@ export default function CredentialMarquee() {
   const still = useMotionDisabled();
   const [paused, setPaused] = useState(false);
   const holds = useRef<Holds>({ offscreen: false, hover: false, focus: false, chosen: false });
-  // Set by a pointer press on the toggle, so the focus that press gives it is
-  // not taken for keyboard focus.
-  const pointerPress = useRef(false);
   const apply = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -150,24 +157,24 @@ export default function CredentialMarquee() {
               aria-pressed (a toggle whose label flips between Pause and Play
               would announce a contradiction); the glyph shows what a press
               does next. It sits over the line, not inside it, so resting the
-              mouse on it does not count as hovering the line. */}
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3 sm:pr-5">
+              mouse on it does not count as hovering the line. Docked on its
+              own panel, so the running type stops at a straight hairline
+              instead of showing through beside the button. */}
+          <div className="absolute inset-y-0 right-0 flex items-center border-l border-ink/15 bg-canvas px-3 sm:px-5">
             <button
               type="button"
               aria-label="Pause the credential line"
               aria-pressed={paused}
-              onPointerDown={() => {
-                pointerPress.current = true;
-              }}
-              onFocus={() => {
-                if (!pointerPress.current) {
+              onFocus={(event) => {
+                // Keyboard focus only: the focus a click gives the button
+                // (Chromium, Firefox) is not :focus-visible, and Safari gives
+                // none, so neither holds the line.
+                if (isFocusVisible(event.currentTarget)) {
                   holds.current.focus = true;
                   apply.current();
                 }
-                pointerPress.current = false;
               }}
               onBlur={() => {
-                pointerPress.current = false;
                 holds.current.focus = false;
                 apply.current();
               }}

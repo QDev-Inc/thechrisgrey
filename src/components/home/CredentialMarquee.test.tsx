@@ -50,6 +50,18 @@ const trigger = (): TriggerVars => createTrigger.mock.calls.at(-1)![0];
 const self = (isActive: boolean, velocity = 0): TriggerSelf => ({ isActive, getVelocity: () => velocity });
 const lastPaused = () => loop.paused.mock.calls.at(-1)?.[0];
 
+/**
+ * Focus the toggle as the keyboard (`:focus-visible`) or a mouse press (not)
+ * would; jsdom has no focus-visible heuristic of its own.
+ */
+const focusBy = (element: HTMLElement, input: 'keyboard' | 'pointer') => {
+  const matches = Element.prototype.matches;
+  vi.spyOn(element, 'matches').mockImplementation(function (this: Element, selector: string) {
+    return selector === ':focus-visible' ? input === 'keyboard' : matches.call(this, selector);
+  });
+  fireEvent.focus(element);
+};
+
 describe('CredentialMarquee', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -129,13 +141,13 @@ describe('CredentialMarquee', () => {
     trigger().onRefresh(self(true));
     const toggle = screen.getByRole('button', { name: 'Pause the credential line' });
 
-    fireEvent.focus(toggle);
+    focusBy(toggle, 'keyboard');
     expect(lastPaused()).toBe(true);
     fireEvent.blur(toggle);
     expect(lastPaused()).toBe(false);
 
     // Pressing it is the visitor's choice and supersedes the focus hold, both ways.
-    fireEvent.focus(toggle);
+    focusBy(toggle, 'keyboard');
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(lastPaused()).toBe(true);
@@ -151,13 +163,17 @@ describe('CredentialMarquee', () => {
     trigger().onRefresh(self(true));
     const toggle = screen.getByRole('button', { name: 'Pause the credential line' });
 
-    fireEvent.pointerDown(toggle, { pointerType: 'mouse' });
-    fireEvent.focus(toggle);
+    focusBy(toggle, 'pointer');
     expect(lastPaused()).toBe(false);
     fireEvent.click(toggle);
     expect(lastPaused()).toBe(true);
     fireEvent.click(toggle);
     expect(lastPaused()).toBe(false);
+
+    // A press leaves nothing behind: the next keyboard focus still holds the line.
+    fireEvent.blur(toggle);
+    focusBy(toggle, 'keyboard');
+    expect(lastPaused()).toBe(true);
   });
 
   it('cancels a pending settle and reverts the loop on unmount', () => {
