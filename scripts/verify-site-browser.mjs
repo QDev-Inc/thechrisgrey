@@ -106,15 +106,16 @@ try {
   await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
   page.on('request', (request) =>
-    /portrait-cutout-.*\.webp/.test(request.url()) ? request.abort() : request.continue(),
+    /portrait-cutout-.*\.(avif|webp)$/.test(request.url()) ? request.abort() : request.continue(),
   );
   await page.reload({ waitUntil: 'networkidle2' });
   await page.waitForFunction(() =>
     [...document.images].some(
-      (image) => image.alt === 'Christian Perez' && image.currentSrc.includes('Professional') && image.naturalWidth > 0,
+      (image) =>
+        image.alt === 'Christian Perez' && /portrait-cutout-.*\.png$/.test(image.currentSrc) && image.naturalWidth > 0,
     ),
   );
-  report.push({ check: 'original PNG fallback', passed: true });
+  report.push({ check: 'PNG cutout fallback', passed: true });
 } finally {
   await writeFile(`${output}/report.json`, JSON.stringify(report, null, 2));
   await browser.close();

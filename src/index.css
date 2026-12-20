@@ -458,6 +458,14 @@
   Nothing depends on the v3 default, so `currentcolor` is correct.
 */
 
+/* Screens that get the home work index's pointer-following photo preview: a
+   hovering fine pointer with motion allowed. Everyone else sees a small photo
+   in each row instead. CSS decides which, so the prerendered markup is right
+   for every visitor before any script runs. Keep the query identical to
+   POINTER_PREVIEW_QUERY in src/components/home/workPreview.ts, which mounts
+   the preview itself. */
+@custom-variant pointer-preview (@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference));
+
 @utility text-balance {
   text-wrap: balance;
 }

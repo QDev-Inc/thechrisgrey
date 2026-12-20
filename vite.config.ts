@@ -64,9 +64,11 @@ export default defineConfig({
     // Responsive <picture> source generation: `import img from './x.jpeg?responsive'`
     // emits AVIF + WebP + JPEG fallback variants at multiple widths
     // (VAL-PERF-004/005). Runs before the asset plugin so the custom query is
-    // handled here instead of being treated as a plain asset URL.
+    // handled here instead of being treated as a plain asset URL. 240 serves
+    // thumbnails (the home work index's 56-72px row photos need at most 216px
+    // at 3x), which would otherwise download the 480 variant.
     responsiveImagesPlugin({
-      widths: [480, 800, 1200, 1920],
+      widths: [240, 480, 800, 1200, 1920],
       avifQuality: 55,
       webpQuality: 70,
       jpegQuality: 78,

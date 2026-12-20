@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { renderToString } from 'react-dom/server';
 import WorkIndex from './WorkIndex';
-import { previewCentre } from './workPreview';
+import { POINTER_PREVIEW_QUERY, previewCentre } from './workPreview';
+import { REDUCED_MOTION_QUERY } from '../../utils/motion';
 
 // quickTo setters by property, so a test can see where the preview was sent.
 const quick = vi.hoisted(() => ({ setters: {} as Record<string, ReturnType<typeof vi.fn>> }));
@@ -16,13 +18,13 @@ vi.mock('gsap', async () => {
   return mock;
 });
 
-const FINE_POINTER = '(hover: hover) and (pointer: fine)';
 const originalMatchMedia = window.matchMedia;
 
-const stubPointer = (fine: boolean) => {
+/** A screen with a hovering fine pointer (or not), and reduced motion set (or not). */
+const stubPointer = (fine: boolean, reducedMotion = false) => {
   window.matchMedia = ((query: string) => ({
     ...originalMatchMedia(query),
-    matches: fine && query === FINE_POINTER,
+    matches: (fine && query === POINTER_PREVIEW_QUERY) || (reducedMotion && query === REDUCED_MOTION_QUERY),
   })) as typeof window.matchMedia;
 };
 
@@ -34,6 +36,10 @@ const renderIndex = () =>
   );
 
 const preview = (container: HTMLElement) => container.querySelector<HTMLElement>('div[aria-hidden="true"].fixed');
+/** The preview photographs that have been put in the page (and so requested). */
+const previewPhotos = (container: HTMLElement) =>
+  [...(preview(container)?.querySelectorAll('img') ?? [])].map((img) => img.getAttribute('src'));
+const thumbs = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-work-thumb]')];
 const isShown = (el: HTMLElement | null) => el?.classList.contains('opacity-100') ?? false;
 const row = (name: RegExp) => screen.getByRole('link', { name });
 /** jsdom has no layout, so Range has no getBoundingClientRect: stand one in for the title's text. */
@@ -183,5 +189,139 @@ describe('WorkIndex hover preview', () => {
 
     expect(preview(container)).toBeNull();
     expect(quick.setters.x).toBeUndefined();
+  });
+
+  it('renders no preview with reduced motion, even for a mouse', () => {
+    stubPointer(true, true);
+    const { container } = renderIndex();
+
+    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
+
+    expect(preview(container)).toBeNull();
+  });
+});
+
+describe('WorkIndex preview photographs', () => {
+  beforeEach(() => {
+    quick.setters = {};
+    stubPointer(true);
+    mockTitleText(new DOMRect(0, 0, 0, 0));
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    vi.restoreAllMocks();
+  });
+
+  it('requests none with the page: the card sits in the viewport, where lazy loading would fetch them all', () => {
+    const { container } = renderIndex();
+
+    expect(preview(container)).not.toBeNull();
+    expect(previewPhotos(container)).toEqual([]);
+  });
+
+  it('loads the entered row and its neighbours, and keeps them once loaded', () => {
+    const { container } = renderIndex();
+
+    fireEvent.pointerEnter(row(/beyond the assessment/i), { clientX: 300, clientY: 420 });
+    expect(previewPhotos(container)).toEqual(['/stub/podcast.jpg', '/stub/book.jpg', '/stub/claude.jpg']);
+
+    fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 300, clientY: 620 });
+    fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
+    expect(previewPhotos(container)).toEqual([
+      '/stub/podcast.jpg',
+      '/stub/book.jpg',
+      '/stub/claude.jpg',
+      '/stub/aws.jpg',
+      '/stub/altivum.jpg',
+      '/stub/foundation.jpg',
+    ]);
+  });
+
+  it('loads on keyboard focus too', () => {
+    const { container } = renderIndex();
+
+    fireEvent.focus(row(/personal biography/i));
+
+    expect(previewPhotos(container)).toEqual(['/stub/biography.jpg', '/stub/podcast.jpg']);
+  });
+
+  it('shows only the active row’s photograph, decorative and in black and white', () => {
+    const { container } = renderIndex();
+
+    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
+
+    const shown = [...preview(container)!.querySelectorAll('img')].filter((img) =>
+      img.classList.contains('opacity-100'),
+    );
+    expect(shown.map((img) => img.getAttribute('src'))).toEqual(['/stub/podcast.jpg']);
+    expect(shown[0]).toHaveAttribute('alt', '');
+    expect(shown[0]).toHaveAttribute('sizes', '17rem');
+    expect(shown[0]).toHaveClass('grayscale');
+  });
+});
+
+describe('WorkIndex row thumbnails', () => {
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    vi.restoreAllMocks();
+  });
+
+  it('gives every row a small photograph, lazy and decorative, through the responsive pipeline', () => {
+    stubPointer(false);
+    const { container } = renderIndex();
+
+    const rows = thumbs(container);
+    expect(rows).toHaveLength(8);
+    const photos = rows.slice(0, 7).map((thumb) => thumb.querySelector('img')!);
+    expect(photos.map((img) => img.getAttribute('src'))).toEqual([
+      '/stub/biography.jpg',
+      '/stub/podcast.jpg',
+      '/stub/book.jpg',
+      '/stub/claude.jpg',
+      '/stub/aws.jpg',
+      '/stub/altivum.jpg',
+      '/stub/foundation.jpg',
+    ]);
+    photos.forEach((img) => {
+      expect(img).toHaveAttribute('loading', 'lazy');
+      expect(img).toHaveAttribute('alt', '');
+      expect(img).toHaveAttribute('sizes', '(min-width: 768px) 4.5rem, 3.5rem');
+      expect(img.closest('picture')).not.toBeNull();
+    });
+    // The Blueprint has no photograph: its number on the red field, as in the preview.
+    expect(rows[7].querySelector('img')).toBeNull();
+    expect(rows[7]).toHaveTextContent('08');
+    // No accessible name changes: the thumbnails are hidden from assistive technology.
+    rows.forEach((thumb) => expect(thumb).toHaveAttribute('aria-hidden', 'true'));
+    expect(row(/the vector podcast/i)).toHaveAccessibleName(/the vector podcast/i);
+  });
+
+  it('leaves the choice between thumbnail and preview to CSS, so the markup is the same for every visitor', () => {
+    // The same thumbnails are rendered whatever the pointer; the pointer-preview
+    // variant hides them where the preview runs and shows the bare number instead.
+    stubPointer(true);
+    const { container } = renderIndex();
+
+    const rows = thumbs(container);
+    expect(rows).toHaveLength(8);
+    rows.forEach((thumb) => expect(thumb).toHaveClass('pointer-preview:hidden'));
+    const numbers = [...container.querySelectorAll('li a > span.label-mono')];
+    expect(numbers).toHaveLength(8);
+    numbers.forEach((label) => expect(label).toHaveClass('hidden', 'pointer-preview:block'));
+  });
+
+  it('server-renders the thumbnails and no preview, the markup hydration must match', () => {
+    const html = renderToString(
+      <MemoryRouter>
+        <WorkIndex />
+      </MemoryRouter>,
+    );
+
+    expect(html.match(/data-work-thumb/g)).toHaveLength(8);
+    expect(html).toContain('/stub/biography.jpg');
+    expect(html).not.toContain('fixed left-0 top-0');
+    // The scroll reveal is armed only after mount: the saved markup is the finished thumbnail.
+    expect(html).not.toContain('data-enter');
   });
 });

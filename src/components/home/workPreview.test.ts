@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PREVIEW_EDGE, PREVIEW_MAX_TILT, PREVIEW_OFFSET, previewCentre, rowAnchor } from './workPreview';
+import {
+  PREVIEW_EDGE,
+  PREVIEW_MAX_TILT,
+  PREVIEW_OFFSET,
+  previewCentre,
+  rowAnchor,
+  withNeighbours,
+} from './workPreview';
 
 const CARD = { width: 272, height: 336 };
 const VIEWPORT = { width: 1440, height: 900 };
@@ -48,5 +55,25 @@ describe('rowAnchor', () => {
 
     expect(rowAnchor(row)).toEqual({ x: 600, y: 360 });
     expect(range.selectNodeContents).toHaveBeenCalledWith(row.querySelector('h3'));
+  });
+});
+
+describe('withNeighbours', () => {
+  it('adds the row and the rows either side', () => {
+    expect([...withNeighbours(new Set(), 3, 8)].sort()).toEqual([2, 3, 4]);
+  });
+
+  it('stops at the first and last rows', () => {
+    expect([...withNeighbours(new Set(), 0, 8)].sort()).toEqual([0, 1]);
+    expect([...withNeighbours(new Set(), 7, 8)].sort()).toEqual([6, 7]);
+  });
+
+  it('keeps what is already loaded', () => {
+    expect([...withNeighbours(new Set([6]), 1, 8)].sort()).toEqual([0, 1, 2, 6]);
+  });
+
+  it('returns the same set when nothing new is needed, so the state update is a no-op', () => {
+    const loaded = new Set([1, 2, 3]);
+    expect(withNeighbours(loaded, 2, 8)).toBe(loaded);
   });
 });

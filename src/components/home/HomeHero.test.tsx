@@ -7,6 +7,21 @@ import HomeHero from './HomeHero';
 import QdevBand from './QdevBand';
 import { launcherClearanceRegions } from '../chat/launcherClearance';
 
+vi.mock('../../assets/portrait-cutout-1200.webp?responsive', () => ({
+  default: {
+    fallback: { src: '/assets/portrait-cutout-1200w.png', width: 1200, height: 1369 },
+    avif: [
+      { src: '/assets/portrait-cutout-480w.avif', width: 480 },
+      { src: '/assets/portrait-cutout-1200w.avif', width: 1200 },
+    ],
+    webp: [
+      { src: '/assets/portrait-cutout-480w.webp', width: 480 },
+      { src: '/assets/portrait-cutout-1200w.webp', width: 1200 },
+    ],
+    width: 1200,
+    height: 1369,
+  },
+}));
 vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
 vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 
@@ -23,14 +38,39 @@ describe('HomeHero', () => {
     vi.clearAllMocks();
   });
 
-  it('restores the original PNG if a responsive portrait cannot load', () => {
+  it('serves the cutout as AVIF and WebP at every width, sized to the figure, as the LCP image', () => {
     renderHero();
     const portrait = screen.getByRole('img', { name: 'Christian Perez' });
+    const sources = [...portrait.closest('picture')!.querySelectorAll('source')];
+
+    expect(sources.map((source) => source.type)).toEqual(['image/avif', 'image/webp']);
+    expect(sources[0]).toHaveAttribute(
+      'srcset',
+      '/assets/portrait-cutout-480w.avif 480w, /assets/portrait-cutout-1200w.avif 1200w',
+    );
+    expect(sources[1]).toHaveAttribute(
+      'srcset',
+      '/assets/portrait-cutout-480w.webp 480w, /assets/portrait-cutout-1200w.webp 1200w',
+    );
+    sources.forEach((source) => expect(source).toHaveAttribute('sizes', '(min-width: 1024px) 50vw, 100vw'));
+    expect(portrait).toHaveAttribute('src', '/assets/portrait-cutout-1200w.png');
+    expect(portrait).toHaveAttribute('fetchpriority', 'high');
+    expect(portrait).toHaveAttribute('loading', 'eager');
+    expect(portrait).toHaveAttribute('width', '1200');
+    expect(portrait).toHaveAttribute('height', '1369');
+  });
+
+  it('falls back to the transparent PNG cutout, not a colour photograph, if a source cannot load', () => {
+    renderHero();
+    const portrait = screen.getByRole('img', { name: 'Christian Perez' });
+
     fireEvent.error(portrait);
-    expect(portrait).not.toHaveAttribute('srcset');
-    expect(portrait).toHaveAttribute('src', '/press-kit/headshots/Professional%20Headshot.png');
+
+    expect(portrait.closest('picture')!.querySelectorAll('source')).toHaveLength(0);
+    expect(portrait).toHaveAttribute('src', '/assets/portrait-cutout-1200w.png');
+    // A failing fallback does not loop.
     fireEvent.error(portrait);
-    expect(portrait).toHaveAttribute('src', '/press-kit/headshots/Professional%20Headshot.png');
+    expect(portrait).toHaveAttribute('src', '/assets/portrait-cutout-1200w.png');
   });
 
   it('presents a complete accessible introduction without relying on a video or canvas', () => {
@@ -42,7 +82,7 @@ describe('HomeHero', () => {
     expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
     expect(screen.getByRole('img', { name: 'Christian Perez' })).toHaveAttribute(
       'src',
-      expect.stringContaining('portrait-cutout-1200.webp'),
+      expect.stringContaining('portrait-cutout-1200w.png'),
     );
     expect(container.querySelector('video, canvas')).toBeNull();
   });
