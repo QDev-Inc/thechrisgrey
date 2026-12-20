@@ -48,6 +48,10 @@ describe('validate-agents-md', () => {
     expect(missingPaths('`dist/`, `.env.local`, `Lessons/`', INDEX, { external: ['Lessons/'] })).toEqual([]);
   });
 
+  it('skips any path under the build output directory, not only its root', () => {
+    expect(missingPaths('`dist/og/`, `./dist/assets/`, `distant/`', INDEX)).toEqual(['distant/']);
+  });
+
   describe('design-system classes', () => {
     const css = [
       '@theme { --animate-fade-in: fade-in 1s; }',

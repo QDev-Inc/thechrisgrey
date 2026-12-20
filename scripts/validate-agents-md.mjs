@@ -29,7 +29,12 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relPath) => readFileSync(join(repoRoot, relPath), 'utf8');
 
 /** Documented but intentionally untracked: developer-created or build output. */
-const UNTRACKED_ALLOWLIST = new Set(['.env', '.env.local', 'dist/', 'node_modules/']);
+const UNTRACKED_ALLOWLIST = new Set(['.env', '.env.local', 'node_modules/']);
+
+/** Generated directories: anything under them is build output, never tracked. */
+const BUILD_OUTPUT_DIRS = ['dist/'];
+
+const isBuildOutput = (token) => BUILD_OUTPUT_DIRS.some((dir) => token.replace(/^\.\//, '').startsWith(dir));
 
 /**
  * The docs to check. `bareNames` says how a path with no directory is
@@ -101,7 +106,7 @@ export function trackedIndex(files) {
 export function missingPaths(doc, index, { bareNames = 'exact', external = [] } = {}) {
   const allowed = new Set([...UNTRACKED_ALLOWLIST, ...external]);
   return [...inlineCodeTokens(doc)].sort().filter((token) => {
-    if (!isPathLike(token) || allowed.has(token)) return false;
+    if (!isPathLike(token) || allowed.has(token) || isBuildOutput(token)) return false;
     const normalized = token.replace(/^\.\//, '');
     if (normalized.endsWith('/')) return !index.trackedDirs.has(normalized);
     if (bareNames === 'basename' && !normalized.includes('/')) return !index.basenames.has(normalized);
