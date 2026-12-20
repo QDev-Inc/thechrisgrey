@@ -5,6 +5,7 @@ import Icon from '../icons/Icon';
 import generatedHomeLatest from '../../data/generatedHomeLatest.json';
 import { IMAGERY } from '../../data/imagery';
 import { formatPublishedDate } from '../../utils/dateFormatter';
+import { episodeHref } from '../../utils/episodeAnchor';
 import { slugify } from '../../utils/slugify';
 import { typography } from '../../utils/typography';
 
@@ -200,7 +201,7 @@ export default function LatestBand({ latest = generatedHomeLatest as HomeLatest 
       <LatestEntry
         key="episode"
         kind={episode.episodeNumber ? `Episode ${pad(episode.episodeNumber)}` : 'Episode'}
-        href="/podcast"
+        href={episodeHref(episode)}
         title={episode.title}
         meta={[
           'The Vector Podcast',

@@ -118,7 +118,7 @@ const ContactSuccessDialog = ({ sentFrom, onClose }: ContactSuccessDialogProps) 
               <ul className="border-t border-ink/20">
                 {LATEST_EPISODE && (
                   <NextStep
-                    to="/podcast"
+                    to={LATEST_EPISODE.href}
                     kicker="Listen to the latest episode"
                     title={LATEST_EPISODE.title}
                     icon="podcasts"

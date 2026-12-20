@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { typography } from '../utils/typography';
 import { SEO } from '../components/SEO';
 import {
@@ -14,7 +15,6 @@ import {
   BUTTON_QUIET,
   BUTTON_SOLID,
   EYEBROW_CLASS,
-  PANEL,
   PageHero,
   PhotoFrame,
   SectionBand,
@@ -24,6 +24,7 @@ import ViewTransitionLink from '../components/ViewTransitionLink';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY } from '../data/imagery';
 import { slugify } from '../utils/slugify';
+import { episodeAnchorId } from '../utils/episodeAnchor';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -39,7 +40,7 @@ import {
 } from '../data/podcastEpisodes';
 import EpisodeCard from '../components/EpisodeCard';
 import AskTheVector from '../components/podcast/AskTheVector';
-import NewsletterCTA from '../components/NewsletterCTA';
+import NextChapter from '../components/page/NextChapter';
 import YouTubeFacade from '../components/YouTubeFacade';
 import SpotifyFacade from '../components/SpotifyFacade';
 import { podcastClient, PODCAST_GUESTS_QUERY, classifySanityError, isPodcastGuestArray } from '../sanity';
@@ -51,6 +52,7 @@ import type { PodcastGuest } from '../sanity';
 import GuestCard from '../components/GuestCard';
 import { PODCAST_GUESTS_SEED } from '../data/podcastGuests';
 import { useRefreshScrollOnChange } from '../hooks/useRefreshScrollOnChange';
+import { useHydrated } from '../hooks/useHydrated';
 import { isPrerender } from '../utils/prerender';
 import { SpotifyIcon, ApplePodcastIcon, YouTubeIcon } from '../components/PodcastPlatformIcons';
 import { createLogger } from '../utils/logger';
@@ -67,6 +69,18 @@ function formatMonthYear(iso: string): string {
   const monthIndex = parseInt(month, 10) - 1;
   const label = MONTH_ABBR[monthIndex];
   return label ? `${label} ${year}` : year;
+}
+
+/** Rows of "All episodes" shown before "Show all": the latest episode and the four before it. */
+const INITIAL_EPISODE_ROWS = 5;
+
+/** The element id a URL fragment names, or '' for none or a malformed escape. */
+function fragmentId(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return '';
+  }
 }
 
 /** Same guests in the same order, so a revalidation that changed nothing keeps the section as it is. */
@@ -122,8 +136,20 @@ const Podcast = () => {
   useRefreshScrollOnChange(guests);
 
   const featuredEpisode = PODCAST_EPISODES[0];
-  const otherEpisodes = PODCAST_EPISODES.slice(1);
-  const displayedEpisodes = showAllEpisodes ? otherEpisodes : otherEpisodes.slice(0, 4);
+
+  // A link to an episode (/podcast#episode-9, from the homepage's Latest band
+  // or the /contact dialog) lands on its row: the row opens, and an older
+  // episode beyond the first rows brings the rest of the list with it. The
+  // server render and the prerendered HTML have no fragment, so a hydrating
+  // render ignores it (useHydrated) and React re-renders with it at once; any
+  // other first render has the row in its first commit, where ScrollToTop
+  // lands it.
+  const { hash } = useLocation();
+  const hydrated = useHydrated();
+  const landedId = hydrated ? fragmentId(hash) : '';
+  const landedIndex = landedId ? PODCAST_EPISODES.findIndex((episode) => episodeAnchorId(episode) === landedId) : -1;
+  const allEpisodesShown = showAllEpisodes || landedIndex >= INITIAL_EPISODE_ROWS;
+  const displayedEpisodes = allEpisodesShown ? PODCAST_EPISODES : PODCAST_EPISODES.slice(0, INITIAL_EPISODE_ROWS);
 
   return (
     <div className="min-h-screen">
@@ -164,12 +190,17 @@ const Podcast = () => {
         ]}
       />
 
+      {/* The flagship poster: the show's name at poster scale around its cover
+          art, which is drawn no larger than its 500px master holds
+          (PosterHero.tsx, frame "artwork"). */}
       <PageHero
+        variant="poster"
         breadcrumbs={breadcrumbs}
         eyebrow="Podcast · Est. 2025"
         title="The Vector Podcast"
         titleSuffix="- Hosted by Christian Perez"
         summary={AEO_SUMMARIES['/podcast']}
+        poster={{ image: IMAGERY.podcast, frame: 'artwork', breakAfter: 2 }}
         actions={PODCAST_PLATFORMS.map((platform, index) => (
           // One gold action per page: the first platform. The rest are outlined.
           <a
@@ -197,24 +228,26 @@ const Podcast = () => {
             )}
           </p>
         }
-        media={
+        below={
           featuredEpisode && (
-            <div className={`${PANEL} p-3.5`}>
-              {LATEST_VIDEO_ID ? (
-                <div className="relative aspect-video overflow-hidden bg-surface">
-                  {/* The hero's first picture, so it loads at once and first (it is often the largest paint). */}
-                  <YouTubeFacade
-                    videoId={LATEST_VIDEO_ID}
-                    title={featuredEpisode.title}
-                    embedParams="rel=0&modestbranding=1"
-                    priority
-                  />
-                </div>
-              ) : (
-                <EpisodeCard episode={featuredEpisode} variant="featured" />
-              )}
-              <div className="px-1.5 pb-1.5 pt-4">
-                <p className={`${EYEBROW_CLASS} mb-2`}>
+            // The latest episode, right under the poster: its notes and listen
+            // links follow in the next band.
+            <div className="grid items-center gap-6 py-10 md:grid-cols-12 md:gap-12 md:py-16">
+              <div className="min-w-0 md:col-span-7">
+                {LATEST_VIDEO_ID ? (
+                  <div className="relative aspect-video overflow-hidden bg-surface">
+                    <YouTubeFacade
+                      videoId={LATEST_VIDEO_ID}
+                      title={featuredEpisode.title}
+                      embedParams="rel=0&modestbranding=1"
+                    />
+                  </div>
+                ) : (
+                  <EpisodeCard episode={featuredEpisode} variant="featured" />
+                )}
+              </div>
+              <div className="min-w-0 md:col-span-5">
+                <p className={`${EYEBROW_CLASS} mb-3`}>
                   Latest
                   {featuredEpisode.episodeNumber
                     ? ` · ${featuredEpisode.seasonNumber ? `S${featuredEpisode.seasonNumber} ` : ''}Episode ${featuredEpisode.episodeNumber}`
@@ -223,7 +256,7 @@ const Podcast = () => {
                 </p>
                 <h2
                   id={slugify(featuredEpisode.title)}
-                  className="text-lg font-medium leading-[1.3] tracking-[-0.02em] text-ink"
+                  className="text-balance text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)] font-medium leading-[1.15] tracking-[-0.02em] text-ink"
                 >
                   {featuredEpisode.title}
                 </h2>
@@ -296,38 +329,42 @@ const Podcast = () => {
         </div>
       </SectionBand>
 
-      {/* All episodes */}
-      {otherEpisodes.length > 0 && (
+      {/* All episodes: every episode, the latest first, each row the target of links to it. */}
+      {PODCAST_EPISODES.length > 0 && (
         <SectionBand>
           <SectionHeading eyebrow="Episodes" className="mb-8">
             All episodes
           </SectionHeading>
           <div className="border-t border-ink/15">
             {displayedEpisodes.map((episode) => (
-              <EpisodeCard key={episode.id} episode={episode} variant="compact" />
+              <EpisodeCard
+                key={episode.id}
+                episode={episode}
+                variant="compact"
+                landed={landedId === episodeAnchorId(episode)}
+              />
             ))}
           </div>
-          {otherEpisodes.length > 4 && !showAllEpisodes && (
+          {PODCAST_EPISODES.length > INITIAL_EPISODE_ROWS && !allEpisodesShown && (
             <button type="button" onClick={() => setShowAllEpisodes(true)} className={`${BUTTON_QUIET} mt-6`}>
-              Show All {otherEpisodes.length} Episodes
+              Show All {PODCAST_EPISODES.length} Episodes
             </button>
           )}
         </SectionBand>
       )}
 
-      {/* Featured veterans */}
+      {/* Featured veterans: a portrait per guest, three to a row on wide screens. */}
       {guests.length > 0 && (
         <SectionBand tone="navy">
-          <SectionHeading eyebrow="Guests" className="mb-8">
+          <SectionHeading eyebrow="Guests" className="mb-10">
             Featured veterans
           </SectionHeading>
-          <MobileCollapse label={`Show all ${guests.length} veterans`} size="tall" fade="panel">
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {guests.map((guest) => (
-                <GuestCard key={guest._id} guest={guest} />
-              ))}
-            </div>
-          </MobileCollapse>
+          {/* Column widths: GUEST_PORTRAIT_SIZES (src/components/guestPortrait.ts). */}
+          <div className="grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3">
+            {guests.map((guest) => (
+              <GuestCard key={guest._id} guest={guest} />
+            ))}
+          </div>
         </SectionBand>
       )}
 
@@ -366,10 +403,14 @@ const Podcast = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={podcastFAQs} align="page" />
 
-      <NewsletterCTA
-        source="podcast"
-        heading="Get new episodes in your inbox"
-        blurb="Prefer email? Subscribe and I'll send a note when a new episode of The Vector Podcast drops."
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/podcast"
+        newsletter={{
+          source: 'podcast',
+          heading: 'Get new episodes in your inbox',
+          blurb: "Prefer email? Subscribe and I'll send a note when a new episode of The Vector Podcast drops.",
+        }}
       />
     </div>
   );

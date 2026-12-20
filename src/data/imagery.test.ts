@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { IMAGERY, SUPPORTING_IMAGERY, type Imagery, type SiteImage } from './imagery';
+import { BACKDROP_MAX_WIDTH, CHAPTER_IMAGERY, backdropFor, coverScale } from '../components/page/nextChapterTarget';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(HERE, '..');
@@ -141,13 +142,17 @@ describe('imagery', () => {
    * its master holds up at device pixel ratio 2. `object-cover` draws a master
    * wider than its frame when the master is the wider shape. PageHero's media
    * column is 515px in the 90rem container (PAGE_HERO_MEDIA_SIZES), framed
-   * 4:5 on /contact, square on /altivum and 5:5.2 on /claude; the /podcast host
-   * frame is three of twelve columns (300px, 4:5); the blog author portrait is
-   * size-44 (176px, square).
+   * 4:5 on /contact and 5:5.2 on /claude. The poster hero's square windows
+   * (POSTER_FRAMES in src/components/page/posterLayout.ts) are at most 544px
+   * (`photo`: /about, /altivum) and 248px (`artwork`: the /podcast cover). The
+   * /podcast host frame is three of twelve columns (300px, 4:5); the blog
+   * author portrait is size-44 (176px, square).
    */
   const FRAMES: Partial<Record<keyof Imagery, { width: number; aspect: number }>> = {
     contact: { width: 515, aspect: 4 / 5 },
-    altivum: { width: 515, aspect: 1 },
+    about: { width: 544, aspect: 1 },
+    altivum: { width: 544, aspect: 1 },
+    podcast: { width: 248, aspect: 1 },
     claude: { width: 515, aspect: 5 / 5.2 },
     podcastHost: { width: 300, aspect: 4 / 5 },
     blogAuthor: { width: 176, aspect: 1 },
@@ -159,6 +164,27 @@ describe('imagery', () => {
     if (!image) return;
     const { width = 0, height = 1 } = await sharp(masterOf(image)).metadata();
     const drawn = frame.width * Math.max(1, width / height / frame.aspect);
+    expect(width).toBeGreaterThanOrEqual(2 * drawn);
+  });
+
+  /**
+   * NextChapter (src/components/page/NextChapter.tsx) sets the next page's
+   * photograph behind its title in a square of at most BACKDROP_MAX_WIDTH, so
+   * a landscape master is drawn wider than that square; its `sizes` states
+   * the drawn width (backdropSizes), and the master must hold up at twice it.
+   */
+  const backdrops = Object.entries(CHAPTER_IMAGERY).flatMap(([path, image]) => {
+    const picture = backdropFor(image);
+    return picture ? [[path, picture] as const] : [];
+  });
+
+  it('has a NextChapter backdrop to check', () => {
+    expect(backdrops.length).toBeGreaterThan(0);
+  });
+
+  it.each(backdrops)('%s master holds up as the NextChapter backdrop', async (_path, picture) => {
+    const { width = 0, height = 1 } = await sharp(masterOf(picture)).metadata();
+    const drawn = BACKDROP_MAX_WIDTH * coverScale({ width, height });
     expect(width).toBeGreaterThanOrEqual(2 * drawn);
   });
 });

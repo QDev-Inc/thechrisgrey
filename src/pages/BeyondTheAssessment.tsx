@@ -1,6 +1,5 @@
 import { SEO } from '../components/SEO';
-import NewsletterCTA from '../components/NewsletterCTA';
-import CrossLinkBand from '../components/CrossLinkBand';
+import NextChapter from '../components/page/NextChapter';
 import { IMAGERY } from '../data/imagery';
 import { typography } from '../utils/typography';
 import { bookFAQs, buildBookSchema } from '../utils/schemas';
@@ -9,9 +8,9 @@ import Testimonials from '../components/Testimonials';
 import FAQSection from '../components/aeo/FAQSection';
 import SplitReveal from '../components/SplitReveal';
 import Icon from '../components/icons/Icon';
-import { BUTTON_SOLID, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
+import { BUTTON_SOLID, PageHero, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
-import { DisplayHeading, Eyebrow, STATEMENT } from '../components/page/EditorialBlocks';
+import { STATEMENT } from '../components/page/EditorialBlocks';
 import { Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
@@ -65,8 +64,9 @@ const BeyondTheAssessment = () => {
         <div className="band-inverse py-16 md:py-28">
           <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-8 lg:grid-cols-12`}>
             <div className="lg:col-span-5">
-              <Eyebrow className="mb-5">SFAS · Day 21</Eyebrow>
-              <DisplayHeading size="lg">What is Beyond the Assessment about?</DisplayHeading>
+              <SectionHeading eyebrow="SFAS · Day 21" keyword="The book">
+                What is Beyond the Assessment about?
+              </SectionHeading>
             </div>
             <Reveal className="space-y-7 lg:col-span-7 lg:pt-10">
               <p data-reveal className={STATEMENT}>
@@ -141,31 +141,18 @@ const BeyondTheAssessment = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={bookFAQs} align="page" />
 
-      <NewsletterCTA
-        source="beyond-the-assessment"
-        heading="Read more from Christian"
-        blurb="New writing on leadership, service, and building in public. Get the next piece in your inbox."
-      />
-
-      <CrossLinkBand
-        heading="Explore more"
-        eyebrow="Keep exploring"
-        links={[
-          {
-            to: '/about',
-            label: 'About Christian',
-            description: 'The Green Beret-to-founder journey that this book reflects on.',
-          },
-          {
-            to: '/foundation',
-            label: 'Altivum Foundation',
-            description: 'The nonprofit extending this mission into veteran opportunity.',
-          },
-          {
-            to: '/podcast',
-            label: 'The Vector Podcast',
-            description: 'Long-form conversations with leaders at the intersection of service, tech, and AI.',
-          },
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/beyond-the-assessment"
+        newsletter={{
+          source: 'beyond-the-assessment',
+          heading: 'Read more from Christian',
+          blurb: 'New writing on leadership, service, and building in public. Get the next piece in your inbox.',
+        }}
+        related={[
+          { to: '/about', label: 'About Christian' },
+          { to: '/foundation', label: 'Altivum Foundation' },
+          { to: '/podcast', label: 'The Vector Podcast' },
         ]}
       />
     </div>

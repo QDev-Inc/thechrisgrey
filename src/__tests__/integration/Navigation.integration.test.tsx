@@ -285,8 +285,16 @@ describe('Navigation Integration', () => {
       expect(nav()).toHaveClass('tone-signal');
     });
 
+    it('takes them over the poster heroes of /about, /podcast and /altivum', () => {
+      for (const path of ['/about', '/podcast', '/altivum']) {
+        const { unmount } = renderNavigation(path);
+        expect(nav(), path).toHaveClass('tone-signal');
+        unmount();
+      }
+    });
+
     it('keeps the page roles on pages that open on the canvas', () => {
-      renderNavigation('/about');
+      renderNavigation('/blog');
       expect(nav()).not.toHaveClass('tone-signal');
     });
 
@@ -300,7 +308,7 @@ describe('Navigation Integration', () => {
       });
       unmount();
 
-      renderNavigation('/about');
+      renderNavigation('/contact');
       expect(screen.getByRole('link', { name: 'Blog' })).toHaveClass('text-muted');
       expect(screen.getByText('thechrisgrey')).toHaveClass('text-muted');
     });

@@ -169,7 +169,8 @@ describe('Home Page Integration', () => {
       expect(work.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(latest.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(latest.querySelector('a[href^="/blog/"]')).not.toBeNull();
-      expect(latest.querySelector('a[href="/podcast"]')).not.toBeNull();
+      // The episode link lands on the episode's own row on /podcast.
+      expect(latest.querySelector('a[href^="/podcast#episode-"]')).not.toBeNull();
     });
   });
 

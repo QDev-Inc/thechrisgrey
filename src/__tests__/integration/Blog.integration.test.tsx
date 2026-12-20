@@ -175,6 +175,23 @@ describe('Blog Page Integration', () => {
     vi.restoreAllMocks();
   });
 
+  describe('Hero', () => {
+    it('plays the CSS hero entrance: the h1, then the summary, then the edge label, in the first render', () => {
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      const { container } = renderBlog();
+      const intro = container.querySelector('[data-hero-intro]')!;
+      expect(intro).not.toBeNull();
+      expect(intro).toContainElement(screen.getByRole('heading', { level: 1 }));
+      expect(intro.querySelector('[data-aio-summary]')).not.toBeNull();
+      const staged = [...intro.querySelectorAll<HTMLElement>('[data-intro]')];
+      expect(staged.map((el) => el.style.getPropertyValue('--i'))).toEqual(['1']);
+      // Nothing is hidden by the markup itself: the start state lives only in the CSS keyframes.
+      expect(intro.querySelector('[style*="opacity"]')).toBeNull();
+      // The listing stays outside the entrance.
+      expect(intro).not.toContainElement(screen.getByRole('status'));
+    });
+  });
+
   describe('Initial rendering with Sanity data', () => {
     it('shows loading skeletons while fetching', () => {
       // Keep the fetch pending

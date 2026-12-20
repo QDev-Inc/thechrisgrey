@@ -4,11 +4,20 @@ import generatedBlogPreviews from './generatedBlogPreviews.json';
 import generatedHomeLatest from './generatedHomeLatest.json';
 
 describe('episodeLink', () => {
-  it('keeps the link fields of a dated episode', () => {
-    expect(episodeLink({ title: 'Episode 9', publishedAt: '2026-02-20' })).toEqual({
-      title: 'Episode 9',
+  it('keeps the link fields of a dated episode and links to its row on /podcast', () => {
+    expect(
+      episodeLink({ title: 'Service Beyond', publishedAt: '2026-02-20', episodeNumber: 9, seasonNumber: 1 }),
+    ).toEqual({
+      title: 'Service Beyond',
       publishedAt: '2026-02-20',
+      href: '/podcast#episode-9',
     });
+  });
+
+  it('links an unnumbered episode by its title', () => {
+    expect(episodeLink({ title: 'Special Edition', publishedAt: '2026-02-20', episodeNumber: null })?.href).toBe(
+      '/podcast#episode-special-edition',
+    );
   });
 
   it('returns null for no episode or one missing a field', () => {
@@ -38,6 +47,7 @@ describe('bundled data', () => {
     expect(LATEST_EPISODE).toEqual({
       title: generatedHomeLatest.episode.title,
       publishedAt: generatedHomeLatest.episode.publishedAt,
+      href: `/podcast#episode-${generatedHomeLatest.episode.episodeNumber}`,
     });
   });
 

@@ -4,9 +4,14 @@ import Breadcrumbs from '../Breadcrumbs';
 import DirectAnswerSummary from '../aeo/DirectAnswerSummary';
 import { slugify } from '../../utils/slugify';
 import { staggerStyle } from '../../utils/motion';
+import { typography } from '../../utils/typography';
 import { PAGE_CONTAINER } from './pageContainer';
+import { PosterKeyword } from './PosterKeyword';
+import { KEYWORD_TARGET, keywordScope } from './keywordScope';
 import { RuleDraw } from './ScrollMotion';
 import { useMotionScope, useScrollReveal } from './scrollReveal';
+import { PosterHero } from './PosterHero';
+import type { PosterArt } from './posterLayout';
 
 /**
  * Building blocks for inner pages, in the homepage's visual language:
@@ -49,7 +54,17 @@ interface SectionHeadingProps {
   as?: 'h2' | 'h3';
   id?: string;
   className?: string;
+  /**
+   * A short poster word set at display scale above the heading, which then
+   * drops to sectionHeader size. For a band whose heading is a question, so
+   * it reads as a poster rather than an FAQ. Decoration only: aria-hidden,
+   * and the heading's text, level and id are unchanged (see PosterKeyword).
+   */
+  keyword?: string;
 }
+
+/** The eyebrow row above every SectionHeading: h-4 + mb-3, which its scroll margin matches. */
+const EYEBROW_ROW_HEIGHT = '1.75rem';
 
 /**
  * Short section heading with an optional eyebrow. The id is the slug of the
@@ -59,21 +74,53 @@ interface SectionHeadingProps {
  * The heading is the fragment target, and its scroll margin is exactly the
  * eyebrow row above it (h-4 + mb-3 = scroll-mt-7), so an in-page link lands
  * the eyebrow on the anchor line under the nav instead of hiding it there.
+ * With a `keyword`, the margin also covers the word (src/index.css, "Poster
+ * keywords").
  */
-export const SectionHeading = ({ eyebrow, children, as: Tag = 'h2', id, className = '' }: SectionHeadingProps) => (
-  <div className={className}>
+export const SectionHeading = ({
+  eyebrow,
+  children,
+  as: Tag = 'h2',
+  id,
+  className = '',
+  keyword,
+}: SectionHeadingProps) => {
+  const eyebrowRow = (
     <div className="mb-3 flex h-4 max-w-xl items-center gap-4">
       {eyebrow && <p className={`${EYEBROW} shrink-0`}>{eyebrow}</p>}
       <RuleDraw className="min-w-8 flex-1" />
     </div>
-    <Tag
-      id={id ?? slugify(children)}
-      className="scroll-mt-7 type-display text-balance text-[2.5rem] leading-[0.92] text-ink md:text-[3.5rem]"
-    >
-      {children}
-    </Tag>
-  </div>
-);
+  );
+
+  if (keyword) {
+    return (
+      <div {...keywordScope(keyword, 'band', EYEBROW_ROW_HEIGHT)} className={className}>
+        {eyebrowRow}
+        <PosterKeyword>{keyword}</PosterKeyword>
+        <Tag
+          {...KEYWORD_TARGET}
+          id={id ?? slugify(children)}
+          className="text-balance text-ink"
+          style={typography.sectionHeader}
+        >
+          {children}
+        </Tag>
+      </div>
+    );
+  }
+
+  return (
+    <div className={className}>
+      {eyebrowRow}
+      <Tag
+        id={id ?? slugify(children)}
+        className="scroll-mt-7 type-display text-balance text-[2.5rem] leading-[0.92] text-ink md:text-[3.5rem]"
+      >
+        {children}
+      </Tag>
+    </div>
+  );
+};
 
 interface PhotoFrameProps {
   src: ResponsiveImageSource;
@@ -142,7 +189,7 @@ export const PhotoFrame = ({
   );
 };
 
-interface PageHeroProps {
+interface PageHeroSlots {
   breadcrumbs: { name: string; url: string }[];
   eyebrow: string;
   /** The visible page title. */
@@ -156,27 +203,50 @@ interface PageHeroProps {
   actions?: ReactNode;
   /** Anything else under the actions in the copy column, e.g. stats. */
   footnote?: ReactNode;
+  /** Full-width row under the two columns (under the band, for a poster). */
+  below?: ReactNode;
+}
+
+interface CompactHeroProps extends PageHeroSlots {
+  /** The default: sized to its content, for every page but the flagships. */
+  variant?: 'compact';
   /** Right-hand column on desktop, below the copy on phones. Omit for a full-width title. */
   media?: ReactNode;
   /** Rotated caption down the hero's left edge on wide screens (defaults to the eyebrow). */
   edgeLabel?: string;
-  /** Full-width row under the two columns. */
-  below?: ReactNode;
 }
+
+interface PosterVariantProps extends PageHeroSlots {
+  /**
+   * The flagship pages' viewport-scale red band (PosterHero.tsx): the title at
+   * poster scale around the page's picture, the summary on a black block.
+   */
+  variant: 'poster';
+  poster: PosterArt;
+}
+
+export type PageHeroProps = CompactHeroProps | PosterVariantProps;
 
 /**
  * Inner-page hero: name, summary, action and a picture in the first screen.
- * Sized to its content, not to the viewport.
  *
- * It is a HeroIntro of its own (`data-hero-intro`): from the first paint the h1
- * wipes up, then the summary, actions, footnote, the red block and plus marks
- * behind the picture, and the `below` row rise in turn (the CSS in
- * src/index.css). The picture itself is in place from the first paint: it is
- * usually the page's largest paint, and fading it in would only delay that.
- * Do not mark anything passed in as `data-intro`: PageHero already wraps each
- * slot, and a nested one would rise twice.
+ * The default (`compact`) is sized to its content, not to the viewport. The
+ * `poster` variant (PosterHero.tsx) is a red band the height of the viewport
+ * on wide screens, for the flagship pages only (/about, /podcast, /altivum);
+ * a route that opens on it sets `heroTone: 'signal'` in src/routes.ts.
+ *
+ * Either is a HeroIntro of its own (`data-hero-intro`): from the first paint
+ * the h1 wipes up (a poster's two lines rise), then the summary, actions,
+ * footnote, the block behind the picture and the `below` row rise in turn (the
+ * CSS in src/index.css). The picture itself is in place from the first paint:
+ * it is usually the page's largest paint, and fading it in would only delay
+ * that. Do not mark anything passed in as `data-intro`: PageHero already wraps
+ * each slot, and a nested one would rise twice.
  */
-export const PageHero = ({
+export const PageHero = (props: PageHeroProps) =>
+  props.variant === 'poster' ? <PosterHero {...props} /> : <CompactHero {...props} />;
+
+const CompactHero = ({
   breadcrumbs,
   eyebrow,
   title,
@@ -188,7 +258,7 @@ export const PageHero = ({
   media,
   edgeLabel,
   below,
-}: PageHeroProps) => (
+}: CompactHeroProps) => (
   <section data-hero-intro className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16">
     <span
       aria-hidden="true"

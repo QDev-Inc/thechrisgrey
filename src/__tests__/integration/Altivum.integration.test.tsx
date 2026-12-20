@@ -105,24 +105,21 @@ describe('Altivum Page Integration', () => {
     expect(contactCta.className).toContain('min-h-12');
   });
 
-  describe('Newsletter CTA + cross-link band', () => {
-    it('mounts the NewsletterCTA with an email input and subscribe control', () => {
+  describe('Ending: newsletter and next chapter', () => {
+    it('keeps the newsletter signup', () => {
       renderAltivum();
       expect(screen.getByPlaceholderText('Enter your email address')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /subscribe/i })).toBeInTheDocument();
     });
 
-    it('renders a cross-link band with at least two internal links to related pages', () => {
+    it('leads on to the next chapter and keeps the related pages reachable', () => {
       renderAltivum();
-      const nav = screen.getByRole('navigation', { name: /explore more/i });
-      const anchors = nav.querySelectorAll('a[href]');
-      expect(anchors.length).toBeGreaterThanOrEqual(2);
-      const hrefs = Array.from(anchors).map((a) => a.getAttribute('href'));
-      // Every link should be an internal SPA path (no protocol / mailto / tel).
-      hrefs.forEach((href) => {
-        expect(href).toMatch(/^\//);
-      });
-      // Cross-links point at related pages, not back to the current page.
+      const nav = screen.getByRole('navigation', { name: /keep reading/i });
+      expect(within(nav).getByRole('link', { name: /^next chapter/i })).toHaveAttribute('href', '/foundation');
+      const hrefs = within(nav)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href'));
+      expect(hrefs).toEqual(expect.arrayContaining(['/aws', '/about']));
       expect(hrefs).not.toContain('/altivum');
     });
   });

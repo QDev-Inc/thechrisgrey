@@ -1,6 +1,5 @@
 import { SEO } from '../components/SEO';
-import NewsletterCTA from '../components/NewsletterCTA';
-import CrossLinkBand from '../components/CrossLinkBand';
+import NextChapter from '../components/page/NextChapter';
 import ResponsiveImage from '../components/ResponsiveImage';
 import { typography } from '../utils/typography';
 import { buildWebPageSchema, buildCredentialSchema, claudeFAQs } from '../utils/schemas';
@@ -12,7 +11,7 @@ import FAQSection from '../components/aeo/FAQSection';
 import ClaudeChangelog from '../components/claude/ClaudeChangelog';
 import NumberedQA from '../components/page/NumberedQA';
 import { CountUp, RuleDraw } from '../components/page/ScrollMotion';
-import { BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
+import { BUTTON_OUTLINE, BUTTON_SOLID, PageHero, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY, PAGE_HERO_MEDIA_SIZES } from '../data/imagery';
@@ -21,9 +20,6 @@ import Icon from '../components/icons/Icon';
 import { SOCIAL_LINKS } from '../constants/links';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
-/** Section title in the display voice, with the slug id question headings carry (VAL-AEO-005). */
-const SECTION_TITLE = 'type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -227,17 +223,17 @@ const Claude = () => {
       {/* Introduction: three numbered questions */}
       <section className="band-inverse py-6 md:py-10">
         <div className={PAGE_CONTAINER}>
-          <NumberedQA index={0} question="How does Christian use Claude in production?">
+          <NumberedQA index={0} keyword="Production" question="How does Christian use Claude in production?">
             Claude isn't just a tool I use — it's the foundation of the{' '}
             <span className="text-ink">AI systems I build</span>. Every conversational interface, every RAG pipeline,
             every intelligent automation at <span className="text-accent">Altivum Inc.</span> runs on Claude.
           </NumberedQA>
-          <NumberedQA index={1} question="What AI systems run on Claude?">
+          <NumberedQA index={1} keyword="Systems" question="What AI systems run on Claude?">
             From the AI chat on this site, built on Claude Haiku 4.5 with retrieval-augmented generation, to the
             development workflows that built it, Claude is embedded in how I think about and deliver{' '}
             <span className="text-ink">production-grade AI applications</span>.
           </NumberedQA>
-          <NumberedQA index={2} question="What is applied AI engineering?">
+          <NumberedQA index={2} keyword="Applied" question="What is applied AI engineering?">
             This page represents the applied side of AI engineering:{' '}
             <span className="text-ink">building real systems</span> that are reliable, observable, and secure — not
             proofs of concept, but software that people use every day.
@@ -254,9 +250,9 @@ const Claude = () => {
       {/* Focus Areas: numbered full-width rows */}
       <section className="border-t border-ink/15 bg-canvas pt-14 md:pt-24">
         <div className={`${PAGE_CONTAINER} mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12`}>
-          <h2 id={slugify('What does Christian build with Claude?')} className={`${SECTION_TITLE} lg:col-span-8`}>
+          <SectionHeading keyword="Focus" className="lg:col-span-8">
             What does Christian build with Claude?
-          </h2>
+          </SectionHeading>
           <p className="font-serif text-[clamp(1.75rem,1rem+2vw,2.75rem)] italic leading-[1.05] text-accent lg:col-span-4 lg:text-right">
             Production systems powered by Claude
           </p>
@@ -302,12 +298,9 @@ const Claude = () => {
       {/* How I Work: three principles under oversized numerals */}
       <section className="band-inverse py-14 md:py-24">
         <div className={PAGE_CONTAINER}>
-          <h2
-            id={slugify('How does Christian work with Claude?')}
-            className={`${SECTION_TITLE} mb-10 max-w-[12em] md:mb-16`}
-          >
+          <SectionHeading keyword="Method" className="mb-10 max-w-5xl md:mb-16">
             How does Christian work with Claude?
-          </h2>
+          </SectionHeading>
 
           <div className="grid border-t border-ink/20 md:grid-cols-3">
             {principles.map((principle, index) => (
@@ -341,13 +334,9 @@ const Claude = () => {
       <section className="bg-canvas pt-14 md:pt-24">
         <div className={`${PAGE_CONTAINER} grid items-end gap-8 pb-12 md:pb-16 lg:grid-cols-12`}>
           <div className="lg:col-span-9">
-            <p className={`${EYEBROW_CLASS} mb-5 flex items-center gap-3`}>
-              <span aria-hidden="true" className="h-px w-8 bg-accent" />
-              Certifications completed through Anthropic's training program
-            </p>
-            <h2 id={slugify('What Anthropic Academy certifications does Christian hold?')} className={SECTION_TITLE}>
+            <SectionHeading eyebrow="Anthropic's training program" keyword="Certified">
               What Anthropic Academy certifications does Christian hold?
-            </h2>
+            </SectionHeading>
           </div>
           <div aria-hidden="true" className="lg:col-span-3 lg:text-right">
             <CountUp
@@ -465,35 +454,23 @@ const Claude = () => {
       {/* Latest entries from Anthropic's public Claude changelog (build-time feed) */}
       <ClaudeChangelog />
 
-      <NewsletterCTA
-        source="claude"
-        heading="Build with Claude, in your inbox"
-        blurb="Notes on shipping agentic systems with Claude, Bedrock, and the Model Context Protocol. Practical patterns, no hype."
-      />
-
       {/* Visible FAQ — mirrors the FAQPage JSON-LD emitted by <SEO faq={claudeFAQs}>
           so the DOM text and structured data agree (VAL-AEO-004, VAL-SD-007). */}
       <FAQSection faqs={claudeFAQs} align="page" />
 
-      <CrossLinkBand
-        heading="Explore more"
-        eyebrow="Keep exploring"
-        links={[
-          {
-            to: '/aws',
-            label: 'AWS Work',
-            description: 'The cloud-native architecture that hosts these Claude-powered agents on Amazon Bedrock.',
-          },
-          {
-            to: '/altivum',
-            label: 'Altivum Inc.',
-            description: 'The production AI systems where these Claude patterns are applied every day.',
-          },
-          {
-            to: '/about',
-            label: 'About Christian',
-            description: 'How a Green Beret medic became an Anthropic Academy-certified AI builder.',
-          },
+      {/* The ending: newsletter, then onward to the next page in the reading order. */}
+      <NextChapter
+        from="/claude"
+        newsletter={{
+          source: 'claude',
+          heading: 'Build with Claude, in your inbox',
+          blurb:
+            'Notes on shipping agentic systems with Claude, Bedrock, and the Model Context Protocol. Practical patterns, no hype.',
+        }}
+        related={[
+          { to: '/aws', label: 'AWS Work' },
+          { to: '/altivum', label: 'Altivum Inc.' },
+          { to: '/about', label: 'About Christian' },
         ]}
       />
     </div>

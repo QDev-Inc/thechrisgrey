@@ -53,8 +53,9 @@ describe('LatestBand', () => {
     // a title can never take a section heading's id.
     expect(essay.closest('h3')).toHaveAttribute('id', 'latest-control-the-controllable');
 
+    // The episode lands on its own row in the list on /podcast.
     const episode = within(band).getByRole('link', { name: 'Service Beyond the Military' });
-    expect(episode).toHaveAttribute('href', '/podcast');
+    expect(episode).toHaveAttribute('href', '/podcast#episode-9');
     expect(within(band).getByRole('link', { name: /all essays/i })).toHaveAttribute('href', '/blog');
   });
 
@@ -132,7 +133,10 @@ describe('LatestBand', () => {
       expect(screen.getByRole('link', { name: data.essay.title })).toHaveAttribute('href', `/blog/${data.essay.slug}`);
     }
     if (data.episode) {
-      expect(screen.getByRole('link', { name: data.episode.title })).toHaveAttribute('href', '/podcast');
+      expect(screen.getByRole('link', { name: data.episode.title })).toHaveAttribute(
+        'href',
+        `/podcast#episode-${data.episode.episodeNumber}`,
+      );
     }
   });
 });

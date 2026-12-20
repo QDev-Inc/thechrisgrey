@@ -758,11 +758,173 @@ select:focus:not(:focus-visible) {
   .motion-ok [data-hero-intro]:focus-within :is([data-aio-summary], [data-intro]) {
     opacity: 1 !important;
   }
+  /* Poster hero (PageHero variant="poster"; see the "Poster hero" block
+     below): its two title lines rise inside their masks, back then front, in
+     place of the h1 wipe. */
+  .motion-ok [data-hero-intro] h1[data-poster-title] {
+    animation: none;
+  }
+  .motion-ok [data-poster-word] {
+    animation: hero-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 140ms);
+  }
+}
+
+/* ── Poster hero ─────────────────────────────────────────────────────────────
+   PageHero variant="poster" (src/components/page/PosterHero.tsx), on /about,
+   /podcast and /altivum.
+
+   The composition ([data-poster-comp]: the two title lines and the picture)
+   is sized in CSS alone, so nothing is measured and nothing shifts:
+   - Each line's size comes from its own length. The stage is an inline-size
+     container; its width less the gutters is the measure, the character
+     counts are set inline (--poster-back-chars, --poster-front-chars), and
+     0.56em is about one character's advance in Archivo at the poster's width
+     (70%) and weight (900). Caps keep a short word from turning into a wall,
+     and svh caps keep both lines inside a short or landscape window: 24svh
+     and 20svh below lg, where the lines share the screen with the black
+     block, 30svh and 26svh from lg, where the band is the viewport's height.
+   - --poster-width is the picture's frame, the width PosterHero's `sizes`
+     states (POSTER_FRAMES in posterLayout.ts). The picture is drawn at that
+     width, or narrower where the first screen is short: it takes the room
+     the first screen has left for it (--poster-room), but never less than
+     40svh (--poster-presence, so a landscape phone gives its first screen to
+     the poster and the picture keeps a real size) and never less than the
+     lines' floor (below). It is never wider than its frame, so the browser
+     never stretches the file it picked from `sizes`.
+     Below lg the room is the viewport's height less the nav and breadcrumbs
+     (7.5rem), the lines' share of the composition (--poster-lines) and the
+     start of the black block, its top padding, eyebrow and the summary's
+     first two lines (7.3rem on a phone, 8.4rem from sm, where the summary is
+     set larger), with 1rem to spare: 17rem in all. So on a portrait phone,
+     however short, the summary starts on the first screen; on today's phones
+     the room is wider than the frame, so the picture is drawn full size
+     (64vw, 230-275px) and only a short landscape window narrows it. The whole
+     summary is on the first screen of a 390x844 phone
+     (POSTER_SUMMARY_MAX_CHARS). From lg the stage stands beside the black
+     column under the breadcrumbs (about 7rem) and the lines take at most
+     24.8svh, so the room is 75svh less 8rem.
+   - The picture stands across the end of the shorter line: its left edge is
+     0.28 of that line's em-width in (half the line, at 0.56em a character),
+     unless that would push it past the frame's inset from the right edge
+     (6vw, 8vw for artwork), as it does on a portrait phone, where it stands
+     right of centre. From lg it stands left of centre beside the black
+     column (24% in, 44% for artwork).
+   - The lines never collide. The picture overlaps the lower half of the back
+     line and stops halfway down the front line: the composition is 0.48 of
+     the back line's size, then the picture, then 0.4 of the front line's, and
+     the lines' 0.8em boxes clear each other when the picture is at least
+     0.32 back + 0.4 front. PosterHero's scroll drift then carries the back
+     line down by 28% of its 0.8em box (0.224 back) while the front line only
+     slides sideways, so --poster-floor is 0.544 back + 0.4 front + 0.5rem:
+     the lines stay apart through the drift, not only at rest. The
+     composition is built on --poster-span, the larger of the picture and the
+     floor, with the picture at the span's foot, so the lines hold apart by
+     construction, even where a frame is narrower than the floor (the 248px
+     artwork under a very wide screen's lines): the picture then sits lower,
+     clear of the back line, rather than be drawn wider than its file holds.
+   - From lg the stage stands beside the black column, no taller than the
+     first screen's share of it (the viewport less the nav and the
+     breadcrumbs row), and the composition is centred in it (auto margins, so
+     a composition taller than the stage overflows downwards only): whatever
+     the picture's size, the red above and below the composition on the first
+     screen is one even margin. The /podcast artwork, a small master, leaves
+     the most of it; where the column is taller than the first screen
+     (/podcast's actions at 1024x600) the band grows below the stage.
+
+   Entrance (in the hero entrance gate above, with every other entrance):
+   the lines rise inside their masks ([data-poster-word], the homepage
+   letters' hero-rise), back then front, in place of the compact hero's h1
+   wipe. The wipe would clip the whole h1 and, while running, make it one
+   stacking context, so both lines would sit on the same side of the picture
+   until it ended. The summary and the data-intro slots keep the HeroIntro
+   rules. */
+[data-poster-stage] {
+  container-type: inline-size;
+  --poster-gutter: 1.25rem;
+}
+[data-poster-comp] {
+  --poster-measure: calc(100cqw - 2 * var(--poster-gutter));
+  --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw, 24svh);
+  --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 26cqw, 20svh);
+  --poster-lines: calc(var(--poster-back) * 0.48 + var(--poster-front) * 0.4);
+  /* 0.32 at rest + 0.224 for the back line's drift (yPercent 28 of 0.8em, PosterHero.tsx). */
+  --poster-floor: calc(var(--poster-back) * 0.544 + var(--poster-front) * 0.4 + 0.5rem);
+  --poster-room: calc(100svh - 17rem - var(--poster-lines));
+  --poster-presence: 40svh;
+  --poster-picture: min(var(--poster-width), max(var(--poster-room), var(--poster-presence), var(--poster-floor)));
+  --poster-span: max(var(--poster-picture), var(--poster-floor));
+  position: relative;
+  height: calc(var(--poster-lines) + var(--poster-span));
+}
+[data-poster-comp][data-poster-frame='photo'] {
+  --poster-width: 64vw;
+  --poster-inset: 6vw;
+}
+[data-poster-comp][data-poster-frame='artwork'] {
+  --poster-width: min(64vw, 15.5rem);
+  --poster-inset: 8vw;
+}
+[data-poster-line='back'] {
+  font-size: var(--poster-back);
+}
+[data-poster-line='front'] {
+  font-size: var(--poster-front);
+}
+[data-poster-comp] [data-poster-figure] {
+  top: calc(var(--poster-back) * 0.48 + var(--poster-span) - var(--poster-picture));
+  left: min(
+    calc(
+      var(--poster-gutter) + 0.28 *
+        min(var(--poster-back-chars) * var(--poster-back), var(--poster-front-chars) * var(--poster-front))
+    ),
+    calc(100% - var(--poster-picture) - var(--poster-inset))
+  );
+  width: var(--poster-picture);
+  aspect-ratio: 1;
+}
+@media (width >= 40rem) {
+  [data-poster-stage] {
+    --poster-gutter: 2rem;
+  }
+  [data-poster-comp][data-poster-frame='photo'] {
+    --poster-width: 52vw;
+  }
+}
+@media (width >= 64rem) {
+  [data-poster-stage] {
+    --poster-gutter: 3rem;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100svh - var(--nav-height) - 2.75rem);
+  }
+  [data-poster-comp] {
+    --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw, 30svh);
+    --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 20cqw, 26svh);
+    --poster-room: calc(75svh - 8rem);
+    margin-block: auto;
+  }
+  [data-poster-comp][data-poster-frame='photo'] {
+    --poster-width: 34vw;
+  }
+  [data-poster-comp][data-poster-frame='photo'] [data-poster-figure] {
+    left: 24%;
+  }
+  [data-poster-comp][data-poster-frame='artwork'] [data-poster-figure] {
+    left: 44%;
+  }
+}
+@media (width >= 100rem) {
+  [data-poster-comp][data-poster-frame='photo'] {
+    --poster-width: 34rem;
+  }
 }
 
 /* ── Scroll reveals for the page primitives ─────────────────────────────────
    PhotoFrame ([data-frame-reveal]) and RuleDraw ([data-rule-draw], which
-   SectionHeading draws beside its eyebrow), in src/components/page/.
+   SectionHeading draws beside its eyebrow), in src/components/page/, plus the
+   frames and rows that reuse them: the /podcast guest portraits (GuestCard,
+   [data-frame-reveal]) and episode rows (EpisodeCard, [data-row-reveal]).
 
    The markup is the finished element. useScrollReveal
    (src/components/page/scrollReveal.ts) marks an element that starts below the
@@ -806,6 +968,61 @@ select:focus:not(:focus-visible) {
   .motion-ok [data-rule-draw][data-enter='shown'] {
     transition: scale 1.1s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 120ms);
   }
+  /* A list row ([data-row-reveal]: the episode rows on /podcast) rises in. A
+     row the keyboard reaches before it crosses the line (focus scrolls it only
+     just into view) is shown at once, so focus never sits on an invisible row. */
+  .motion-ok [data-row-reveal][data-enter='armed']:not(:focus-within) {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+  .motion-ok [data-row-reveal][data-enter='shown'] {
+    transition:
+      opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 90ms),
+      translate 0.9s cubic-bezier(0.19, 1, 0.22, 1) calc(var(--enter-order, 0) * 90ms);
+  }
+}
+
+/* ── Poster keywords ────────────────────────────────────────────────────────
+   src/components/page/PosterKeyword.tsx: one short word at display scale over
+   a question heading (SectionHeading and NumberedQA take it as `keyword`). The
+   scope ([data-keyword-scope], 'band' or 'row') is the heading's wrapper; the
+   word ([data-poster-keyword]) and the heading ([data-keyword-target]) are its
+   children.
+
+   The word never wraps, so it is sized to fit its column as well as to its
+   scale: about 0.62em per capital at the display stretch, from
+   --keyword-chars (its length, set inline), against the scope's width in
+   container units. Unregistered custom properties keep their tokens until
+   they are used, so 100cqi resolves on the children, against the scope.
+
+   The heading is the fragment target (its id is the anchor), and the word
+   sits above it, so its scroll margin is everything above it in the scope:
+   --keyword-above (the eyebrow row, when the scope has one), the word's line
+   (type-display's 0.86 line height) and the gap under it. An anchor lands the
+   word, not the heading, on the scroll-padding line. */
+[data-keyword-scope] {
+  --keyword-max: clamp(3.5rem, 1rem + 9vw, 10rem);
+  --keyword-gap: 0.75rem;
+  --keyword-size: var(--keyword-max);
+}
+[data-keyword-scope='row'] {
+  --keyword-max: clamp(2.75rem, 1.5rem + 3.6vw, 5.5rem);
+  --keyword-gap: 0.5rem;
+}
+@supports (container-type: inline-size) {
+  [data-keyword-scope] {
+    container-type: inline-size;
+    --keyword-size: min(var(--keyword-max), 100cqi / (var(--keyword-chars, 8) * 0.62));
+  }
+}
+[data-poster-keyword] {
+  font-size: var(--keyword-size);
+  line-height: 0.86;
+  white-space: nowrap;
+  margin-bottom: var(--keyword-gap);
+}
+[data-keyword-scope] > [data-keyword-target] {
+  scroll-margin-top: calc(var(--keyword-above, 0px) + 0.86 * var(--keyword-size) + var(--keyword-gap));
 }
 
 /* ── ChapterStory: the About biography ─────────────────────────────────────

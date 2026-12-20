@@ -12,6 +12,8 @@ import {
   preconnectsForPath,
   heroToneForPath,
   isFullscreenPath,
+  CHAPTERS,
+  chapterAfter,
 } from './routes';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -360,16 +362,23 @@ describe('heroToneForPath — the band the navigation floats over', () => {
     expect(heroToneForPath('/about/extra')).toBe('signal');
   });
 
+  it("is signal on the flagship pages, which open on PageHero's red poster", () => {
+    for (const path of ['/about', '/podcast', '/altivum']) {
+      expect(heroToneForPath(path), path).toBe('signal');
+    }
+  });
+
   it('is unset on pages that open on the default canvas', () => {
-    for (const path of ['/about', '/aws', '/blog', '/chat', '/foundation']) {
+    for (const path of ['/aws', '/blog', '/chat', '/contact', '/foundation']) {
       expect(heroToneForPath(path), path).toBeUndefined();
     }
   });
 
   it('matches routes the way <Routes> does: trailing slash, any case, :params', () => {
-    expect(heroToneForPath('/about/')).toBeUndefined();
+    expect(heroToneForPath('/about/')).toBe('signal');
+    expect(heroToneForPath('/ABOUT')).toBe('signal');
     expect(heroToneForPath('/blog/')).toBeUndefined();
-    expect(heroToneForPath('/ABOUT')).toBeUndefined();
+    expect(heroToneForPath('/AWS')).toBeUndefined();
     expect(heroToneForPath('/blog/some-post')).toBeUndefined();
   });
 
@@ -395,5 +404,52 @@ describe('isFullscreenPath — app-shell pages ↔ App.tsx', () => {
     // fullscreen loses its footer and its body padding together.
     const app = readFileSync(resolve(HERE, 'App.tsx'), 'utf-8');
     expect(app).toMatch(/const isFullscreenPage = isFullscreenPath\(location\.pathname\);/);
+  });
+});
+
+describe('CHAPTERS — the reading order NextChapter follows', () => {
+  const chapterPaths = CHAPTERS.map((chapter) => chapter.path);
+
+  it('is the About menu, open pages in menu order, then the podcast', () => {
+    const openAboutPages = NAVIGATION_CONFIG.aboutDropdown.filter((item) => !item.badge).map((item) => item.path);
+    expect(chapterPaths).toEqual([...openAboutPages, '/podcast']);
+  });
+
+  it('lists each page once, every one a real, indexable route with a title', () => {
+    expect(new Set(chapterPaths).size).toBe(chapterPaths.length);
+    for (const chapter of CHAPTERS) {
+      const route = ROUTES_BY_PATH.get(chapter.path);
+      expect(route, chapter.path).toBeDefined();
+      expect(route?.noIndex, chapter.path).toBeFalsy();
+      expect(chapter.title.trim()).not.toBe('');
+    }
+  });
+
+  it('leads each chapter to the next and the last back to the first', () => {
+    chapterPaths.forEach((path, index) => {
+      const next = (index + 1) % chapterPaths.length;
+      expect(chapterAfter(path)).toEqual({ chapter: CHAPTERS[next], position: next + 1 });
+    });
+    expect(chapterAfter('/contact')).toBeUndefined();
+  });
+
+  it('is exactly the set of pages that end with a NextChapter band, each naming itself', () => {
+    // routes.ts names each page module beside its path; a page's band must
+    // name the path that page is served at, or it would lead from elsewhere.
+    const routesSource = readFileSync(resolve(HERE, 'routes.ts'), 'utf-8');
+    const pageByPath = new Map(
+      [...routesSource.matchAll(/path: '([^']+)',\s*importer: \(\) => import\('\.\/pages\/(\w+)'\)/g)].map(
+        ([, path, page]) => [path, page],
+      ),
+    );
+    const bands = new Map<string, string>();
+    for (const [path, page] of pageByPath) {
+      const source = readFileSync(resolve(HERE, `pages/${page}.tsx`), 'utf-8');
+      const from = [...source.matchAll(/<NextChapter\s+from="([^"]+)"/g)].map((match) => match[1]);
+      expect(from.length, page).toBeLessThanOrEqual(1);
+      if (from[0]) bands.set(path, from[0]);
+    }
+    expect([...bands.keys()].sort()).toEqual([...chapterPaths].sort());
+    for (const [path, from] of bands) expect(from, path).toBe(path);
   });
 });

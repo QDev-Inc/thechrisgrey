@@ -293,7 +293,9 @@ describe('Contact success dialog', () => {
     const dialog = await send(setupUser());
 
     const episode = within(dialog).getByRole('link', { name: /listen to the latest episode/i });
-    expect(episode).toHaveAttribute('href', '/podcast');
+    // Lands on the episode's row in the list on /podcast.
+    expect(episode).toHaveAttribute('href', LATEST_EPISODE!.href);
+    expect(LATEST_EPISODE!.href).toMatch(/^\/podcast#episode-\d+$/);
     expect(episode).toHaveTextContent(LATEST_EPISODE!.title);
 
     const essay = within(dialog).getByRole('link', { name: /read the latest essay/i });
