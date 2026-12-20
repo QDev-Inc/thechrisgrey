@@ -20,7 +20,7 @@ describe('Alti Chat Page', () => {
   });
 
   it('should display the subheading with instructions', () => {
-    cy.contains('Ask me anything about Christian, Altivum, the podcast, or his book.').should('be.visible');
+    cy.contains('Ask me anything about Christian, his work, the podcast, or his book.').should('be.visible');
   });
 
   it('should have correct SEO meta tags', () => {
@@ -29,7 +29,7 @@ describe('Alti Chat Page', () => {
 
   it('should display the welcome message from the assistant', () => {
     cy.get('[role="log"]').within(() => {
-      cy.contains("Altivum's official AI Agent").should('be.visible');
+      cy.contains("Christian's AI agent").should('be.visible');
     });
   });
 
@@ -134,7 +134,7 @@ describe('Alti Chat Page', () => {
 
     // Should reset to the welcome message only
     cy.get('[role="log"]').within(() => {
-      cy.contains("Altivum's official AI Agent").should('be.visible');
+      cy.contains("Christian's AI agent").should('be.visible');
       cy.contains('Hello').should('not.exist');
     });
   });
