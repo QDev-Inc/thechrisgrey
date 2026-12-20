@@ -286,6 +286,96 @@ describe('BlogPost Page Integration', () => {
     });
   });
 
+  describe('Read next fallback', () => {
+    const autoPick = {
+      _id: 'auto-1',
+      title: 'The Paradox of Good Days',
+      slug: { current: 'paradox-of-good-days' },
+      excerpt: 'Same category, picked automatically.',
+      category: 'Technology',
+      publishedAt: '2026-01-05',
+      image: null,
+    };
+
+    it('uses the automatic picks when the post has no curated related posts', async () => {
+      mockFetch.mockResolvedValue({ ...mockPost, relatedPosts: null, autoRelated: [autoPick] });
+      renderBlogPost();
+
+      const link = await screen.findByRole('link', { name: /the paradox of good days/i });
+      expect(link).toHaveAttribute('href', '/blog/paradox-of-good-days');
+      expect(screen.getByRole('heading', { name: /what should you read next\?/i })).toBeInTheDocument();
+    });
+
+    it('falls back when every curated reference is broken (unpublished or deleted)', async () => {
+      mockFetch.mockResolvedValue({ ...mockPost, relatedPosts: [null], autoRelated: [autoPick] });
+      renderBlogPost();
+
+      expect(await screen.findByText('The Paradox of Good Days')).toBeInTheDocument();
+    });
+
+    it('prefers the curated posts when there are any', async () => {
+      mockFetch.mockResolvedValue({ ...mockPost, autoRelated: [autoPick] });
+      renderBlogPost();
+
+      expect(await screen.findByText('Serverless Patterns')).toBeInTheDocument();
+      expect(screen.queryByText('The Paradox of Good Days')).not.toBeInTheDocument();
+    });
+
+    it('drops the read-next section when neither list has a usable post', async () => {
+      mockFetch.mockResolvedValue({ ...mockPost, relatedPosts: [], autoRelated: [{ _id: 'broken' }] });
+      renderBlogPost();
+
+      await screen.findByRole('heading', { level: 1, name: 'Building AI Systems on AWS' });
+      expect(screen.queryByRole('heading', { name: /what should you read next\?/i })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Older and newer essays', () => {
+    const standalone = {
+      ...mockPost,
+      series: null,
+      seriesOrder: null,
+      seriesPosts: null,
+      olderPost: { _id: 'older', title: 'An Older Essay', slug: { current: 'an-older-essay' } },
+      newerPost: { _id: 'newer', title: 'A Newer Essay', slug: { current: 'a-newer-essay' } },
+    };
+
+    it('links the previous and next essay by date when the post is not in a series', async () => {
+      mockFetch.mockResolvedValue(standalone);
+      renderBlogPost();
+
+      const nav = await screen.findByRole('navigation', { name: 'Older and newer essays' });
+      expect(nav).toContainElement(screen.getByRole('link', { name: /an older essay/i }));
+      expect(screen.getByRole('link', { name: /an older essay/i })).toHaveAttribute('href', '/blog/an-older-essay');
+      expect(screen.getByRole('link', { name: /a newer essay/i })).toHaveAttribute('href', '/blog/a-newer-essay');
+    });
+
+    it('shows one side alone at either end of the archive', async () => {
+      mockFetch.mockResolvedValue({ ...standalone, newerPost: null });
+      renderBlogPost();
+
+      await screen.findByRole('navigation', { name: 'Older and newer essays' });
+      expect(screen.getByRole('link', { name: /an older essay/i })).toBeInTheDocument();
+      expect(screen.queryByText('Newer essay')).not.toBeInTheDocument();
+    });
+
+    it('ignores a malformed neighbour instead of linking nowhere', async () => {
+      mockFetch.mockResolvedValue({ ...standalone, newerPost: { _id: 'x', title: 'No slug' }, olderPost: null });
+      renderBlogPost();
+
+      await screen.findByRole('heading', { level: 1, name: 'Building AI Systems on AWS' });
+      expect(screen.queryByRole('navigation', { name: 'Older and newer essays' })).not.toBeInTheDocument();
+    });
+
+    it('leaves a series post to the series navigation', async () => {
+      mockFetch.mockResolvedValue({ ...mockPost, olderPost: standalone.olderPost });
+      renderBlogPost();
+
+      await screen.findByText('Advanced Patterns');
+      expect(screen.queryByRole('navigation', { name: 'Older and newer essays' })).not.toBeInTheDocument();
+    });
+  });
+
   describe('Not found state', () => {
     it('shows article not found when post does not exist', async () => {
       mockFetch.mockResolvedValue(null);

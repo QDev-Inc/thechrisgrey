@@ -18,9 +18,16 @@ describe('GROQ queries', () => {
       expect(BLOG_LISTING_QUERY).toContain('defined(slug.current)');
     });
 
-    it('should order by featured and publishedAt', () => {
-      expect(BLOG_LISTING_QUERY).toContain('isFeatured desc');
-      expect(BLOG_LISTING_QUERY).toContain('publishedAt desc');
+    it('should order newest first, leaving the featured lead slot to the page', () => {
+      // orderBlogListing lifts the most recent featured post; ordering on
+      // `isFeatured desc` here put every featured post ahead of newer writing.
+      expect(BLOG_LISTING_QUERY).toContain('order(publishedAt desc)');
+      expect(BLOG_LISTING_QUERY).not.toContain('isFeatured desc');
+    });
+
+    it('should give every card a reading time, computing one when the author set none', () => {
+      expect(BLOG_LISTING_QUERY).toContain('"readingTime": coalesce(readingTime,');
+      expect(BLOG_LISTING_QUERY).toContain('pt::text(body)');
     });
 
     it('should project essential post fields', () => {
@@ -90,6 +97,28 @@ describe('GROQ queries', () => {
 
     it('should include relatedPosts projection', () => {
       expect(POST_BY_SLUG_QUERY).toContain('relatedPosts');
+    });
+
+    it('should fall back to automatic read-next cards only when none were hand-picked', () => {
+      expect(POST_BY_SLUG_QUERY).toContain('"autoRelated": select(');
+      expect(POST_BY_SLUG_QUERY).toContain('count(relatedPosts[defined(@->slug.current)]) > 0 => null');
+    });
+
+    it('should keep drafts and scheduled posts out of every read-next and older/newer subquery', () => {
+      // Each subquery over other posts carries both guards.
+      const subqueries = POST_BY_SLUG_QUERY.split('*[').slice(2);
+      expect(subqueries.length).toBeGreaterThanOrEqual(4);
+      for (const field of ['"autoRelated"', '"newerPost"', '"olderPost"']) {
+        const start = POST_BY_SLUG_QUERY.indexOf(field);
+        const body = POST_BY_SLUG_QUERY.slice(start, POST_BY_SLUG_QUERY.indexOf('\n  "', start + field.length));
+        expect(body, field).toContain('!(_id in path("drafts.**"))');
+        expect(body, field).toContain('publishedAt <= now()');
+      }
+    });
+
+    it('should give the older/newer neighbours only to posts outside a series', () => {
+      expect(POST_BY_SLUG_QUERY).toMatch(/"newerPost": select\(\s*defined\(series\) => null/);
+      expect(POST_BY_SLUG_QUERY).toMatch(/"olderPost": select\(\s*defined\(series\) => null/);
     });
 
     it('should include seriesPosts projection', () => {

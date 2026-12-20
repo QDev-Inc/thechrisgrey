@@ -5,7 +5,7 @@ import { PortableText } from '@portabletext/react';
 import { SEO } from '../components/SEO';
 import NewsletterForm from '../components/NewsletterForm';
 import { typography } from '../utils/typography';
-import { formatDate } from '../utils/dateFormatter';
+import { formatPublishedDate } from '../utils/dateFormatter';
 import { SOCIAL_LINKS } from '../constants/links';
 import SocialIcon from '../components/SocialIcon';
 import ResponsiveImage from '../components/ResponsiveImage';
@@ -28,7 +28,7 @@ import {
 // Pure helpers imported from their own modules rather than the `../sanity`
 // barrel, which the integration test replaces with a hand-enumerated factory:
 // adding a helper here would otherwise fail that whole suite at first access.
-import { isRenderableImageSource } from '../sanity/guards';
+import { filterValidPostPreviews, isRenderableImageSource, isSanityPostLink } from '../sanity/guards';
 import { sanityError, isRetryableSanityError } from '../sanity/errors';
 import { isAllowedHref } from '../sanity/href';
 import { discardEmbeddedPost, exposePostForPrerender, readEmbeddedPost } from '../sanity/embeddedPost';
@@ -108,46 +108,56 @@ const extractYouTubeVideos = (body: SanityPost['body']): { videoId: string; titl
     .filter((v): v is { videoId: string; title: string } => v !== null);
 };
 
-function SeriesNavigation({ seriesPosts, currentId }: { seriesPosts: SanitySeriesPost[]; currentId: string }) {
-  if (seriesPosts.length <= 1) return null;
+/** One side of a previous/next pair: where it goes, what it is, and the post's title. */
+interface PostStep {
+  href: string;
+  label: string;
+  title: string;
+}
 
-  const currentIndex = seriesPosts.findIndex((p) => p._id === currentId);
-  const prevPost = currentIndex > 0 ? seriesPosts[currentIndex - 1] : null;
-  const nextPost = currentIndex < seriesPosts.length - 1 ? seriesPosts[currentIndex + 1] : null;
-
-  if (!prevPost && !nextPost) return null;
+/**
+ * A previous/next pair of post links: the parts of a series, or the older and
+ * newer essays around a post outside one. One cell style for both, so a reader
+ * meets the same control wherever an article ends.
+ */
+function PostSteps({
+  previous,
+  next,
+  className = '',
+}: {
+  previous: PostStep | null;
+  next: PostStep | null;
+  className?: string;
+}) {
+  if (!previous && !next) return null;
 
   const cell =
     'group flex min-h-[4.5rem] min-w-0 items-center gap-4 py-4 text-ink transition-colors hover:text-accent touch-manipulation';
 
   return (
-    <div className="mt-10 grid border-t border-ink/20 sm:grid-cols-2">
-      {prevPost ? (
-        <ViewTransitionLink to={`/blog/${prevPost.slug.current}`} className={`${cell} sm:pr-6`}>
+    <div className={`grid sm:grid-cols-2 ${className}`}>
+      {previous ? (
+        <ViewTransitionLink to={previous.href} className={`${cell} sm:pr-6`}>
           <Icon name="arrow_back" className="shrink-0 text-xl transition-transform group-hover:-translate-x-1" />
           <div className="min-w-0">
-            <div className="label-mono mb-1 text-muted">
-              {prevPost.seriesOrder != null ? `Part ${prevPost.seriesOrder}` : 'Previous'}
-            </div>
+            <div className="label-mono mb-1 text-muted">{previous.label}</div>
             <div className="truncate" style={typography.cardTitleSmall}>
-              {prevPost.title}
+              {previous.title}
             </div>
           </div>
         </ViewTransitionLink>
       ) : (
         <div />
       )}
-      {nextPost ? (
+      {next ? (
         <ViewTransitionLink
-          to={`/blog/${nextPost.slug.current}`}
+          to={next.href}
           className={`${cell} justify-end text-right max-sm:border-t max-sm:border-ink/20 sm:border-l sm:border-ink/20 sm:pl-6`}
         >
           <div className="min-w-0">
-            <div className="label-mono mb-1 text-muted">
-              {nextPost.seriesOrder != null ? `Part ${nextPost.seriesOrder}` : 'Next'}
-            </div>
+            <div className="label-mono mb-1 text-muted">{next.label}</div>
             <div className="truncate" style={typography.cardTitleSmall}>
-              {nextPost.title}
+              {next.title}
             </div>
           </div>
           <Icon name="arrow_forward" className="shrink-0 text-xl transition-transform group-hover:translate-x-1" />
@@ -157,6 +167,65 @@ function SeriesNavigation({ seriesPosts, currentId }: { seriesPosts: SanitySerie
       )}
     </div>
   );
+}
+
+const seriesStep = (post: SanitySeriesPost | undefined, fallback: string): PostStep | null =>
+  post
+    ? {
+        href: `/blog/${post.slug.current}`,
+        label: post.seriesOrder != null ? `Part ${post.seriesOrder}` : fallback,
+        title: post.title,
+      }
+    : null;
+
+function SeriesNavigation({ seriesPosts, currentId }: { seriesPosts: SanitySeriesPost[]; currentId: string }) {
+  if (seriesPosts.length <= 1) return null;
+
+  const currentIndex = seriesPosts.findIndex((p) => p._id === currentId);
+  const previous = currentIndex > 0 ? seriesPosts[currentIndex - 1] : undefined;
+  const next = currentIndex < seriesPosts.length - 1 ? seriesPosts[currentIndex + 1] : undefined;
+
+  return (
+    <PostSteps
+      previous={seriesStep(previous, 'Previous')}
+      next={seriesStep(next, 'Next')}
+      className="mt-10 border-t border-ink/20"
+    />
+  );
+}
+
+/**
+ * The essays published just before and after this one, for a post outside a
+ * series. The query returns neither for a post in a series, and the page does
+ * not ask, so the two navigations never stack. Each link is checked before it
+ * renders, like every other card from the CMS.
+ */
+function ChronologicalNavigation({ post }: { post: SanityPost }) {
+  if (post.series) return null;
+  const step = (link: unknown, label: string): PostStep | null =>
+    isSanityPostLink(link) ? { href: `/blog/${link.slug.current}`, label, title: link.title } : null;
+  const older = step(post.olderPost, 'Older essay');
+  const newer = step(post.newerPost, 'Newer essay');
+  if (!older && !newer) return null;
+
+  return (
+    <nav aria-label="Older and newer essays" className="border-b border-ink/20 py-6 md:py-8">
+      <div className={PAGE_CONTAINER}>
+        <PostSteps previous={older} next={newer} />
+      </div>
+    </nav>
+  );
+}
+
+/**
+ * What to read next: the posts picked by hand in Studio, else the query's
+ * automatic choice (same category, then newest). Both are checked with the
+ * listing's card guard, so a deleted reference or a drifted document costs a
+ * card, not the page.
+ */
+function readNextPosts(post: SanityPost): SanityPostPreview[] {
+  const curated = filterValidPostPreviews(post.relatedPosts ?? []);
+  return curated.length > 0 ? curated : filterValidPostPreviews(post.autoRelated ?? []);
 }
 
 /**
@@ -208,8 +277,8 @@ function ArticleNotice({
  * crawl's server render is the loading skeleton, which lacks the article's
  * heading, and the crawl keeps the client snapshot, which boots with
  * createRoot. Letting posts hydrate means feeding the server render the same
- * post AND making its output independent of the visitor (formatDate renders
- * publishedAt in the visitor's time zone).
+ * post (the dates already print the same on every machine:
+ * formatPublishedDate).
  */
 function initialPost(slug: string | undefined): { post: SanityPost | null; fromBuild: boolean } {
   if (!slug || isPrerender()) return { post: null, fromBuild: false };
@@ -442,6 +511,7 @@ const BlogPost = () => {
   // this expression exists to provide. One derived value serves the hero, the
   // og:image and the Article JSON-LD so the three cannot disagree.
   const coverImage = isRenderableImageSource(post.image) ? post.image : null;
+  const readNext = readNextPosts(post);
   const articleImageUrl = coverImage
     ? urlFor(coverImage).width(1200).height(630).auto('format').quality(85).url()
     : 'https://thechrisgrey.com/og.png';
@@ -502,7 +572,7 @@ const BlogPost = () => {
           <div className="label-mono mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
             <span className="text-accent">{post.category}</span>
-            <span>{formatDate(post.publishedAt)}</span>
+            <span>{formatPublishedDate(post.publishedAt)}</span>
             {post.readingTime && <span>{post.readingTime} min read</span>}
           </div>
 
@@ -658,8 +728,10 @@ const BlogPost = () => {
         </div>
       </article>
 
-      {/* Series and author sit together on the opposite ground from the article. */}
+      {/* Series (or older/newer essays) and author sit together on the opposite ground from the article. */}
       <div className="band-inverse">
+        <ChronologicalNavigation post={post} />
+
         {/* Series Navigation */}
         {post.series && (
           <section className="border-b border-ink/20 py-12 md:py-20">
@@ -734,8 +806,8 @@ const BlogPost = () => {
         </section>
       </div>
 
-      {/* Related Posts */}
-      {post.relatedPosts && post.relatedPosts.length > 0 && (
+      {/* Read next: hand-picked posts, else the automatic fallback. */}
+      {readNext.length > 0 && (
         <section className="pt-14 md:pt-24">
           <div className={PAGE_CONTAINER}>
             <h2
@@ -747,7 +819,7 @@ const BlogPost = () => {
             </h2>
           </div>
           <div className="mx-auto max-w-[90rem] border-t border-ink/20">
-            {post.relatedPosts.map((relatedPost: SanityPostPreview, index: number) => (
+            {readNext.map((relatedPost, index) => (
               <BlogPostCard key={relatedPost._id} post={relatedPost} variant="related" index={index} />
             ))}
           </div>

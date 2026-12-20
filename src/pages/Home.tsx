@@ -4,6 +4,7 @@ import HomeHero from '../components/home/HomeHero';
 import QdevBand from '../components/home/QdevBand';
 import CredentialMarquee from '../components/home/CredentialMarquee';
 import WorkIndex from '../components/home/WorkIndex';
+import LatestBand from '../components/home/LatestBand';
 import { typography } from '../utils/typography';
 import { homeFAQs, buildWebPageSchema } from '../utils/schemas';
 import { SOCIAL_LINKS } from '../constants/links';
@@ -110,6 +111,10 @@ const Home = () => {
         </div>
         <WorkIndex />
       </section>
+
+      {/* Latest: the newest essay and episode, from build-time data so it is
+          prerendered and hydrates as is. */}
+      <LatestBand />
 
       {/* Social proof (renders only once real testimonials exist) */}
       <Testimonials />

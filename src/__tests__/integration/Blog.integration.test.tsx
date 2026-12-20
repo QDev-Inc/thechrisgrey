@@ -52,7 +52,23 @@ vi.mock('../../utils/routeManifest', () => ({
   prefetchRoute: vi.fn(),
 }));
 
+// The build-time listing the page renders first. Empty by default, so the
+// suites below exercise the fetch-driven states exactly as a fresh checkout
+// without generated data would; the "Build-time listing" suite seeds it.
+const { seed, mockIsPrerender } = vi.hoisted(() => ({
+  seed: { posts: [] as unknown[] },
+  mockIsPrerender: vi.fn(() => false),
+}));
+vi.mock('../../data/blogListing', () => ({
+  get BLOG_LISTING_SEED() {
+    return seed.posts;
+  },
+}));
+vi.mock('../../utils/prerender', () => ({ isPrerender: mockIsPrerender }));
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
+
 import Blog from '../../pages/Blog';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const mockPosts = [
   {
@@ -148,6 +164,8 @@ const mockFetchRoutes = (postPayload: unknown, posts: unknown[] = mockPosts) => 
 describe('Blog Page Integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    seed.posts = [];
+    mockIsPrerender.mockReturnValue(false);
     mockGetBlogListingCache.mockReturnValue(null);
     mockGetPostCache.mockReturnValue(null);
     mockFetch.mockResolvedValue({ posts: mockPosts, tags: [], series: [] });
@@ -876,6 +894,83 @@ describe('Blog Page Integration', () => {
         expect.stringContaining('[RUM] uncaught_error'),
         expect.objectContaining({ scope: 'Blog', kind: 'network' }),
       );
+    });
+  });
+  describe('Build-time listing', () => {
+    beforeEach(() => {
+      seed.posts = mockPosts;
+    });
+
+    it('renders every card and its link in the first render, before Sanity answers', () => {
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      const { container } = renderBlog();
+
+      // Synchronously: no skeleton, no loading announcement.
+      expect(screen.getByRole('status')).toHaveTextContent('3 articles');
+      expect(container.querySelector('[aria-hidden="true"].animate-pulse')).toBeNull();
+      for (const post of mockPosts) {
+        expect(screen.getByRole('link', { name: post.title })).toHaveAttribute('href', `/blog/${post.slug.current}`);
+      }
+    });
+
+    it('lists every build-time post in the CollectionPage JSON-LD', async () => {
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      renderBlog();
+
+      await waitFor(() => {
+        const ld = [...document.querySelectorAll('script[type="application/ld+json"]')]
+          .map((script) => script.textContent)
+          .join('\n');
+        expect(ld).toContain('https://thechrisgrey.com/blog/leadership-lessons');
+      });
+    });
+
+    it('keeps the cards when the background revalidation returns the same listing', async () => {
+      renderBlog();
+      const card = screen.getByText('Leadership Lessons from Special Operations');
+
+      await waitFor(() => expect(mockSetBlogListingCache).toHaveBeenCalled());
+      // Same node: nothing re-rendered, nothing moved.
+      expect(screen.getByText('Leadership Lessons from Special Operations')).toBe(card);
+      expect(ScrollTrigger.refresh).not.toHaveBeenCalled();
+    });
+
+    it('shows a newer post from Sanity and re-measures the scroll triggers', async () => {
+      const newer = {
+        ...mockPosts[1],
+        _id: 'post-new',
+        title: 'A Post Published After the Build',
+        slug: { current: 'after-the-build' },
+        publishedAt: '2026-02-01',
+      };
+      mockFetch.mockResolvedValue({ posts: [newer, ...mockPosts] });
+      renderBlog();
+
+      expect(await screen.findByText('A Post Published After the Build')).toBeInTheDocument();
+      expect(ScrollTrigger.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the build-time cards, with no error page, when the revalidation fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockFetch.mockRejectedValue(new Error('Network error'));
+      renderBlog();
+
+      // The failure is still reported...
+      await waitFor(() =>
+        expect(errorSpy).toHaveBeenCalledWith(
+          expect.stringContaining('[RUM] uncaught_error'),
+          expect.objectContaining({ scope: 'Blog', kind: 'network', revalidating: true }),
+        ),
+      );
+      // ...but the reader keeps the index.
+      expect(screen.queryByText('Unable to load posts')).not.toBeInTheDocument();
+      expect(screen.getByText('Building AI Systems on AWS')).toBeInTheDocument();
+    });
+
+    it('does not fetch during the prerender crawl, which must match the server render', () => {
+      mockIsPrerender.mockReturnValue(true);
+      renderBlog();
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 });

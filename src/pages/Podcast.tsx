@@ -49,6 +49,9 @@ import { podcastClient, PODCAST_GUESTS_QUERY, classifySanityError, isPodcastGues
 import { sanityError } from '../sanity/errors';
 import type { PodcastGuest } from '../sanity';
 import GuestCard from '../components/GuestCard';
+import { PODCAST_GUESTS_SEED } from '../data/podcastGuests';
+import { useRefreshScrollOnChange } from '../hooks/useRefreshScrollOnChange';
+import { isPrerender } from '../utils/prerender';
 import { SpotifyIcon, ApplePodcastIcon, YouTubeIcon } from '../components/PodcastPlatformIcons';
 import { createLogger } from '../utils/logger';
 import { captureError } from '../utils/rum';
@@ -66,46 +69,57 @@ function formatMonthYear(iso: string): string {
   return label ? `${label} ${year}` : year;
 }
 
+/** Same guests in the same order, so a revalidation that changed nothing keeps the section as it is. */
+const sameGuests = (a: readonly PodcastGuest[], b: readonly PodcastGuest[]) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
+
 const Podcast = () => {
   const [showAllEpisodes, setShowAllEpisodes] = useState(false);
-  const [guests, setGuests] = useState<PodcastGuest[]>([]);
-  const [isLoadingGuests, setIsLoadingGuests] = useState(true);
+  // The guests as of the last build (scripts/generate-podcast-guests.js), so the
+  // section is in the server render and the prerendered HTML; Sanity is asked
+  // for anything newer below.
+  const [guests, setGuests] = useState<readonly PodcastGuest[]>(PODCAST_GUESTS_SEED);
 
   useEffect(() => {
-    // Guests are supplementary — the section degrades gracefully to empty on
-    // failure. We still validate the shape and classify/report errors so a real
+    // The prerender crawl renders the build-time guests as they are, to match
+    // the server render it is compared with.
+    if (isPrerender()) return;
+    const controller = new AbortController();
+    // Guests are supplementary: a failed revalidation keeps the build-time
+    // guests. We still validate the shape and classify/report errors so a real
     // outage or schema drift is observable rather than silently swallowed.
     //
     // captureError, not log.error alone: the logger's Sentry gate tests the
     // REDACTED clone with `instanceof Error` (which no caller can satisfy) and
     // is consent-gated besides, so a log.error never leaves the visitor's
-    // browser. This section failing silently for everyone is exactly the
-    // outcome the comment above claimed to prevent.
+    // browser.
     podcastClient
-      .fetch<PodcastGuest[]>(PODCAST_GUESTS_QUERY)
+      .fetch<PodcastGuest[]>(PODCAST_GUESTS_QUERY, {}, { signal: controller.signal })
       .then((data) => {
         if (isPodcastGuestArray(data)) {
-          setGuests(data);
+          setGuests((shown) => (sameGuests(shown, data) ? shown : data));
         } else {
           // The HTTP call succeeded, so no network telemetry fires: this is the
           // only signal that the podcastGuest schema drifted.
           const classified = sanityError('malformed', 'Podcast guests');
           log.error('shape_validation_failed', { kind: classified.kind });
           captureError(new Error(classified.message), { scope: 'Podcast', kind: classified.kind });
-          setGuests([]);
         }
       })
       .catch((err) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
         const classified = classifySanityError(err, 'Podcast guests');
         log.error('fetch_failed', { kind: classified.kind, message: classified.message });
         captureError(classified.causedBy ?? new Error(classified.message), {
           scope: 'Podcast',
           kind: classified.kind,
         });
-        setGuests([]);
-      })
-      .finally(() => setIsLoadingGuests(false));
+      });
+    return () => controller.abort();
   }, []);
+
+  // A changed guest list changes the height above the host band and the FAQ.
+  useRefreshScrollOnChange(guests);
 
   const featuredEpisode = PODCAST_EPISODES[0];
   const otherEpisodes = PODCAST_EPISODES.slice(1);
@@ -302,7 +316,7 @@ const Podcast = () => {
       )}
 
       {/* Featured veterans */}
-      {!isLoadingGuests && guests.length > 0 && (
+      {guests.length > 0 && (
         <SectionBand tone="navy">
           <SectionHeading eyebrow="Guests" className="mb-8">
             Featured veterans

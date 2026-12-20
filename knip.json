@@ -11,6 +11,8 @@
         "scripts/generate-podcast-episodes.js",
         "scripts/generate-og-images.mjs",
         "scripts/generate-blog-previews.js",
+        "scripts/generate-podcast-guests.js",
+        "scripts/generate-home-latest.js",
         "scripts/prerender.js",
         "scripts/validate-prerender-seo.mjs",
         "scripts/deploy-lambda.sh",

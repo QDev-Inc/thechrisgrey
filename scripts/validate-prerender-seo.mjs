@@ -20,8 +20,9 @@
  *     whose Q/A text matches the JSON-LD mainEntity text.
  *
  * Every HTML file in dist/ is also checked for a reference to the
- * prerender-only react-dom/server chunk. That one check is always fatal (see
- * prerenderChunkViolations).
+ * prerender-only react-dom/server chunk, and a prerendered /blog for a card link
+ * to every post of the build-time listing. Those two checks are always fatal
+ * (see prerenderChunkViolations and blogListingLinkViolations).
  *
  * #1 SAFETY CONSTRAINT (mirrors prerender.js): the SEO checks are NON-FATAL by
  * default. A route that degraded to a CSR shell (no prerendered file) is
@@ -732,6 +733,68 @@ function checkPrerenderChunkNotShipped() {
   process.exit(1);
 }
 
+// --- Blog index cards in the prerendered /blog (always fatal) ----------------
+//
+// /blog renders its cards from build-time data (src/data/generatedBlogPreviews.json,
+// written by scripts/generate-blog-previews.js before the bundle is built), not
+// from a fetch, so the server render, the crawl and the first client render all
+// carry every card. A prerendered /blog without a link to each of those posts in
+// <main> is therefore not a crawl that degraded but a defect in what ships (the
+// page went back to fetching before rendering, or dropped the seed), the same on
+// every run, so it fails the build whatever STRICT_* says. A /blog that was not
+// prerendered at all is a degraded crawl, reported by validateRoute and non-fatal.
+
+const BLOG_PREVIEWS_PATH = resolve(__dirname, '../src/data/generatedBlogPreviews.json');
+const BLOG_INDEX_FILES = ['blog.html', join('blog', 'index.html')];
+
+/** The markup inside the page's <main> landmark, or null when there is none. */
+export function mainContent(html) {
+  const match = html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i);
+  return match ? match[1] : null;
+}
+
+/**
+ * Violations for a prerendered /blog that does not link, inside <main>, to every
+ * post of the build-time listing.
+ *
+ * @param {string} html the prerendered /blog page
+ * @param {string[]} slugs every post slug in the build-time listing
+ * @returns {string[]}
+ */
+export function blogListingLinkViolations(html, slugs) {
+  if (slugs.length === 0) return [];
+  const main = mainContent(html);
+  if (main === null) return ['no <main> landmark, so no post cards'];
+  const linked = new Set([...main.matchAll(/href="\/blog\/([^"?#/]+)"/g)].map((m) => m[1]));
+  const missing = slugs.filter((slug) => !linked.has(slug));
+  if (missing.length === 0) return [];
+  const shown = missing.slice(0, 5).join(', ') + (missing.length > 5 ? ', ...' : '');
+  return [`${missing.length} of ${slugs.length} build-time posts have no card link in <main>: ${shown}`];
+}
+
+/** Slugs of the build-time listing, as the page shows it (the file holds only renderable cards). */
+function buildTimeBlogSlugs() {
+  if (!existsSync(BLOG_PREVIEWS_PATH)) return [];
+  const posts = JSON.parse(readFileSync(BLOG_PREVIEWS_PATH, 'utf-8'));
+  return Array.isArray(posts)
+    ? posts.map((post) => post?.slug?.current).filter((slug) => typeof slug === 'string')
+    : [];
+}
+
+function checkBlogListingPrerendered() {
+  const slugs = buildTimeBlogSlugs();
+  const violations = BLOG_INDEX_FILES.filter((file) => existsSync(join(DIST, file))).flatMap((file) =>
+    blogListingLinkViolations(readFileSync(join(DIST, file), 'utf-8'), slugs).map((v) => `dist/${file}: ${v}`),
+  );
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] the prerendered blog index must carry every build-time post: exiting 1. ' +
+      'Check that src/pages/Blog.tsx renders BLOG_LISTING_SEED on its first render.',
+  );
+  process.exit(1);
+}
+
 function main() {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.warn('[seo-gate] dist/index.html not found — skipping (run the build first). Non-fatal.');
@@ -739,6 +802,7 @@ function main() {
   }
 
   checkPrerenderChunkNotShipped();
+  checkBlogListingPrerendered();
 
   const blogRoutes = prerenderedBlogRoutes();
   const routes = [...STATIC_ROUTES, ...blogRoutes];

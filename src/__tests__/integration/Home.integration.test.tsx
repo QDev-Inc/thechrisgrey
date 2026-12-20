@@ -156,6 +156,20 @@ describe('Home Page Integration', () => {
     });
   });
 
+  describe('Latest band', () => {
+    it('sits between the work index and the FAQ, with build-time links to the newest essay and episode', () => {
+      const { container } = renderHome();
+      const latest = screen.getByRole('region', { name: /new writing & episodes/i });
+      const work = container.querySelector('#work')!;
+      const faq = container.querySelector('[data-aio-faq]')!;
+
+      expect(work.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(latest.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(latest.querySelector('a[href^="/blog/"]')).not.toBeNull();
+      expect(latest.querySelector('a[href="/podcast"]')).not.toBeNull();
+    });
+  });
+
   describe('Testimonials section', () => {
     it('shows no social-proof band and no placeholder copy while there are no real testimonials', () => {
       renderHome();

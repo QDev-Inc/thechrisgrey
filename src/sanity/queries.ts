@@ -44,23 +44,77 @@ const POST_CARD_PROJECTION = `_id,
 // Studio creates one the moment anyone edits a published post.
 const NOT_A_DRAFT = `!(_id in path("drafts.**"))`;
 
+// Minutes to read, for every post: the author's own figure, else one computed
+// from the body's plain text at about 5 characters a word and 220 words a
+// minute, and never under a minute. Posts without the field used to show no
+// "min read" at all, so the index read as inconsistent.
+const READING_TIME_PROJECTION = `"readingTime": coalesce(readingTime, math::max([1, round(length(pt::text(body)) / 5 / 220)]))`;
+
+// A post another page may send the reader to: routable, not a draft, and not
+// scheduled for later. The read-next and Older/Newer subqueries below filter
+// on it so a draft or a future-dated post never leaks into an article's links.
+const LINKABLE_POST = `_type == "post"
+      && defined(slug.current)
+      && ${NOT_A_DRAFT}
+      && publishedAt <= now()`;
+
+// Same category as the enclosing post (`^`). Categories are references with a
+// legacy plain-string form, so both sides compare by title.
+const SAME_CATEGORY = `coalesce(category->title, category, "") == coalesce(^.category->title, ^.category, "")`;
+
 // Blog listing. Posts only: the page derives its category chips from the posts
 // themselves and its tag/series filters from URL params, so the top-level tag and
 // series collections this query used to fetch were never read.
+//
+// Newest first. The page lifts the most recent featured post into the lead slot
+// itself (orderBlogListing), so the rest stay strictly by date: ordering on
+// `isFeatured desc` here put every featured post, January ones included, ahead
+// of everything published since. scripts/generate-blog-previews.js runs this
+// exact query at build time (its test asserts the two never drift).
 export const BLOG_LISTING_QUERY = `{
   "posts": *[
     _type == "post"
     && defined(slug.current)
     && ${NOT_A_DRAFT}
-  ] | order(isFeatured desc, publishedAt desc) {
+  ] | order(publishedAt desc) {
     ${POST_CARD_PROJECTION},
-    readingTime,
+    ${READING_TIME_PROJECTION},
     isFeatured,
     "tags": tags[]->{ _id, title, slug },
     "series": series->{ _id, title, slug, description },
     seriesOrder
   }
 }`;
+
+// What to read next when nobody curated relatedPosts: up to three posts, same
+// category first, then the newest of the rest. Null when curated links exist,
+// so the page (and the copy of the post embedded in its prerendered HTML)
+// carries one list of cards, never two.
+const AUTO_RELATED_PROJECTION = `select(
+    count(relatedPosts[defined(@->slug.current)]) > 0 => null,
+    (
+      (*[${LINKABLE_POST} && _id != ^._id && ${SAME_CATEGORY}] | order(publishedAt desc))
+      + (*[${LINKABLE_POST} && _id != ^._id && !(${SAME_CATEGORY})] | order(publishedAt desc))
+    )[0...3] {
+      ${POST_CARD_PROJECTION}
+    }
+  )`;
+
+// The post's chronological neighbours, for posts outside a series: a series
+// has its own previous and next parts (seriesPosts). Title and slug only.
+const NEWER_POST_PROJECTION = `select(
+    defined(series) => null,
+    *[${LINKABLE_POST} && _id != ^._id && publishedAt > ^.publishedAt] | order(publishedAt asc)[0] {
+      _id, title, slug
+    }
+  )`;
+
+const OLDER_POST_PROJECTION = `select(
+    defined(series) => null,
+    *[${LINKABLE_POST} && _id != ^._id && publishedAt < ^.publishedAt] | order(publishedAt desc)[0] {
+      _id, title, slug
+    }
+  )`;
 
 // Fetch a single post by slug (for post detail view).
 // `_updatedAt` is projected because BlogPost.tsx reads it for `article:modified_time`
@@ -74,7 +128,7 @@ export const POST_BY_SLUG_QUERY = `*[
 ][0] {
   ${POST_CARD_PROJECTION},
   _updatedAt,
-  readingTime,
+  ${READING_TIME_PROJECTION},
   isFeatured,
   pdfUrl,
   seoTitle,
@@ -92,6 +146,9 @@ export const POST_BY_SLUG_QUERY = `*[
   "relatedPosts": relatedPosts[]->{
     ${POST_CARD_PROJECTION}
   },
+  "autoRelated": ${AUTO_RELATED_PROJECTION},
+  "newerPost": ${NEWER_POST_PROJECTION},
+  "olderPost": ${OLDER_POST_PROJECTION},
   "seriesPosts": select(
     defined(series) => *[
       _type == "post"

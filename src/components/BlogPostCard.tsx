@@ -2,7 +2,7 @@ import ViewTransitionLink from './ViewTransitionLink';
 import SanityResponsiveImage from './SanityResponsiveImage';
 import Icon from './icons/Icon';
 import { typography } from '../utils/typography';
-import { formatDate } from '../utils/dateFormatter';
+import { formatPublishedDate } from '../utils/dateFormatter';
 import { slugify } from '../utils/slugify';
 // Imported from the module rather than the `../sanity` barrel: the barrel pulls
 // in the configured client and PortableTextComponents, neither of which a card
@@ -85,8 +85,11 @@ function CardCover({
 }) {
   if (!isRenderableImageSource(post.image)) {
     return (
-      <div className="plus-grid flex h-full w-full items-center justify-center">
-        <Icon name="article" className={iconClassName} />
+      <div className="relative flex h-full w-full items-center justify-center">
+        {/* plus-grid masks its own box to the marks, so it is a layer of its own:
+            on the same element it would mask the icon away. */}
+        <span aria-hidden="true" className="plus-grid absolute inset-0" />
+        <Icon name="article" className={`relative ${iconClassName}`} />
       </div>
     );
   }
@@ -110,7 +113,7 @@ function PostMeta({ post, hideReadingTimeOnMobile }: { post: SanityPostPreview; 
   return (
     <>
       <span>{post.category}</span>
-      <span>{formatDate(post.publishedAt)}</span>
+      <span>{formatPublishedDate(post.publishedAt)}</span>
       {post.readingTime && (
         <span className={hideReadingTimeOnMobile ? 'max-md:hidden' : undefined}>{post.readingTime} min read</span>
       )}

@@ -1,88 +1,119 @@
 /**
- * Build-time blog post preview generator (VAL-SD-004).
+ * Build-time blog listing generator (VAL-SD-004, PAS-03).
  *
- * Fetches every published blog post's slug + title from Sanity and writes
- * `src/data/generatedBlogPreviews.json`. The Blog listing page imports this
- * static file so the CollectionPage JSON-LD `hasPart` references each post's
- * Article URL in the PRERENDERED HTML — without waiting for the client-side
- * Sanity fetch (which completes after the prerender-ready signal fires, so the
- * posts array is empty during prerender).
+ * Fetches every published post's listing card from Sanity and writes
+ * `src/data/generatedBlogPreviews.json`. /blog renders its index from this file
+ * (src/data/blogListing.ts), so the server render, the prerendered HTML and the
+ * first client render all carry the real post links, titles and excerpts, and
+ * the CollectionPage JSON-LD `hasPart` lists every post. The page then
+ * revalidates against Sanity in the background. Before this file carried whole
+ * cards, the prerendered /blog said "Loading articles" and linked no post.
+ *
+ * The query is BLOG_LISTING_QUERY from src/sanity/queries.ts, copied here
+ * because a Node build script cannot import the TypeScript module; the test
+ * asserts the two are identical, so the seeded cards and the revalidated ones
+ * have the same fields. Images are stored as Sanity asset references with
+ * their dimensions and LQIP, never downloaded: the visitor's browser fetches
+ * them from the Sanity CDN as before.
  *
  * Runs before `vite build` so the JSON is bundled, and degrades to a NO-OP
- * rather than a wipe: when the fetch fails (or comes back empty) the COMMITTED
- * file is left exactly as it is, so the last known-good previews remain the
- * fallback. An empty array is written only to bootstrap a file that does not
- * exist yet — the same rule generate-podcast-episodes.js follows for
- * `generatedEpisodes.json`. Overwriting the tracked file with `[]` on a
- * transient 15s timeout (what this used to do) ships /blog with a
- * CollectionPage carrying no hasPart at all — the exact regression this script
- * exists to prevent — on a build that still exits 0.
+ * rather than a wipe: when the fetch fails or comes back empty, the COMMITTED
+ * file is left exactly as it is (scripts/lib/generated-data.js).
  *
  * Usage: node scripts/generate-blog-previews.js
  */
-import { writeFileSync, existsSync, realpathSync } from 'fs';
 import { resolve, dirname } from 'path';
-import { fileURLToPath, pathToFileURL } from 'url';
+import { fileURLToPath } from 'url';
 import { createBuildClient } from './lib/sanity-build-client.js';
+import { isEntryModule, writeGeneratedList } from './lib/generated-data.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const client = createBuildClient();
-
-// Only slug + title are needed for the CollectionPage hasPart references.
-// The ordering deliberately mirrors BLOG_LISTING_QUERY (src/sanity/queries.ts),
-// NOT the sitemap's publishedAt-only order, so the seeded hasPart list matches
-// the order the listing page renders.
-export const QUERY = `*[_type == "post" && defined(slug.current)] | order(isFeatured desc, publishedAt desc) {
+// BLOG_LISTING_QUERY (src/sanity/queries.ts) with its fragments expanded.
+// generate-blog-previews.test.mjs fails if the two differ by more than whitespace.
+export const QUERY = `{
+  "posts": *[
+    _type == "post"
+    && defined(slug.current)
+    && !(_id in path("drafts.**"))
+  ] | order(publishedAt desc) {
+    _id,
     title,
-    "slug": slug.current
-  }`;
+    slug,
+    excerpt,
+    "category": coalesce(category->title, category),
+    publishedAt,
+    image {
+      "asset": asset->{ _id, url, metadata { lqip, dimensions } },
+      alt
+    },
+    "readingTime": coalesce(readingTime, math::max([1, round(length(pt::text(body)) / 5 / 220)])),
+    isFeatured,
+    "tags": tags[]->{ _id, title, slug },
+    "series": series->{ _id, title, slug, description },
+    seriesOrder
+  }
+}`;
 
 export const PREVIEWS_PATH = resolve(__dirname, '../src/data/generatedBlogPreviews.json');
 
 /**
- * Returns { status: 'written' | 'kept' | 'bootstrapped', count } so the caller
- * (and the test) can assert which path ran. `fetchPosts` / `outputPath` are
- * injectable so the failure path can be exercised without a network call.
+ * The card shape the listing renders: the same rules as isSanityPostPreview in
+ * src/sanity/guards.ts, which the page applies to this file at runtime (a drift
+ * test in generate-blog-previews.test.mjs holds the two together). A row that
+ * fails is dropped with a warning rather than shipped to a page that would
+ * discard it, so every slug in the file is a card on the prerendered /blog,
+ * which scripts/validate-prerender-seo.mjs asserts.
  */
-export async function generateBlogPreviews({
-  fetchPosts = () => client.fetch(QUERY),
-  outputPath = PREVIEWS_PATH,
-} = {}) {
-  let posts = null;
-  try {
-    posts = await fetchPosts();
-  } catch (error) {
-    console.warn('[blog-previews] WARN Sanity fetch failed:', error?.message ?? error);
-  }
+const REQUIRED_STRINGS = ['_id', 'title', 'excerpt', 'category', 'publishedAt'];
 
-  if (!Array.isArray(posts) || posts.length === 0) {
-    if (existsSync(outputPath)) {
-      console.warn(`[blog-previews] WARN no posts fetched — keeping the existing previews at ${outputPath}`);
-      return { status: 'kept', count: 0 };
-    }
-    // No last-known-good to keep: write the empty array so the import in
-    // Blog.tsx resolves and the build can continue.
-    writeFileSync(outputPath, JSON.stringify([], null, 2) + '\n', 'utf-8');
-    console.warn(`[blog-previews] WARN no posts fetched and no existing file — bootstrapped empty ${outputPath}`);
-    return { status: 'bootstrapped', count: 0 };
-  }
+const isObject = (value) => typeof value === 'object' && value !== null;
+const isAbsent = (value) => value === undefined || value === null;
+const hasSlug = (value) => isObject(value.slug) && typeof value.slug.current === 'string';
+/** A tag or series reference: the listing reads its title and slug. */
+const isNamedRef = (value) =>
+  isObject(value) && typeof value._id === 'string' && typeof value.title === 'string' && hasSlug(value);
 
-  const output = posts.map((p) => ({ title: p.title, slug: p.slug }));
-  writeFileSync(outputPath, JSON.stringify(output, null, 2) + '\n', 'utf-8');
-  console.log(`[blog-previews] Wrote ${output.length} post preview(s) to ${outputPath}`);
-  return { status: 'written', count: output.length };
+export function isListingCard(post) {
+  return (
+    isObject(post) &&
+    REQUIRED_STRINGS.every((key) => typeof post[key] === 'string') &&
+    hasSlug(post) &&
+    (isAbsent(post.tags) || (Array.isArray(post.tags) && post.tags.every(isNamedRef))) &&
+    (isAbsent(post.series) || isNamedRef(post.series))
+  );
 }
 
-// Only run when invoked directly, so the test suite can import
-// generateBlogPreviews without a Sanity fetch and a src/data write happening as
-// an import side effect.
-const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
-if (invokedDirectly) {
+/** Keeps the renderable cards, in the order Sanity returned them. */
+export function prepareListing(posts) {
+  const cards = posts.filter(isListingCard);
+  if (cards.length < posts.length) {
+    console.warn(`[blog-previews] WARN dropped ${posts.length - cards.length} post(s) missing a required card field`);
+  }
+  return cards;
+}
+
+/**
+ * Returns { status: 'written' | 'unchanged' | 'kept' | 'bootstrapped', count }
+ * so the caller (and the test) can assert which path ran. `fetchPosts` /
+ * `outputPath` are injectable so the failure path can be exercised without a
+ * network call.
+ */
+export async function generateBlogPreviews({
+  fetchPosts = () =>
+    createBuildClient()
+      .fetch(QUERY)
+      .then((result) => result?.posts),
+  outputPath = PREVIEWS_PATH,
+} = {}) {
+  return writeGeneratedList({ label: 'blog-previews', fetchItems: fetchPosts, outputPath, prepare: prepareListing });
+}
+
+if (isEntryModule(import.meta.url)) {
   generateBlogPreviews().catch((err) => {
-    // Only a writeFileSync failure reaches here — the fetch is handled above.
-    // Non-fatal so the "&&"-chained build continues; nothing was written on
-    // this path, so the committed previews survive.
+    // Only a write failure reaches here (the fetch is handled inside). Non-fatal
+    // so the "&&"-chained build continues; nothing was written on this path, so
+    // the committed listing survives.
     console.warn('[blog-previews] WARN write failed (non-fatal):', err?.message ?? err);
   });
 }

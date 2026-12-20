@@ -1,4 +1,5 @@
 import { podcastUrlFor } from '../sanity';
+import { slugify } from '../utils/slugify';
 import { typography } from '../utils/typography';
 import type { PodcastGuest } from '../sanity';
 import Icon from './icons/Icon';
@@ -33,8 +34,13 @@ const GuestCard = ({ guest }: GuestCardProps) => {
         </div>
       )}
 
-      {/* Name & Role */}
-      <h3 className="text-ink mb-1" style={typography.cardTitleSmall}>
+      {/* Name & Role. The id makes the guest linkable (#guest-<name>) and is
+          prefixed so a guest's name can never collide with a section heading's. */}
+      <h3
+        id={['guest', slugify(guest.name)].filter(Boolean).join('-')}
+        className="text-ink mb-1"
+        style={typography.cardTitleSmall}
+      >
         {guest.name}
       </h3>
       <p className={`text-muted text-sm ${guest.branch ? 'mb-1' : 'mb-4'}`}>{guest.role}</p>

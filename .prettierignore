@@ -22,6 +22,9 @@ docs/api/
 # Generated files
 src/data/generatedEpisodes.json
 src/data/generatedClaudeChangelog.json
+src/data/generatedBlogPreviews.json
+src/data/generatedPodcastGuests.json
+src/data/generatedHomeLatest.json
 
 # Binary / non-code files
 *.pdf
