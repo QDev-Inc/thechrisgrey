@@ -55,9 +55,11 @@ const PosterLine = ({ text, line, order }: { text: string; line: 'back' | 'front
  * never on an element that runs a CSS entrance. With motion disabled, in the
  * prerender crawl and during hydration, the composition is still.
  *
- * Every size is CSS (the band is svh with a floor and a ceiling from lg; the
- * composition is sized from the stage's width, the lines' lengths and the
- * picture's vw width), so nothing is measured and nothing shifts.
+ * Every size is CSS (the band is at least svh, between a floor and a ceiling
+ * from lg, and grows rather than clip its content; the composition is sized
+ * from the stage's width, the lines' lengths and the picture's vw width,
+ * capped by the height the first screen has left for it so the summary stays
+ * on a short screen), so nothing is measured and nothing shifts.
  */
 export function PosterHero({
   breadcrumbs,
@@ -102,7 +104,7 @@ export function PosterHero({
     <section data-hero-intro data-hero-variant="poster">
       <div
         ref={bandRef}
-        className="band-signal relative isolate flex min-h-svh flex-col overflow-hidden lg:grid lg:h-svh lg:max-h-[62rem] lg:min-h-[44rem] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_30rem]"
+        className="band-signal relative isolate flex min-h-svh flex-col overflow-hidden lg:grid lg:min-h-[max(38rem,min(100svh,62rem))] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_30rem]"
       >
         <div className="relative z-40 px-5 pb-3 pt-[calc(var(--nav-height)+1rem)] sm:px-8 lg:col-start-1 lg:row-start-1 lg:px-12 lg:pb-0">
           {/* Visible breadcrumb trail, mirroring the BreadcrumbList JSON-LD from <SEO>. */}
@@ -181,8 +183,8 @@ export function PosterHero({
             viewport's height); from lg, a black column down the band's right
             edge, the eyebrow at its top and the summary and actions at its
             foot. */}
-        <div className="band-ink relative z-40 flex-1 px-5 py-7 sm:px-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:justify-between lg:gap-8 lg:px-9 lg:pb-9 lg:pt-[calc(var(--nav-height)+1rem)]">
-          <p className="label-mono mb-4 flex min-h-[28px] items-center gap-3 text-accent lg:mb-0">
+        <div className="band-ink relative z-40 flex-1 px-5 pb-7 pt-6 sm:px-8 sm:pt-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:justify-between lg:gap-8 lg:px-9 lg:pb-9 lg:pt-[calc(var(--nav-height)+1rem)]">
+          <p className="label-mono mb-3 flex min-h-[28px] items-center gap-3 text-accent sm:mb-4 lg:mb-0">
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
             {eyebrow}
           </p>

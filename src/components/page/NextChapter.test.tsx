@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import NextChapter, { type RelatedPage } from './NextChapter';
 import { IMAGERY } from '../../data/imagery';
+import { backdropSizes } from './nextChapterTarget';
 
 // ViewTransitionLink prefetches on hover/focus; keep the real route manifest out.
 vi.mock('../../utils/routeManifest', () => ({ prefetchRoute: vi.fn() }));
@@ -62,10 +63,8 @@ describe('NextChapter', () => {
     expect(picture).toHaveAttribute('alt', '');
     expect(picture).toHaveAttribute('aria-hidden', 'true');
     expect(picture).toHaveAttribute('loading', 'lazy');
-    expect(picture).toHaveAttribute(
-      'sizes',
-      '(min-width: 52.5rem) 480px, (min-width: 40rem) calc(62vw - 40px), calc(62vw - 25px)',
-    );
+    // The width object-cover draws the picture at in its square frame (nextChapterTarget.test.ts).
+    expect(picture).toHaveAttribute('sizes', backdropSizes(IMAGERY.altivum));
     expect(picture).toHaveClass('grayscale');
   });
 

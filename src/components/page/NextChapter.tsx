@@ -5,7 +5,7 @@ import { slugify } from '../../utils/slugify';
 import { typography } from '../../utils/typography';
 import { PAGE_CONTAINER } from './pageContainer';
 import { PhotoFrame } from './PagePrimitives';
-import { nextChapterFor } from './nextChapterTarget';
+import { backdropSizes, nextChapterFor } from './nextChapterTarget';
 
 /** A page worth visiting from here, listed small under the forward link. */
 export interface RelatedPage {
@@ -42,14 +42,6 @@ const ArrowBlock = ({ className }: { className: string }) => (
     <Icon name="arrow_forward" className="text-2xl md:text-3xl" />
   </span>
 );
-
-/**
- * The drawn width of the picture behind the next chapter's title, a square
- * 62% of the page container's content box (its gutters are 20px a side, 32px
- * from 40rem) and at most 30rem, which it reaches from about 52.5rem. Within
- * 30rem every chapter's master stays sharp at twice its drawn width.
- */
-const PICTURE_SIZES = '(min-width: 52.5rem) 480px, (min-width: 40rem) calc(62vw - 40px), calc(62vw - 25px)';
 
 /**
  * The end of an inner page, on the red field: a compact newsletter row, then
@@ -112,14 +104,11 @@ const NextChapter = ({ from, newsletter, related = [] }: NextChapterProps) => {
                   <PhotoFrame
                     src={next.picture.src}
                     alt=""
-                    sizes={PICTURE_SIZES}
+                    sizes={backdropSizes(next.picture)}
                     className="h-full"
                     position={next.picture.position}
                   />
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-black/35 transition-colors duration-500 group-hover:bg-black/15"
-                  />
+                  <span aria-hidden="true" className="absolute inset-0 bg-black/35" />
                   {/* The black block on the picture's corner, as on every page hero's picture. */}
                   <ArrowBlock className="absolute -left-3 -top-3 md:-left-4 md:-top-4" />
                 </div>
@@ -130,7 +119,9 @@ const NextChapter = ({ from, newsletter, related = [] }: NextChapterProps) => {
                 }`}
               >
                 <span
-                  className="type-display min-w-0 text-balance text-[clamp(3rem,0.5rem+10vw,13rem)] text-white transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-2"
+                  className={`type-display min-w-0 text-balance text-[clamp(3rem,0.5rem+10vw,13rem)] ${
+                    next.picture ? 'text-white' : 'text-ink'
+                  } transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-2`}
                   style={{ lineHeight: 0.84 }}
                 >
                   {next.chapter.title}

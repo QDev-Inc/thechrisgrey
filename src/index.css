@@ -783,8 +783,19 @@ select:focus:not(:focus-visible) {
      (70%) and weight (900). Caps keep a short word from turning into a wall;
      from lg, where the band is the viewport's height, svh caps keep both lines
      inside a short, wide window.
-   - The picture's width is --poster-picture, in vw so that PosterHero's
-     `sizes` can state it (POSTER_FRAMES).
+   - The picture's width is --poster-picture: a vw width that PosterHero's
+     `sizes` states (POSTER_FRAMES), capped by --poster-room, the height the
+     first screen has left for it. The cap only ever makes the picture
+     narrower than `sizes` says, so the browser never stretches a file.
+     Below lg the first screen also holds the nav and breadcrumbs (about
+     7.5rem), the lines (about 4.7rem), the black block's top padding and
+     eyebrow (about 4.5rem) and the summary, about 18rem at 360px wide for the
+     longest a poster page may carry (POSTER_SUMMARY_MAX_CHARS in
+     posterLayout.ts, the /altivum summary), so the room is 100svh less 35rem,
+     never under 4.5rem: on a short phone the picture shrinks and the summary
+     stays on the first screen. From lg the stage stands beside the black
+     column under the breadcrumbs (about 7rem), and the lines take at most
+     24.8svh, so the room is 75svh less 8rem.
    - The picture overlaps the lower part of the back line and stops halfway
      down the front line, and the composition's height is the sum of those
      parts. From lg the stage stands beside the black column and the
@@ -802,6 +813,7 @@ select:focus:not(:focus-visible) {
   --poster-gutter: 1.25rem;
 }
 [data-poster-comp] {
+  --poster-room: max(4.5rem, 100svh - 35rem);
   --poster-measure: calc(100cqw - 2 * var(--poster-gutter));
   --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw);
   --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 26cqw);
@@ -809,10 +821,10 @@ select:focus:not(:focus-visible) {
   height: calc(var(--poster-back) * 0.48 + var(--poster-picture) + var(--poster-front) * 0.4);
 }
 [data-poster-comp][data-poster-frame='photo'] {
-  --poster-picture: 64vw;
+  --poster-picture: min(64vw, var(--poster-room));
 }
 [data-poster-comp][data-poster-frame='artwork'] {
-  --poster-picture: 9rem;
+  --poster-picture: min(9rem, var(--poster-room));
 }
 [data-poster-line='back'] {
   font-size: var(--poster-back);
@@ -830,15 +842,15 @@ select:focus:not(:focus-visible) {
     --poster-gutter: 2rem;
   }
   [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: 52vw;
+    --poster-picture: min(52vw, var(--poster-room));
   }
 }
 @media (width >= 48rem) {
   [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: 40vw;
+    --poster-picture: min(40vw, var(--poster-room));
   }
   [data-poster-comp][data-poster-frame='artwork'] {
-    --poster-picture: 12rem;
+    --poster-picture: min(12rem, var(--poster-room));
   }
 }
 @media (width >= 64rem) {
@@ -849,19 +861,20 @@ select:focus:not(:focus-visible) {
     justify-content: flex-end;
   }
   [data-poster-comp] {
+    --poster-room: calc(75svh - 8rem);
     --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw, 30svh);
     --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 20cqw, 26svh);
   }
   [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: 34vw;
+    --poster-picture: min(34vw, var(--poster-room));
   }
   [data-poster-comp][data-poster-frame='artwork'] {
-    --poster-picture: 15rem;
+    --poster-picture: min(15rem, var(--poster-room));
   }
 }
 @media (width >= 100rem) {
   [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: 34rem;
+    --poster-picture: min(34rem, var(--poster-room));
   }
 }
 

@@ -11,8 +11,11 @@ import type { SiteImage } from '../../data/imagery';
  * (--poster-picture in the "Poster hero" block of src/index.css) and `sizes`
  * states the same widths, so the browser picks the file the window draws
  * (square masters in a square window: `object-cover` draws them at exactly
- * that width). src/data/imagery.test.ts checks every master is at least twice
- * its widest draw.
+ * that width). On a short screen the CSS caps the window by the height left
+ * for it (--poster-room), so it is only ever narrower than `sizes` says: the
+ * browser may load a larger file than it needs there, never a smaller one.
+ * src/data/imagery.test.ts checks every master is at least twice its widest
+ * draw.
  *
  * - `photo`: 64vw on phones up to 34rem (544px) on wide screens, for masters at
  *   least 1088px wide. It stands right of centre on phones, left of centre
@@ -42,6 +45,16 @@ export interface PosterArt {
    */
   breakAfter?: number;
 }
+
+/**
+ * The longest direct-answer summary a poster page may carry, in characters.
+ * Below lg the poster's picture is given the height the first screen has left
+ * after the nav, the lines, the eyebrow and a summary this long (--poster-room
+ * in src/index.css), so that the summary is on the first screen of a 360x640
+ * phone. A longer summary needs that budget raised. Today's longest is the
+ * /altivum summary (419 characters, eleven lines at 360px wide).
+ */
+export const POSTER_SUMMARY_MAX_CHARS = 420;
 
 /** The title as the two display lines, split after `breakAfter` words. */
 export function posterLines(title: string, breakAfter = 1): [back: string, front: string] {

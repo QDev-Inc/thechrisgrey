@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { IMAGERY, SUPPORTING_IMAGERY, type Imagery, type SiteImage } from './imagery';
+import { BACKDROP_MAX_WIDTH, CHAPTER_IMAGERY, backdropFor, coverScale } from '../components/page/nextChapterTarget';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(HERE, '..');
@@ -163,6 +164,27 @@ describe('imagery', () => {
     if (!image) return;
     const { width = 0, height = 1 } = await sharp(masterOf(image)).metadata();
     const drawn = frame.width * Math.max(1, width / height / frame.aspect);
+    expect(width).toBeGreaterThanOrEqual(2 * drawn);
+  });
+
+  /**
+   * NextChapter (src/components/page/NextChapter.tsx) sets the next page's
+   * photograph behind its title in a square of at most BACKDROP_MAX_WIDTH, so
+   * a landscape master is drawn wider than that square; its `sizes` states
+   * the drawn width (backdropSizes), and the master must hold up at twice it.
+   */
+  const backdrops = Object.entries(CHAPTER_IMAGERY).flatMap(([path, image]) => {
+    const picture = backdropFor(image);
+    return picture ? [[path, picture] as const] : [];
+  });
+
+  it('has a NextChapter backdrop to check', () => {
+    expect(backdrops.length).toBeGreaterThan(0);
+  });
+
+  it.each(backdrops)('%s master holds up as the NextChapter backdrop', async (_path, picture) => {
+    const { width = 0, height = 1 } = await sharp(masterOf(picture)).metadata();
+    const drawn = BACKDROP_MAX_WIDTH * coverScale({ width, height });
     expect(width).toBeGreaterThanOrEqual(2 * drawn);
   });
 });

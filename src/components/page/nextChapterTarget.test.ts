@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../../routes';
 import { IMAGERY, SUPPORTING_IMAGERY, type SiteImage } from '../../data/imagery';
-import { CHAPTER_IMAGERY, backdropFor, nextChapterFor } from './nextChapterTarget';
+import { CHAPTER_IMAGERY, backdropFor, backdropSizes, coverScale, nextChapterFor } from './nextChapterTarget';
 
 const photo: SiteImage = { ...IMAGERY.altivum };
 
@@ -58,5 +58,35 @@ describe('nextChapterFor', () => {
 
   it('has nothing for a page outside the reading order', () => {
     expect(nextChapterFor('/contact')).toBeUndefined();
+  });
+});
+
+describe('coverScale', () => {
+  it('is how much wider than its frame object-cover draws a wider picture', () => {
+    expect(coverScale({ width: 1440, height: 1080 })).toBeCloseTo(4 / 3);
+    expect(coverScale({ width: 1600, height: 900 }, 16 / 9)).toBe(1);
+  });
+
+  it('is 1 for a picture as tall as the frame or taller, and for unknown dimensions', () => {
+    expect(coverScale({ width: 1200, height: 1200 })).toBe(1);
+    expect(coverScale({ width: 1200, height: 1236 })).toBe(1);
+    expect(coverScale({ width: 0, height: 0 })).toBe(1);
+  });
+});
+
+describe('backdropSizes', () => {
+  const withSize = (width: number, height: number): SiteImage => ({ ...photo, src: { ...photo.src, width, height } });
+
+  it("states the square frame's width for a square or taller picture", () => {
+    expect(backdropSizes(withSize(1200, 1236))).toBe(
+      '(min-width: 52.5rem) 480px, (min-width: 40rem) calc(62vw - 40px), calc(62vw - 25px)',
+    );
+  });
+
+  it('states the wider width a landscape picture is drawn at, so it is never stretched', () => {
+    // The /foundation photograph is 4:3: drawn 640px wide in the 480px square.
+    expect(backdropSizes(withSize(1440, 1080))).toBe(
+      '(min-width: 52.5rem) 640px, (min-width: 40rem) calc(1.333 * (62vw - 40px)), calc(1.333 * (62vw - 25px))',
+    );
   });
 });

@@ -1,10 +1,14 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import gsap from 'gsap';
 import { PageHero } from './PagePrimitives';
-import { POSTER_FRAMES, posterLines } from './posterLayout';
+import { POSTER_FRAMES, POSTER_SUMMARY_MAX_CHARS, posterLines } from './posterLayout';
+import { AEO_SUMMARIES } from '../../data/aeoSummaries';
 import { IMAGERY } from '../../data/imagery';
 import { REDUCED_MOTION_QUERY } from '../../utils/motion';
 import { launcherClearanceRegions } from '../chat/launcherClearance';
@@ -47,6 +51,29 @@ describe('posterLines', () => {
   });
 });
 
+describe('poster pages', () => {
+  const PAGES = resolve(dirname(fileURLToPath(import.meta.url)), '../../pages');
+  // The pages that open on the poster hero, and the summary each one passes it.
+  const posterSummaries = readdirSync(PAGES)
+    .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+    .map((file) => readFileSync(resolve(PAGES, file), 'utf-8'))
+    .filter((source) => source.includes('variant="poster"'))
+    .map((source) => source.match(/AEO_SUMMARIES\['([^']+)'\]/)?.[1]);
+
+  it('are found', () => {
+    expect(posterSummaries.length).toBeGreaterThan(0);
+  });
+
+  it("carry a summary short enough for the first screen's budget", () => {
+    // --poster-room in src/index.css leaves the first screen room for a summary
+    // this long below lg; a longer one would push it below a phone's fold.
+    for (const route of posterSummaries) {
+      expect(route, 'a poster page passes its summary from AEO_SUMMARIES').toBeDefined();
+      expect(AEO_SUMMARIES[route!].length, route).toBeLessThanOrEqual(POSTER_SUMMARY_MAX_CHARS);
+    }
+  });
+});
+
 describe('PageHero variant="poster"', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -82,8 +109,10 @@ describe('PageHero variant="poster"', () => {
 
     // Below lg the band is a column sized by its content, so it is held to the
     // viewport's height and the black introduction takes up the rest; from lg
-    // it is the viewport's height, with a floor and a ceiling.
-    expect(band).toHaveClass('min-h-svh', 'lg:h-svh');
+    // it is at least the viewport's height, between a floor and a ceiling, and
+    // grows rather than clip a column taller than that.
+    expect(band).toHaveClass('min-h-svh', 'lg:min-h-[max(38rem,min(100svh,62rem))]');
+    expect(band.className).not.toMatch(/\blg:(h|max-h)-/);
     const intro = screen.getByText(SUMMARY).closest('.band-ink');
     expect(intro).toHaveClass('flex-1');
   });

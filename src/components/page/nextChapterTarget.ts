@@ -28,6 +28,40 @@ export function backdropFor(image: SiteImage | null | undefined): SiteImage | un
   return image && image.photograph !== null && !image.color ? image : undefined;
 }
 
+/**
+ * The backdrop's frame in NextChapter: a square 62% of the page container's
+ * content box (its gutters are 20px a side, 32px from 40rem), at most 30rem
+ * (480px), which it reaches from about 52.5rem.
+ */
+export const BACKDROP_MAX_WIDTH = 480;
+
+/**
+ * How much wider than a frame of `frameAspect` (width / height) `object-cover`
+ * draws a picture: the picture fills the frame's height, so a picture wider
+ * than the frame overflows its sides. 1 for a picture as tall as the frame's
+ * shape or taller.
+ */
+export function coverScale(picture: { width: number; height: number }, frameAspect = 1): number {
+  if (picture.width <= 0 || picture.height <= 0) return 1;
+  return Math.max(1, picture.width / picture.height / frameAspect);
+}
+
+/**
+ * `sizes` for the backdrop: the width the picture is drawn at, not the
+ * frame's. A 4:3 master in the square frame is drawn a third wider than the
+ * frame, so stating the frame's width would load a file a third too small and
+ * stretch it.
+ */
+export function backdropSizes(picture: SiteImage): string {
+  const scale = Math.round(coverScale(picture.src) * 1000) / 1000;
+  const drawn = (length: string) => (scale === 1 ? `calc(${length})` : `calc(${scale} * (${length}))`);
+  return [
+    `(min-width: 52.5rem) ${Math.ceil(BACKDROP_MAX_WIDTH * scale)}px`,
+    `(min-width: 40rem) ${drawn('62vw - 40px')}`,
+    drawn('62vw - 25px'),
+  ].join(', ');
+}
+
 export interface NextChapterTarget {
   chapter: Chapter;
   /** The chapter's 1-based place in the reading order. */
