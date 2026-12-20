@@ -6,11 +6,11 @@ import { aboutFAQs, buildProfilePageSchema } from '../utils/schemas';
 import NewsletterCTA from '../components/NewsletterCTA';
 import Credentials from '../components/Credentials';
 import FAQSection from '../components/aeo/FAQSection';
-import { BUTTON_OUTLINE, BUTTON_QUIET, PageHero, PhotoFrame, SectionBand } from '../components/page/PagePrimitives';
+import { BUTTON_OUTLINE, BUTTON_QUIET, PageHero, SectionBand } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import ChapterStory, { type StoryChapter } from '../components/about/ChapterStory';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
-import { IMAGERY, PAGE_HERO_MEDIA_SIZES, SUPPORTING_IMAGERY } from '../data/imagery';
+import { IMAGERY, SUPPORTING_IMAGERY } from '../data/imagery';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -125,12 +125,16 @@ const About = () => {
         ]}
       />
 
+      {/* The flagship poster: the name at poster scale around the armchair
+          portrait, the summary on a black block (PosterHero.tsx). */}
       <PageHero
+        variant="poster"
         breadcrumbs={breadcrumbs}
         eyebrow="Founder · Green Beret · Builder"
         titlePrefix="About"
         title="Christian Perez"
         summary={AEO_SUMMARIES['/about']}
+        poster={{ image: IMAGERY.about }}
         actions={
           <>
             <a href="#boston" className={BUTTON_OUTLINE}>
@@ -141,21 +145,10 @@ const About = () => {
             </a>
           </>
         }
-        media={
-          <PhotoFrame
-            src={IMAGERY.about.src}
-            alt={IMAGERY.about.alt}
-            sizes={PAGE_HERO_MEDIA_SIZES}
-            className="aspect-[4/3] md:aspect-[5/5.2]"
-            caption="A life in service, applied to systems."
-            position={IMAGERY.about.position}
-            priority
-          />
-        }
         below={
-          <ul className="mt-12 grid list-none grid-cols-2 border-t border-ink/20 md:mt-16 md:grid-cols-4">
+          <ul className="grid list-none grid-cols-2 md:grid-cols-4">
             {FACTS.map((fact, index) => (
-              <li key={fact.title} className="border-b border-ink/20 py-5 pr-4 md:border-b-0">
+              <li key={fact.title} className="border-b border-ink/20 py-5 pr-4 md:border-b-0 md:py-8">
                 <span aria-hidden="true" className="label-mono block text-accent">
                   {String(index + 1).padStart(2, '0')}
                 </span>

@@ -85,11 +85,14 @@ export interface SiteImage {
 export interface Imagery {
   /** The homepage hero: the cutout set into the red poster. */
   home: SiteImage;
-  /** /about hero; the homepage "Personal Biography" row. */
+  /** /about poster hero; the homepage "Personal Biography" row. */
   about: SiteImage;
-  /** The homepage "The Vector Podcast" row: the show's own cover art. */
+  /**
+   * /podcast poster hero, drawn in its 240px `artwork` window (the master is
+   * 500px); the homepage "The Vector Podcast" row. The show's own cover art.
+   */
   podcast: SiteImage;
-  /** /podcast "the host" section (the page's hero is the latest episode). */
+  /** /podcast "the host" section. */
   podcastHost: SiteImage;
   /** The "Who is the Author?" portrait under every blog post. */
   blogAuthor: SiteImage;
@@ -109,7 +112,7 @@ export interface Imagery {
   claude: SiteImage | null;
   /** /aws hero; the homepage "Amazon Web Services" row. Badge art, in its own colours. */
   aws: SiteImage;
-  /** /altivum hero; the homepage "Altivum Inc" row. */
+  /** /altivum poster hero; the homepage "Altivum Inc" row. */
   altivum: SiteImage;
   /**
    * POSSIBLE STOCK SLOT: /foundation hero; the homepage "The Altivum

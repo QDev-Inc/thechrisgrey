@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -93,11 +93,23 @@ describe('Podcast Page Integration', () => {
     expect(hero.textContent).toContain(`${PODCAST_EPISODES.length} episodes`);
   });
 
-  it('loads the latest episode thumbnail first, in black and white', () => {
+  it('opens on the cover art, loaded first and drawn no wider than its 500px master holds', () => {
+    const { container } = renderPodcast();
+    const hero = container.querySelector('[data-hero-intro]')!;
+    expect(hero).toHaveAttribute('data-hero-variant', 'poster');
+    const cover = within(hero as HTMLElement).getByAltText(IMAGERY.podcast.alt);
+    expect(cover).toHaveAttribute('loading', 'eager');
+    expect(cover).toHaveAttribute('fetchpriority', 'high');
+    expect(cover).toHaveClass('grayscale');
+    expect(cover).toHaveAttribute('sizes', '(min-width: 64rem) 240px, (min-width: 48rem) 192px, 144px');
+  });
+
+  it('shows the latest episode under the poster, its thumbnail loaded lazily in black and white', () => {
     const { container } = renderPodcast();
     const thumbnail = container.querySelector('section')!.querySelector('img[src*="i.ytimg.com"]');
-    expect(thumbnail).toHaveAttribute('loading', 'eager');
-    expect(thumbnail).toHaveAttribute('fetchpriority', 'high');
+    // Below the first screen: it must not compete with the cover for bandwidth.
+    expect(thumbnail).toHaveAttribute('loading', 'lazy');
+    expect(thumbnail).not.toHaveAttribute('fetchpriority');
     expect(thumbnail).toHaveClass('grayscale');
   });
 

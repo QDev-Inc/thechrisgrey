@@ -758,6 +758,111 @@ select:focus:not(:focus-visible) {
   .motion-ok [data-hero-intro]:focus-within :is([data-aio-summary], [data-intro]) {
     opacity: 1 !important;
   }
+  /* Poster hero (PageHero variant="poster"; see the "Poster hero" block
+     below): its two title lines rise inside their masks, back then front, in
+     place of the h1 wipe. */
+  .motion-ok [data-hero-intro] h1[data-poster-title] {
+    animation: none;
+  }
+  .motion-ok [data-poster-word] {
+    animation: hero-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 140ms);
+  }
+}
+
+/* ── Poster hero ─────────────────────────────────────────────────────────────
+   PageHero variant="poster" (src/components/page/PosterHero.tsx), on /about,
+   /podcast and /altivum.
+
+   The composition ([data-poster-comp]: the two title lines and the picture)
+   is sized in CSS alone, so nothing is measured and nothing shifts:
+   - Each line's size comes from its own length. The stage is an inline-size
+     container; its width less the gutters is the measure, the character
+     counts are set inline (--poster-back-chars, --poster-front-chars), and
+     0.56em is about one character's advance in Archivo at the poster's width
+     (70%) and weight (900). Caps keep a short word from turning into a wall;
+     from lg, where the band is the viewport's height, svh caps keep both lines
+     inside a short, wide window.
+   - The picture's width is --poster-picture, in vw so that PosterHero's
+     `sizes` can state it (POSTER_FRAMES).
+   - The picture overlaps the lower part of the back line and stops halfway
+     down the front line, and the composition's height is the sum of those
+     parts. From lg the stage stands beside the black column and the
+     composition sits at its foot.
+
+   Entrance (in the hero entrance gate above, with every other entrance):
+   the lines rise inside their masks ([data-poster-word], the homepage
+   letters' hero-rise), back then front, in place of the compact hero's h1
+   wipe. The wipe would clip the whole h1 and, while running, make it one
+   stacking context, so both lines would sit on the same side of the picture
+   until it ended. The summary and the data-intro slots keep the HeroIntro
+   rules. */
+[data-poster-stage] {
+  container-type: inline-size;
+  --poster-gutter: 1.25rem;
+}
+[data-poster-comp] {
+  --poster-measure: calc(100cqw - 2 * var(--poster-gutter));
+  --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw);
+  --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 26cqw);
+  position: relative;
+  height: calc(var(--poster-back) * 0.48 + var(--poster-picture) + var(--poster-front) * 0.4);
+}
+[data-poster-comp][data-poster-frame='photo'] {
+  --poster-picture: 64vw;
+}
+[data-poster-comp][data-poster-frame='artwork'] {
+  --poster-picture: 9rem;
+}
+[data-poster-line='back'] {
+  font-size: var(--poster-back);
+}
+[data-poster-line='front'] {
+  font-size: var(--poster-front);
+}
+[data-poster-comp] [data-poster-figure] {
+  top: calc(var(--poster-back) * 0.48);
+  width: var(--poster-picture);
+  aspect-ratio: 1;
+}
+@media (width >= 40rem) {
+  [data-poster-stage] {
+    --poster-gutter: 2rem;
+  }
+  [data-poster-comp][data-poster-frame='photo'] {
+    --poster-picture: 52vw;
+  }
+}
+@media (width >= 48rem) {
+  [data-poster-comp][data-poster-frame='photo'] {
+    --poster-picture: 40vw;
+  }
+  [data-poster-comp][data-poster-frame='artwork'] {
+    --poster-picture: 12rem;
+  }
+}
+@media (width >= 64rem) {
+  [data-poster-stage] {
+    --poster-gutter: 3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  [data-poster-comp] {
+    --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw, 30svh);
+    --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 20cqw, 26svh);
+  }
+  [data-poster-comp][data-poster-frame='photo'] {
+    --poster-picture: 34vw;
+  }
+  [data-poster-comp][data-poster-frame='artwork'] {
+    --poster-picture: 15rem;
+  }
+}
+@media (width >= 100rem) {
+  [data-poster-comp][data-poster-frame='photo'] {
+    --poster-picture: 34rem;
+  }
 }
 
 /* ── Scroll reveals for the page primitives ─────────────────────────────────

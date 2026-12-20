@@ -7,6 +7,8 @@ import { staggerStyle } from '../../utils/motion';
 import { PAGE_CONTAINER } from './pageContainer';
 import { RuleDraw } from './ScrollMotion';
 import { useMotionScope, useScrollReveal } from './scrollReveal';
+import { PosterHero } from './PosterHero';
+import type { PosterArt } from './posterLayout';
 
 /**
  * Building blocks for inner pages, in the homepage's visual language:
@@ -142,7 +144,7 @@ export const PhotoFrame = ({
   );
 };
 
-interface PageHeroProps {
+interface PageHeroSlots {
   breadcrumbs: { name: string; url: string }[];
   eyebrow: string;
   /** The visible page title. */
@@ -156,27 +158,50 @@ interface PageHeroProps {
   actions?: ReactNode;
   /** Anything else under the actions in the copy column, e.g. stats. */
   footnote?: ReactNode;
+  /** Full-width row under the two columns (under the band, for a poster). */
+  below?: ReactNode;
+}
+
+interface CompactHeroProps extends PageHeroSlots {
+  /** The default: sized to its content, for every page but the flagships. */
+  variant?: 'compact';
   /** Right-hand column on desktop, below the copy on phones. Omit for a full-width title. */
   media?: ReactNode;
   /** Rotated caption down the hero's left edge on wide screens (defaults to the eyebrow). */
   edgeLabel?: string;
-  /** Full-width row under the two columns. */
-  below?: ReactNode;
 }
+
+interface PosterVariantProps extends PageHeroSlots {
+  /**
+   * The flagship pages' viewport-scale red band (PosterHero.tsx): the title at
+   * poster scale around the page's picture, the summary on a black block.
+   */
+  variant: 'poster';
+  poster: PosterArt;
+}
+
+export type PageHeroProps = CompactHeroProps | PosterVariantProps;
 
 /**
  * Inner-page hero: name, summary, action and a picture in the first screen.
- * Sized to its content, not to the viewport.
  *
- * It is a HeroIntro of its own (`data-hero-intro`): from the first paint the h1
- * wipes up, then the summary, actions, footnote, the red block and plus marks
- * behind the picture, and the `below` row rise in turn (the CSS in
- * src/index.css). The picture itself is in place from the first paint: it is
- * usually the page's largest paint, and fading it in would only delay that.
- * Do not mark anything passed in as `data-intro`: PageHero already wraps each
- * slot, and a nested one would rise twice.
+ * The default (`compact`) is sized to its content, not to the viewport. The
+ * `poster` variant (PosterHero.tsx) is a red band the height of the viewport
+ * on wide screens, for the flagship pages only (/about, /podcast, /altivum);
+ * a route that opens on it sets `heroTone: 'signal'` in src/routes.ts.
+ *
+ * Either is a HeroIntro of its own (`data-hero-intro`): from the first paint
+ * the h1 wipes up (a poster's two lines rise), then the summary, actions,
+ * footnote, the block behind the picture and the `below` row rise in turn (the
+ * CSS in src/index.css). The picture itself is in place from the first paint:
+ * it is usually the page's largest paint, and fading it in would only delay
+ * that. Do not mark anything passed in as `data-intro`: PageHero already wraps
+ * each slot, and a nested one would rise twice.
  */
-export const PageHero = ({
+export const PageHero = (props: PageHeroProps) =>
+  props.variant === 'poster' ? <PosterHero {...props} /> : <CompactHero {...props} />;
+
+const CompactHero = ({
   breadcrumbs,
   eyebrow,
   title,
@@ -188,7 +213,7 @@ export const PageHero = ({
   media,
   edgeLabel,
   below,
-}: PageHeroProps) => (
+}: CompactHeroProps) => (
   <section data-hero-intro className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16">
     <span
       aria-hidden="true"

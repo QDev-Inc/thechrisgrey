@@ -14,7 +14,6 @@ import {
   BUTTON_QUIET,
   BUTTON_SOLID,
   EYEBROW_CLASS,
-  PANEL,
   PageHero,
   PhotoFrame,
   SectionBand,
@@ -164,12 +163,17 @@ const Podcast = () => {
         ]}
       />
 
+      {/* The flagship poster: the show's name at poster scale around its cover
+          art, which is drawn no larger than its 500px master holds
+          (PosterHero.tsx, frame "artwork"). */}
       <PageHero
+        variant="poster"
         breadcrumbs={breadcrumbs}
         eyebrow="Podcast · Est. 2025"
         title="The Vector Podcast"
         titleSuffix="- Hosted by Christian Perez"
         summary={AEO_SUMMARIES['/podcast']}
+        poster={{ image: IMAGERY.podcast, frame: 'artwork', breakAfter: 2 }}
         actions={PODCAST_PLATFORMS.map((platform, index) => (
           // One gold action per page: the first platform. The rest are outlined.
           <a
@@ -197,24 +201,26 @@ const Podcast = () => {
             )}
           </p>
         }
-        media={
+        below={
           featuredEpisode && (
-            <div className={`${PANEL} p-3.5`}>
-              {LATEST_VIDEO_ID ? (
-                <div className="relative aspect-video overflow-hidden bg-surface">
-                  {/* The hero's first picture, so it loads at once and first (it is often the largest paint). */}
-                  <YouTubeFacade
-                    videoId={LATEST_VIDEO_ID}
-                    title={featuredEpisode.title}
-                    embedParams="rel=0&modestbranding=1"
-                    priority
-                  />
-                </div>
-              ) : (
-                <EpisodeCard episode={featuredEpisode} variant="featured" />
-              )}
-              <div className="px-1.5 pb-1.5 pt-4">
-                <p className={`${EYEBROW_CLASS} mb-2`}>
+            // The latest episode, right under the poster: its notes and listen
+            // links follow in the next band.
+            <div className="grid items-center gap-6 py-10 md:grid-cols-12 md:gap-12 md:py-16">
+              <div className="min-w-0 md:col-span-7">
+                {LATEST_VIDEO_ID ? (
+                  <div className="relative aspect-video overflow-hidden bg-surface">
+                    <YouTubeFacade
+                      videoId={LATEST_VIDEO_ID}
+                      title={featuredEpisode.title}
+                      embedParams="rel=0&modestbranding=1"
+                    />
+                  </div>
+                ) : (
+                  <EpisodeCard episode={featuredEpisode} variant="featured" />
+                )}
+              </div>
+              <div className="min-w-0 md:col-span-5">
+                <p className={`${EYEBROW_CLASS} mb-3`}>
                   Latest
                   {featuredEpisode.episodeNumber
                     ? ` · ${featuredEpisode.seasonNumber ? `S${featuredEpisode.seasonNumber} ` : ''}Episode ${featuredEpisode.episodeNumber}`
@@ -223,7 +229,7 @@ const Podcast = () => {
                 </p>
                 <h2
                   id={slugify(featuredEpisode.title)}
-                  className="text-lg font-medium leading-[1.3] tracking-[-0.02em] text-ink"
+                  className="text-balance text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)] font-medium leading-[1.15] tracking-[-0.02em] text-ink"
                 >
                   {featuredEpisode.title}
                 </h2>

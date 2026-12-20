@@ -360,16 +360,23 @@ describe('heroToneForPath — the band the navigation floats over', () => {
     expect(heroToneForPath('/about/extra')).toBe('signal');
   });
 
+  it("is signal on the flagship pages, which open on PageHero's red poster", () => {
+    for (const path of ['/about', '/podcast', '/altivum']) {
+      expect(heroToneForPath(path), path).toBe('signal');
+    }
+  });
+
   it('is unset on pages that open on the default canvas', () => {
-    for (const path of ['/about', '/aws', '/blog', '/chat', '/foundation']) {
+    for (const path of ['/aws', '/blog', '/chat', '/contact', '/foundation']) {
       expect(heroToneForPath(path), path).toBeUndefined();
     }
   });
 
   it('matches routes the way <Routes> does: trailing slash, any case, :params', () => {
-    expect(heroToneForPath('/about/')).toBeUndefined();
+    expect(heroToneForPath('/about/')).toBe('signal');
+    expect(heroToneForPath('/ABOUT')).toBe('signal');
     expect(heroToneForPath('/blog/')).toBeUndefined();
-    expect(heroToneForPath('/ABOUT')).toBeUndefined();
+    expect(heroToneForPath('/AWS')).toBeUndefined();
     expect(heroToneForPath('/blog/some-post')).toBeUndefined();
   });
 

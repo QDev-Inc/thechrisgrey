@@ -153,12 +153,16 @@ export const ROUTES: readonly RouteDefinition[] = [
       "What's his leadership philosophy?",
       'How did he transition to tech?',
     ],
+    // Opens on PageHero's red poster (variant="poster").
+    heroTone: 'signal',
   },
   {
     path: '/altivum',
     importer: () => import('./pages/Altivum'),
     context: { pageTitle: 'Altivum Inc', section: 'Altivum Inc' },
     suggestions: ['What does Altivum do?', 'What is Altivum Logic?', "What's Vanguard?", 'How is Altivum different?'],
+    // Opens on PageHero's red poster (variant="poster").
+    heroTone: 'signal',
   },
   {
     path: '/foundation',
@@ -189,6 +193,8 @@ export const ROUTES: readonly RouteDefinition[] = [
     // YouTubeFacade component itself (only when an episode card actually
     // renders a facade), so they are not listed here.
     preconnects: ['https://uaxzdsfa.apicdn.sanity.io', 'https://cdn.sanity.io'],
+    // Opens on PageHero's red poster (variant="poster").
+    heroTone: 'signal',
   },
   {
     path: '/beyond-the-assessment',

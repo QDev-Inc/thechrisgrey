@@ -16,7 +16,7 @@ import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
 import { Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
-import { IMAGERY, PAGE_HERO_MEDIA_SIZES, SUPPORTING_IMAGERY } from '../data/imagery';
+import { IMAGERY, SUPPORTING_IMAGERY } from '../data/imagery';
 import { contactHref } from '../data/contactIntents';
 
 const breadcrumbs = [
@@ -223,28 +223,21 @@ const Altivum = () => {
         structuredData={[...buildAltivumServicesSchemas()]}
       />
 
-      {/* Hero: the company name beside its workspace photograph. The breadcrumb
-          trail, the h1, the direct-answer summary (first viewport, before the
-          first H2: VAL-AEO-001, VAL-AEO-002) and the red block behind the
-          picture all come from PageHero. */}
+      {/* Hero: the flagship poster, the company name at poster scale around its
+          workspace photograph (PosterHero.tsx). The breadcrumb trail, the h1,
+          the direct-answer summary (first viewport, before the first H2:
+          VAL-AEO-001, VAL-AEO-002) and the block behind the picture all come
+          from PageHero. */}
       <PageHero
+        variant="poster"
         breadcrumbs={breadcrumbs}
         eyebrow="Veteran-founded · Public benefit corporation"
         title="Altivum Inc."
         titleSuffix="- Veteran-Founded AI Technology Company"
         summary={AEO_SUMMARIES['/altivum']}
-        media={
-          <PhotoFrame
-            src={IMAGERY.altivum.src}
-            alt={IMAGERY.altivum.alt}
-            sizes={PAGE_HERO_MEDIA_SIZES}
-            className="aspect-[4/3] md:aspect-square"
-            position={IMAGERY.altivum.position}
-            priority
-          />
-        }
+        poster={{ image: IMAGERY.altivum }}
         below={
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16">
+          <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 py-6 md:py-8">
             <a
               href="https://www.clarksvilleonline.com/2025/12/12/clarksville-area-chamber-of-commerces-veteran-business-of-the-month-altivum-inc/"
               target="_blank"
