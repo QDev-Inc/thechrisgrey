@@ -4,17 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Podcast from '../../pages/Podcast';
 import { PODCAST_EPISODES, PODCAST_PLATFORMS } from '../../data/podcastEpisodes';
-
-// The `?responsive` Vite plugin runs at build/dev, not under Vitest.
-vi.mock('../../assets/profile1.jpeg?responsive', () => ({
-  default: {
-    fallback: { src: '/mock-profile.jpg', width: 1200, height: 1236 },
-    avif: [{ src: '/mock-profile.avif', width: 1200 }],
-    webp: [{ src: '/mock-profile.webp', width: 1200 }],
-    width: 1200,
-    height: 1236,
-  },
-}));
+import { IMAGERY } from '../../data/imagery';
 
 // Guests come from Sanity; the page must render fully without them.
 vi.mock('../../sanity', () => ({
@@ -65,8 +55,17 @@ describe('Podcast Page Integration', () => {
     expect(hero.textContent).toContain(`${PODCAST_EPISODES.length} episodes`);
   });
 
+  it('loads the latest episode thumbnail first, in black and white', () => {
+    const { container } = renderPodcast();
+    const thumbnail = container.querySelector('section')!.querySelector('img[src*="i.ytimg.com"]');
+    expect(thumbnail).toHaveAttribute('loading', 'eager');
+    expect(thumbnail).toHaveAttribute('fetchpriority', 'high');
+    expect(thumbnail).toHaveClass('grayscale');
+  });
+
   it('uses short section headings and names the host', () => {
     renderPodcast();
+    expect(screen.getByAltText(IMAGERY.podcastHost.alt)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'All episodes' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Christian Perez' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /about the host/i })).toHaveAttribute('href', '/about');

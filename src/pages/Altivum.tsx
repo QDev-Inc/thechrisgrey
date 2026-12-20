@@ -4,10 +4,8 @@ import { SEO } from '../components/SEO';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
 import ResponsiveImage from '../components/ResponsiveImage';
-import altivumImage from '../assets/altivum.jpg?responsive';
 import awsPartnerLogo from '../assets/aws-partner-dark.png?responsive';
 import { typography } from '../utils/typography';
-import { staggerStyle } from '../utils/motion';
 import { altivumFAQs, buildAltivumServicesSchemas } from '../utils/schemas';
 import FAQSection from '../components/aeo/FAQSection';
 import MobileCollapse from '../components/MobileCollapse';
@@ -16,8 +14,9 @@ import Icon from '../components/icons/Icon';
 import { BUTTON_OUTLINE, BUTTON_SOLID, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
-import { HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
+import { Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { IMAGERY, PAGE_HERO_MEDIA_SIZES, SUPPORTING_IMAGERY } from '../data/imagery';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -223,49 +222,49 @@ const Altivum = () => {
         structuredData={[...buildAltivumServicesSchemas()]}
       />
 
-      {/* Hero: the company name as the poster. The breadcrumb trail, the h1 and the
-          direct-answer summary (first viewport, before the first H2: VAL-AEO-001,
-          VAL-AEO-002) all come from PageHero. */}
-      <HeroIntro className="relative">
-        {/* Plus-mark field with the red block, in the space beside the summary. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
-          <div className={`${PAGE_CONTAINER} relative h-full`}>
-            <div data-intro style={staggerStyle(2)} className="absolute bottom-[24%] right-12 top-[47%] w-[30%]">
-              <div className="plus-grid absolute inset-0" />
-              <div className="absolute right-0 top-0 size-28 bg-accent xl:size-36" />
-            </div>
+      {/* Hero: the company name beside its workspace photograph. The breadcrumb
+          trail, the h1, the direct-answer summary (first viewport, before the
+          first H2: VAL-AEO-001, VAL-AEO-002) and the red block behind the
+          picture all come from PageHero. */}
+      <PageHero
+        breadcrumbs={breadcrumbs}
+        eyebrow="Veteran-founded · Public benefit corporation"
+        title="Altivum Inc."
+        titleSuffix="- Veteran-Founded AI Technology Company"
+        summary={AEO_SUMMARIES['/altivum']}
+        media={
+          <PhotoFrame
+            src={IMAGERY.altivum.src}
+            alt={IMAGERY.altivum.alt}
+            sizes={PAGE_HERO_MEDIA_SIZES}
+            className="aspect-[4/3] md:aspect-square"
+            position={IMAGERY.altivum.position}
+            priority
+          />
+        }
+        below={
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16">
+            <a
+              href="https://www.clarksvilleonline.com/2025/12/12/clarksville-area-chamber-of-commerces-veteran-business-of-the-month-altivum-inc/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Veteran Business of the Month — Clarksville Chamber, December 2025 (opens in new tab)"
+              className="group label-mono inline-flex min-h-12 items-center gap-4 text-ink transition-colors hover:text-accent touch-manipulation"
+            >
+              <span aria-hidden="true" className="size-2.5 shrink-0 bg-accent" />
+              <span>
+                Veteran Business of the Month
+                <span className="block text-muted">Clarksville Chamber - Dec 2025</span>
+              </span>
+              <Icon
+                name="north_east"
+                className="text-lg transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+              />
+            </a>
+            <ResponsiveImage src={awsPartnerLogo} alt="AWS Partner" sizes="64px" className="size-16 object-contain" />
           </div>
-        </div>
-        <PageHero
-          breadcrumbs={breadcrumbs}
-          eyebrow="Veteran-founded · Public benefit corporation"
-          title="Altivum Inc."
-          titleSuffix="- Veteran-Founded AI Technology Company"
-          summary={AEO_SUMMARIES['/altivum']}
-          below={
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-ink/15 pt-5 md:mt-16">
-              <a
-                href="https://www.clarksvilleonline.com/2025/12/12/clarksville-area-chamber-of-commerces-veteran-business-of-the-month-altivum-inc/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Veteran Business of the Month — Clarksville Chamber, December 2025 (opens in new tab)"
-                className="group label-mono inline-flex min-h-12 items-center gap-4 text-ink transition-colors hover:text-accent touch-manipulation"
-              >
-                <span aria-hidden="true" className="size-2.5 shrink-0 bg-accent" />
-                <span>
-                  Veteran Business of the Month
-                  <span className="block text-muted">Clarksville Chamber - Dec 2025</span>
-                </span>
-                <Icon
-                  name="north_east"
-                  className="text-lg transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
-                />
-              </a>
-              <ResponsiveImage src={awsPartnerLogo} alt="AWS Partner" sizes="64px" className="size-16 object-contain" />
-            </div>
-          }
-        />
-      </HeroIntro>
+        }
+      />
 
       {/* Company structure: HQ, then its three divisions as numbered rows. */}
       <section className="band-inverse py-16 md:py-28">
@@ -318,7 +317,7 @@ const Altivum = () => {
         </div>
       </section>
 
-      {/* Founder journey: the workspace photograph holds still while the three entries scroll past. */}
+      {/* Founder journey: the founder's Special Forces years hold still while the three entries scroll past. */}
       <section className="bg-canvas py-16 md:py-28">
         <div className={PAGE_CONTAINER}>
           <Eyebrow className="mb-5">Founder</Eyebrow>
@@ -336,16 +335,16 @@ const Altivum = () => {
                 <div aria-hidden="true" className="absolute -left-3 -top-3 size-20 bg-accent md:size-24" />
                 <Parallax className="relative">
                   <PhotoFrame
-                    src={altivumImage}
-                    alt="Altivum Inc. workspace"
+                    src={SUPPORTING_IMAGERY.altivumFounder.src}
+                    alt={SUPPORTING_IMAGERY.altivumFounder.alt}
                     sizes="(min-width: 1024px) 30vw, 24rem"
                     className="aspect-square"
-                    position="center 90%"
+                    position={SUPPORTING_IMAGERY.altivumFounder.position}
                   />
                 </Parallax>
                 <figcaption className="label-mono relative mt-4 flex justify-between text-muted">
-                  <span>Altivum Inc.</span>
-                  <span>Est. February 2025</span>
+                  <span>Christian Perez, founder</span>
+                  <span>Afghanistan</span>
                 </figcaption>
               </figure>
             </div>

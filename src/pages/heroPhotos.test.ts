@@ -15,15 +15,16 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * while the frame cropped by height, which upscaled the photo 1.2-2x.
  */
 const HERO_PHOTOS = [
-  { page: 'Foundation.tsx', asset: 'foundation-hero-4x3.webp' },
-  { page: 'AWS.tsx', asset: 'aws-community-builder-hero-4x3.webp' },
+  // /foundation takes its picture from the imagery map (src/data/imagery.ts).
+  { page: 'Foundation.tsx', asset: 'foundation-hero-4x3.webp', importer: '../data/imagery.ts' },
+  { page: 'AWS.tsx', asset: 'aws-community-builder-hero-4x3.webp', importer: 'AWS.tsx' },
 ];
 
-describe.each(HERO_PHOTOS)('$page hero photo', ({ page, asset }) => {
+describe.each(HERO_PHOTOS)('$page hero photo', ({ page, asset, importer }) => {
   const source = readFileSync(resolve(HERE, page), 'utf8');
 
   it('imports the purpose-cropped master', () => {
-    expect(source).toContain(`../assets/${asset}?responsive`);
+    expect(readFileSync(resolve(HERE, importer), 'utf8')).toContain(`../assets/${asset}?responsive`);
   });
 
   it('frames it at 4:3 on phones, the shape the master is cut to', () => {

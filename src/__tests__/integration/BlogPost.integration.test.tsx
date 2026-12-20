@@ -54,19 +54,8 @@ vi.mock('@portabletext/react', () => ({
   ),
 }));
 
-// Mock the responsive profile image import (the `?responsive` Vite plugin only
-// runs during build/dev, not under Vitest).
-vi.mock('../../assets/profile1.jpeg?responsive', () => ({
-  default: {
-    fallback: { src: '/mock-profile1.jpeg', width: 1200, height: 1500 },
-    avif: [{ src: '/mock-profile1.avif', width: 1200 }],
-    webp: [{ src: '/mock-profile1.webp', width: 1200 }],
-    width: 1200,
-    height: 1500,
-  },
-}));
-
 import BlogPost from '../../pages/BlogPost';
+import { IMAGERY } from '../../data/imagery';
 
 const mockPost = {
   _id: 'post-1',
@@ -230,6 +219,9 @@ describe('BlogPost Page Integration', () => {
         expect(screen.getByText('Who is the Author?')).toBeInTheDocument();
         expect(screen.getByText(/Christian Perez - Founder & CEO, QDEV INC and Altivum Inc./i)).toBeInTheDocument();
       });
+      // The author portrait is its own photograph, not the /about one.
+      expect(screen.getByAltText(IMAGERY.blogAuthor.alt)).toBeInTheDocument();
+      expect(screen.queryByAltText(IMAGERY.about.alt)).not.toBeInTheDocument();
     });
 
     it('renders a link to the about page', async () => {

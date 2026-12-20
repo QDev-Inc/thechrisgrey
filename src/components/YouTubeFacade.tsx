@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import Icon from './icons/Icon';
 
@@ -8,12 +8,56 @@ interface YouTubeFacadeProps {
   embedParams?: string;
   /** Optional start offset (seconds) — deep-links the embed to a moment. */
   startSeconds?: number;
+  /**
+   * Above-the-fold use (the /podcast hero): load the thumbnail eagerly at high
+   * fetch priority instead of lazily, since it is often the page's largest paint.
+   */
+  priority?: boolean;
 }
 
-const YouTubeFacade = ({ videoId, title, embedParams = '', startSeconds }: YouTubeFacadeProps) => {
-  const [isLoaded, setIsLoaded] = useState(false);
+/**
+ * Thumbnail sources in the order they are tried. maxresdefault is missing for
+ * some uploads; hqdefault exists for every video. After both fail (an offline
+ * visitor, or a blocker that filters i.ytimg.com) the facade shows a titled
+ * placeholder instead of a broken image.
+ */
+const THUMBNAILS = ['maxresdefault', 'hqdefault'] as const;
 
-  const thumbnailUrl = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+/**
+ * For a video with no maxres thumbnail, i.ytimg.com answers maxresdefault with
+ * a 120x90 grey placeholder, which loads without an error event.
+ */
+const PLACEHOLDER_WIDTH = 120;
+
+const YouTubeFacade = ({ videoId, title, embedParams = '', startSeconds, priority = false }: YouTubeFacadeProps) => {
+  const [isLoaded, setIsLoaded] = useState(false);
+  // Index into THUMBNAILS; THUMBNAILS.length means every source failed.
+  const [thumbnail, setThumbnail] = useState(0);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  const thumbnailUrl =
+    thumbnail < THUMBNAILS.length ? `https://i.ytimg.com/vi/${videoId}/${THUMBNAILS[thumbnail]}.jpg` : null;
+
+  /**
+   * Moves past source `stage` once its image has settled broken, or as
+   * YouTube's stand-in for a missing maxres thumbnail. Keyed to the stage, so
+   * a second report about the same image (its event and the mount check) is a
+   * no-op.
+   */
+  const settle = (img: HTMLImageElement, stage: number) => {
+    const broken = img.naturalWidth === 0;
+    const standIn = stage === 0 && img.naturalWidth <= PLACEHOLDER_WIDTH;
+    if (broken || standIn) setThumbnail((current) => (current === stage ? stage + 1 : current));
+  };
+
+  // A prerendered thumbnail can settle before hydration attaches onLoad and
+  // onError, which then never fire, so look at it once the facade has mounted.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.currentSrc) settle(img, 0);
+    // Mount only: later thumbnails are rendered by React and report through their handlers.
+  }, []);
+
   const startParam =
     typeof startSeconds === 'number' && Number.isFinite(startSeconds) && startSeconds > 0
       ? `&start=${Math.floor(startSeconds)}`
@@ -60,18 +104,28 @@ const YouTubeFacade = ({ videoId, title, embedParams = '', startSeconds }: YouTu
         className="absolute inset-0 w-full h-full group cursor-pointer"
         aria-label={`Play ${title}`}
       >
-        <img
-          src={thumbnailUrl}
-          alt={title}
-          className="w-full h-full object-cover"
-          loading="lazy"
-          onError={(e) => {
-            const target = e.currentTarget;
-            if (!target.src.includes('hqdefault')) {
-              target.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-            }
-          }}
-        />
+        {thumbnailUrl ? (
+          // Black and white like every photograph on the site; the video's own
+          // colours come up while it is pointed at or focused, as a cue to play.
+          <img
+            ref={imgRef}
+            key={thumbnailUrl}
+            src={thumbnailUrl}
+            alt={title}
+            className="w-full h-full object-cover grayscale contrast-[1.08] transition-[filter] duration-500 group-hover:grayscale-0 group-hover:contrast-100 group-focus-visible:grayscale-0 group-focus-visible:contrast-100 motion-reduce:transition-none"
+            loading={priority ? 'eager' : 'lazy'}
+            decoding={priority ? 'sync' : 'async'}
+            {...(priority ? { fetchPriority: 'high' as const } : {})}
+            onError={(event) => settle(event.currentTarget, thumbnail)}
+            onLoad={(event) => settle(event.currentTarget, thumbnail)}
+          />
+        ) : (
+          <span className="band-ink absolute inset-0 flex items-end p-5 text-left sm:p-7" aria-hidden="true">
+            <span className="type-display line-clamp-2 max-w-[90%] text-balance text-[clamp(1.125rem,0.85rem+1vw,1.75rem)] leading-[0.95] text-ink">
+              {title}
+            </span>
+          </span>
+        )}
         <span
           className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors duration-200"
           aria-hidden="true"

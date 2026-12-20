@@ -6,16 +6,16 @@ import { typography } from '../utils/typography';
 import { buildWebPageSchema, buildCredentialSchema, claudeFAQs } from '../utils/schemas';
 import { ogImageForUrl } from '../utils/ogCards';
 import claudeBedrockCert from '../assets/claude-bedrock-cert.png?responsive';
-import claudeWorkPhoto from '../assets/work/claude.jpg';
 import { ArchitectureXRay } from '../components/claude/ArchitectureXRay';
 import { McpInstallBadge } from '../components/McpInstallBadge';
 import FAQSection from '../components/aeo/FAQSection';
 import ClaudeChangelog from '../components/claude/ClaudeChangelog';
 import NumberedQA from '../components/page/NumberedQA';
 import { CountUp, RuleDraw } from '../components/page/ScrollMotion';
-import { BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS, PageHero } from '../components/page/PagePrimitives';
+import { BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS, PageHero, PhotoFrame } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { IMAGERY, PAGE_HERO_MEDIA_SIZES } from '../data/imagery';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
 import { SOCIAL_LINKS } from '../constants/links';
@@ -208,19 +208,19 @@ const Claude = () => {
           </a>
         }
         media={
-          // Decorative: the same photograph the homepage index shows for this page.
-          <figure className="relative aspect-[4/3] overflow-hidden bg-surface md:aspect-[5/5.2]">
-            <img
-              src={claudeWorkPhoto}
-              alt=""
-              aria-hidden="true"
-              width={640}
-              height={800}
-              decoding="async"
-              fetchPriority="high"
-              className="h-full w-full object-cover grayscale contrast-[1.08]"
+          // A stock slot (src/data/imagery.ts): until its licensed photograph
+          // arrives the hero is type only, rather than repeat a picture another
+          // page leads with.
+          IMAGERY.claude && (
+            <PhotoFrame
+              src={IMAGERY.claude.src}
+              alt={IMAGERY.claude.alt}
+              sizes={PAGE_HERO_MEDIA_SIZES}
+              className="aspect-[4/3] md:aspect-[5/5.2]"
+              position={IMAGERY.claude.position}
+              priority
             />
-          </figure>
+          )
         }
       />
 

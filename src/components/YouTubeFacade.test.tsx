@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import YouTubeFacade from './YouTubeFacade';
 
@@ -47,12 +47,6 @@ describe('YouTubeFacade', () => {
       expect(img).toHaveAttribute('src', 'https://i.ytimg.com/vi/abc123/maxresdefault.jpg');
     });
 
-    it('should set loading="lazy" on thumbnail image', () => {
-      renderFacade(defaultProps);
-      const img = screen.getByAltText('Test Video');
-      expect(img).toHaveAttribute('loading', 'lazy');
-    });
-
     it('should have an accessible aria-label on the play button', () => {
       renderFacade(defaultProps);
       const button = screen.getByRole('button', {
@@ -68,28 +62,96 @@ describe('YouTubeFacade', () => {
     });
   });
 
-  describe('thumbnail fallback', () => {
-    it('should fall back to hqdefault.jpg on image error', () => {
+  describe('thumbnail treatment', () => {
+    it('loads lazily at normal priority by default', () => {
       renderFacade(defaultProps);
       const img = screen.getByAltText('Test Video');
-
-      // Simulate image load error
-      fireEvent.error(img);
-
-      expect(img).toHaveAttribute('src', 'https://i.ytimg.com/vi/abc123/hqdefault.jpg');
+      expect(img).toHaveAttribute('loading', 'lazy');
+      expect(img).not.toHaveAttribute('fetchpriority');
     });
 
-    it('should not change src if already using hqdefault', () => {
+    it('loads eagerly at high priority in a hero (priority)', () => {
+      render(<YouTubeFacade {...defaultProps} priority />);
+      const img = screen.getByAltText('Test Video');
+      expect(img).toHaveAttribute('loading', 'eager');
+      expect(img).toHaveAttribute('fetchpriority', 'high');
+    });
+
+    it('is black and white, with colour on hover or focus', () => {
       renderFacade(defaultProps);
       const img = screen.getByAltText('Test Video');
+      expect(img).toHaveClass(
+        'grayscale',
+        'contrast-[1.08]',
+        'group-hover:grayscale-0',
+        'group-focus-visible:grayscale-0',
+      );
+    });
+  });
 
-      // First error: switch to hqdefault
-      fireEvent.error(img);
-      expect(img).toHaveAttribute('src', 'https://i.ytimg.com/vi/abc123/hqdefault.jpg');
+  describe('thumbnail fallback', () => {
+    const MAXRES = 'https://i.ytimg.com/vi/abc123/maxresdefault.jpg';
+    const HQ = 'https://i.ytimg.com/vi/abc123/hqdefault.jpg';
+    const thumbnail = () => screen.queryByAltText('Test Video');
+    const withNaturalWidth = (img: HTMLElement, width: number) => {
+      Object.defineProperty(img, 'naturalWidth', { configurable: true, value: width });
+      return img;
+    };
 
-      // Second error: should not change (already hqdefault)
-      fireEvent.error(img);
-      expect(img).toHaveAttribute('src', 'https://i.ytimg.com/vi/abc123/hqdefault.jpg');
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should fall back to hqdefault.jpg on image error', () => {
+      renderFacade(defaultProps);
+      fireEvent.error(thumbnail()!);
+      expect(thumbnail()).toHaveAttribute('src', HQ);
+    });
+
+    it("falls back to hqdefault.jpg when maxres is YouTube's 120px stand-in", () => {
+      renderFacade(defaultProps);
+      fireEvent.load(withNaturalWidth(thumbnail()!, 120));
+      expect(thumbnail()).toHaveAttribute('src', HQ);
+    });
+
+    it('keeps a maxres thumbnail that loaded', () => {
+      renderFacade(defaultProps);
+      fireEvent.load(withNaturalWidth(thumbnail()!, 1280));
+      expect(thumbnail()).toHaveAttribute('src', MAXRES);
+    });
+
+    it('keeps an hqdefault thumbnail, whatever its size', () => {
+      renderFacade(defaultProps);
+      fireEvent.error(thumbnail()!);
+      fireEvent.load(withNaturalWidth(thumbnail()!, 120));
+      expect(thumbnail()).toHaveAttribute('src', HQ);
+    });
+
+    it('ignores a late report from a thumbnail it already replaced', () => {
+      renderFacade(defaultProps);
+      const maxres = thumbnail()!;
+      fireEvent.error(maxres);
+      fireEvent.error(maxres);
+      expect(thumbnail()).toHaveAttribute('src', HQ);
+    });
+
+    it('shows a titled ink placeholder, not a broken image, once both sources fail', () => {
+      renderFacade(defaultProps);
+      fireEvent.error(thumbnail()!);
+      fireEvent.error(thumbnail()!);
+
+      expect(thumbnail()).not.toBeInTheDocument();
+      const button = screen.getByRole('button', { name: 'Play Test Video' });
+      const placeholder = within(button).getByText('Test Video');
+      expect(placeholder.closest('.band-ink')).not.toBeNull();
+    });
+
+    it('notices a prerendered thumbnail that failed before hydration', () => {
+      // The image settled broken before React attached onError: complete, no pixels.
+      vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+      vi.spyOn(HTMLImageElement.prototype, 'currentSrc', 'get').mockReturnValue(MAXRES);
+      renderFacade(defaultProps);
+      expect(thumbnail()).toHaveAttribute('src', HQ);
     });
   });
 

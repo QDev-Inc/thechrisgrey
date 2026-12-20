@@ -1,10 +1,6 @@
 import { useState, useEffect } from 'react';
 import { typography } from '../utils/typography';
 import { SEO } from '../components/SEO';
-import ResponsiveImage from '../components/ResponsiveImage';
-// Profile image: AVIF/WebP responsive variants via the `?responsive` Vite plugin
-// (VAL-PERF-004). Shared with Home and BlogPost.
-import profileImage from '../assets/profile1.jpeg?responsive';
 import {
   podcastFAQs,
   buildPodcastSeriesSchema,
@@ -20,11 +16,13 @@ import {
   EYEBROW_CLASS,
   PANEL,
   PageHero,
+  PhotoFrame,
   SectionBand,
   SectionHeading,
 } from '../components/page/PagePrimitives';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { IMAGERY } from '../data/imagery';
 import { slugify } from '../utils/slugify';
 
 const breadcrumbs = [
@@ -189,11 +187,13 @@ const Podcast = () => {
           featuredEpisode && (
             <div className={`${PANEL} p-3.5`}>
               {LATEST_VIDEO_ID ? (
-                <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface">
+                <div className="relative aspect-video overflow-hidden bg-surface">
+                  {/* The hero's first picture, so it loads at once and first (it is often the largest paint). */}
                   <YouTubeFacade
                     videoId={LATEST_VIDEO_ID}
                     title={featuredEpisode.title}
                     embedParams="rel=0&modestbranding=1"
+                    priority
                   />
                 </div>
               ) : (
@@ -323,14 +323,13 @@ const Podcast = () => {
         <div className="grid items-end gap-8 md:grid-cols-12 md:gap-12">
           <div className="relative w-40 md:col-span-3 md:w-full">
             <div aria-hidden="true" className="absolute -bottom-3 -left-3 h-2/3 w-2/3 bg-accent" />
-            <div className="relative aspect-[4/5] overflow-hidden">
-              <ResponsiveImage
-                src={profileImage}
-                alt="Christian Perez"
-                sizes="(min-width: 768px) 22vw, 160px"
-                className="h-full w-full object-cover grayscale contrast-[1.08]"
-              />
-            </div>
+            <PhotoFrame
+              src={IMAGERY.podcastHost.src}
+              alt={IMAGERY.podcastHost.alt}
+              sizes="(min-width: 90rem) 300px, (min-width: 64rem) calc(25vw - 60px), (min-width: 48rem) calc(25vw - 52px), 160px"
+              className="aspect-[4/5]"
+              position={IMAGERY.podcastHost.position}
+            />
           </div>
           <div className="min-w-0 md:col-span-9">
             <h2 id="host" className="type-display mb-6 text-[clamp(2.75rem,8vw,7.5rem)] leading-[0.86] text-ink">

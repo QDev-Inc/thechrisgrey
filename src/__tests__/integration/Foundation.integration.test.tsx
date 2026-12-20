@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Foundation from '../../pages/Foundation';
+import { IMAGERY } from '../../data/imagery';
 
 // Mock responsive image import (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Returns the ResponsiveImageSource shape.
@@ -45,9 +46,11 @@ const renderFoundation = () =>
 
 describe('Foundation Page Integration', () => {
   describe('Hero section', () => {
-    it('renders the hero image with descriptive alt text', () => {
+    it('renders the hero image with alt text that describes what it shows', () => {
       renderFoundation();
-      expect(screen.getByAltText('Veterans pursuing education in technology')).toBeInTheDocument();
+      expect(screen.getByAltText(IMAGERY.foundation.alt)).toBeInTheDocument();
+      // A generic office photograph: its alt must not claim the people are veterans.
+      expect(IMAGERY.foundation.alt).not.toMatch(/veteran/i);
     });
 
     it('renders the hero h1 with the scholarship focus', () => {

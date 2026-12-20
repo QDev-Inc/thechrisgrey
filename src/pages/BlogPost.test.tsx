@@ -41,16 +41,6 @@ vi.mock('../components/SEO', () => ({
   SEO: ({ noindex }: { noindex?: boolean }) => <div data-testid="seo" data-noindex={noindex ? 'true' : 'false'} />,
 }));
 
-vi.mock('../assets/profile1.jpeg?responsive', () => ({
-  default: {
-    fallback: { src: '/mock-profile1.jpeg', width: 1200, height: 1500 },
-    avif: [{ src: '/mock-profile1.avif', width: 1200 }],
-    webp: [{ src: '/mock-profile1.webp', width: 1200 }],
-    width: 1200,
-    height: 1500,
-  },
-}));
-
 import BlogPost from './BlogPost';
 
 const renderBlogPost = (slug = 'a-real-post') =>

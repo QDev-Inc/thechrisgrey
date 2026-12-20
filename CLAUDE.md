@@ -178,6 +178,10 @@ Architecture generator at `/blueprint`. Opus 4.6 generates blueprint from spec; 
 
 `src/data/awsCertifications.ts` is the single list of AWS Certifications held (badge wall on `/aws`, per-certification JSON-LD). The count stated in the About credential, the `/aws` summary and the FAQ answer is asserted against it in `awsCertifications.test.ts`: add or remove a certification there and update that copy. Badge artwork lives in `src/assets/aws-certs/` (400px WebP, issuer colours). `src/data/talks.ts` lists decks shown in the Talks section (`src/assets/talks/`).
 
+### Page imagery
+
+`src/data/imagery.ts` names the primary picture of each destination (`IMAGERY`), used by the page and by its homepage work-index row, plus `SUPPORTING_IMAGERY` and `PAGE_HERO_MEDIA_SIZES` (the drawn width of a frame filling PageHero's media column). Entries carry the alt text and the photograph they are cut from; `imagery.test.ts` fails if one photograph leads two destinations (badges, cover art and slides are exempt), if a module other than imagery.ts imports a listed photograph (except its `PENDING_WIRING` list), or if a master is under 2x its drawn width. `/claude` (and possibly `/foundation`) are stock slots: the comment on each says what licensed photograph is intended; download it into `src/assets/` (the CSP blocks hot-linking) and replace the entry. `/claude` stays type-only while its slot is empty. Unused source masters live in `design-source/`, which is never built.
+
 ### KB Admin (`/admin`)
 
 Cognito-protected (`thechrisgrey-admin-pool`). KB Builder Lambda (`thechrisgrey-kb-builder`): CRUD `/entries` + `/publish` → assembles `knowledge-base.txt` → S3 → auto-sync. Sanity doc type `kbEntry` (title, category, content, date, sortOrder, isActive).
@@ -229,7 +233,7 @@ Seven services under `lambda/`. All ESM `.mjs`, all on AWS SDK v3 (current `^3.1
 
 - Mobile-first, `touch-manipulation`, min-h-[48px] tap targets
 - Images: `src/assets/` = optimized (80% quality); `public/` = full quality (profile1.jpeg)
-- YouTubeFacade: click-to-play with maxresdefault thumbnail
+- YouTubeFacade: click-to-play thumbnail, black and white with colour on hover/focus; `priority` (eager, `fetchpriority=high`) for a hero. It tries maxresdefault (YouTube's 120px stand-in counts as missing), then hqdefault, then shows a `band-ink` placeholder with the title; a prerendered thumbnail that failed before hydration is caught on mount
 - ErrorBoundary: global + page-level (Blog, Chat). Fallbacks in `ErrorFallbacks.tsx`
 - Focus: `useFocusTrap` for modals, `focus-visible` accent outlines, skip-to-content
 - 3D: Three.js mocked in all jsdom tests (WebGL unavailable)

@@ -12,10 +12,15 @@ import Testimonials from '../components/Testimonials';
 import { createLogger } from '../utils/logger';
 import { withTraceId } from '../utils/traceId';
 import { getTurnstileToken } from '../utils/turnstile';
-import { PageHero, BUTTON_SOLID } from '../components/page/PagePrimitives';
+import { PageHero, PhotoFrame, BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { IMAGERY, PAGE_HERO_MEDIA_SIZES } from '../data/imagery';
+import { TALKS } from '../data/talks';
+import { TALKS_HEADING } from '../components/aws/Talks';
+import ResponsiveImage from '../components/ResponsiveImage';
+import ViewTransitionLink from '../components/ViewTransitionLink';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
 
@@ -57,6 +62,9 @@ const FIELD_ERROR_CLASS = 'label-mono mt-2 normal-case tracking-[0.02em] text-ac
 const ROW_TEXT_FLIP = 'transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent';
 
 const number = (index: number) => String(index + 1).padStart(2, '0');
+
+/** The most recent talk, whose opening slides close the Speaking & Media section. */
+const RECENT_TALK = TALKS.at(0);
 
 const SPEAKING_TOPICS = [
   { icon: 'cloud', title: 'Cloud & AI Strategy', desc: 'Enterprise transformation and emerging tech' },
@@ -363,6 +371,17 @@ const Contact = () => {
         eyebrow="Contact & Speaking"
         title="Let's Connect"
         summary={AEO_SUMMARIES['/contact']}
+        media={
+          <PhotoFrame
+            src={IMAGERY.contact.src}
+            alt={IMAGERY.contact.alt}
+            sizes={PAGE_HERO_MEDIA_SIZES}
+            className="aspect-[4/3] md:aspect-[4/5]"
+            caption="Speaking · Podcasts · Consulting"
+            position={IMAGERY.contact.position}
+            priority
+          />
+        }
       />
 
       {/* Contact form, on the inverse ground, with the direct channels beside it */}
@@ -817,6 +836,42 @@ const Contact = () => {
               </div>
             </div>
           </div>
+
+          {/* On the record: the latest talk's opening slides, in their own colours. */}
+          {RECENT_TALK && (
+            <div className="mt-14 border-t border-ink/20 pt-8 md:mt-20 md:pt-10">
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 md:mb-8">
+                <div className="min-w-0">
+                  <p className={`${EYEBROW_CLASS} mb-3`}>
+                    Recent talk · {RECENT_TALK.audience} · {RECENT_TALK.year}
+                  </p>
+                  <h3
+                    id={slugify(RECENT_TALK.title)}
+                    className="type-display text-[clamp(1.75rem,1rem+3vw,3.5rem)] text-ink"
+                    style={{ lineHeight: 0.92 }}
+                  >
+                    {RECENT_TALK.title}
+                  </h3>
+                </div>
+                <ViewTransitionLink to={`/aws#${slugify(TALKS_HEADING)}`} className={BUTTON_OUTLINE}>
+                  See the deck
+                  <Icon name="arrow_forward" />
+                </ViewTransitionLink>
+              </div>
+              <ul className="grid list-none grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+                {[RECENT_TALK.cover, ...RECENT_TALK.slides].slice(0, 4).map((slide) => (
+                  <li key={slide.src.fallback.src} className="overflow-hidden border border-ink/20 bg-black">
+                    <ResponsiveImage
+                      src={slide.src}
+                      alt={slide.alt}
+                      sizes="(min-width: 90rem) 327px, (min-width: 48rem) calc(25vw - 25px), calc(50vw - 24px)"
+                      className="block h-auto w-full"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
