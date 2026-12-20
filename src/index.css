@@ -831,9 +831,17 @@ select:focus:not(:focus-visible) {
    line after an anchor jump. No GSAP touches any of it. */
 @media screen and (prefers-reduced-motion: no-preference) and (width >= 64rem) {
   .motion-ok [data-chapter-story] {
+    /* The stage's cap below is relative to this grid's width (cqw). */
+    container-type: inline-size;
     --story-top: calc(var(--nav-height) + 1px + 1.5rem);
-    /* Clear of the consent strip while it is up, so the marker is never under it. */
-    --story-stage: min(calc(100svh - var(--nav-height) - 1px - 3rem - var(--consent-bottom, 0px)), 60rem);
+    /* Clear of the consent strip while it is up, so the marker is never under
+       it, and at most 1.3 times as tall as the photo column (5fr of the grid
+       less its 4rem gap) is wide, so a tall screen does not crop the 4:5
+       photographs to a narrow strip. ChapterStory's PHOTO_SIZES assumes it. */
+    --story-stage: min(
+      calc(100svh - var(--nav-height) - 1px - 3rem - var(--consent-bottom, 0px)),
+      calc((100cqw - 4rem) * 5 / 11 * 1.3)
+    );
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     grid-template-rows: repeat(var(--chapter-count), auto);
     column-gap: 4rem;

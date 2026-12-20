@@ -30,7 +30,15 @@ interface ChapterStoryProps {
 /** Where the photographs pin beside the chapters: Tailwind's lg, as in the ChapterStory CSS. */
 export const PINNED_QUERY = '(min-width: 64rem)';
 
-const PHOTO_SIZES = '(min-width: 1024px) 600px, (min-width: 768px) 40vw, 100vw';
+/**
+ * The width a chapter photograph is drawn at. From lg the pinned stage is the
+ * story grid's 5fr column (4rem gap, 6fr text) in the 90rem page container
+ * (48px gutters), at most 1.3 times as tall as it is wide (src/index.css), so a
+ * 4:5 master is drawn at up to 1.04 times the column. From md it is the 5fr
+ * column of a 5fr/7fr grid (3rem gap, 32px gutters); below, the container.
+ */
+const PHOTO_SIZES =
+  '(min-width: 90rem) 610px, (min-width: 64rem) calc(47vw - 75px), (min-width: 48rem) calc(42vw - 47px), (min-width: 40rem) calc(100vw - 64px), calc(100vw - 40px)';
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
