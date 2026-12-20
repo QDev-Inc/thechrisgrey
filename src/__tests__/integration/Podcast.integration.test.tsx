@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -7,6 +8,7 @@ import Podcast from '../../pages/Podcast';
 import { PODCAST_EPISODES, PODCAST_PLATFORMS } from '../../data/podcastEpisodes';
 import { IMAGERY } from '../../data/imagery';
 import type { PodcastGuest } from '../../sanity';
+import { slugify } from '../../utils/slugify';
 
 const { mockFetch, seed, mockIsPrerender } = vi.hoisted(() => ({
   mockFetch: vi.fn(),
@@ -16,10 +18,21 @@ const { mockFetch, seed, mockIsPrerender } = vi.hoisted(() => ({
 
 // Guests come from Sanity; the page must render fully without them.
 vi.mock('../../sanity', () => {
-  const builder = { width: () => builder, height: () => builder, url: () => 'https://cdn.sanity.io/guest.jpg' };
+  // Records the size asked for, so the srcset can be checked.
+  const podcastUrlFor = () => {
+    const params: string[] = [];
+    const builder = {
+      width: (w: number) => (params.push(`w=${w}`), builder),
+      height: (h: number) => (params.push(`h=${h}`), builder),
+      auto: () => builder,
+      quality: () => builder,
+      url: () => `https://cdn.sanity.io/guest.jpg?${params.join('&')}`,
+    };
+    return builder;
+  };
   return {
     podcastClient: { fetch: mockFetch },
-    podcastUrlFor: () => builder,
+    podcastUrlFor,
     PODCAST_GUESTS_QUERY: 'guests',
     classifySanityError: vi.fn(() => ({ kind: 'network', message: 'x' })),
     isPodcastGuestArray: (value: unknown) => Array.isArray(value),
@@ -48,10 +61,10 @@ const guest = (id: string, name: string, order: number): PodcastGuest =>
 // The search box has its own tests and talks to the chat backend.
 vi.mock('../../components/podcast/AskTheVector', () => ({ default: () => <section data-testid="ask-the-vector" /> }));
 
-const renderPodcast = () =>
+const renderPodcast = (url = '/podcast') =>
   render(
     <HelmetProvider>
-      <MemoryRouter initialEntries={['/podcast']}>
+      <MemoryRouter initialEntries={[url]}>
         <Podcast />
       </MemoryRouter>
     </HelmetProvider>,
@@ -132,6 +145,56 @@ describe('Podcast Page Integration', () => {
     expect(items.length).toBeGreaterThan(0);
     items.forEach((d) => expect(d).not.toHaveAttribute('open'));
   });
+  describe('All episodes', () => {
+    const list = () => screen.getByRole('heading', { level: 2, name: 'All episodes' }).closest('section')!;
+    const rows = () => [...list().querySelectorAll('article')];
+
+    it('lists every episode, the latest first, each row anchored by its number', () => {
+      renderPodcast();
+      const shown = rows();
+      expect(shown).toHaveLength(Math.min(PODCAST_EPISODES.length, 5));
+      expect(shown[0]).toHaveAttribute('id', `episode-${PODCAST_EPISODES[0].episodeNumber}`);
+      expect(shown[0]).toHaveTextContent(PODCAST_EPISODES[0].title);
+      // The hero names the latest episode by its title slug; the row never takes that id.
+      expect(list().querySelector(`#${slugify(PODCAST_EPISODES[0].title)}`)).toBeNull();
+      shown.forEach((row) => expect(row).toHaveAttribute('data-row-reveal'));
+    });
+
+    it('shows the rest of the list on request', async () => {
+      const user = userEvent.setup();
+      renderPodcast();
+      await user.click(screen.getByRole('button', { name: `Show All ${PODCAST_EPISODES.length} Episodes` }));
+      expect(rows()).toHaveLength(PODCAST_EPISODES.length);
+      expect(screen.queryByRole('button', { name: /show all/i })).not.toBeInTheDocument();
+    });
+
+    it('opens the row a link to the latest episode lands on', () => {
+      const latest = PODCAST_EPISODES[0];
+      renderPodcast(`/podcast#episode-${latest.episodeNumber}`);
+      const row = document.getElementById(`episode-${latest.episodeNumber}`)!;
+      expect(within(row).getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+      // The other rows stay closed.
+      rows()
+        .filter((r) => r !== row)
+        .forEach((r) => expect(within(r).getByRole('button')).toHaveAttribute('aria-expanded', 'false'));
+    });
+
+    it('brings in the whole list, and opens the row, for an older episode', () => {
+      const oldest = PODCAST_EPISODES[PODCAST_EPISODES.length - 1];
+      renderPodcast(`/podcast#episode-${oldest.episodeNumber}`);
+      expect(rows()).toHaveLength(PODCAST_EPISODES.length);
+      const row = document.getElementById(`episode-${oldest.episodeNumber}`)!;
+      expect(within(row).getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.queryByRole('button', { name: /show all/i })).not.toBeInTheDocument();
+    });
+
+    it('ignores a fragment that names no episode', () => {
+      renderPodcast('/podcast#%E0%A4%A');
+      expect(rows()).toHaveLength(Math.min(PODCAST_EPISODES.length, 5));
+      rows().forEach((r) => expect(within(r).getByRole('button')).toHaveAttribute('aria-expanded', 'false'));
+    });
+  });
+
   describe('Build-time guests', () => {
     const builtGuests = [guest('a', 'Riley Gruppo', 1), guest('b', 'Brittinie Wick', 2)];
 
@@ -148,6 +211,23 @@ describe('Podcast Page Integration', () => {
         'guest-riley-gruppo',
       );
       expect(screen.getByText('Brittinie Wick')).toBeInTheDocument();
+    });
+
+    it('shows each guest as a lazy black-and-white 3:4 portrait sized to its column', () => {
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      renderPodcast();
+      const portrait = screen.getByAltText('Riley Gruppo');
+      expect(portrait).toHaveAttribute('loading', 'lazy');
+      expect(portrait).toHaveClass('grayscale', 'contrast-[1.08]', 'object-cover');
+      expect(portrait.getAttribute('sizes')).toContain('(min-width: 64rem) calc(33.33vw - 54px)');
+      // No dimensions on the fixture: the standard widths, each cut at 3:4.
+      expect(portrait.getAttribute('srcset')).toBe(
+        [320, 480, 640, 800]
+          .map((w) => `https://cdn.sanity.io/guest.jpg?w=${w}&h=${Math.round((w * 4) / 3)} ${w}w`)
+          .join(', '),
+      );
+      expect(portrait.closest('figure')).toHaveClass('aspect-[3/4]');
+      expect(screen.getByRole('heading', { level: 3, name: 'Riley Gruppo' })).toHaveClass('type-display');
     });
 
     it('keeps the cards untouched when the revalidation returns the same guests', async () => {

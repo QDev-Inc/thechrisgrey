@@ -1,121 +1,152 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PodcastEpisode } from '../types/podcast';
 import { typography } from '../utils/typography';
 import { formatDate } from '../utils/dateFormatter';
+import { episodeAnchorId } from '../utils/episodeAnchor';
 import { SpotifyIcon, ApplePodcastIcon, YouTubeIcon } from './PodcastPlatformIcons';
 import { slugify } from '../utils/slugify';
+import { useMotionScope, useScrollReveal } from './page/scrollReveal';
 import Icon from './icons/Icon';
 
 interface EpisodeCardProps {
   episode: PodcastEpisode;
   variant?: 'featured' | 'standard' | 'compact';
+  /**
+   * Compact rows only: the URL's fragment names this row (a link from the
+   * homepage or the /contact dialog), so it opens to show the listen links
+   * where the visitor lands.
+   */
+  landed?: boolean;
 }
 
-const EpisodeCard = ({ episode, variant = 'standard' }: EpisodeCardProps) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const isFeatured = variant === 'featured';
-  const isCompact = variant === 'compact';
+/** The flood's easing, WorkIndex's expo.out. */
+const FLOOD_EASE = 'ease-[cubic-bezier(0.19,1,0.22,1)]';
+/** Text over the row turns to the on-accent colour as the flood rises under it. */
+const ON_FLOOD =
+  'transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent motion-reduce:transition-none';
+const LISTEN_LINK =
+  'label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent';
 
-  // Compact collapsible variant
-  if (isCompact) {
-    const panelId = `episode-panel-${episode.id}`;
-    return (
-      <article className="group border-b border-ink/15">
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="w-full text-left touch-manipulation"
-          aria-expanded={isExpanded}
-          aria-controls={panelId}
-        >
-          <div className="flex min-h-16 items-center justify-between gap-4 py-4 transition-colors duration-200 group-hover:text-accent sm:gap-8">
-            <div className="flex min-w-0 flex-1 items-baseline gap-4 sm:gap-8">
-              {/* Episode number */}
-              <span className="label-mono w-12 shrink-0 whitespace-nowrap text-accent">
-                {episode.episodeNumber ? `Ep ${episode.episodeNumber}` : ''}
-              </span>
-
-              {/* Title */}
-              <h3
-                id={slugify(episode.title)}
-                className="truncate text-base font-semibold tracking-[-0.01em] text-ink transition-colors group-hover:text-accent sm:text-lg"
-              >
-                {episode.title}
-              </h3>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-6">
-              {/* Duration */}
-              <span className="label-mono hidden text-muted sm:block">{episode.duration}</span>
-
-              {/* Date */}
-              <span className="label-mono hidden text-muted md:block">{formatDate(episode.publishedAt)}</span>
-
-              {/* Expand icon */}
-              <Icon
-                name="add"
-                className={`text-xl text-ink transition-transform duration-200 ${isExpanded ? 'rotate-45' : ''}`}
-              />
-            </div>
-          </div>
-        </button>
-
-        {/* Expanded content */}
-        {isExpanded && (
-          <div id={panelId} className="max-w-[46em] pb-6 sm:pl-20">
-            {/* Mobile meta (shown when expanded) */}
-            <div className="label-mono mb-4 flex flex-wrap items-center gap-3 text-muted sm:hidden">
-              <span>{episode.duration}</span>
-              <span className="text-muted">|</span>
-              <span>{formatDate(episode.publishedAt)}</span>
-            </div>
-
-            {/* Description */}
-            <p className="text-muted text-sm mb-4 leading-relaxed">{episode.description}</p>
-
-            {/* Listen Links */}
-            <div className="flex flex-wrap gap-2">
-              {episode.links.youtube && (
-                <a
-                  href={episode.links.youtube}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
-                >
-                  <YouTubeIcon className="w-3.5 h-3.5" />
-                  YouTube
-                </a>
-              )}
-              {episode.links.spotify && (
-                <a
-                  href={episode.links.spotify}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
-                >
-                  <SpotifyIcon className="w-3.5 h-3.5" />
-                  Spotify
-                </a>
-              )}
-              {episode.links.apple && (
-                <a
-                  href={episode.links.apple}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
-                >
-                  <ApplePodcastIcon className="w-3.5 h-3.5" />
-                  Apple
-                </a>
-              )}
-            </div>
-          </div>
-        )}
-      </article>
-    );
+/**
+ * One row of the "All episodes" list on /podcast: number, title, duration and
+ * date, opening to the description and the listen links.
+ *
+ * The row is the fragment target of every link to the episode
+ * (`/podcast#episode-9`, episodeAnchorId). Hovering it, or focusing it from
+ * the keyboard, floods it with the accent from its bottom edge, as the
+ * homepage work index does; under reduced motion the flood is instant. A row
+ * that starts below the viewport rises in once as it is scrolled to
+ * (`data-row-reveal`, useScrollReveal); the markup is always the finished row.
+ */
+const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; landed?: boolean }) => {
+  const [isExpanded, setIsExpanded] = useState(landed);
+  // A landing opens the row; the visitor can still close it afterwards. The
+  // state is adjusted while rendering (React's pattern for a prop change),
+  // so the open row is in the same commit as the scroll that lands on it.
+  const [wasLanded, setWasLanded] = useState(landed);
+  if (landed !== wasLanded) {
+    setWasLanded(landed);
+    if (landed) setIsExpanded(true);
   }
+
+  const ref = useRef<HTMLElement>(null);
+  const scope = useMotionScope();
+  useScrollReveal(ref, !scope.entrance);
+
+  const anchor = episodeAnchorId(episode);
+  const panelId = `${anchor}-panel`;
+
+  return (
+    <article ref={ref} id={anchor} data-row-reveal className="border-b border-ink/15">
+      <button
+        type="button"
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="group relative block w-full text-left touch-manipulation"
+        aria-expanded={isExpanded}
+        aria-controls={panelId}
+      >
+        <span
+          aria-hidden="true"
+          className={`absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ${FLOOD_EASE} group-hover:scale-y-100 group-focus-visible:scale-y-100 motion-reduce:transition-none`}
+        />
+        <span className="relative flex min-h-16 items-center justify-between gap-4 px-3 py-4 sm:gap-8 sm:px-4">
+          <span className="flex min-w-0 flex-1 items-baseline gap-4 sm:gap-8">
+            {/* Episode number */}
+            <span className={`label-mono w-12 shrink-0 whitespace-nowrap text-accent ${ON_FLOOD}`}>
+              {episode.episodeNumber ? `Ep ${episode.episodeNumber}` : ''}
+            </span>
+
+            {/* Title. Its id is the row's, so it is slug-form and never a title
+                slug the hero's heading for the latest episode already holds. */}
+            <h3
+              id={`${anchor}-title`}
+              className={`min-w-0 line-clamp-2 text-base font-semibold tracking-[-0.01em] text-ink transition-[color,translate] duration-500 ${FLOOD_EASE} group-hover:translate-x-2 group-hover:text-on-accent group-focus-visible:text-on-accent motion-reduce:transition-none sm:text-lg md:line-clamp-1`}
+            >
+              {episode.title}
+            </h3>
+          </span>
+
+          <span className="flex shrink-0 items-center gap-6">
+            {/* Duration */}
+            <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>
+
+            {/* Date */}
+            <span className={`label-mono hidden text-muted md:block ${ON_FLOOD}`}>
+              {formatDate(episode.publishedAt)}
+            </span>
+
+            {/* Expand icon */}
+            <Icon
+              name="add"
+              className={`text-xl text-ink transition-[color,rotate] duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent motion-reduce:transition-none ${isExpanded ? 'rotate-45' : ''}`}
+            />
+          </span>
+        </span>
+      </button>
+
+      {/* Expanded content */}
+      {isExpanded && (
+        <div id={panelId} className="max-w-[46em] px-3 pb-6 pt-2 sm:pl-24 sm:pr-4">
+          {/* Mobile meta (shown when expanded) */}
+          <div className="label-mono mb-4 flex flex-wrap items-center gap-3 text-muted sm:hidden">
+            <span>{episode.duration}</span>
+            <span className="text-muted">|</span>
+            <span>{formatDate(episode.publishedAt)}</span>
+          </div>
+
+          {/* Description */}
+          <p className="text-muted text-sm mb-4 leading-relaxed">{episode.description}</p>
+
+          {/* Listen Links */}
+          <div className="flex flex-wrap gap-2">
+            {episode.links.youtube && (
+              <a href={episode.links.youtube} target="_blank" rel="noopener noreferrer" className={LISTEN_LINK}>
+                <YouTubeIcon className="w-3.5 h-3.5" />
+                YouTube
+              </a>
+            )}
+            {episode.links.spotify && (
+              <a href={episode.links.spotify} target="_blank" rel="noopener noreferrer" className={LISTEN_LINK}>
+                <SpotifyIcon className="w-3.5 h-3.5" />
+                Spotify
+              </a>
+            )}
+            {episode.links.apple && (
+              <a href={episode.links.apple} target="_blank" rel="noopener noreferrer" className={LISTEN_LINK}>
+                <ApplePodcastIcon className="w-3.5 h-3.5" />
+                Apple
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </article>
+  );
+};
+
+const EpisodeCard = ({ episode, variant = 'standard', landed }: EpisodeCardProps) => {
+  if (variant === 'compact') return <CompactEpisode episode={episode} landed={landed} />;
+  const isFeatured = variant === 'featured';
 
   return (
     <article className={`group ${isFeatured ? 'col-span-full' : ''}`}>

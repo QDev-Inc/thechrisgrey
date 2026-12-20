@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { typography } from '../utils/typography';
 import { SEO } from '../components/SEO';
 import {
@@ -23,6 +24,7 @@ import ViewTransitionLink from '../components/ViewTransitionLink';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY } from '../data/imagery';
 import { slugify } from '../utils/slugify';
+import { episodeAnchorId } from '../utils/episodeAnchor';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -50,6 +52,7 @@ import type { PodcastGuest } from '../sanity';
 import GuestCard from '../components/GuestCard';
 import { PODCAST_GUESTS_SEED } from '../data/podcastGuests';
 import { useRefreshScrollOnChange } from '../hooks/useRefreshScrollOnChange';
+import { useHydrated } from '../hooks/useHydrated';
 import { isPrerender } from '../utils/prerender';
 import { SpotifyIcon, ApplePodcastIcon, YouTubeIcon } from '../components/PodcastPlatformIcons';
 import { createLogger } from '../utils/logger';
@@ -66,6 +69,18 @@ function formatMonthYear(iso: string): string {
   const monthIndex = parseInt(month, 10) - 1;
   const label = MONTH_ABBR[monthIndex];
   return label ? `${label} ${year}` : year;
+}
+
+/** Rows of "All episodes" shown before "Show all": the latest episode and the four before it. */
+const INITIAL_EPISODE_ROWS = 5;
+
+/** The element id a URL fragment names, or '' for none or a malformed escape. */
+function fragmentId(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return '';
+  }
 }
 
 /** Same guests in the same order, so a revalidation that changed nothing keeps the section as it is. */
@@ -121,8 +136,20 @@ const Podcast = () => {
   useRefreshScrollOnChange(guests);
 
   const featuredEpisode = PODCAST_EPISODES[0];
-  const otherEpisodes = PODCAST_EPISODES.slice(1);
-  const displayedEpisodes = showAllEpisodes ? otherEpisodes : otherEpisodes.slice(0, 4);
+
+  // A link to an episode (/podcast#episode-9, from the homepage's Latest band
+  // or the /contact dialog) lands on its row: the row opens, and an older
+  // episode beyond the first rows brings the rest of the list with it. The
+  // server render and the prerendered HTML have no fragment, so a hydrating
+  // render ignores it (useHydrated) and React re-renders with it at once; any
+  // other first render has the row in its first commit, where ScrollToTop
+  // lands it.
+  const { hash } = useLocation();
+  const hydrated = useHydrated();
+  const landedId = hydrated ? fragmentId(hash) : '';
+  const landedIndex = landedId ? PODCAST_EPISODES.findIndex((episode) => episodeAnchorId(episode) === landedId) : -1;
+  const allEpisodesShown = showAllEpisodes || landedIndex >= INITIAL_EPISODE_ROWS;
+  const displayedEpisodes = allEpisodesShown ? PODCAST_EPISODES : PODCAST_EPISODES.slice(0, INITIAL_EPISODE_ROWS);
 
   return (
     <div className="min-h-screen">
@@ -302,38 +329,42 @@ const Podcast = () => {
         </div>
       </SectionBand>
 
-      {/* All episodes */}
-      {otherEpisodes.length > 0 && (
+      {/* All episodes: every episode, the latest first, each row the target of links to it. */}
+      {PODCAST_EPISODES.length > 0 && (
         <SectionBand>
           <SectionHeading eyebrow="Episodes" className="mb-8">
             All episodes
           </SectionHeading>
           <div className="border-t border-ink/15">
             {displayedEpisodes.map((episode) => (
-              <EpisodeCard key={episode.id} episode={episode} variant="compact" />
+              <EpisodeCard
+                key={episode.id}
+                episode={episode}
+                variant="compact"
+                landed={landedId === episodeAnchorId(episode)}
+              />
             ))}
           </div>
-          {otherEpisodes.length > 4 && !showAllEpisodes && (
+          {PODCAST_EPISODES.length > INITIAL_EPISODE_ROWS && !allEpisodesShown && (
             <button type="button" onClick={() => setShowAllEpisodes(true)} className={`${BUTTON_QUIET} mt-6`}>
-              Show All {otherEpisodes.length} Episodes
+              Show All {PODCAST_EPISODES.length} Episodes
             </button>
           )}
         </SectionBand>
       )}
 
-      {/* Featured veterans */}
+      {/* Featured veterans: a portrait per guest, three to a row on wide screens. */}
       {guests.length > 0 && (
         <SectionBand tone="navy">
-          <SectionHeading eyebrow="Guests" className="mb-8">
+          <SectionHeading eyebrow="Guests" className="mb-10">
             Featured veterans
           </SectionHeading>
-          <MobileCollapse label={`Show all ${guests.length} veterans`} size="tall" fade="panel">
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {guests.map((guest) => (
-                <GuestCard key={guest._id} guest={guest} />
-              ))}
-            </div>
-          </MobileCollapse>
+          {/* Column widths: GUEST_PORTRAIT_SIZES (src/components/guestPortrait.ts). */}
+          <div className="grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3">
+            {guests.map((guest) => (
+              <GuestCard key={guest._id} guest={guest} />
+            ))}
+          </div>
         </SectionBand>
       )}
 

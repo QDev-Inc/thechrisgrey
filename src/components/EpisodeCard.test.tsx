@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import EpisodeCard from './EpisodeCard';
 import type { PodcastEpisode } from '../types/podcast';
@@ -162,6 +162,93 @@ describe('EpisodeCard', () => {
       const panel = document.getElementById(panelId as string);
       expect(panel).toBeInTheDocument();
       expect(panel).toContainElement(screen.getByText('A test episode description'));
+    });
+
+    it('is the fragment target of links to the episode, with a slug-form title id', () => {
+      const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      const row = container.querySelector('article')!;
+      expect(row).toHaveAttribute('id', 'episode-1');
+      expect(screen.getByRole('heading', { level: 3, name: 'Test Episode' })).toHaveAttribute('id', 'episode-1-title');
+    });
+
+    it('floods with the accent on hover and on keyboard focus, instantly under reduced motion', () => {
+      render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      const flood = screen.getByRole('button').querySelector('span[aria-hidden="true"]')!;
+      expect(flood).toHaveClass(
+        'bg-accent',
+        'scale-y-0',
+        'origin-bottom',
+        'group-hover:scale-y-100',
+        'group-focus-visible:scale-y-100',
+        'ease-[cubic-bezier(0.19,1,0.22,1)]',
+        'motion-reduce:transition-none',
+      );
+      expect(screen.getByRole('heading', { level: 3 })).toHaveClass(
+        'group-hover:text-on-accent',
+        'group-focus-visible:text-on-accent',
+      );
+    });
+
+    it('opens when a link lands on it, and can still be closed', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+
+      // The page learns the fragment after hydration, so the prop turns true after mount.
+      rerender(<EpisodeCard episode={baseEpisode} variant="compact" landed />);
+      expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText('Spotify')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button'));
+      expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('starts open when it is landed on from the first render', () => {
+      render(<EpisodeCard episode={baseEpisode} variant="compact" landed />);
+      expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    describe('scroll reveal', () => {
+      let callback: IntersectionObserverCallback | undefined;
+      class FakeIntersectionObserver {
+        constructor(cb: IntersectionObserverCallback) {
+          callback = cb;
+        }
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+      const report = (target: Element, top: number, isIntersecting = false) =>
+        act(() =>
+          callback!(
+            [{ target, isIntersecting, boundingClientRect: { top } as DOMRectReadOnly } as IntersectionObserverEntry],
+            {} as IntersectionObserver,
+          ),
+        );
+
+      beforeAll(() => vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver));
+      afterAll(() => vi.unstubAllGlobals());
+      beforeEach(() => document.documentElement.classList.add('motion-ok'));
+      afterEach(() => document.documentElement.classList.remove('motion-ok'));
+
+      it('renders the finished row, then hides and plays in only a row that starts below the viewport', () => {
+        const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        const row = container.querySelector('article')!;
+        expect(row).not.toHaveAttribute('data-enter');
+
+        report(row, window.innerHeight + 200);
+        expect(row).toHaveAttribute('data-enter', 'armed');
+
+        report(row, window.innerHeight * 0.8, true);
+        expect(row).toHaveAttribute('data-enter', 'shown');
+      });
+
+      it('never hides a row that is on screen when it is measured', () => {
+        const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        const row = container.querySelector('article')!;
+        report(row, 100);
+        expect(row).not.toHaveAttribute('data-enter');
+      });
     });
   });
 
