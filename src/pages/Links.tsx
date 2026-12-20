@@ -113,11 +113,13 @@ const StartHere = () => {
   useLauncherClearance(listRef);
   return (
     <div className="mt-10 md:mt-16">
-      <p className="label-mono mb-3 text-muted">Start here</p>
+      <p id="links-start-here" className="label-mono mb-3 text-muted">
+        Start here
+      </p>
       <ul
         ref={listRef}
         data-launcher-clearance=""
-        aria-label="Start here"
+        aria-labelledby="links-start-here"
         className="grid border-t border-ink/20 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4"
       >
         {START_HERE.map((entry) => {

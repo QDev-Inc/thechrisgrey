@@ -187,7 +187,7 @@ describe('Navigation: mobile sheet', () => {
   it('sizes the sheet to the viewport below the bar, not to its links', () => {
     renderNav();
     openMenu();
-    expect(sheet()!.className).toContain('h-[calc(100svh-var(--nav-height)-var(--consent-bottom,0px))]');
+    expect(sheet()!.className).toContain('h-[calc(100dvh-var(--nav-height)-var(--consent-bottom,0px))]');
     expect(sheet()!.className).not.toContain('max-h-');
   });
 

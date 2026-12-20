@@ -390,7 +390,7 @@ const Navigation = () => {
           <div
             id={MOBILE_MENU_ID}
             data-lenis-prevent
-            className="h-[calc(100svh-var(--nav-height)-var(--consent-bottom,0px))] overflow-y-auto overscroll-contain border-t border-ink/15 bg-canvas px-5 pb-10 sm:px-8 lg:hidden"
+            className="h-[calc(100dvh-var(--nav-height)-var(--consent-bottom,0px))] overflow-y-auto overscroll-contain border-t border-ink/15 bg-canvas px-5 pb-10 sm:px-8 lg:hidden"
           >
             <div className="flex flex-col">
               {NAV_ITEMS.map((item) =>
