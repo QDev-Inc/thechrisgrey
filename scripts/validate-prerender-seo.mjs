@@ -10,7 +10,8 @@
  *     non-empty @graph,
  *   - exactly one <link rel="canonical"> equal to the route's own URL
  *     (trailing-slash-insensitive),
- *   - any same-origin og:image (/og/<slug>.png) resolves to a file in dist/.
+ *   - any same-origin og:image (a share card, /og/<name>.jpg) and any
+ *     same-origin `image` in the JSON-LD resolve to a file in dist/.
  *
  * AEO assertions (VAL-AEO-001 through VAL-AEO-006, VAL-CROSS-009):
  *   - every content route has a [data-aio-summary] element with non-empty text
@@ -555,6 +556,39 @@ function schemaImageMatchViolations(html) {
   return violations;
 }
 
+/**
+ * Every same-origin `image` in the JSON-LD graph (a string, an ImageObject's
+ * `url`, or an array of either, at any depth) must name a file the build
+ * ships. The og:image check covers the meta tag only; this keeps a schema image
+ * from pointing at a retired card (the PodcastSeries image once named
+ * /og/podcast.png, which no build produced). `fileExists` takes the path below
+ * the site root, so tests can pass a fake.
+ */
+export function schemaImageFileViolations(html, fileExists) {
+  const urls = new Set();
+  const collect = (value) => {
+    if (typeof value === 'string') urls.add(value);
+    else if (Array.isArray(value)) value.forEach(collect);
+    else if (value && typeof value === 'object' && typeof value.url === 'string') urls.add(value.url);
+  };
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'image' || key === 'logo') collect(value);
+      walk(value);
+    }
+  };
+  walk(graphFromHtml(html));
+  const violations = [];
+  for (const url of urls) {
+    if (!url.startsWith(`${SITE_URL}/`)) continue;
+    const rel = new URL(url).pathname;
+    if (!fileExists(rel)) violations.push(`JSON-LD image ${rel} does not exist in dist/`);
+  }
+  return violations;
+}
+
 export function seoMetaViolations(html, route) {
   const OG_TAGS = ['og:title', 'og:description', 'og:type', 'og:url', 'og:image', 'og:image:alt'];
   const TWITTER_TAGS = [
@@ -626,12 +660,15 @@ function validateRoute(route) {
   } else {
     const ogUrl = og[1];
     if (ogUrl.startsWith(`${SITE_URL}/og/`)) {
-      const rel = ogUrl.slice(SITE_URL.length); // /og/<slug>.png
+      const rel = ogUrl.slice(SITE_URL.length); // /og/<name>.jpg
       if (!existsSync(join(DIST, rel))) {
         violations.push(`og:image ${rel} does not exist in dist/`);
       }
     }
   }
+
+  // --- JSON-LD images (same-origin only) ---
+  violations.push(...schemaImageFileViolations(html, (rel) => existsSync(join(DIST, rel))));
 
   // --- og:image:alt (VAL-SEO-007) ---
   const ogAlt = html.match(/<meta[^>]*property="og:image:alt"[^>]*content="([^"]+)"/);

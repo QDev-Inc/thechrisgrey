@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   buildPersonSchema,
@@ -32,6 +35,11 @@ import {
   serializeJsonLd,
 } from './schemas';
 import { CREDENTIALS } from '../data/credentials';
+import { OG_CARD_FILES } from './ogCards';
+
+/** The committed card behind a site URL under /og/ (the build copies scripts/og-assets/ to dist/og/). */
+const OG_ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../../scripts/og-assets');
+const committedCardFor = (url: string) => resolve(OG_ASSETS, url.replace('https://thechrisgrey.com/og/', ''));
 
 describe('schemas', () => {
   describe('buildPersonSchema', () => {
@@ -302,7 +310,9 @@ describe('schemas', () => {
       expect(schema['@type']).toBe('PodcastSeries');
       expect(schema.name).toBe('The Vector Podcast');
       // VAL-SD-010: the schema image matches the per-route og:image card.
-      expect(schema.image).toBe('https://thechrisgrey.com/og/podcast.png');
+      expect(schema.image).toBe(`https://thechrisgrey.com/og/${OG_CARD_FILES['/podcast']}`);
+      // ...and that card is a file the build serves, not a retired URL.
+      expect(existsSync(committedCardFor(schema.image))).toBe(true);
     });
   });
 

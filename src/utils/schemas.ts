@@ -5,7 +5,7 @@
 
 import { SOCIAL_LINKS } from '../constants/links';
 import { CREDENTIALS } from '../data/credentials';
-import { OG_FALLBACK_IMAGE } from './ogCards';
+import { OG_FALLBACK_IMAGE, ogImageForUrl } from './ogCards';
 
 // Base URLs
 const SITE_URL = 'https://thechrisgrey.com';
@@ -336,7 +336,8 @@ export const buildPodcastSeriesSchema = () => ({
   description:
     'The Vector Podcast explores conversations at the intersection of veteran experience, emerging technology, and purposeful entrepreneurship. Hosted by Christian Perez, each episode features leaders navigating the transition from service to innovation.',
   webFeed: 'https://api.riverside.fm/hosting/heA0qRHh.rss',
-  image: `${SITE_URL}/og/podcast.png`,
+  // The /podcast share card, so the schema image and og:image name one file.
+  image: ogImageForUrl(`${SITE_URL}/podcast`),
   author: {
     '@id': `${SITE_URL}/#person`,
   },
