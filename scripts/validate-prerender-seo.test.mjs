@@ -7,6 +7,7 @@ import {
   notFoundPageViolations,
   notFoundShipViolations,
   prerenderChunkViolations,
+  schemaImageFileViolations,
   schemaViolations,
   seoMetaViolations,
 } from './validate-prerender-seo.mjs';
@@ -322,7 +323,7 @@ function seoFixture({
       `<meta property="og:description" content="${description}" />`,
       `<meta property="og:type" content="website" />`,
       `<meta property="og:url" content="https://thechrisgrey.com/about" />`,
-      `<meta property="og:image" content="https://thechrisgrey.com/og/about.png" />`,
+      `<meta property="og:image" content="https://thechrisgrey.com/og/about-poster.jpg" />`,
       `<meta property="og:image:alt" content="About page hero" />`,
       `<meta property="og:locale" content="${ogLocale}" />`,
     );
@@ -332,7 +333,7 @@ function seoFixture({
       `<meta name="twitter:card" content="summary_large_image" />`,
       `<meta name="twitter:title" content="${title}" />`,
       `<meta name="twitter:description" content="${description}" />`,
-      `<meta name="twitter:image" content="https://thechrisgrey.com/og/about.png" />`,
+      `<meta name="twitter:image" content="https://thechrisgrey.com/og/about-poster.jpg" />`,
       `<meta name="twitter:creator" content="@thechrisgrey" />`,
       `<meta name="twitter:site" content="@thechrisgrey" />`,
     );
@@ -504,7 +505,7 @@ describe('seoMetaViolations', () => {
           '@type': 'Person',
           '@id': 'https://thechrisgrey.com/#person',
           name: 'Christian Perez',
-          image: 'https://thechrisgrey.com/og.png',
+          image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
         },
       ],
     };
@@ -521,7 +522,7 @@ describe('seoMetaViolations', () => {
           '@type': 'Person',
           '@id': 'https://thechrisgrey.com/#person',
           name: 'Christian Perez',
-          image: 'https://thechrisgrey.com/og/about.png',
+          image: 'https://thechrisgrey.com/og/about-poster.jpg',
         },
       ],
     };
@@ -569,11 +570,42 @@ describe('seoMetaViolations', () => {
     };
     const html =
       seoFixture().replace(
-        '<meta property="og:image" content="https://thechrisgrey.com/og/about.png" />',
+        '<meta property="og:image" content="https://thechrisgrey.com/og/about-poster.jpg" />',
         `<meta property="og:image" content="${imageUrl.replace(/&/g, '&amp;')}" />`,
       ) + `<script type="application/ld+json">${JSON.stringify(graph)}</script>`;
     const v = seoMetaViolations(html, '/blog/some-post');
     expect(v.filter((x) => x.includes('VAL-SD-010'))).toEqual([]);
+  });
+});
+
+describe('schemaImageFileViolations', () => {
+  const ld = (graph) =>
+    `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>`;
+  const shipped = new Set(['/og/the-vector-podcast-poster.jpg', '/og/christian-perez-poster.jpg']);
+  const exists = (rel) => shipped.has(rel);
+
+  it('passes when every same-origin schema image is a shipped file', () => {
+    const html = ld([
+      { '@type': 'Person', image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg' },
+      { '@type': 'PodcastSeries', image: 'https://thechrisgrey.com/og/the-vector-podcast-poster.jpg' },
+    ]);
+    expect(schemaImageFileViolations(html, exists)).toEqual([]);
+  });
+
+  it('flags a schema image that names a retired card', () => {
+    const html = ld([{ '@type': 'PodcastSeries', image: 'https://thechrisgrey.com/og/podcast.png' }]);
+    expect(schemaImageFileViolations(html, exists)).toEqual(['JSON-LD image /og/podcast.png does not exist in dist/']);
+  });
+
+  it('reads nested ImageObjects and arrays, and ignores other origins', () => {
+    const html = ld([
+      {
+        '@type': 'Article',
+        image: [{ '@type': 'ImageObject', url: 'https://thechrisgrey.com/og/gone.jpg' }, 'https://cdn.sanity.io/x.jpg'],
+        publisher: { '@type': 'Organization', logo: 'https://altivum.ai/logo.png' },
+      },
+    ]);
+    expect(schemaImageFileViolations(html, exists)).toEqual(['JSON-LD image /og/gone.jpg does not exist in dist/']);
   });
 });
 

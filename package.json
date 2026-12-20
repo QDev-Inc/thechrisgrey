@@ -118,7 +118,6 @@
     "postcss": "^8.5.32",
     "prettier": "^3.9.4",
     "puppeteer": "^25.1.0",
-    "satori": "^0.26.0",
     "sharp": "^0.35.1",
     "svgo": "^4.0.0",
     "syncpack": "^15.3.2",

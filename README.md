@@ -275,7 +275,6 @@ thechrisgrey/
 │   ├── press-kit/                   # Press materials + archive
 │   ├── .well-known/security.txt
 │   ├── robots.txt
-│   ├── og.png                       # Open Graph image
 │   ├── favicon.ico                  # 16/32/48px icon
 │   └── favicon-48.png
 │
