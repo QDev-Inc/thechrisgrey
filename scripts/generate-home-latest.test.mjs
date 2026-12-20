@@ -64,6 +64,19 @@ describe('buildHomeLatest', () => {
     expect(JSON.stringify(latest)).not.toContain('ytimg');
   });
 
+  it('skips an essay or episode dated after the build, which is scheduled rather than out', () => {
+    const now = Date.parse('2026-08-01T00:00:00Z');
+    const latest = buildHomeLatest(
+      [post('scheduled', '2026-09-01T09:00:00Z'), post('out', '2026-07-13T20:41:36Z')],
+      { episodes: [episode(10, '2026-08-15'), episode(9, '2026-02-20')] },
+      now,
+    );
+    expect(latest.essay.slug).toBe('out');
+    expect(latest.episode.episodeNumber).toBe(9);
+
+    expect(buildHomeLatest([post('scheduled', '2026-09-01T09:00:00Z')], {}, now).essay).toBeNull();
+  });
+
   it('leaves a half null when its list is empty', () => {
     expect(buildHomeLatest([], {})).toEqual({ essay: null, episode: null });
   });

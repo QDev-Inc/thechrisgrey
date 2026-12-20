@@ -49,12 +49,16 @@ const time = (iso) => {
   return Number.isNaN(value) ? Number.NEGATIVE_INFINITY : value;
 };
 
-/** The entry with the latest `publishedAt`, or null for an empty list. */
-function newest(items) {
-  return items.reduce(
-    (best, item) => (best === null || time(item.publishedAt) > time(best.publishedAt) ? item : best),
-    null,
-  );
+/**
+ * The entry with the latest `publishedAt` no later than `now`, or null when
+ * there is none. Something dated after the build is scheduled, not out yet
+ * (the blog's NOT_SCHEDULED rule, src/sanity/queries.ts), and the band is not
+ * rebuilt until the next deploy, so it must not lead with it.
+ */
+function newest(items, now) {
+  return items
+    .filter((item) => time(item.publishedAt) <= now)
+    .reduce((best, item) => (best === null || time(item.publishedAt) > time(best.publishedAt) ? item : best), null);
 }
 
 /**
@@ -87,10 +91,11 @@ export function coverFor(image) {
  *
  * @param {object[]} posts generatedBlogPreviews.json
  * @param {{ episodes?: object[] }} episodesData generatedEpisodes.json
+ * @param {number} [now] the build time, in epoch milliseconds
  */
-export function buildHomeLatest(posts, episodesData) {
-  const post = newest(Array.isArray(posts) ? posts : []);
-  const episode = newest(Array.isArray(episodesData?.episodes) ? episodesData.episodes : []);
+export function buildHomeLatest(posts, episodesData, now = Date.now()) {
+  const post = newest(Array.isArray(posts) ? posts : [], now);
+  const episode = newest(Array.isArray(episodesData?.episodes) ? episodesData.episodes : [], now);
   return {
     essay: post && {
       title: post.title,

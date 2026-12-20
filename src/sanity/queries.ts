@@ -44,15 +44,25 @@ const POST_CARD_PROJECTION = `_id,
 // Studio creates one the moment anyone edits a published post.
 const NOT_A_DRAFT = `!(_id in path("drafts.**"))`;
 
+// A post dated in the future is scheduled, not published: it stays off every
+// list, link and page until its date (the listing and its build-time seed, the
+// post page itself, read-next, series navigation, Older/Newer, the homepage
+// Latest band, the sitemap and the RSS feed). An undated post is not scheduled;
+// the card guard and LINKABLE_POST, which need a date, drop it on their own.
+// The same text is in scripts/generate-sitemap.js (BLOG_POSTS_FILTER) and the
+// build-time copy of the listing query; queries.test.ts holds them together.
+export const NOT_SCHEDULED = `!(defined(publishedAt) && publishedAt > now())`;
+
 // Minutes to read, for every post: the author's own figure, else one computed
 // from the body's plain text at about 5 characters a word and 220 words a
 // minute, and never under a minute. Posts without the field used to show no
 // "min read" at all, so the index read as inconsistent.
 const READING_TIME_PROJECTION = `"readingTime": coalesce(readingTime, math::max([1, round(length(pt::text(body)) / 5 / 220)]))`;
 
-// A post another page may send the reader to: routable, not a draft, and not
-// scheduled for later. The read-next and Older/Newer subqueries below filter
-// on it so a draft or a future-dated post never leaks into an article's links.
+// A post another page may send the reader to: routable, not a draft, and dated
+// no later than now (NOT_SCHEDULED, plus a date the ordering below needs). The
+// read-next and Older/Newer subqueries filter on it so a draft or a
+// future-dated post never leaks into an article's links.
 const LINKABLE_POST = `_type == "post"
       && defined(slug.current)
       && ${NOT_A_DRAFT}
@@ -76,6 +86,7 @@ export const BLOG_LISTING_QUERY = `{
     _type == "post"
     && defined(slug.current)
     && ${NOT_A_DRAFT}
+    && ${NOT_SCHEDULED}
   ] | order(publishedAt desc) {
     ${POST_CARD_PROJECTION},
     ${READING_TIME_PROJECTION},
@@ -86,12 +97,23 @@ export const BLOG_LISTING_QUERY = `{
   }
 }`;
 
+// A hand-picked related post the page can show as a card: linkable (dated no
+// later than now) and carrying the fields the page's card guard
+// (isSanityPostPreview, src/sanity/guards.ts) requires. The curated list is
+// filtered on it, and the automatic picks stand in whenever nothing passes, so
+// one unusable pick can no longer leave an article with no read-next cards.
+const CURATED_PICK = `defined(@->slug.current)
+      && @->publishedAt <= now()
+      && defined(@->title)
+      && defined(@->excerpt)
+      && defined(coalesce(@->category->title, @->category))`;
+
 // What to read next when nobody curated relatedPosts: up to three posts, same
-// category first, then the newest of the rest. Null when curated links exist,
-// so the page (and the copy of the post embedded in its prerendered HTML)
-// carries one list of cards, never two.
+// category first, then the newest of the rest. Null when a usable curated pick
+// exists, so the page (and the copy of the post embedded in its prerendered
+// HTML) carries one list of cards, never two.
 const AUTO_RELATED_PROJECTION = `select(
-    count(relatedPosts[defined(@->slug.current)]) > 0 => null,
+    count(relatedPosts[${CURATED_PICK}]) > 0 => null,
     (
       (*[${LINKABLE_POST} && _id != ^._id && ${SAME_CATEGORY}] | order(publishedAt desc))
       + (*[${LINKABLE_POST} && _id != ^._id && !(${SAME_CATEGORY})] | order(publishedAt desc))
@@ -125,6 +147,7 @@ export const POST_BY_SLUG_QUERY = `*[
   _type == "post"
   && slug.current == $slug
   && ${NOT_A_DRAFT}
+  && ${NOT_SCHEDULED}
 ][0] {
   ${POST_CARD_PROJECTION},
   _updatedAt,
@@ -143,7 +166,7 @@ export const POST_BY_SLUG_QUERY = `*[
   "tags": tags[]->{ _id, title, slug },
   "series": series->{ _id, title, slug, description },
   seriesOrder,
-  "relatedPosts": relatedPosts[]->{
+  "relatedPosts": relatedPosts[${CURATED_PICK}]->{
     ${POST_CARD_PROJECTION}
   },
   "autoRelated": ${AUTO_RELATED_PROJECTION},
@@ -154,6 +177,7 @@ export const POST_BY_SLUG_QUERY = `*[
       _type == "post"
       && series._ref == ^.series._ref
       && ${NOT_A_DRAFT}
+      && ${NOT_SCHEDULED}
     ] | order(seriesOrder asc) {
       _id, title, slug, seriesOrder
     },

@@ -36,6 +36,7 @@ export const QUERY = `{
     _type == "post"
     && defined(slug.current)
     && !(_id in path("drafts.**"))
+    && !(defined(publishedAt) && publishedAt > now())
   ] | order(publishedAt desc) {
     _id,
     title,

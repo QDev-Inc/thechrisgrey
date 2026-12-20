@@ -48,7 +48,7 @@ describe('frontend Sanity N+1 detection - each view is a single batched GROQ que
     expect(POST_BY_SLUG_QUERY).toContain('body[]');
     expect(POST_BY_SLUG_QUERY).toContain('tags[]->');
     expect(POST_BY_SLUG_QUERY).toContain('series->');
-    expect(POST_BY_SLUG_QUERY).toContain('relatedPosts[]->');
+    expect(POST_BY_SLUG_QUERY).toMatch(/"relatedPosts": relatedPosts\[[^\]]*\]->/);
     // seriesPosts is computed by an in-query select subquery, not a follow-up fetch.
     expect(POST_BY_SLUG_QUERY).toContain('"seriesPosts"');
     expect(POST_BY_SLUG_QUERY).toMatch(/series\._ref/);
@@ -74,7 +74,8 @@ describe('frontend Sanity N+1 detection - no query returns bare references', () 
 
   it('POST_BY_SLUG_QUERY dereferences every reference array', () => {
     expect(POST_BY_SLUG_QUERY).toContain('tags[]->');
-    expect(POST_BY_SLUG_QUERY).toContain('relatedPosts[]->');
+    // The curated list is filtered (relatedPosts[<pick>]) and then dereferenced.
+    expect(POST_BY_SLUG_QUERY).toMatch(/"relatedPosts": relatedPosts\[[^\]]*\]->\{/);
     expect(POST_BY_SLUG_QUERY).not.toMatch(/tags\[\](?!->)/);
     expect(POST_BY_SLUG_QUERY).not.toMatch(/relatedPosts\[\](?!->)/);
   });
@@ -82,7 +83,7 @@ describe('frontend Sanity N+1 detection - no query returns bare references', () 
   it('dereference projections include _id (related docs fully fetched in-query, not as refs)', () => {
     expect(BLOG_LISTING_QUERY).toMatch(/tags\[\]->\{[^}]*_id/);
     expect(BLOG_LISTING_QUERY).toMatch(/series->\{[^}]*_id/);
-    expect(POST_BY_SLUG_QUERY).toMatch(/relatedPosts\[\]->\{[^}]*_id/);
+    expect(POST_BY_SLUG_QUERY).toMatch(/"relatedPosts": relatedPosts\[[^\]]*\]->\{[^}]*_id/);
   });
 });
 

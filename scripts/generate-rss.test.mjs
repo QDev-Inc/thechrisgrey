@@ -14,6 +14,8 @@ import {
   RSS_POSTS_QUERY,
 } from './generate-rss.js';
 import { BLOG_POSTS_FILTER, BLOG_SLUGS_QUERY } from './generate-sitemap.js';
+import { NOT_SCHEDULED } from '../src/sanity/queries';
+import { NOT_SCHEDULED as LAMBDA_NOT_SCHEDULED } from '../lambda/shared/sanityQueries.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -187,6 +189,15 @@ describe('post-set drift with the sitemap', () => {
   it('composes the feed query onto the sitemap-owned filter', () => {
     expect(RSS_POSTS_QUERY.startsWith(BLOG_POSTS_FILTER)).toBe(true);
     expect(BLOG_SLUGS_QUERY.startsWith(BLOG_POSTS_FILTER)).toBe(true);
+  });
+
+  it('leaves out scheduled posts exactly as the blog listing does', () => {
+    // generate-sitemap.js cannot import the TypeScript module, so it carries a
+    // copy of NOT_SCHEDULED: a future-dated post is in none of the sitemap,
+    // the prerender crawl or the feed until its date.
+    expect(BLOG_POSTS_FILTER).toContain(`&& ${NOT_SCHEDULED}`);
+    // So does Alti's blog search and citation (lambda/shared/sanityQueries.mjs).
+    expect(LAMBDA_NOT_SCHEDULED).toBe(NOT_SCHEDULED);
   });
 
   it('does not re-declare the post filter inline (the copy-paste that drifts)', () => {
