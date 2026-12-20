@@ -773,8 +773,10 @@ select:focus:not(:focus-visible) {
    --enter-order staggers elements that cross the line together (the About
    service pair). Easings:
    cubic-bezier(0.19, 1, 0.22, 1) is expo.out (WorkIndex uses it too),
-   cubic-bezier(0.25, 1, 0.5, 1) is power3.out. */
-@media (prefers-reduced-motion: no-preference) {
+   cubic-bezier(0.25, 1, 0.5, 1) is power3.out.
+   Screen only: a page printed before the visitor scrolled to a frame prints it
+   in full, not in its hidden start state. */
+@media screen and (prefers-reduced-motion: no-preference) {
   .motion-ok [data-frame-reveal][data-enter='armed'] {
     clip-path: inset(0 0 100% 0);
   }
@@ -795,6 +797,15 @@ select:focus:not(:focus-visible) {
   }
   .motion-ok [data-rule-draw][data-enter='shown'] {
     transition: scale 1.1s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 120ms);
+  }
+}
+
+/* SplitReveal (src/components/SplitReveal.tsx) hides a line that has not played
+   yet with an inline GSAP transform on each word; a printed page shows every
+   word in place. */
+@media print {
+  .split-word-inner {
+    transform: none !important;
   }
 }
 

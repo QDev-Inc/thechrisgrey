@@ -21,10 +21,24 @@ import { isMotionDisabled } from '../../utils/motion';
  * IntersectionObserver serves every element; elements that cross the line in
  * the same callback (two photographs side by side) are staggered in document
  * order through `--enter-order`.
+ *
+ * The observer's root runs from far above the viewport down to the reveal
+ * line, so "its top is above the line" is a single intersecting state. An
+ * IntersectionObserver reports only changes of that state: with a root that
+ * ended at the viewport's top, a jump from below the line to above the
+ * viewport (the End key, find-in-page, an instant anchor jump) would go from
+ * not intersecting to not intersecting, deliver nothing, and leave the element
+ * hidden until the visitor scrolled its top edge back into view. Chromium also
+ * measures an armed frame through its own clip-path (a zero-height line at its
+ * top edge) and a rule through its scale (zero width); both keep the top edge,
+ * so only the top decides, which is the rule wanted here.
  */
 
-/** The reveal line: an element plays once its top is 15% above the viewport's bottom edge. */
-export const REVEAL_ROOT_MARGIN = '0px 0px -15% 0px';
+/**
+ * The observer's root: from far above the viewport (any page is shorter than
+ * this) to the reveal line, 15% above the viewport's bottom edge.
+ */
+export const REVEAL_ROOT_MARGIN = '100000px 0px -15% 0px';
 /** Elements beyond this place in one batch share the last delay, so a long batch never lags. */
 export const MAX_ENTER_ORDER = 3;
 
@@ -59,10 +73,10 @@ function onEntries(entries: IntersectionObserverEntry[]) {
       }
       continue;
     }
-    // Armed: play once the top is above the reveal line, whether it is
-    // intersecting the shrunken root or a fast scroll carried it past.
-    const line = entry.rootBounds ? entry.rootBounds.bottom : window.innerHeight * 0.85;
-    if (entry.isIntersecting || top < line) crossed.push(element);
+    // Armed: play once the top is above the reveal line. The root reaches far
+    // above the viewport, so this also holds after a jump carried the element
+    // past the viewport in one step (see the module comment).
+    if (entry.isIntersecting) crossed.push(element);
   }
   crossed.sort(inDocumentOrder).forEach((element, index) => {
     release(element);

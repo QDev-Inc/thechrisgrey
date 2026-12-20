@@ -119,14 +119,36 @@ describe('primitive scroll reveals', () => {
       expect(figure).not.toHaveAttribute('data-enter');
     });
 
-    it('shows an armed frame that a fast scroll carried past the line without intersecting', () => {
+    it('watches a root that reaches far above the viewport, down to the reveal line', () => {
+      // An observer reports only changes of isIntersecting. With a root that
+      // ended at the viewport's top, a jump from below the line to above the
+      // viewport would change nothing, and the frame would stay hidden.
+      const [top, right, bottom, left] = REVEAL_ROOT_MARGIN.split(' ');
+
+      expect(parseFloat(top)).toBeGreaterThanOrEqual(100000);
+      expect([right, left]).toEqual(['0px', '0px']);
+      expect(bottom).toBe('-15%');
+    });
+
+    it('shows an armed frame that a jump carried above the viewport, which the root still holds', () => {
       render(frame());
       const figure = figureOf('Afghanistan');
       report({ target: figure, top: window.innerHeight + 50 });
 
-      report({ target: figure, top: -2000, isIntersecting: false });
+      report({ target: figure, top: -2000, isIntersecting: true });
 
       expect(figure).toHaveAttribute('data-enter', 'shown');
+    });
+
+    it('keeps a frame armed while it is reported outside the root, below the line', () => {
+      render(frame());
+      const figure = figureOf('Afghanistan');
+      report({ target: figure, top: window.innerHeight + 50 });
+
+      report({ target: figure, top: window.innerHeight + 900, isIntersecting: false });
+
+      expect(figure).toHaveAttribute('data-enter', 'armed');
+      expect(observer().observed.has(figure)).toBe(true);
     });
 
     it('staggers frames that cross together in document order, capping the delay', () => {
