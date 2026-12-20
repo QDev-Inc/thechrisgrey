@@ -88,9 +88,10 @@ const BeyondTheAssessment = () => {
               <SplitReveal as="span" className="text-ink">
                 “Do not make the catastrophic mistake of forgetting the following:
               </SplitReveal>{' '}
-              {/* The payoff triggers from its own words, a beat after the
-                  warning when both arrive together. */}
-              <SplitReveal as="span" className="text-accent" delay={0.45}>
+              {/* The payoff triggers from its own words: a beat after the
+                  warning when one scroll brings both in, at once when it
+                  arrives on its own. */}
+              <SplitReveal as="span" className="text-accent" follow={0.45}>
                 you are always being assessed.”
               </SplitReveal>
             </p>

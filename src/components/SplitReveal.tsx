@@ -9,8 +9,12 @@ interface SplitRevealProps {
   children: string;
   /** Seconds between one word's rise and the next. */
   stagger?: number;
-  /** Seconds to wait after the trigger before the first word moves. */
-  delay?: number;
+  /**
+   * Seconds this line keeps behind another SplitReveal that started less than
+   * this long before it, so two lines one scroll brings in together play in
+   * reading order. A line that triggers on its own plays at once.
+   */
+  follow?: number;
   className?: string;
   style?: CSSProperties;
   as?: 'h2' | 'h3' | 'p' | 'span';
@@ -23,6 +27,9 @@ interface SplitRevealProps {
 /** How far below its mask a word starts, in percent of its own height (clears the mask's padding). */
 const HIDDEN_Y_PERCENT = 120;
 
+/** When the most recent line started to play, in seconds (`follow` measures from it). */
+let lastStartedAt = -Infinity;
+
 /**
  * A line of type that rises into place word by word, once, the first time it
  * scrolls into view. Each word slides up inside its own clipping mask.
@@ -32,8 +39,8 @@ const HIDDEN_Y_PERCENT = 120;
  * finished line, so hydration adopts the prerendered nodes without a re-layout
  * and nothing is hidden by markup. Only the effect differs: it hides the words
  * and plays them in, and it does nothing when motion is disabled or when the
- * line is already on screen as the effect runs, so text a visitor can see
- * never disappears.
+ * line is already on screen, or above it, as the effect runs, so text a
+ * visitor can see or has passed never disappears.
  *
  * Assistive technology reads the sentence once, from a visually hidden copy;
  * the word-split artwork is `aria-hidden` (the same pattern as the home hero's
@@ -42,7 +49,7 @@ const HIDDEN_Y_PERCENT = 120;
 const SplitReveal = ({
   children,
   stagger = 0.03,
-  delay = 0,
+  follow = 0,
   className = '',
   style,
   as: Tag = 'span',
@@ -58,22 +65,35 @@ const SplitReveal = ({
   useEffect(() => {
     const container = containerRef.current;
     if (motionDisabled || !container) return;
-    // On screen already (above the fold at load, or restored scroll): leave it.
-    if (ScrollTrigger.isInViewport(container)) return;
+    // On screen already (above the fold at load), or above it (a restored
+    // scroll, a fragment landing): leave it.
+    if (ScrollTrigger.isInViewport(container) || container.getBoundingClientRect().bottom < 0) return;
 
     const context = gsap.context(() => {
-      gsap.from('.split-word-inner', {
+      const words = gsap.from('.split-word-inner', {
         yPercent: HIDDEN_Y_PERCENT,
         duration: 0.9,
         ease: 'power3.out',
         stagger,
-        delay,
-        scrollTrigger: { trigger: container, start: triggerStart, once: true },
+        paused: true,
+      });
+      ScrollTrigger.create({
+        trigger: container,
+        start: triggerStart,
+        // onEnter fires once, also when one scroll carries the line past both
+        // ends of its trigger (ScrollTrigger then fires onEnter first).
+        once: true,
+        onEnter: () => {
+          const now = performance.now() / 1000;
+          const wait = Math.max(0, follow - (now - lastStartedAt));
+          lastStartedAt = now + wait;
+          words.delay(wait).restart(true);
+        },
       });
     }, container);
 
     return () => context.revert();
-  }, [motionDisabled, children, stagger, delay, triggerStart]);
+  }, [motionDisabled, children, stagger, follow, triggerStart]);
 
   const words = children.trim().split(/\s+/);
 
