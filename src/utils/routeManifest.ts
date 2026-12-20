@@ -27,7 +27,12 @@ export const prefetchBlogPostChunk = (): Promise<void> => preloadPage(blogPostIm
 
 const prefetched = new Set<string>();
 
-export function prefetchRoute(path: string): void {
+/**
+ * Prefetch the page a link points at. `to` may carry a query or fragment
+ * (`/contact?intent=project`, `/aws#talks`); the page is the pathname's.
+ */
+export function prefetchRoute(to: string): void {
+  const path = to.split(/[?#]/, 1)[0];
   if (prefetched.has(path)) return;
 
   const importer = routeImports.get(path);

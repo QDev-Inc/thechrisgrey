@@ -23,12 +23,24 @@ interface ChatWidgetPanelProps {
 // prompt; after /forget it reports no stored facts.
 const MEMORY_INSPECTION_PROMPT = 'What do you know about me?';
 
+/** A touch screen, where focusing the composer opens the on-screen keyboard. */
+const COARSE_POINTER_QUERY = '(pointer: coarse)';
+
+// On a touch screen, focusing the composer on open raises the soft keyboard
+// over the greeting and the starter chips that make the first message cheap.
+// There the dialog itself takes focus: a screen reader still announces it, the
+// focus trap still holds, and the keyboard waits for a tap on the input. With
+// a mouse or keyboard the composer keeps [data-autofocus]. Read when the panel
+// opens (inside useFocusTrap's activation effect), never during render.
+const focusDialogOnTouch = (container: HTMLElement): HTMLElement | null =>
+  window.matchMedia(COARSE_POINTER_QUERY).matches ? container : null;
+
 const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
   // useViewTransitionNavigate, not raw useNavigate: expanding into /chat is the
   // one navigation this panel owns, and it should crossfade like every other
   // route change on the site instead of hard-cutting.
   const navigate = useViewTransitionNavigate();
-  const { containerRef, handleKeyDown } = useFocusTrap(true);
+  const { containerRef, handleKeyDown } = useFocusTrap(true, { initialFocus: focusDialogOnTouch });
   const pageContext = usePageContext();
   const contextualSuggestions = getSuggestionsForPage(pageContext.currentPage);
 
@@ -91,8 +103,9 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
         onKeyDown={handlePanelKeyDown}
         role="dialog"
         aria-modal="true"
-        aria-label="Alti - Altivum's AI Agent"
-        className="fixed bottom-[calc(7rem+var(--consent-bottom,0px))] right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] h-[calc(100dvh-12rem-var(--consent-bottom,0px))] sm:w-[400px] sm:h-[560px] bg-surface border border-ink/25 shadow-2xl flex flex-col overflow-hidden animate-widget-open"
+        aria-label="Alti - Christian's AI agent"
+        tabIndex={-1}
+        className="focus:outline-hidden fixed bottom-[calc(7rem+var(--consent-bottom,0px))] right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] h-[calc(100dvh-12rem-var(--consent-bottom,0px))] sm:w-[400px] sm:h-[560px] bg-surface border border-ink/25 shadow-2xl flex flex-col overflow-hidden animate-widget-open"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-ink/15 bg-canvas shrink-0">

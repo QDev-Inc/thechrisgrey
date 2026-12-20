@@ -106,6 +106,20 @@ test("accepts a valid message and sends the normalized payload", async () => {
   assert.equal(sent.requestId, "request-123");
 });
 
+test("delivers the form's intent line for any intent, including a project (QDEV) inquiry", async () => {
+  // The form sends the chosen intent's label in free-text details rather than
+  // as an enumerated field, so a new intent needs no backend change.
+  let sent;
+  const handler = makeHandler({
+    sendEmail: async (input) => {
+      sent = input;
+    },
+  });
+  const response = await handler(makeEvent({ body: validBody({ details: "Intent: Project / QDEV" }) }));
+  assert.equal(response.statusCode, 202);
+  assert.equal(sent.contact.details, "Intent: Project / QDEV");
+});
+
 test("returns 503 when delivery configuration is incomplete", async () => {
   const response = await makeHandler({ config: { from: "", recipient: "" } })(makeEvent({ body: validBody() }));
   assert.equal(response.statusCode, 503);

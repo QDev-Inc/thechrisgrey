@@ -31,6 +31,14 @@ describe('routeManifest', () => {
       expect(preloadPage).toHaveBeenCalledTimes(1);
     });
 
+    it('prefetches the page of a link that carries a query or fragment', () => {
+      prefetchRoute('/podcast?intent=podcast');
+      prefetchRoute('/podcast#latest');
+      prefetchRoute('/podcast');
+      expect(preloadPage).toHaveBeenCalledTimes(1);
+      expect(preloadPage).toHaveBeenCalledWith(importerOf('/podcast'));
+    });
+
     it('skips routes marked noPrefetch', () => {
       prefetchRoute('/admin');
       prefetchRoute('/blog/:slug');

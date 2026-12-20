@@ -43,7 +43,10 @@ describe('Home Page Integration', () => {
       expect(container.querySelector('section video')).toBeNull();
       expect(screen.getAllByText(/founder · green beret · builder/i).length).toBeGreaterThan(0);
       expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
-      expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
+      expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute(
+        'href',
+        '/contact?intent=project',
+      );
     });
 
     it('puts QDEV INC ahead of every other company on the page', () => {

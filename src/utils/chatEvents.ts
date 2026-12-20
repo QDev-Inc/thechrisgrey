@@ -1,4 +1,5 @@
 import type { UiBlock } from './uiBlocks';
+import type { ContactIntent } from '../data/contactIntents';
 
 export const SYS_DELIM = '\x00SYS\x00';
 export const EVT_DELIM = '\x00EVT\x00';
@@ -15,7 +16,8 @@ export type DraftActionContact = {
   action: 'contact';
   subject: string;
   body: string;
-  intent: 'speaking' | 'podcast' | 'consulting' | 'collaboration' | 'media' | 'general';
+  /** Unchecked model output: the card and /contact both re-validate it against CONTACT_INTENTS. */
+  intent: ContactIntent;
 };
 
 export type DraftActionNewsletter = {

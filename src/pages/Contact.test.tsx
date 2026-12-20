@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 /**
@@ -15,6 +15,7 @@ const setupUser = () => userEvent.setup({ delay: null });
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Contact from './Contact';
+import { LATEST_EPISODE, LATEST_ESSAY } from '../data/latestContent';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -201,5 +202,142 @@ describe('Contact multi-intent flow', () => {
     expect(screen.getByText('Please enter a valid email address')).toBeInTheDocument();
     expect(screen.getByText('Message must be between 10 and 5000 characters')).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('Contact project intent (QDEV)', () => {
+  let fetchSpy: MockInstance<typeof fetch>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetTurnstileToken.mockResolvedValue('turnstile-token');
+    fetchSpy = vi.spyOn(globalThis, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  it('offers the project intent and preselects it from ?intent=project', () => {
+    renderContactAt('/contact?intent=project');
+
+    const select = screen.getByLabelText(/reaching out about/i);
+    expect(select).toHaveValue('project');
+    expect(within(select).getByRole('option', { name: 'Project / QDEV' })).toBeInTheDocument();
+  });
+
+  it('accepts the project intent from an Alti draft handoff', () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/contact', state: { draft: { subject: 'A build', message: 'Hello', intent: 'project' } } },
+          ]}
+        >
+          <Contact />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+
+    expect(screen.getByLabelText(/reaching out about/i)).toHaveValue('project');
+  });
+
+  it('labels a project message for the contact backend', async () => {
+    const user = setupUser();
+    fetchSpy.mockResolvedValue({ ok: true, status: 202, json: () => Promise.resolve({ ok: true }) } as Response);
+    renderContactAt('/contact?intent=project');
+
+    await user.type(screen.getByLabelText(/name \*/i), 'Product Lead');
+    await user.type(screen.getByLabelText(/email \*/i), 'lead@example.com');
+    await user.type(screen.getByLabelText(/message \*/i), 'We want to build on QDEV.');
+    await user.click(screen.getByRole('button', { name: /send message/i }));
+
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
+    expect(body.details).toBe('Intent: Project / QDEV');
+  });
+});
+
+describe('Contact success dialog', () => {
+  let fetchSpy: MockInstance<typeof fetch>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetTurnstileToken.mockResolvedValue('turnstile-token');
+    fetchSpy = vi.spyOn(globalThis, 'fetch');
+    fetchSpy.mockResolvedValue({ ok: true, status: 202, json: () => Promise.resolve({ ok: true }) } as Response);
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  const send = async (user: ReturnType<typeof setupUser>) => {
+    renderContactAt('/contact');
+    await user.type(screen.getByLabelText(/name \*/i), 'Taylor Jones');
+    await user.type(screen.getByLabelText(/email \*/i), '  taylor@example.com ');
+    await user.type(screen.getByLabelText(/message \*/i), 'I would like to discuss a keynote.');
+    await user.click(screen.getByRole('button', { name: /send message/i }));
+    return screen.findByRole('dialog', { name: /thank you/i });
+  };
+
+  it('states when and where the reply will arrive', async () => {
+    const dialog = await send(setupUser());
+
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'Expect a reply within 24-48 hours at taylor@example.com.',
+    );
+  });
+
+  it('links to the latest episode and the latest essay', async () => {
+    const dialog = await send(setupUser());
+
+    const episode = within(dialog).getByRole('link', { name: /listen to the latest episode/i });
+    expect(episode).toHaveAttribute('href', '/podcast');
+    expect(episode).toHaveTextContent(LATEST_EPISODE!.title);
+
+    const essay = within(dialog).getByRole('link', { name: /read the latest essay/i });
+    expect(essay).toHaveAttribute('href', `/blog/${LATEST_ESSAY!.slug}`);
+    expect(essay).toHaveTextContent(LATEST_ESSAY!.title);
+  });
+
+  it('prefills the newsletter with the sender address but subscribes only on an explicit click', async () => {
+    const user = setupUser();
+    const dialog = await send(user);
+
+    // The dialog's focus trap places initial focus a tick after it opens; let it
+    // land first, as it does long before any visitor can press Subscribe.
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    expect(within(dialog).getByPlaceholderText(/enter your email address/i)).toHaveValue('taylor@example.com');
+    // Only the contact message has been sent.
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await user.click(within(dialog).getByRole('button', { name: /^subscribe$/i }));
+
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(fetchSpy.mock.calls[1][1]?.body as string)).toMatchObject({ email: 'taylor@example.com' });
+    // Confirmed in place, inside this dialog, rather than in a second modal.
+    await within(dialog).findByText(/check your inbox/i);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getByText(/check your inbox/i)
+          .closest('[role="status"]'),
+      ).toHaveFocus(),
+    );
+  });
+
+  it('closes from the Close action', async () => {
+    const user = setupUser();
+    const dialog = await send(user);
+
+    await user.click(
+      within(dialog)
+        .getAllByRole('button', { name: /^close$/i })
+        .at(-1)!,
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -101,7 +101,7 @@ describe('Altivum Page Integration', () => {
     expect(visitCta.className).toContain('active:scale-[0.98]');
 
     const contactCta = screen.getByRole('link', { name: 'Get in Touch' });
-    expect(contactCta).toHaveAttribute('href', '/contact');
+    expect(contactCta).toHaveAttribute('href', '/contact?intent=consulting');
     expect(contactCta.className).toContain('min-h-12');
   });
 

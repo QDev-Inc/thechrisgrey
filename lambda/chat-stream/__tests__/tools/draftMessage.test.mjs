@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildDraftMessageTool } from "../../tools/draftMessage.mjs";
+import { buildDraftMessageTool, DRAFT_INTENTS } from "../../tools/draftMessage.mjs";
 import { EVENT_DELIM } from "../../events.mjs";
 
 function fakeStream() {
@@ -44,7 +44,7 @@ test("draft_message emits contact draft_action", async () => {
 
 test("draft_message accepts all valid intent values", async () => {
   const tool = buildDraftMessageTool({ responseStream: fakeStream(), metrics: fakeMetrics() });
-  for (const intent of ["speaking", "podcast", "consulting", "collaboration", "media", "general"]) {
+  for (const intent of ["general", "project", "speaking", "podcast", "consulting", "collaboration", "media"]) {
     const r = await tool.invoke({
       subject: "Test subject",
       body: "a".repeat(25),
@@ -52,4 +52,41 @@ test("draft_message accepts all valid intent values", async () => {
     });
     assert.equal(r.ok, true, `intent ${intent} should be accepted`);
   }
+});
+
+test("draft_message hands a project (QDEV) draft to the contact form", async () => {
+  const stream = fakeStream();
+  const tool = buildDraftMessageTool({ responseStream: stream, metrics: fakeMetrics() });
+  const result = await tool.invoke({
+    subject: "Building with QDEV",
+    body: "The visitor would like to talk with Christian about building a product with QDEV.",
+    intent: "project",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.intent, "project");
+  const event = parseLastEvent(stream);
+  assert.equal(event.action, "contact");
+  assert.equal(event.intent, "project");
+});
+
+test("draft_message rejects an intent the contact form does not offer", async () => {
+  const stream = fakeStream();
+  const tool = buildDraftMessageTool({ responseStream: stream, metrics: fakeMetrics() });
+  await assert.rejects(
+    tool.invoke({ subject: "Test subject", body: "a".repeat(25), intent: "sales" }),
+    "an unlisted intent must fail schema validation",
+  );
+  assert.equal(stream.chunks.length, 0, "no draft event is emitted for an invalid intent");
+});
+
+test("DRAFT_INTENTS is the zod enum the tool validates against", () => {
+  assert.deepEqual([...DRAFT_INTENTS].sort(), [
+    "collaboration",
+    "consulting",
+    "general",
+    "media",
+    "podcast",
+    "project",
+    "speaking",
+  ]);
 });

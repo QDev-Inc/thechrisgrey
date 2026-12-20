@@ -312,7 +312,9 @@ describe('Contact Page Integration', () => {
       });
 
       expect(screen.getByText('Thank You!')).toBeInTheDocument();
-      expect(screen.getByText("Thanks for contacting me. I'll reach back as soon as possible.")).toBeInTheDocument();
+      expect(within(screen.getByRole('dialog')).getByRole('status')).toHaveTextContent(
+        'Your message is on its way. Expect a reply within 24-48 hours at test@example.com.',
+      );
     });
 
     it('resets form fields after successful submission', async () => {
@@ -540,7 +542,7 @@ describe('Contact Page Integration', () => {
       await user.click(screen.getByRole('button', { name: /send message/i }));
 
       const dialog = await screen.findByRole('dialog');
-      const status = within(dialog).getByText("Thanks for contacting me. I'll reach back as soon as possible.");
+      const status = within(dialog).getByText(/expect a reply within 24-48 hours/i);
       expect(status).toHaveAttribute('role', 'status');
       expect(status).toHaveAttribute('aria-live', 'polite');
     });
