@@ -1,374 +1,416 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { renderToString } from 'react-dom/server';
+import type Lenis from 'lenis';
 import WorkIndex from './WorkIndex';
-import { POINTER_PREVIEW_QUERY, previewCentre } from './workPreview';
+import { WORK_TRAVEL_QUERY } from './workTravel';
+import { LenisContext } from '../../hooks/useLenis';
 import { REDUCED_MOTION_QUERY } from '../../utils/motion';
-import { IMAGERY, type SiteImage } from '../../data/imagery';
+import { axeViolations } from '../../test/axe';
 
-/** The file a picture renders as under Vitest (`/stub/<file name>`, vitest.config.ts). */
-const file = (image: SiteImage) => image.src.fallback.src;
+// What the component hands GSAP, and the trigger GSAP hands back.
+const scrub = vi.hoisted(() => ({
+  to: [] as { target: unknown; vars: ScrubVars }[],
+  trigger: { start: 2000, end: 4000, kill: () => {} },
+  revert: null as unknown as ReturnType<typeof vi.fn>,
+  update: null as unknown as ReturnType<typeof vi.fn>,
+}));
 
-// quickTo setters by property, so a test can see where the preview was sent.
-const quick = vi.hoisted(() => ({ setters: {} as Record<string, ReturnType<typeof vi.fn>> }));
+interface ScrubVars {
+  x: () => number;
+  ease: string;
+  scrollTrigger: {
+    trigger: Element;
+    start: string;
+    end: string;
+    scrub: boolean;
+    invalidateOnRefresh: boolean;
+    onUpdate: (self: { progress: number }) => void;
+  };
+}
 
 vi.mock('gsap', async () => {
   const { createGsapMock } = await import('../../test/gsapMock');
   const mock = createGsapMock();
+  scrub.revert = vi.fn();
   Object.assign(mock.default, {
-    quickTo: (_target: unknown, property: string) => (quick.setters[property] = vi.fn()),
+    to: (target: unknown, vars: ScrubVars) => {
+      scrub.to.push({ target, vars });
+      return { scrollTrigger: scrub.trigger, kill: vi.fn() };
+    },
+    context: (callback: () => void) => {
+      callback();
+      return { revert: scrub.revert };
+    },
   });
+  return mock;
+});
+vi.mock('gsap/ScrollTrigger', async () => {
+  const mock = (await import('../../test/gsapMock')).createScrollTriggerMock();
+  scrub.update = mock.ScrollTrigger.update;
   return mock;
 });
 
 const originalMatchMedia = window.matchMedia;
 
-/** A screen with a hovering fine pointer (or not), and reduced motion set (or not). */
-const stubPointer = (fine: boolean, reducedMotion = false) => {
+/** A screen that is (or is not) wide and tall enough for the travel, with reduced motion set (or not). */
+const stubScreen = ({ roomy = true, reducedMotion = false } = {}) => {
   window.matchMedia = ((query: string) => ({
     ...originalMatchMedia(query),
-    matches: (fine && query === POINTER_PREVIEW_QUERY) || (reducedMotion && query === REDUCED_MOTION_QUERY),
+    matches: (roomy && query === WORK_TRAVEL_QUERY) || (reducedMotion && query === REDUCED_MOTION_QUERY),
   })) as typeof window.matchMedia;
 };
 
+const scrollTo = vi.fn();
 const renderIndex = () =>
   render(
-    <MemoryRouter>
-      <WorkIndex />
-    </MemoryRouter>,
+    <LenisContext.Provider value={{ lenis: null as Lenis | null, scrollTo }}>
+      <MemoryRouter>
+        <WorkIndex />
+      </MemoryRouter>
+    </LenisContext.Provider>,
   );
 
-const preview = (container: HTMLElement) => container.querySelector<HTMLElement>('div[aria-hidden="true"].fixed');
-/** The preview photographs that have been put in the page (and so requested). */
-const previewPhotos = (container: HTMLElement) =>
-  [...(preview(container)?.querySelectorAll('img') ?? [])].map((img) => img.getAttribute('src'));
-const thumbs = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-work-thumb]')];
-const isShown = (el: HTMLElement | null) => el?.classList.contains('opacity-100') ?? false;
-const row = (name: RegExp) => screen.getByRole('link', { name });
-/** jsdom has no layout, so Range has no getBoundingClientRect: stand one in for the title's text. */
-const mockTitleText = (rect: DOMRect) => {
-  const range = { selectNodeContents: vi.fn(), getBoundingClientRect: () => rect };
-  return vi.spyOn(document, 'createRange').mockReturnValue(range as unknown as Range);
+const band = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-band]')!;
+const viewport = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-viewport]')!;
+const track = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-track]')!;
+const cue = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-cue]')!;
+const rail = (container: HTMLElement) => cue(container).querySelector<HTMLElement>('.origin-left')!;
+
+/** jsdom has no layout: give the track and its panels the geometry of a 1440px screen. */
+const layOut = (container: HTMLElement, { view = 1440, panel = 400, gutter = 48 } = {}) => {
+  const define = (el: Element, name: string, value: number) =>
+    Object.defineProperty(el, name, { configurable: true, value });
+  define(viewport(container), 'clientWidth', view);
+  define(viewport(container), 'scrollWidth', 8 * panel + 2 * gutter);
+  define(track(container), 'scrollWidth', 8 * panel + 2 * gutter);
+  [...track(container).children].forEach((item, index) => {
+    define(item, 'offsetLeft', gutter + index * panel);
+    define(item, 'offsetWidth', panel);
+  });
+  return 8 * panel + 2 * gutter - view;
 };
-/** Where the preview should land for an anchor, with jsdom's 0x0 layout. */
-const expected = (x: number, y: number) =>
-  previewCentre(x, y, { width: 0, height: 0 }, { width: window.innerWidth, height: window.innerHeight });
 
-describe('WorkIndex hover preview', () => {
-  beforeEach(() => {
-    quick.setters = {};
-    stubPointer(true);
-    mockTitleText(new DOMRect(0, 0, 0, 0));
+/**
+ * Whether focus arrives from the keyboard. jsdom does not track the input
+ * modality behind `:focus-visible`, so the tests say which it is.
+ */
+const focusFrom = (modality: 'keyboard' | 'pointer') => {
+  // The reveal waits a frame for the browser's own focus scroll: run it at once.
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(0);
+    return 0;
   });
-
-  afterEach(() => {
-    window.matchMedia = originalMatchMedia;
-    vi.restoreAllMocks();
+  const matches = Element.prototype.matches;
+  vi.spyOn(HTMLAnchorElement.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+    return selector === ':focus-visible' ? modality === 'keyboard' : matches.call(this, selector);
   });
+};
 
-  it('stays hidden until a row is entered', () => {
-    const { container } = renderIndex();
+const ENTRIES = [
+  ['Personal Biography', 'Christian Perez', '/about'],
+  ['The Vector Podcast', 'Host', '/podcast'],
+  ['Beyond the Assessment', 'Author', '/beyond-the-assessment'],
+  ['Claude', 'Applied AI Engineer', '/claude'],
+  ['Amazon Web Services', 'AWS Community Builder (AI Engineering)', '/aws'],
+  ['Altivum Inc', 'Founder & CEO', '/altivum'],
+  ['The Altivum Foundation', 'Founder & President', '/foundation'],
+  ['thechrisgrey Blueprint', 'Architect', '/blueprint'],
+] as const;
 
-    expect(preview(container)).not.toBeNull();
-    expect(isShown(preview(container))).toBe(false);
-  });
-
-  it('jumps to the pointer before showing when a row is entered, even with no pointermove yet', () => {
-    // A row scrolling under a resting cursor fires pointerenter with no
-    // pointermove; the preview used to show at its unpositioned origin (IMG-02).
-    const { container } = renderIndex();
-
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-
-    const target = expected(300, 420);
-    // Start and end both given: quickTo jumps instead of easing in from (0, 0).
-    expect(quick.setters.x).toHaveBeenCalledWith(target.x, target.x);
-    expect(quick.setters.y).toHaveBeenCalledWith(target.y, target.y);
-    expect(isShown(preview(container))).toBe(true);
-  });
-
-  it('follows the pointer with easing once placed', () => {
-    const { container } = renderIndex();
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-
-    fireEvent.pointerMove(container.querySelector('ol')!, { clientX: 340, clientY: 430 });
-
-    const target = expected(340, 430);
-    expect(quick.setters.x).toHaveBeenLastCalledWith(target.x);
-    expect(quick.setters.y).toHaveBeenLastCalledWith(target.y);
-  });
-
-  it('eases from row to row while showing instead of snapping at each boundary', () => {
-    const { container } = renderIndex();
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-    expect(quick.setters.x).toHaveBeenCalledTimes(1);
-
-    // Crossing into the next row: the preview is already following the
-    // pointer, so it must keep easing rather than jump (and reset its tilt).
-    fireEvent.pointerEnter(row(/beyond the assessment/i), { clientX: 320, clientY: 520 });
-    expect(quick.setters.x).toHaveBeenCalledTimes(1);
-    expect(quick.setters.rotation).toHaveBeenCalledTimes(1);
-    expect(isShown(preview(container))).toBe(true);
-
-    fireEvent.pointerMove(container.querySelector('ol')!, { clientX: 320, clientY: 520 });
-    const target = expected(320, 520);
-    expect(quick.setters.x).toHaveBeenLastCalledWith(target.x);
-    expect(quick.setters.y).toHaveBeenLastCalledWith(target.y);
-  });
-
-  it('jumps again once it has hidden, so it never eases in from where it was left', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
-    renderIndex();
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-    fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
-    // The 500ms fade-out has finished.
-    now.mockReturnValue(1600);
-
-    fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 500, clientY: 700 });
-
-    const target = expected(500, 700);
-    expect(quick.setters.x).toHaveBeenLastCalledWith(target.x, target.x);
-    expect(quick.setters.y).toHaveBeenLastCalledWith(target.y, target.y);
-  });
-
-  it('eases back instead of jumping when the pointer returns while the card is still fading out', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
-    renderIndex();
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-    fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
-    now.mockReturnValue(1200);
-    const jumps = quick.setters.x.mock.calls.length;
-
-    fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 500, clientY: 700 });
-
-    expect(quick.setters.x.mock.calls.length).toBe(jumps);
-  });
-
-  it('anchors beside the title when a row takes keyboard focus', () => {
-    const { container } = renderIndex();
-    const link = row(/beyond the assessment/i);
-    vi.spyOn(link, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 1024, 100));
-    mockTitleText(new DOMRect(40, 220, 400, 60));
-
-    fireEvent.focus(link);
-
-    const target = expected(440, 250);
-    expect(quick.setters.x).toHaveBeenCalledWith(target.x, target.x);
-    expect(quick.setters.y).toHaveBeenCalledWith(target.y, target.y);
-    expect(isShown(preview(container))).toBe(true);
-  });
-
-  it('keeps the pointer position when the row the pointer is on takes focus from a click', () => {
-    renderIndex();
-    const link = row(/the vector podcast/i);
-    fireEvent.pointerEnter(link, { clientX: 300, clientY: 420 });
-    const createRange = mockTitleText(new DOMRect(40, 220, 400, 60));
-    createRange.mockClear();
-
-    fireEvent.focus(link);
-
-    expect(createRange).not.toHaveBeenCalled();
-    expect(quick.setters.x).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides again when the pointer leaves the list or focus leaves the row', () => {
-    const { container } = renderIndex();
-    const link = row(/the vector podcast/i);
-
-    fireEvent.pointerEnter(link, { clientX: 300, clientY: 420 });
-    fireEvent.pointerLeave(container.querySelector('ol')!);
-    expect(isShown(preview(container))).toBe(false);
-
-    fireEvent.focus(link);
-    fireEvent.blur(link);
-    expect(isShown(preview(container))).toBe(false);
-  });
-
-  it('renders no preview for touch and coarse pointers', () => {
-    stubPointer(false);
-    const { container } = renderIndex();
-
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-
-    expect(preview(container)).toBeNull();
-    expect(quick.setters.x).toBeUndefined();
-  });
-
-  it('renders no preview with reduced motion, even for a mouse', () => {
-    stubPointer(true, true);
-    const { container } = renderIndex();
-
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-
-    expect(preview(container)).toBeNull();
-  });
+beforeEach(() => {
+  scrub.to = [];
+  // Above the band: the travel is at rest.
+  window.scrollY = 0;
+  scrub.revert.mockClear();
+  scrub.update.mockClear();
+  scrollTo.mockClear();
+  stubScreen();
 });
 
-describe('WorkIndex preview photographs', () => {
-  beforeEach(() => {
-    quick.setters = {};
-    stubPointer(true);
-    mockTitleText(new DOMRect(0, 0, 0, 0));
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+  vi.restoreAllMocks();
+});
+
+describe('WorkIndex content', () => {
+  it('is a section named by its heading, holding one ordered list of the eight entries', () => {
+    renderIndex();
+
+    const region = screen.getByRole('region', { name: /work, service & ideas/i });
+    expect(region).toHaveAttribute('id', 'work');
+    expect(within(region).getByRole('heading', { level: 2 })).toHaveAttribute('id', 'work-service-ideas');
+    const lists = within(region).getAllByRole('list');
+    expect(lists).toHaveLength(1);
+    expect(lists[0].tagName).toBe('OL');
+    expect(within(lists[0]).getAllByRole('listitem')).toHaveLength(8);
   });
 
-  afterEach(() => {
-    window.matchMedia = originalMatchMedia;
-    vi.restoreAllMocks();
+  it('lists every entry in order, each one link to its page with its title and role', () => {
+    renderIndex();
+
+    const links = within(screen.getByRole('list')).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(ENTRIES.map(([, , href]) => href));
+    links.forEach((link, index) => {
+      const [title, role] = ENTRIES[index];
+      // One link per list item, and nothing else in it.
+      expect(link.parentElement?.tagName).toBe('LI');
+      expect(link.parentElement?.children).toHaveLength(1);
+      expect(within(link).getByRole('heading', { level: 3 })).toHaveTextContent(title);
+      expect(link).toHaveTextContent(role);
+      expect(link.querySelector('svg')).not.toBeNull();
+    });
+    // The numbers are decoration: the list is ordered, and a name does not start "01".
+    expect(links[0]).toHaveAccessibleName('Personal Biography Christian Perez');
+    expect(links[0].querySelector('[data-work-number]')).toHaveTextContent('01');
+    expect(links[7].querySelector('[data-work-number]')).toHaveTextContent('08');
+    links.forEach((link) => expect(link.querySelector('[data-work-number]')).toHaveAttribute('aria-hidden', 'true'));
   });
 
-  it('requests none with the page: the card sits in the viewport, where lazy loading would fetch them all', () => {
+  it('keeps the blurb and gives each title its slug id', () => {
     const { container } = renderIndex();
 
-    expect(preview(container)).not.toBeNull();
-    expect(previewPhotos(container)).toEqual([]);
-  });
-
-  it('loads the entered row and its neighbours, and keeps them once loaded', () => {
-    const { container } = renderIndex();
-
-    fireEvent.pointerEnter(row(/beyond the assessment/i), { clientX: 300, clientY: 420 });
-    // Its neighbours are the podcast and Claude; the Claude row has no picture.
-    expect(previewPhotos(container)).toEqual([file(IMAGERY.podcast), file(IMAGERY.book)]);
-
-    fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 300, clientY: 620 });
-    fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
-    expect(previewPhotos(container)).toEqual(
-      [IMAGERY.podcast, IMAGERY.book, IMAGERY.aws, IMAGERY.altivum, IMAGERY.foundation].map(file),
+    expect(band(container)).toHaveTextContent(/the companies, community work, and conversations/i);
+    expect(screen.getByRole('heading', { level: 3, name: 'The Altivum Foundation' })).toHaveAttribute(
+      'id',
+      'the-altivum-foundation',
     );
   });
 
-  it('loads on keyboard focus too', () => {
-    const { container } = renderIndex();
+  it('marks the Blueprint panel "Soon", as the menus do, and no other panel', () => {
+    renderIndex();
 
-    fireEvent.focus(row(/personal biography/i));
-
-    expect(previewPhotos(container)).toEqual([file(IMAGERY.about), file(IMAGERY.podcast)]);
+    expect(screen.getByRole('link', { name: /thechrisgrey blueprint/i })).toHaveAccessibleName(
+      'thechrisgrey Blueprint Architect (coming soon)',
+    );
+    const soon = screen.getAllByText('Soon');
+    expect(soon).toHaveLength(1);
+    expect(soon[0].closest('a')).toHaveAttribute('href', '/blueprint');
   });
 
-  /** The preview photographs currently shown. */
-  const shownPhotos = (container: HTMLElement) =>
-    [...preview(container)!.querySelectorAll('img')].filter((img) => img.classList.contains('opacity-100'));
-
-  it('shows only the active row’s photograph, decorative and in black and white', () => {
+  it('marks the last panel, which rests in the chat launcher’s corner, as a region the launcher keeps clear of', () => {
     const { container } = renderIndex();
 
-    fireEvent.pointerEnter(row(/beyond the assessment/i), { clientX: 300, clientY: 420 });
-
-    const shown = shownPhotos(container);
-    expect(shown.map((img) => img.getAttribute('src'))).toEqual([file(IMAGERY.book)]);
-    expect(shown[0]).toHaveAttribute('alt', '');
-    expect(shown[0]).toHaveAttribute('sizes', '17rem');
-    expect(shown[0]).toHaveClass('grayscale', 'object-cover');
-    expect(shown[0]).toHaveStyle({ objectPosition: IMAGERY.book.position });
+    const marked = [...container.querySelectorAll('[data-launcher-clearance]')];
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toBe(track(container).lastElementChild);
+    // In the saved markup too, so the launcher's first measurement sees it.
+    const html = renderToString(
+      <MemoryRouter>
+        <WorkIndex />
+      </MemoryRouter>,
+    );
+    expect(html.match(/data-launcher-clearance/g)).toHaveLength(1);
   });
 
-  it('letterboxes the podcast cover art, whose lettering a 4:5 crop would cut', () => {
+  it('is type only: no picture, in any mode', () => {
     const { container } = renderIndex();
 
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
-
-    const [cover] = shownPhotos(container);
-    expect(cover).toHaveAttribute('src', file(IMAGERY.podcast));
-    expect(cover).toHaveClass('object-contain', 'bg-black');
+    expect(container.querySelector('img, picture')).toBeNull();
   });
 
-  it('shows the AWS art in its own colours, cropped to its subject', () => {
-    const { container } = renderIndex();
+  it('has no accessibility violations, travelling or not', async () => {
+    const travelling = renderIndex();
+    expect(band(travelling.container)).toHaveAttribute('data-travel', 'on');
+    expect(await axeViolations(travelling.container)).toEqual([]);
+    travelling.unmount();
 
-    fireEvent.pointerEnter(row(/amazon web services/i), { clientX: 300, clientY: 420 });
-
-    const [art] = shownPhotos(container);
-    expect(art).toHaveAttribute('src', file(IMAGERY.aws));
-    expect(art).not.toHaveClass('grayscale');
-    expect(art).toHaveStyle({ objectPosition: IMAGERY.aws.card?.position });
-  });
-
-  it('shows the Claude row’s number, not another page’s photograph, while its stock slot is empty', () => {
-    expect(IMAGERY.claude).toBeNull();
-    const { container } = renderIndex();
-
-    fireEvent.pointerEnter(row(/^claude/i), { clientX: 300, clientY: 420 });
-
-    expect(shownPhotos(container)).toEqual([]);
-    expect(preview(container)).toHaveTextContent('04');
+    stubScreen({ reducedMotion: true });
+    const still = renderIndex();
+    expect(await axeViolations(still.container)).toEqual([]);
   });
 });
 
-describe('WorkIndex row thumbnails', () => {
-  afterEach(() => {
-    window.matchMedia = originalMatchMedia;
-    vi.restoreAllMocks();
-  });
-
-  it('gives every row its page’s picture, small, lazy and decorative, through the responsive pipeline', () => {
-    stubPointer(false);
-    const { container } = renderIndex();
-
-    const rows = thumbs(container);
-    expect(rows).toHaveLength(8);
-    expect(rows.map((thumb) => thumb.querySelector('img')?.getAttribute('src') ?? null)).toEqual([
-      file(IMAGERY.about),
-      file(IMAGERY.podcast),
-      file(IMAGERY.book),
-      // The /claude stock slot is empty: the row shows its number.
-      null,
-      file(IMAGERY.aws),
-      file(IMAGERY.altivum),
-      file(IMAGERY.foundation),
-      null,
-    ]);
-    const photos = rows.flatMap((thumb) => [...thumb.querySelectorAll('img')]);
-    photos.forEach((img) => {
-      expect(img).toHaveAttribute('loading', 'lazy');
-      expect(img).toHaveAttribute('alt', '');
-      expect(img).toHaveAttribute('sizes', '(min-width: 768px) 4.5rem, 3.5rem');
-      expect(img.closest('picture')).not.toBeNull();
-    });
-    // Claude and the Blueprint have no picture: their number on the red field, as in the preview.
-    expect(rows[3]).toHaveTextContent('04');
-    expect(rows[7]).toHaveTextContent('08');
-    // No accessible name changes: the thumbnails are hidden from assistive technology.
-    rows.forEach((thumb) => expect(thumb).toHaveAttribute('aria-hidden', 'true'));
-    expect(row(/the vector podcast/i)).toHaveAccessibleName(/the vector podcast/i);
-  });
-
-  it('leaves the choice between thumbnail and preview to CSS, so the markup is the same for every visitor', () => {
-    // The same thumbnails are rendered whatever the pointer; the pointer-preview
-    // variant hides them where the preview runs and shows the bare number instead.
-    stubPointer(true);
-    const { container } = renderIndex();
-
-    const rows = thumbs(container);
-    expect(rows).toHaveLength(8);
-    rows.forEach((thumb) => expect(thumb).toHaveClass('pointer-preview:hidden'));
-    const numbers = [...container.querySelectorAll('li a > span.label-mono')];
-    expect(numbers).toHaveLength(8);
-    numbers.forEach((label) => expect(label).toHaveClass('hidden', 'pointer-preview:block'));
-  });
-
-  it('server-renders the thumbnails and no preview, the markup hydration must match', () => {
+describe('WorkIndex without the travel', () => {
+  it('server-renders the swipeable track with the cue at rest: the markup hydration must match', () => {
     const html = renderToString(
       <MemoryRouter>
         <WorkIndex />
       </MemoryRouter>,
     );
 
-    expect(html.match(/data-work-thumb/g)).toHaveLength(8);
-    expect(html).toContain(file(IMAGERY.about));
-    expect(html).not.toContain('fixed left-0 top-0');
-    // The scroll reveal is armed only after mount: the saved markup is the finished thumbnail.
-    expect(html).not.toContain('data-enter');
+    expect(html).not.toContain('data-travel');
+    expect(html.match(/data-work-panel/g)).toHaveLength(8);
+    expect(html.match(/<a /g)).toHaveLength(8);
+    // The track carries no inline transform, and the rail shows one panel's share.
+    expect(html).toMatch(/<ol data-work-track="">/);
+    expect(html).toContain('transform:scaleX(0.125)');
+    expect(scrub.to).toEqual([]);
+  });
+
+  it.each([
+    ['reduced motion', { reducedMotion: true }],
+    ['a phone, or a short screen', { roomy: false }],
+  ])('leaves the native scroller alone with %s', (_name, screenLike) => {
+    stubScreen(screenLike);
+    const { container } = renderIndex();
+
+    expect(band(container)).not.toHaveAttribute('data-travel');
+    expect(scrub.to).toEqual([]);
+    expect(track(container).getAttribute('style')).toBeNull();
+    expect(screen.getAllByRole('link')).toHaveLength(8);
+  });
+
+  it('follows the native scroller with the cue', () => {
+    stubScreen({ roomy: false });
+    const { container } = renderIndex();
+    const travel = layOut(container, { view: 390, panel: 273, gutter: 20 });
+    expect(cue(container)).toHaveTextContent('01 / 08');
+
+    viewport(container).scrollLeft = travel;
+    fireEvent.scroll(viewport(container));
+    expect(cue(container)).toHaveTextContent('08 / 08');
+    expect(rail(container).style.transform).toBe('scaleX(1)');
+
+    viewport(container).scrollLeft = travel / 2;
+    fireEvent.scroll(viewport(container));
+    expect(cue(container)).toHaveTextContent('05 / 08');
+  });
+
+  it('brings a panel focused from the keyboard wholly into its own scroller, and leaves the page alone', () => {
+    focusFrom('keyboard');
+    stubScreen({ roomy: false });
+    const { container } = renderIndex();
+    layOut(container, { view: 390, panel: 273, gutter: 20 });
+
+    // Panel 02 spans 293 to 566: half of it is past the 390px edge, where a
+    // browser leaves it.
+    screen.getByRole('link', { name: /the vector podcast/i }).focus();
+    expect(viewport(container).scrollLeft).toBe(273);
+
+    screen.getByRole('link', { name: /personal biography/i }).focus();
+    expect(viewport(container).scrollLeft).toBe(0);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('does not move the scroller under a click', () => {
+    focusFrom('pointer');
+    stubScreen({ roomy: false });
+    const { container } = renderIndex();
+    layOut(container, { view: 390, panel: 273, gutter: 20 });
+
+    screen.getByRole('link', { name: /the vector podcast/i }).focus();
+
+    expect(viewport(container).scrollLeft).toBe(0);
+  });
+
+  it('keeps the cue out of the accessibility tree', () => {
+    const { container } = renderIndex();
+
+    expect(cue(container)).toHaveAttribute('aria-hidden', 'true');
   });
 });
 
-describe('WorkIndex navigation badges', () => {
-  it('marks the Blueprint row "Soon", as the menus do, and no other row', () => {
+describe('WorkIndex scroll travel', () => {
+  it('scrubs the track across the band’s hold, with no smoothing of its own', () => {
     const { container } = renderIndex();
 
-    expect(row(/thechrisgrey blueprint/i)).toHaveAccessibleName(/thechrisgrey blueprint architect \(coming soon\)/i);
-    const badges = [...container.querySelectorAll('li a p > span')].filter((el) => el.textContent?.includes('Soon'));
-    expect(badges).toHaveLength(1);
-    expect(badges[0].closest('a')).toHaveAttribute('href', '/blueprint');
+    expect(band(container)).toHaveAttribute('data-travel', 'on');
+    expect(scrub.to).toHaveLength(1);
+    const [{ target, vars }] = scrub.to;
+    expect(target).toBe(track(container));
+    expect(vars.ease).toBe('none');
+    expect(vars.scrollTrigger.trigger).toBe(band(container));
+    const { start, end, scrub: scrubbing, invalidateOnRefresh } = vars.scrollTrigger;
+    expect({ start, end, scrubbing, invalidateOnRefresh }).toEqual({
+      start: 'top top',
+      end: 'bottom bottom',
+      scrubbing: true,
+      invalidateOnRefresh: true,
+    });
+  });
+
+  it('measures the travel from the track and the viewport each time it is asked', () => {
+    const { container } = renderIndex();
+    const [{ vars }] = scrub.to;
+
+    const travel = layOut(container);
+    expect(vars.x()).toBe(-travel);
+    // After a resize the same function gives the new distance (invalidateOnRefresh).
+    const resized = layOut(container, { view: 1024, panel: 320 });
+    expect(resized).not.toBe(travel);
+    expect(vars.x()).toBe(-resized);
+    // A track that fits has nowhere to go.
+    layOut(container, { view: 4000 });
+    expect(vars.x()).toBe(-0);
+  });
+
+  it('starts from the first panel, whatever the visitor had swiped to before it took over', () => {
+    // The scroller is native until this effect runs (before hydration, the
+    // visitor can already swipe it).
+    const set = vi.spyOn(HTMLElement.prototype, 'scrollLeft', 'set');
+    renderIndex();
+
+    expect(set).toHaveBeenCalledWith(0);
+  });
+
+  it('moves the cue with the travel', () => {
+    const { container } = renderIndex();
+    const [{ vars }] = scrub.to;
+
+    act(() => vars.scrollTrigger.onUpdate({ progress: 1 }));
+    expect(cue(container)).toHaveTextContent('08 / 08');
+    expect(rail(container).style.transform).toBe('scaleX(1)');
+
+    act(() => vars.scrollTrigger.onUpdate({ progress: 3 / 7 }));
+    expect(cue(container)).toHaveTextContent('04 / 08');
+  });
+
+  it('scrolls the page to show a panel focused from the keyboard that is not wholly on screen', () => {
+    focusFrom('keyboard');
+    const { container } = renderIndex();
+    const travel = layOut(container);
+
+    // At rest panels 01 to 03 are whole; 05 starts at 1648, past the 1440px edge.
+    screen.getByRole('link', { name: /amazon web services/i }).focus();
+
+    // Its left edge goes to the gutter: 1600px of the travel, across a 2000px hold from 2000.
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith(Math.round(2000 + (1600 / travel) * 2000), { immediate: true });
+    expect(scrub.update).toHaveBeenCalled();
+  });
+
+  it('lands the last panel at the end of the hold, and a panel behind the travel back at the gutter', () => {
+    focusFrom('keyboard');
+    const { container } = renderIndex();
+    layOut(container);
+
+    screen.getByRole('link', { name: /thechrisgrey blueprint/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(4000, { immediate: true });
+
+    // Shift+Tab from below the band: the travel is at its end.
+    window.scrollY = 5200;
+    screen.getByRole('link', { name: /personal biography/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(2000, { immediate: true });
+  });
+
+  it('leaves the page where it is when a click focuses a panel that is cut off at the edge', () => {
+    focusFrom('pointer');
+    const { container } = renderIndex();
+    layOut(container);
+
+    // Panel 04 is under the pointer but cut by the right edge: scrolling now would move it mid-click.
+    screen.getByRole('link', { name: /^claude/i }).focus();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('leaves the page where it is when the focused panel is already whole', () => {
+    focusFrom('keyboard');
+    const { container } = renderIndex();
+    layOut(container);
+
+    screen.getByRole('link', { name: /the vector podcast/i }).focus();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('reverts the track when it unmounts', () => {
+    const { unmount } = renderIndex();
+
+    unmount();
+
+    expect(scrub.revert).toHaveBeenCalledTimes(1);
   });
 });

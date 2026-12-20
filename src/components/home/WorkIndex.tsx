@@ -1,309 +1,318 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ViewTransitionLink from '../ViewTransitionLink';
 import Icon from '../icons/Icon';
-import ResponsiveImage from '../ResponsiveImage';
-import { useScrollReveal } from '../page/scrollReveal';
+import NavBadge from '../NavBadge';
 import { slugify } from '../../utils/slugify';
+import { typography } from '../../utils/typography';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMotionDisabled } from '../../hooks/useReducedMotion';
-import { IMAGERY, type SiteImage } from '../../data/imagery';
+import { useLenisContext } from '../../hooks/useLenis';
+import { LAUNCHER_CLEARANCE_ATTRIBUTE, useLauncherClearance } from '../chat/launcherClearance';
 import { navigationBadgeForPath } from '../../routes';
-import NavBadge from '../NavBadge';
-import { POINTER_PREVIEW_QUERY, PREVIEW_MAX_TILT, previewCentre, rowAnchor, withNeighbours } from './workPreview';
+import { WORK_TRAVEL_QUERY, panelAt, railFill, travelToReveal } from './workTravel';
+
+gsap.registerPlugin(ScrollTrigger);
 
 /**
  * The index of everything else on the site. QDEV INC has its own band directly
- * above this list, so it is not repeated here. Altivum stays listed, after the
+ * above this one, so it is not repeated here. Altivum stays listed, after the
  * personal and media work.
  *
- * Each row shows its destination's primary picture from src/data/imagery.ts,
- * so a row and the page it opens always agree. A destination with no picture
- * (the /claude stock slot while it is empty, Blueprint) shows its number on a
- * red block instead. The "Personal Biography" row repeats the photograph of the
- * profile figure above this list on purpose: both open /about, which leads
- * with it.
- *
- * A row whose page carries a navigation badge (Blueprint: "Soon") shows the
+ * A panel whose page carries a navigation badge (Blueprint: "Soon") shows the
  * same badge beside its role, read from NAVIGATION_CONFIG in src/routes.ts so
  * the homepage and the menus always agree.
  */
-const WORK: readonly { title: string; subtitle: string; link: string; image: SiteImage | null }[] = [
-  { title: 'Personal Biography', subtitle: 'Christian Perez', link: '/about', image: IMAGERY.about },
-  { title: 'The Vector Podcast', subtitle: 'Host', link: '/podcast', image: IMAGERY.podcast },
-  { title: 'Beyond the Assessment', subtitle: 'Author', link: '/beyond-the-assessment', image: IMAGERY.book },
-  { title: 'Claude', subtitle: 'Applied AI Engineer', link: '/claude', image: IMAGERY.claude },
-  {
-    title: 'Amazon Web Services',
-    subtitle: 'AWS Community Builder (AI Engineering)',
-    link: '/aws',
-    image: IMAGERY.aws,
-  },
-  { title: 'Altivum Inc', subtitle: 'Founder & CEO', link: '/altivum', image: IMAGERY.altivum },
-  { title: 'The Altivum Foundation', subtitle: 'Founder & President', link: '/foundation', image: IMAGERY.foundation },
-  { title: 'thechrisgrey Blueprint', subtitle: 'Architect', link: '/blueprint', image: null },
+const WORK: readonly { title: string; subtitle: string; link: string }[] = [
+  { title: 'Personal Biography', subtitle: 'Christian Perez', link: '/about' },
+  { title: 'The Vector Podcast', subtitle: 'Host', link: '/podcast' },
+  { title: 'Beyond the Assessment', subtitle: 'Author', link: '/beyond-the-assessment' },
+  { title: 'Claude', subtitle: 'Applied AI Engineer', link: '/claude' },
+  { title: 'Amazon Web Services', subtitle: 'AWS Community Builder (AI Engineering)', link: '/aws' },
+  { title: 'Altivum Inc', subtitle: 'Founder & CEO', link: '/altivum' },
+  { title: 'The Altivum Foundation', subtitle: 'Founder & President', link: '/foundation' },
+  { title: 'thechrisgrey Blueprint', subtitle: 'Architect', link: '/blueprint' },
 ];
 
 const number = (index: number) => String(index + 1).padStart(2, '0');
 
-/** The navigation badge of a row's page ("Soon"), if it has one. */
+/** The navigation badge of a panel's page ("Soon"), if it has one. */
 const WorkBadge = ({ link }: { link: string }) => {
   const badge = navigationBadgeForPath(link);
   return badge ? <NavBadge badge={badge} /> : null;
 };
 
-/**
- * How a row's picture fills its 4:5 card: cropped (with the card's own
- * position when the page's would lose the subject), or letterboxed on black for
- * artwork whose lettering a crop would cut. Black and white, as every
- * photograph on the site, unless it is issuer art in its own colours.
- */
-const cardImage = (image: SiteImage) => {
-  const contain = image.card?.fit === 'contain';
-  const position = contain ? undefined : (image.card?.position ?? image.position);
-  return {
-    className: `h-full w-full ${contain ? 'bg-black object-contain' : 'object-cover'} ${
-      image.color ? '' : 'grayscale contrast-[1.08]'
-    }`,
-    style: position ? { objectPosition: position } : undefined,
-  };
-};
+// The flood and the type that crosses it share one curve (expo.out).
+const EASE = 'duration-500 ease-[cubic-bezier(0.19,1,0.22,1)]';
+// Type that turns to the page colour when its panel floods with ink.
+const FLOODED = 'group-hover:text-canvas group-focus-visible:text-canvas';
 
 /**
- * A row's own photograph, for visitors without the pointer preview: touch
- * screens, and any screen with reduced motion. The `pointer-preview` variant
- * hides it where the preview runs, so CSS decides which one shows: the same in
- * the prerendered HTML as after hydration, and a hidden thumbnail's lazy image
- * is never fetched. It wipes in once as its row scrolls up (PhotoFrame's
- * reveal, src/components/page/scrollReveal.ts). Decorative: the row's text
- * names the page it links to.
- */
-function WorkThumb({ image, index }: { image: SiteImage | null; index: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useScrollReveal(ref);
-
-  return (
-    <span
-      ref={ref}
-      aria-hidden="true"
-      data-work-thumb=""
-      data-frame-reveal="wipe"
-      className="relative col-start-1 row-span-2 row-start-1 block h-[4.375rem] w-14 self-center overflow-hidden bg-raised md:row-span-1 md:h-[5.625rem] md:w-[4.5rem] pointer-preview:hidden"
-    >
-      {image ? (
-        <>
-          <ResponsiveImage src={image.src} alt="" sizes="(min-width: 768px) 4.5rem, 3.5rem" {...cardImage(image)} />
-          <span className="label-mono absolute left-0 top-0 bg-canvas px-1.5 py-0.5 text-accent">{number(index)}</span>
-        </>
-      ) : (
-        <span className="band-signal type-display absolute inset-0 flex items-end p-1.5 text-[2rem] leading-[0.8] text-ink md:text-[2.5rem]">
-          {number(index)}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/**
- * Each entry is a full-width row of display type. On hover the row floods with
- * the accent colour and, for visitors with a mouse, a photograph follows the
- * pointer (GSAP `quickTo`). Everyone else (touch, or reduced motion) sees each
- * row's photograph as a small thumbnail beside its title instead (WorkThumb).
- * The photographs are decoration: every row is a plain link with its title and
- * role as text, so nothing is lost without them.
+ * The homepage's work index: one black-and-white band whose eight entries are
+ * panels in a horizontal track. Text only: a number, the title at display
+ * scale, the role, an arrow. Every panel is one link to its page.
  *
- * The preview is placed before it is shown: at the pointer when a row is
- * entered (including a row that scrolls under a resting cursor, where no
- * pointermove has happened yet), or beside the title when a row takes keyboard
- * focus. It stays hidden until it has been placed once, so it never appears at
- * its unpositioned top-left origin. That jump happens only while the preview
- * is hidden: moving from one row to the next, it is already following the
- * pointer and keeps easing, instead of snapping at every row boundary.
+ * The markup is always the same: a heading, then an ordered list in a native
+ * horizontal scroller with scroll snap. That is what the server render, the
+ * prerender crawl, reduced motion, a short viewport and a page without
+ * JavaScript get, and it needs no script: swipe, drag the scrollbar, or Tab
+ * (the browser scrolls a focused panel into view).
  *
- * The preview's photographs load on demand: none with the page (the card sits
- * in the viewport, so `loading="lazy"` would fetch every one at once), then the
- * active row's and its neighbours' as rows are entered or focused.
+ * Where motion is allowed and the viewport is tall enough (WORK_TRAVEL_QUERY),
+ * the "Work index" CSS in src/index.css makes the band taller than the screen
+ * by the track's travel and holds its stage with `position: sticky`, and this
+ * component scrubs the track's `x` with a GSAP ScrollTrigger: scrolling down
+ * moves the panels right to left, 01 at rest when the band arrives and 08
+ * whole when it lets go. The hold is CSS, so it survives resize, anchors and
+ * scroll restoration with nothing to re-pin, and the page is already its
+ * final height before this script runs; GSAP writes one transform. The travel
+ * is measured from the track and the viewport on every ScrollTrigger refresh.
+ *
+ * In that mode the scroller is `overflow: clip`, so keyboard focus cannot
+ * scroll it. Focusing a panel that is not wholly on screen scrolls the page to
+ * the point of the travel that shows it, or the native scroller to the same
+ * place (travelToReveal).
+ *
+ * The cue under the track (01 / 08 and a rail) follows the travel, or the
+ * native scroller's position. It is decoration: the list is the content.
  */
-// The preview's fade (duration-500 on the preview element).
-const PREVIEW_FADE_MS = 500;
-const NO_PHOTOS: ReadonlySet<number> = new Set();
-
 export default function WorkIndex() {
-  const listRef = useRef<HTMLOListElement>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<number | null>(null);
-  // Whether the preview has been positioned at least once (see place()).
-  const [placed, setPlaced] = useState(false);
-  // Rows whose preview photograph has been requested (see activate()).
-  const [loadedPhotos, setLoadedPhotos] = useState(NO_PHOTOS);
-  // Jumps the preview to an anchor point with no easing; set while the preview is mounted.
-  const jumpRef = useRef<((x: number, y: number) => void) | null>(null);
-  // False on the server/prerender snapshot and during hydration, so hydration
-  // matches, then the visitor's real answer, kept current if it changes.
-  const pointerPreview = useMediaQuery(POINTER_PREVIEW_QUERY);
+  const bandRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLOListElement>(null);
+  const railRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<ScrollTrigger | null>(null);
+  // The last panel comes to rest against the right edge, where the chat
+  // launcher is fixed: in the swipeable track the launcher steps aside while
+  // that panel is under it. (While the band holds, the cue's row keeps the
+  // two apart instead.)
+  const lastPanelRef = useRef<HTMLLIElement>(null);
+  useLauncherClearance(lastPanelRef);
+  const [current, setCurrent] = useState(0);
+  const { scrollTo } = useLenisContext();
+
+  // Both are false on the server render and during hydration, so the saved
+  // markup is the swipeable track for everyone; the visitor's real answer
+  // follows in the next render.
   const motionDisabled = useMotionDisabled();
-  const previewEnabled = pointerPreview && !motionDisabled;
+  const roomy = useMediaQuery(WORK_TRAVEL_QUERY);
+  const travels = !motionDisabled && roomy;
 
   useEffect(() => {
-    const list = listRef.current;
-    const preview = previewRef.current;
-    if (!previewEnabled || !list || !preview) return;
+    const band = bandRef.current;
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!band || !viewport || !track) return;
 
-    gsap.set(preview, { xPercent: -50, yPercent: -50 });
-    const moveX = gsap.quickTo(preview, 'x', { duration: 0.55, ease: 'power3.out' });
-    const moveY = gsap.quickTo(preview, 'y', { duration: 0.55, ease: 'power3.out' });
-    const tilt = gsap.quickTo(preview, 'rotation', { duration: 0.7, ease: 'power3.out' });
-    // Layout size, which the tilt does not change (previewCentre allows for it).
-    const centre = (x: number, y: number) =>
-      previewCentre(
-        x,
-        y,
-        { width: preview.offsetWidth, height: preview.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-      );
-    let lastX = 0;
-    const onMove = (event: PointerEvent) => {
-      const target = centre(event.clientX, event.clientY);
-      moveX(target.x);
-      moveY(target.y);
-      tilt(gsap.utils.clamp(-PREVIEW_MAX_TILT, PREVIEW_MAX_TILT, (event.clientX - lastX) * 0.35));
-      lastX = event.clientX;
+    const show = (progress: number) => {
+      // A state update with the value it already holds is dropped by React.
+      setCurrent(panelAt(progress, WORK.length));
+      if (railRef.current) railRef.current.style.transform = `scaleX(${railFill(progress, WORK.length)})`;
     };
-    jumpRef.current = (x, y) => {
-      const target = centre(x, y);
-      // Passing the end value as the start too makes quickTo jump, not ease.
-      moveX(target.x, target.x);
-      moveY(target.y, target.y);
-      tilt(0, 0);
-      lastX = x;
+
+    if (!travels) {
+      const onScroll = () => {
+        const room = viewport.scrollWidth - viewport.clientWidth;
+        show(room > 0 ? viewport.scrollLeft / room : 0);
+      };
+      onScroll();
+      viewport.addEventListener('scroll', onScroll, { passive: true });
+      return () => viewport.removeEventListener('scroll', onScroll);
+    }
+
+    // Wherever the visitor had swiped the track to before this took over.
+    viewport.scrollLeft = 0;
+
+    const context = gsap.context(() => {
+      const tween = gsap.to(track, {
+        x: () => -Math.max(0, track.scrollWidth - viewport.clientWidth),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: band,
+          start: 'top top',
+          end: 'bottom bottom',
+          // No smoothing of its own: Lenis already eases the scroll, and the
+          // track must be exactly where the scroll position says (keyboard
+          // focus, anchors and restored positions all land by position).
+          scrub: true,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => show(self.progress),
+          onRefresh: (self) => show(self.progress),
+        },
+      });
+      triggerRef.current = tween.scrollTrigger ?? null;
+    }, band);
+
+    // ScrollTrigger measures the band's place on the page once per refresh
+    // (load, resize). Anything that moves the band afterwards (web fonts
+    // settling the bands above it, a late image) would leave the travel out of
+    // step with the sticky hold, so measure again when the page's height
+    // changes and the band is no longer where the trigger thinks it starts.
+    let frame = 0;
+    const realign = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const trigger = triggerRef.current;
+        if (!trigger) return;
+        const top = band.getBoundingClientRect().top + window.scrollY;
+        if (Math.abs(top - trigger.start) > 1) ScrollTrigger.refresh();
+      });
     };
-    list.addEventListener('pointermove', onMove);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(realign);
+    observer?.observe(document.body);
+    void document.fonts?.ready.then(realign);
+
     return () => {
-      list.removeEventListener('pointermove', onMove);
-      jumpRef.current = null;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      triggerRef.current = null;
+      // Clears the track's inline transform too, so the swipeable track that
+      // takes over (reduced motion switched on, a rotated phone) starts at 01.
+      context.revert();
+      show(0);
     };
-  }, [previewEnabled]);
+  }, [travels]);
 
-  /** Positions the preview at an anchor point, ahead of the row becoming active. */
-  const place = (x: number, y: number) => {
-    if (!jumpRef.current) return;
-    jumpRef.current(x, y);
-    setPlaced(true);
+  /**
+   * Shows the whole of a panel focused from the keyboard. Browsers scroll a
+   * focused element into view only when none of it is showing, so a panel cut
+   * off at the edge would keep its ring half off screen; and where the track
+   * travels, nothing but the page's scroll position can move it.
+   */
+  const revealFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(revealFrame.current), []);
+  const revealFocused = (event: FocusEvent<HTMLAnchorElement>) => {
+    const link = event.currentTarget;
+    // A click focuses a panel that is already under the pointer: leave it be.
+    if (!link.matches(':focus-visible')) return;
+    cancelAnimationFrame(revealFrame.current);
+    // After the browser's own scroll for this focus, which can move the page
+    // into the hold (it centres the panel) and so move the track.
+    revealFrame.current = requestAnimationFrame(() => {
+      const viewport = viewportRef.current;
+      const track = trackRef.current;
+      const panel = link.parentElement;
+      if (!viewport || !track || !panel || document.activeElement !== link) return;
+      const travel = track.scrollWidth - viewport.clientWidth;
+      if (travel <= 0) return;
+      const gutter = (track.firstElementChild as HTMLElement | null)?.offsetLeft ?? 0;
+      const place = { left: panel.offsetLeft, width: panel.offsetWidth };
+
+      const trigger = triggerRef.current;
+      if (!trigger) {
+        // The native scroller: move it, not the page.
+        const target = travelToReveal(place, viewport.scrollLeft, viewport.clientWidth, travel, gutter);
+        if (target !== null) viewport.scrollLeft = target;
+        return;
+      }
+      const hold = trigger.end - trigger.start;
+      if (!(hold > 0)) return;
+      // From the scroll position itself: the trigger's own progress is a tick behind.
+      const progress = Math.min(1, Math.max(0, (window.scrollY - trigger.start) / hold));
+      const target = travelToReveal(place, progress * travel, viewport.clientWidth, travel, gutter);
+      if (target === null) return;
+      scrollTo(Math.round(trigger.start + (target / travel) * hold), { immediate: true });
+      // Draw the track there now, not on the next tick: the focus ring is
+      // already painted on the panel.
+      ScrollTrigger.update();
+    });
   };
-
-  /** Makes a row the active one, loading its preview photograph and its neighbours'. */
-  const activate = (index: number) => {
-    if (previewEnabled) setLoadedPhotos((loaded) => withNeighbours(loaded, index, WORK.length));
-    setActive(index);
-  };
-
-  const activeItem = active === null || !placed ? null : WORK[active];
-  const previewShown = activeItem !== null;
-
-  // When the preview last started fading out. Re-entering the list before that
-  // fade (PREVIEW_FADE_MS) ends finds a card that is still partly visible, so it
-  // eases back from where it is instead of jumping.
-  const hiddenAtRef = useRef(Number.NEGATIVE_INFINITY);
-  const wasShownRef = useRef(false);
-  useEffect(() => {
-    // Only a shown -> hidden change starts a fade; the first render does not.
-    if (wasShownRef.current && !previewShown) hiddenAtRef.current = performance.now();
-    wasShownRef.current = previewShown;
-  }, [previewShown]);
 
   return (
-    <>
-      <ol ref={listRef} className="border-t border-ink/20" onPointerLeave={() => setActive(null)}>
-        {WORK.map((item, index) => (
-          <li key={item.link} className="border-b border-ink/20">
-            <ViewTransitionLink
-              to={item.link}
-              onPointerEnter={(event) => {
-                const stillVisible = previewShown || performance.now() - hiddenAtRef.current < PREVIEW_FADE_MS;
-                if (!stillVisible) place(event.clientX, event.clientY);
-                activate(index);
-              }}
-              onFocus={(event) => {
-                // A row the pointer already activated (a click) keeps its place.
-                if (active !== index) {
-                  const anchor = rowAnchor(event.currentTarget);
-                  place(anchor.x, anchor.y);
-                }
-                activate(index);
-              }}
-              onBlur={() => setActive(null)}
-              className="group relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-5 py-5 sm:px-8 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,16rem)_auto] md:gap-x-6 md:py-6 lg:px-12 touch-manipulation"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
-              />
-              <WorkThumb image={item.image} index={index} />
-              <span
-                aria-hidden="true"
-                className="label-mono relative col-start-1 row-start-1 hidden w-[2.25rem] self-start pt-[0.6em] text-accent transition-colors duration-300 group-hover:text-canvas group-focus-visible:text-canvas pointer-preview:block md:w-14 md:self-center md:pt-0"
-              >
-                {number(index)}
-              </span>
-              <h3
-                id={slugify(item.title)}
-                className="type-display relative col-start-2 row-start-1 text-[clamp(1.9rem,6.4vw,5.75rem)] text-ink transition-[color,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-2 group-hover:text-canvas group-focus-visible:text-canvas md:group-hover:translate-x-5"
-                style={{ lineHeight: 0.9 }}
-              >
-                {item.title}
-              </h3>
-              <p className="label-mono relative col-start-2 row-start-2 mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-muted transition-colors duration-300 group-hover:text-canvas group-focus-visible:text-canvas md:col-start-3 md:row-start-1 md:mt-0 md:justify-end md:text-right">
-                {item.subtitle}
-                <WorkBadge link={item.link} />
-              </p>
-              <Icon
-                name="north_east"
-                className="relative col-start-3 row-start-1 text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-canvas group-focus-visible:text-canvas md:col-start-4 md:text-3xl"
-              />
-            </ViewTransitionLink>
-          </li>
-        ))}
-      </ol>
-
-      {previewEnabled && (
+    <section
+      ref={bandRef}
+      id="work"
+      aria-labelledby="work-service-ideas"
+      data-work-band=""
+      data-travel={travels ? 'on' : undefined}
+      style={{ '--work-count': WORK.length } as CSSProperties}
+      className="bg-canvas"
+    >
+      <div data-work-stage="" className="flex flex-col">
         <div
-          ref={previewRef}
-          aria-hidden="true"
-          className={`pointer-events-none fixed left-0 top-0 z-40 h-[21rem] w-[17rem] overflow-hidden bg-canvas shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-[opacity,clip-path] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] ${
-            activeItem ? 'opacity-100 [clip-path:inset(0)]' : 'opacity-0 [clip-path:inset(50%_0_50%_0)]'
-          }`}
+          data-work-heading=""
+          className="grid shrink-0 gap-x-10 gap-y-4 px-5 pb-6 pt-10 sm:px-8 md:pb-8 md:pt-12 lg:grid-cols-12 lg:items-end lg:px-12"
         >
-          {WORK.map((item, index) =>
-            item.image ? (
-              loadedPhotos.has(index) && (
-                <ResponsiveImage
-                  key={item.link}
-                  src={item.image.src}
-                  alt=""
-                  sizes="17rem"
-                  loading="eager"
-                  className={`absolute inset-0 ${cardImage(item.image).className} transition-[opacity,transform] duration-500 ${
-                    active === index ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
-                  }`}
-                  style={cardImage(item.image).style}
-                />
-              )
-            ) : (
-              <div
+          <h2
+            id="work-service-ideas"
+            className="type-display text-display-md text-ink lg:col-span-8"
+            style={{ lineHeight: 0.84 }}
+          >
+            Work, service{' '}
+            <em className="font-serif font-normal normal-case italic tracking-normal text-accent">&amp;</em> ideas
+          </h2>
+          <p className="max-w-md text-muted lg:col-span-4 lg:justify-self-end" style={typography.bodyText}>
+            The companies, community work, and conversations that connect my experience in service with the systems I
+            build today.
+          </p>
+        </div>
+
+        <div ref={viewportRef} data-work-viewport="">
+          <ol ref={trackRef} data-work-track="">
+            {WORK.map((item, index) => (
+              <li
                 key={item.link}
-                className={`band-signal type-display absolute inset-0 flex items-end p-5 text-[9rem] text-ink transition-opacity duration-500 ${
-                  active === index ? 'opacity-100' : 'opacity-0'
-                }`}
+                data-work-panel=""
+                {...(index === WORK.length - 1 && { ref: lastPanelRef, [LAUNCHER_CLEARANCE_ATTRIBUTE]: '' })}
               >
-                {number(index)}
-              </div>
-            ),
-          )}
-          <span className="label-mono absolute left-3 top-3 bg-canvas px-2 py-1 text-ink">
-            {active === null ? '' : number(active)} / {number(WORK.length - 1)}
+                <ViewTransitionLink
+                  to={item.link}
+                  onFocus={revealFocused}
+                  className="group relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden p-5 md:p-6 touch-manipulation"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-0 -z-10 origin-bottom scale-y-0 bg-ink transition-transform ${EASE} group-hover:scale-y-100 group-focus-visible:scale-y-100`}
+                  />
+                  <span className="relative flex items-start justify-between gap-4">
+                    <span
+                      aria-hidden="true"
+                      data-work-number=""
+                      className="type-display type-outline transition-[-webkit-text-stroke-color] duration-300 [--outline-color:var(--color-edge)] group-hover:[--outline-color:var(--color-canvas)] group-focus-visible:[--outline-color:var(--color-canvas)]"
+                    >
+                      {number(index)}
+                    </span>
+                    <Icon
+                      name="north_east"
+                      className={`shrink-0 text-2xl text-ink transition-[color,transform] ${EASE} group-hover:rotate-45 ${FLOODED} md:text-3xl`}
+                    />
+                  </span>
+                  <span className="relative block">
+                    <h3
+                      id={slugify(item.title)}
+                      data-work-title=""
+                      className={`type-display text-ink transition-colors duration-300 ${FLOODED}`}
+                      style={{ lineHeight: 0.9 }}
+                    >
+                      {item.title}
+                    </h3>
+                    <p
+                      className={`label-mono mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-edge pt-3 text-muted transition-colors duration-300 group-hover:border-canvas/40 group-focus-visible:border-canvas/40 ${FLOODED}`}
+                    >
+                      {item.subtitle}
+                      <WorkBadge link={item.link} />
+                    </p>
+                  </span>
+                </ViewTransitionLink>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div aria-hidden="true" data-work-cue="" className="flex shrink-0 items-center gap-4 px-5 sm:px-8 lg:px-12">
+          <span className="label-mono shrink-0 text-ink">
+            <span className="text-accent">{number(current)}</span> / {number(WORK.length - 1)}
+          </span>
+          <span className="relative block h-px flex-1 bg-edge">
+            <span
+              ref={railRef}
+              className="absolute inset-0 origin-left bg-ink"
+              style={{ transform: `scaleX(${railFill(0, WORK.length)})` }}
+            />
           </span>
         </div>
-      )}
-    </>
+      </div>
+    </section>
   );
 }

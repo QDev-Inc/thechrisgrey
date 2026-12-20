@@ -58,21 +58,14 @@ export interface SiteImage {
   exempt?: string;
   /** CSS object-position for cover crops, e.g. `50% 20%`. */
   position?: string;
-  /**
-   * The homepage work-index card (a 4:5 thumbnail, and the pointer preview):
-   * its object-position, when the page's own `position` would crop the subject
-   * out of that shape, or `contain` for artwork whose lettering a 4:5 crop
-   * would cut (letterboxed on black).
-   */
-  card?: { position?: string; fit?: 'contain' };
   /** Keep the file's own colours (badges and certificates carry the issuer's brand). */
   color?: boolean;
 }
 
 /**
- * The primary picture of each destination, used both by the destination's page
- * and by its row in the homepage work index (src/components/home/WorkIndex.tsx),
- * so a page and its preview always agree. imagery.test.ts checks that no
+ * The primary picture of each destination, used by the destination's page and
+ * by the NextChapter band that leads to it. (The homepage work index is type
+ * only and shows none.) imagery.test.ts checks that no
  * photograph leads two destinations, that no other module imports a
  * photograph, and that every master is sharp at twice the width it is drawn at.
  *
@@ -85,38 +78,37 @@ export interface SiteImage {
 export interface Imagery {
   /** The homepage hero: the cutout set into the red poster. */
   home: SiteImage;
-  /** /about poster hero; the homepage "Personal Biography" row. */
+  /** /about poster hero. */
   about: SiteImage;
   /**
    * /podcast poster hero, drawn in its 240px `artwork` window (the master is
-   * 500px); the homepage "The Vector Podcast" row. The show's own cover art.
+   * 500px). The show's own cover art.
    */
   podcast: SiteImage;
   /** /podcast "the host" section. */
   podcastHost: SiteImage;
   /** The "Who is the Author?" portrait under every blog post. */
   blogAuthor: SiteImage;
-  /** /beyond-the-assessment hero; the homepage "Beyond the Assessment" row. */
+  /** /beyond-the-assessment hero. */
   book: SiteImage;
   /**
-   * STOCK SLOT, empty until the licensed photograph arrives: /claude hero; the
-   * homepage "Claude" row. Intended: hands on a keyboard in a dark room lit
+   * STOCK SLOT, empty until the licensed photograph arrives: /claude hero.
+   * Intended: hands on a keyboard in a dark room lit
    * only by a monitor showing a terminal or code editor, shallow depth of
    * field, no visible brand marks or logos; square or portrait, at least
    * 1600px wide (the hero draws it about 540px wide, so 2x needs 1080px).
    *
    * Every owner photograph already leads another page, and the Claude
    * certificate is featured further down the same page, so until then /claude
-   * opens with its type-only hero and the work index shows the row's number.
+   * opens with its type-only hero.
    */
   claude: SiteImage | null;
-  /** /aws hero; the homepage "Amazon Web Services" row. Badge art, in its own colours. */
+  /** /aws hero. Badge art, in its own colours. */
   aws: SiteImage;
-  /** /altivum poster hero; the homepage "Altivum Inc" row. */
+  /** /altivum poster hero. */
   altivum: SiteImage;
   /**
-   * POSSIBLE STOCK SLOT: /foundation hero; the homepage "The Altivum
-   * Foundation" row. Today a generic office photograph whose source and
+   * POSSIBLE STOCK SLOT: /foundation hero. Today a generic office photograph whose source and
    * licence were never recorded, described as what it shows. If replaced,
    * intended: an adult student, seen from behind or three-quarter and not
    * identifiable, at a laptop with code open in a university computer lab or
@@ -145,7 +137,6 @@ export const IMAGERY: Imagery = {
     src: vectorPodcastCover,
     alt: 'The Vector Podcast cover art: the show name over a field of glowing network lines',
     photograph: null,
-    card: { fit: 'contain' },
   },
   podcastHost: {
     src: horsebackPortrait,
@@ -170,7 +161,6 @@ export const IMAGERY: Imagery = {
     photograph: 'studio',
     exempt: 'AWS Community Builder programme art, made by AWS from the studio portrait and shown in its own colours',
     position: '14% 50%',
-    card: { position: '85% 50%' },
     color: true,
   },
   altivum: {

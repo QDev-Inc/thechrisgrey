@@ -60,6 +60,7 @@ export function createScrollTriggerMock() {
   const ScrollTrigger = {
     create: vi.fn(() => ({ kill: vi.fn() })),
     refresh: vi.fn(),
+    update: vi.fn(),
     getAll: () => [],
     isInViewport: vi.fn(() => false),
   };

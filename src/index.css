@@ -459,14 +459,6 @@
   Nothing depends on the v3 default, so `currentcolor` is correct.
 */
 
-/* Screens that get the home work index's pointer-following photo preview: a
-   hovering fine pointer with motion allowed. Everyone else sees a small photo
-   in each row instead. CSS decides which, so the prerendered markup is right
-   for every visitor before any script runs. Keep the query identical to
-   POINTER_PREVIEW_QUERY in src/components/home/workPreview.ts, which mounts
-   the preview itself. */
-@custom-variant pointer-preview (@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference));
-
 @utility text-balance {
   text-wrap: balance;
 }
@@ -1044,6 +1036,159 @@ select:focus:not(:focus-visible) {
 }
 [data-keyword-scope] > [data-keyword-target] {
   scroll-margin-top: calc(var(--keyword-above, 0px) + 0.86 * var(--keyword-size) + var(--keyword-gap));
+}
+
+/* ── Work index: the homepage's horizontal band ────────────────────────────
+   src/components/home/WorkIndex.tsx. The markup is a heading, an ordered list
+   of eight panels in a horizontal scroller ([data-work-viewport] around
+   [data-work-track]) and a progress cue. As written here first, it is a
+   native scroller with scroll snap: what reduced motion, a short viewport,
+   print, the prerender crawl (no html.motion-ok) and a page without
+   JavaScript get.
+
+   A panel's width is --work-panel and the track's side padding --work-gutter,
+   both set here, so the distance the track has to travel to show its last
+   panel (--work-travel) is known to CSS: with motion allowed, on a screen
+   at least a tablet wide and tall enough to hold the stage, the band is that much taller than the screen and its
+   stage ([data-work-stage]) is sticky for the whole of it, under the fixed
+   nav (--nav-height) and above the consent strip (--consent-bottom). The page
+   is its final height from the first paint, before any script. WorkIndex then
+   marks the band data-travel, which stops the scroller scrolling
+   (overflow: clip, so focus cannot move it either), and scrubs the track's
+   transform across the hold with GSAP. Keep the media query identical to
+   WORK_TRAVEL_QUERY in src/components/home/workTravel.ts.
+
+   While the band holds, the cue's row is as tall as the chat launcher's
+   corner (--work-cue) and stops short of it, so the launcher never sits on a
+   panel. */
+[data-work-band] {
+  --work-gutter: 1.25rem;
+  --work-panel: clamp(15rem, 70vw, 20rem);
+  --work-cue: 4.5rem;
+  --work-travel: max(0px, calc(var(--work-count) * var(--work-panel) + 2 * var(--work-gutter) - 100vw));
+}
+@media (width >= 40rem) {
+  [data-work-band] {
+    --work-gutter: 2rem;
+    --work-panel: clamp(18rem, 40vw, 24rem);
+  }
+}
+@media (width >= 64rem) {
+  [data-work-band] {
+    --work-gutter: 3rem;
+    --work-panel: clamp(20rem, 31vw, 32rem);
+  }
+}
+[data-work-viewport] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--work-gutter);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+}
+[data-work-track] {
+  position: relative;
+  display: flex;
+  width: max-content;
+  height: 100%;
+  padding-inline: var(--work-gutter);
+}
+[data-work-panel] {
+  flex: none;
+  width: var(--work-panel);
+  height: 26rem;
+  /* Its type is sized from both of its sides (cqw, cqh). */
+  container-type: size;
+  scroll-snap-align: start;
+  border: 1px solid var(--color-edge);
+  border-right-width: 0;
+}
+[data-work-panel]:last-child {
+  border-right-width: 1px;
+}
+/* The longest word of any title ("thechrisgrey", 6.35em wide) fits the
+   panel's text column (the panel less its padding, 3rem at most) at this size
+   at every panel width. */
+[data-work-title] {
+  font-size: clamp(1.75rem, calc((100cqw - 3rem) / 6.5), 4.5rem);
+}
+/* The panel's number, in outline: as large as the column allows without
+   reaching the title on a short screen. */
+[data-work-number] {
+  font-size: min(46cqw, 34cqh);
+  line-height: 0.8;
+}
+/* A panel on a short screen keeps its title, role and arrow and drops the
+   outline. */
+@container (height < 19rem) {
+  [data-work-number] {
+    visibility: hidden;
+    font-size: 1.5rem;
+  }
+}
+/* Inside the panel: the scroller clips a ring drawn outside it. */
+[data-work-panel] a:focus-visible {
+  outline-offset: -5px;
+}
+[data-work-cue] {
+  height: var(--work-cue);
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (((width >= 64rem) and (height >= 40rem)) or ((width >= 48rem) and (height >= 48rem))) {
+  .motion-ok [data-work-band] {
+    /* The launcher is 5.25rem tall, 1.5rem above the bottom edge, and keeps
+       0.5rem clear of anything it must not cover. */
+    --work-cue: 7.5rem;
+    height: calc(100svh + var(--work-travel));
+  }
+  /* The rail stops short of the launcher (4.625rem wide, 1.5rem in). */
+  .motion-ok [data-work-cue] {
+    padding-right: 7.5rem;
+  }
+  .motion-ok [data-work-stage] {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding-top: calc(var(--nav-height) + 1px);
+    padding-bottom: var(--consent-bottom, 0px);
+  }
+  /* The row of panels takes the height the heading and the cue leave, up to
+     a column's good proportions, and sits in the middle of what is left. */
+  .motion-ok [data-work-viewport] {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 40rem;
+    margin-block: auto;
+  }
+  .motion-ok [data-work-panel] {
+    height: 100%;
+  }
+  /* A short screen (a laptop with the consent strip up) gives the heading's
+     margins to the panels. */
+  @media (height < 45rem) {
+    .motion-ok [data-work-heading] {
+      padding-block: 1.5rem 1rem;
+    }
+  }
+  .motion-ok [data-work-band][data-travel] [data-work-viewport] {
+    overflow: clip;
+    scroll-snap-type: none;
+  }
+  .motion-ok [data-work-band][data-travel] [data-work-track] {
+    will-change: transform;
+  }
+}
+
+/* On paper every panel is on the page: the track wraps instead of scrolling. */
+@media print {
+  [data-work-viewport] {
+    overflow: visible;
+  }
+  [data-work-track] {
+    width: auto;
+    flex-wrap: wrap;
+  }
 }
 
 /* ── ChapterStory: the About biography ─────────────────────────────────────
