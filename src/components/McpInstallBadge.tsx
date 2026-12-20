@@ -3,6 +3,7 @@ import { typography } from '../utils/typography';
 import Icon from './icons/Icon';
 import { getSessionToken } from '../utils/sessionToken';
 import { PAGE_CONTAINER } from './page/pageContainer';
+import { useScrollableRegion } from '../hooks/useScrollableRegion';
 
 const MCP_ENDPOINT = import.meta.env.VITE_MCP_ENDPOINT || 'https://mcp.thechrisgrey.com';
 
@@ -83,6 +84,12 @@ export function McpInstallBadge() {
     setToken(issued);
   };
   const config = makeConfig(token || 'GENERATE_A_SESSION_BELOW');
+  // The config's long lines scroll sideways on narrow screens; while they do,
+  // the snippet is a named, focusable region the keyboard can scroll.
+  const { ref: snippetRef, regionProps: snippetRegionProps } = useScrollableRegion<HTMLDivElement>(
+    'Claude Desktop configuration snippet',
+    config,
+  );
   return (
     <section className="band-inverse py-14 md:py-24" aria-labelledby="mcp-install-heading">
       <div className={`${PAGE_CONTAINER} grid gap-10 lg:grid-cols-12 lg:gap-14`}>
@@ -160,12 +167,15 @@ export function McpInstallBadge() {
                   </button>
                 )}
               </div>
-              <pre
-                className="ph-no-capture overflow-x-auto border border-ink/15 bg-surface p-4 font-mono text-xs leading-relaxed text-ink sm:text-sm"
-                aria-label="Claude Desktop configuration snippet"
+              <div
+                ref={snippetRef}
+                {...snippetRegionProps}
+                className="ph-no-capture overflow-x-auto border border-ink/15 bg-surface"
               >
-                <code>{config}</code>
-              </pre>
+                <pre className="w-max min-w-full p-4 font-mono text-xs leading-relaxed text-ink sm:text-sm">
+                  <code>{config}</code>
+                </pre>
+              </div>
               {error && (
                 <p role="alert" className="label-mono mt-4 border-l-2 border-accent pl-3 text-ink">
                   {error}

@@ -199,7 +199,7 @@ const About = () => {
             className="group flex flex-col gap-5 bg-accent p-7 text-left text-on-accent transition-colors duration-300 hover:bg-ink hover:text-canvas md:p-9"
           >
             <span className="label-mono">Connect</span>
-            <span className="type-display text-balance text-[clamp(2rem,1.2rem+2.4vw,3.25rem)]">
+            <span className="type-display text-balance text-[clamp(min(2rem,8.75vw),1.2rem+2.4vw,3.25rem)]">
               Speaking, consulting, and thoughtful collaborations.
             </span>
             <span>Tell me what you have in mind.</span>

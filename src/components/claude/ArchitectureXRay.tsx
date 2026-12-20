@@ -387,7 +387,9 @@ export function ArchitectureXRay() {
                 viewBox={viewBox}
                 className="w-full"
                 style={{ minWidth: nodeCount * DESKTOP_SPACING }}
-                role="img"
+                // A group, not an image: role="img" makes its children
+                // presentational, which hid the stage buttons from screen readers.
+                role="group"
                 aria-label="Architecture pipeline diagram showing the Alti chat data flow"
               >
                 {/* Edges first (behind nodes) */}

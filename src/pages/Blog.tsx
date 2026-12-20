@@ -86,6 +86,9 @@ const MAX_PREFETCHED_POSTS = 6;
  */
 const FULL_CARDS_ON_MOBILE = 4;
 
+/** The listing's visually hidden h2, between the page's h1 and the cards' h3s. */
+const ESSAY_INDEX_HEADING = 'Essay index';
+
 /** An applied filter: a square mono chip that removes itself when pressed. */
 const FILTER_CHIP =
   'label-mono inline-flex min-h-[44px] items-center gap-2 border border-accent px-3 text-accent transition-colors hover:bg-accent hover:text-on-accent touch-manipulation';
@@ -416,6 +419,8 @@ const Blog = () => {
   // thing the heading does instead of the raw URL slug. Falls back to the slug
   // when the filter matches nothing (there is no post to read a title from).
   const activeSeriesLabel = activeSeries ? (filteredPosts[0]?.series?.title ?? activeSeries) : null;
+  /** The series a ?series= filter shows, which heads the list in place of the essay index heading. */
+  const seriesHeading = activeSeries ? filteredPosts[0]?.series : undefined;
 
   // Prefetch blog post chunk + data on card hover
   const prefetchedSlugs = useRef<Set<string>>(new Set());
@@ -694,23 +699,32 @@ const Blog = () => {
             </div>
           )}
 
-          {activeSeries && filteredPosts.length > 0 && filteredPosts[0]?.series && (
+          {/* The cards are h3s. A series filter heads them with its title; every
+              other view has this heading in their place, so the outline steps
+              h1, h2, h3 instead of skipping a level. */}
+          {!seriesHeading && (
+            <h2 id={slugify(ESSAY_INDEX_HEADING)} className="sr-only">
+              {ESSAY_INDEX_HEADING}
+            </h2>
+          )}
+
+          {seriesHeading && (
             <div className="border-b border-ink/20">
               <div className={`${PAGE_CONTAINER} grid gap-4 py-10 md:py-14 lg:grid-cols-12 lg:items-end`}>
                 <div className="lg:col-span-7">
                   <Icon name="library_books" className="mb-4 block text-2xl text-accent" />
                   <h2
-                    id={slugify(filteredPosts[0].series.title)}
+                    id={slugify(seriesHeading.title)}
                     className="type-display text-balance text-[clamp(2.25rem,1.4rem+3.6vw,4.5rem)] text-ink"
                     style={{ lineHeight: 0.92 }}
                   >
-                    {filteredPosts[0].series.title}
+                    {seriesHeading.title}
                   </h2>
                 </div>
                 <div className="lg:col-span-4 lg:col-start-9">
-                  {filteredPosts[0].series.description && (
+                  {seriesHeading.description && (
                     <p className="text-muted" style={typography.bodyText}>
-                      {filteredPosts[0].series.description}
+                      {seriesHeading.description}
                     </p>
                   )}
                   <p className="label-mono mt-3 text-ink">

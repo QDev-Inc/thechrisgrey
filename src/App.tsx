@@ -174,7 +174,14 @@ function App() {
         </ErrorBoundary>
       </main>
       {!isFullscreenPage && <Footer />}
-      {!isFullscreenPage && <ChatWidget />}
+      {/* The launcher and its panel sit outside <main> and the footer, so they
+          get a landmark of their own; the aside has no box, and the fixed
+          launcher inside it keeps positioning against the viewport. */}
+      {!isFullscreenPage && (
+        <aside aria-label="Chat with Alti">
+          <ChatWidget />
+        </aside>
+      )}
       <ConsentBanner />
     </div>
   );

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 const endpoint = import.meta.env.VITE_MCP_ENDPOINT || 'https://mcp.thechrisgrey.com';
 import { McpInstallBadge } from './McpInstallBadge';
+import { axeViolations } from '../test/axe';
 vi.mock('../utils/sessionToken', () => ({ getSessionToken: vi.fn(async () => 'scoped-mcp-token') }));
 
 describe('McpInstallBadge', () => {
@@ -18,6 +19,7 @@ describe('McpInstallBadge', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('renders the MCP server URL', () => {
@@ -26,11 +28,22 @@ describe('McpInstallBadge', () => {
   });
 
   it('renders the Claude Desktop config snippet', () => {
-    render(<McpInstallBadge />);
-    const snippet = screen.getByLabelText('Claude Desktop configuration snippet');
+    const { container } = render(<McpInstallBadge />);
+    const snippet = container.querySelector('pre')!;
     expect(snippet.textContent).toContain('"mcpServers"');
     expect(snippet.textContent).toContain('mcp-remote');
     expect(snippet.textContent).toContain(endpoint);
+  });
+
+  it('lets the keyboard scroll the snippet when its lines overflow', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => 900);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 320);
+    const { container } = render(<McpInstallBadge />);
+
+    const region = screen.getByRole('region', { name: 'Claude Desktop configuration snippet' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(container.querySelector('pre'));
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it('lists the three exposed tools', () => {
