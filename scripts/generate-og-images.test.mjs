@@ -80,9 +80,16 @@ describe('OG card art', () => {
   });
 
   it('brands the site card as the homepage does, never with "Operator"', () => {
+    // HomeHero as text (it is a TSX component): its edge label and serif line
+    // are the card's eyebrow and line, so the card and the hero cannot drift.
+    const hero = readFileSync(resolve(ROOT, 'src/components/home/HomeHero.tsx'), 'utf-8');
+    const heroText = (cls) => hero.match(new RegExp(`className="[^"]*${cls}[^"]*"[^>]*>\\s*([^<{]+?)\\s*<`))?.[1];
     const site = CARD_ART[fileForPath('/')];
-    expect(site.eyebrow).toBe('Founder · Green Beret · Builder');
+    expect(heroText('vertical-label')).toBeTruthy();
+    expect(site.eyebrow).toBe(heroText('vertical-label'));
+    expect(hero).toContain(site.line);
     expect(site.meta[0]).toContain('QDEV INC');
+    expect(hero).toContain('QDEV INC');
     for (const [file, card] of Object.entries(CARD_ART)) {
       for (const text of copyOf(card).filter(Boolean)) expect(text, file).not.toMatch(/operator/i);
     }

@@ -45,7 +45,6 @@
 import { existsSync, readFileSync, mkdirSync, realpathSync, writeFileSync } from 'fs';
 import { dirname, resolve, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import sharp from 'sharp';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -85,9 +84,10 @@ export function fileForPath(path) {
 }
 
 /**
- * What each card shows, keyed by its file in og-assets/. Copy is the page's
- * own: its eyebrow and title, and a line taken from its summary
- * (src/data/aeoSummaries.ts), never a new claim. A `picture` is the page's
+ * What each card shows, keyed by its file in og-assets/. Copy is taken from
+ * the page: its eyebrow (sometimes shortened) and title, and a line from its
+ * summary (src/data/aeoSummaries.ts), never a new claim and never a count (a
+ * number baked into an image escapes the tests that keep the page's in step). A `picture` is the page's
  * IMAGERY entry (`imagery` names the key; generate-og-images.test.mjs checks
  * the file and that no photograph leads two cards), drawn in black and white
  * unless it is issuer art (`color`). `position` is the entry's object-position.
@@ -245,7 +245,7 @@ const dataUri = (mime, bytes) => `data:${mime};base64,${Buffer.from(bytes).toStr
  * (`grayscale contrast-[1.08]`) unless it is issuer art, PNG for the cutout
  * (its transparency is the composition), JPEG otherwise.
  */
-async function pictureUri({ file, frame, color }) {
+async function pictureUri(sharp, { file, frame, color }) {
   let image = sharp(resolve(ROOT, file)).resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true });
   if (!color) image = image.grayscale().linear(1.08, -(128 * 0.08));
   if (frame === 'cutout') return dataUri('image/png', await image.png().toBuffer());
@@ -368,11 +368,14 @@ function layOutCard({ width: W, height: H, safe }) {
   back.style.top = '92px';
   const backBox = back.getBoundingClientRect();
   if (front) {
-    // The second line is the smaller poster line, standing on the bottom
-    // margin and kept clear of the ink block.
-    sizeTo(front, { width: W - intro.offsetWidth - inset - 32, max: backSize * 0.74 });
+    // The second line is the smaller poster line, kept clear of the ink block.
+    // With a picture it stands on the bottom margin, the picture bridging the
+    // two lines; without one it sits right under the first line, so the two
+    // read as one title instead of leaving a dead red band between them.
+    const frontSize = sizeTo(front, { width: W - intro.offsetWidth - inset - 32, max: backSize * 0.74 });
     front.style.left = `${inset}px`;
-    front.style.bottom = `${inset - 8}px`;
+    if (figure) front.style.bottom = `${inset - 8}px`;
+    else front.style.top = `${backBox.bottom + frontSize * 0.1}px`;
   }
   if (!figure) return;
   const room = (W - intro.offsetWidth) / 2;
@@ -421,7 +424,7 @@ async function assertFontsLoaded(page, file) {
 }
 
 /** The highest quality that stays near 150 KB (never over MAX_CARD_BYTES). */
-async function encodeJpeg(png, file) {
+async function encodeJpeg(sharp, png, file) {
   let jpeg;
   for (const quality of [90, 86, 82, 78, 74, 70]) {
     jpeg = await sharp(png).jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:2:0' }).toBuffer();
@@ -434,7 +437,9 @@ async function encodeJpeg(png, file) {
 
 /** Draws every CARD_ART entry into og-assets/ (or `outDir`) as a 1200x630 JPEG. */
 async function drawCards(outDir = ASSETS) {
-  const { default: puppeteer } = await import('puppeteer');
+  // Imported here, not at the top: the build's copy step needs neither, and a
+  // native binding that fails to load must not break the "&&"-chained build.
+  const [{ default: puppeteer }, { default: sharp }] = await Promise.all([import('puppeteer'), import('sharp')]);
   const fontFaces = FONTS.map(
     ({ family, file, descriptors }) =>
       `@font-face { font-family: '${family}'; src: url(${dataUri('font/woff2', readFileSync(resolve(ROOT, file)))}) format('woff2'); ${descriptors} font-display: block; }`,
@@ -448,14 +453,14 @@ async function drawCards(outDir = ASSETS) {
     await page.setViewport({ width: CARD.width, height: CARD.height, deviceScaleFactor: 1 });
     mkdirSync(outDir, { recursive: true });
     for (const [file, card] of Object.entries(CARD_ART)) {
-      const picture = card.picture ? await pictureUri(card.picture) : null;
+      const picture = card.picture ? await pictureUri(sharp, card.picture) : null;
       const html =
         card.layout === 'compact' ? compactHtml(card, picture, fontFaces) : posterHtml(card, picture, fontFaces);
       await page.setContent(html, { waitUntil: 'load' });
       await assertFontsLoaded(page, file);
       await page.evaluate(layOutCard, CARD);
       const png = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: CARD.width, height: CARD.height } });
-      const jpeg = await encodeJpeg(png, file);
+      const jpeg = await encodeJpeg(sharp, png, file);
       const target = join(outDir, file);
       if (existsSync(target) && !readFileSync(target).equals(jpeg)) {
         console.warn(`  [og] WARN ${file} changed in place: give it a new file name so shared links re-scrape it`);
