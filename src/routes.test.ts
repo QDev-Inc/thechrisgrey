@@ -16,6 +16,7 @@ import {
   isFullscreenPath,
   CHAPTERS,
   chapterAfter,
+  appRoutePatternSource,
 } from './routes';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -470,5 +471,29 @@ describe('CHAPTERS — the reading order NextChapter follows', () => {
     }
     expect([...bands.keys()].sort()).toEqual([...chapterPaths].sort());
     for (const [path, from] of bands) expect(from, path).toBe(path);
+  });
+});
+
+describe('appRoutePatternSource', () => {
+  const pattern = new RegExp(appRoutePatternSource(), 'i');
+  const routed = (path: string) => pageImporterForPath(path) !== NOT_FOUND_ROUTE.importer;
+
+  it('matches exactly the paths App.tsx routes to a page of its own', () => {
+    const paths = [
+      '/',
+      ...ROUTES.map((r) => r.path.replace(/:[^/]+/g, 'some-slug')),
+      ...ROUTES.map((r) => `${r.path.replace(/:[^/]+/g, 'x')}/`),
+      '/ABOUT',
+      '/blog/a/b',
+      '/admin/x',
+      '/nope',
+      '/404',
+      '/blog-',
+      '/aboutx',
+      '//',
+      '/about//',
+      '/blog//x',
+    ];
+    for (const path of paths) expect(pattern.test(path), path).toBe(routed(path));
   });
 });

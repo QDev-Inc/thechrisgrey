@@ -2,7 +2,7 @@ import ReactDOM from 'react-dom/client';
 import AppTree from './AppTree.tsx';
 import { isPrerender } from './utils/prerender';
 import { preloadPage } from './utils/lazyPage';
-import { pageImporterForPath } from './routes';
+import { appRoutePatternSource, pageImporterForPath } from './routes';
 import { continueBootAnimations } from './utils/continueBootAnimations';
 import './index.css';
 import { initWebVitals } from './utils/webVitals';
@@ -98,4 +98,7 @@ void mount(document.getElementById('root')!);
 if (isPrerender()) {
   window.__PRERENDER_STATIC_MARKUP__ = async () =>
     (await import('./ssr/renderStatic.tsx')).renderStatic(window.location.pathname);
+  // The paths the app routes to a page of its own, which the crawl writes into
+  // dist/404.html (see appRoutePatternSource).
+  window.__PRERENDER_APP_ROUTES__ = appRoutePatternSource();
 }

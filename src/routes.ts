@@ -401,6 +401,31 @@ export function pageImporterForPath(pathname: string): PageImporter | null {
   return ROUTES.find((r) => matchPath(r.path, pathname))?.importer ?? NOT_FOUND_ROUTE.importer;
 }
 
+/**
+ * One regular-expression source (used with the `i` flag) that matches every
+ * path App.tsx routes to a page of its own: Home and each `ROUTES` entry,
+ * matched as `matchPath` matches them (case-insensitive, any trailing slashes,
+ * a `:param` segment standing for one non-empty segment). The catch-all
+ * 404 is everything else.
+ *
+ * The host serves dist/404.html, the prerendered NotFound poster, for every
+ * path without a file of its own, and that includes pages the app does route:
+ * `/admin` (never prerendered) and a blog post published after the last build.
+ * The crawl writes this pattern into 404.html, and public/theme-init.js hides
+ * the poster before first paint on a path it matches, so such a page opens on
+ * the bare shell instead of announcing "Page Not Found" before it renders.
+ */
+export function appRoutePatternSource(): string {
+  const toSource = (path: string) => {
+    const segments = path
+      .split('/')
+      .filter(Boolean)
+      .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    return segments.length === 0 ? '/+' : `/${segments.join('/')}/*`;
+  };
+  return `^(?:${[HOME_CONTEXT.path, ...ROUTES.map((r) => r.path)].map(toSource).join('|')})$`;
+}
+
 /** Whether `pathname` is a full-viewport app-shell page (see `RouteDefinition.fullscreen`). */
 export function isFullscreenPath(pathname: string): boolean {
   return ROUTES.some((r) => r.fullscreen === true && matchPath(r.path, pathname) !== null);

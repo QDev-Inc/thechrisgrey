@@ -5,6 +5,7 @@ import {
   isBareShell,
   mainContent,
   notFoundPageViolations,
+  notFoundShipViolations,
   prerenderChunkViolations,
   schemaViolations,
   seoMetaViolations,
@@ -692,12 +693,38 @@ describe('notFoundPageViolations', () => {
   it('flags a missing heading', () => {
     expect(notFoundPageViolations(page({ h1: '' })).join(' ')).toMatch(/<h1>/);
   });
+});
+
+describe('notFoundShipViolations (always fatal)', () => {
+  const page = ({
+    head = '<meta name="tcg-app-routes" content="^(?:/+|/admin/*)$"><script src="/theme-init.js"></script>',
+    root = '<div id="root">',
+    marked = true,
+  } = {}) =>
+    `<!doctype html><html lang="en"><head>${head}</head><body>${root}` +
+    `<div${marked ? ' data-not-found-snapshot=""' : ''}><main><h1>Page Not Found</h1></main></div></div></body></html>`;
+
+  it('passes a 404 snapshot theme-init.js can hide on paths the app routes', () => {
+    expect(notFoundShipViolations(page())).toEqual([]);
+  });
 
   it('flags markup marked for hydration', () => {
-    const violations = notFoundPageViolations(
+    const violations = notFoundShipViolations(
       page({ root: '<div id="root" data-ssr="hydrate" data-ssr-path="/404">' }),
     );
     expect(violations.join(' ')).toMatch(/createRoot/);
+  });
+
+  it('flags a snapshot that would show "Page Not Found" on /admin or a post published after the build', () => {
+    expect(notFoundShipViolations(page({ head: '<script src="/theme-init.js"></script>' })).join(' ')).toMatch(
+      /tcg-app-routes/,
+    );
+    expect(
+      notFoundShipViolations(
+        page({ head: '<script src="/theme-init.js"></script><meta name="tcg-app-routes" content="^/$">' }),
+      ).join(' '),
+    ).toMatch(/ahead of theme-init/);
+    expect(notFoundShipViolations(page({ marked: false })).join(' ')).toMatch(/data-not-found-snapshot/);
   });
 });
 

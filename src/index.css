@@ -589,6 +589,18 @@ html {
   scroll-padding-top: calc(var(--nav-height) + 1px + 0.75rem);
 }
 
+/* Prerendered 404 snapshot: dist/404.html is the NotFound poster, and the host
+   serves it for every path without a file, pages the app routes among them
+   (/admin, a blog post published after the last build). On such a path
+   public/theme-init.js sets html.app-route before first paint, and the
+   snapshot's nodes (marked by scripts/prerender.js) are not rendered until
+   React's first commit replaces them, so the page never announces "Page Not
+   Found" first. display, not visibility: a descendant set visible (the chat
+   launcher) would still paint through a hidden ancestor. */
+html.app-route [data-not-found-snapshot] {
+  display: none;
+}
+
 /* Lenis smooth scroll */
 html.lenis,
 html.lenis body {

@@ -679,10 +679,54 @@ export function notFoundPageViolations(html) {
   if (!robots || !robots[1].includes('noindex')) {
     violations.push('404.html must carry a robots noindex meta (VAL-SEO-010)');
   }
+  return violations;
+}
+
+// --- What 404.html ships (always fatal) --------------------------------------
+//
+// Two defects in a prerendered 404.html are not a crawl that degraded but a page
+// that misbehaves on every visit, so, like the checks below, they fail the build
+// whatever STRICT_* says:
+// - markup marked for hydration: it was rendered at /404, not at the visitor's
+//   path, so hydrating it would mismatch on every dead link;
+// - a snapshot theme-init.js cannot hide: the host serves 404.html for paths
+//   the app routes too (/admin, a post published after the build), and those
+//   would open on "Page Not Found" (see prerenderNotFound in prerender.js).
+
+/**
+ * Violations that make a prerendered 404.html unshippable.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function notFoundShipViolations(html) {
+  const violations = [];
   if (/<div id="root"[^>]*\bdata-ssr=/.test(html)) {
     violations.push('404.html is marked for hydration; it must boot with createRoot');
   }
+  const meta = html.search(/<meta[^>]*\bname="tcg-app-routes"[^>]*\bcontent="[^"]+"/);
+  const init = html.indexOf('<script src="/theme-init.js"');
+  if (meta === -1 || init === -1 || meta > init) {
+    violations.push(
+      '404.html lacks a tcg-app-routes meta ahead of theme-init.js; it would show on pages the app routes',
+    );
+  }
+  if (!/<div id="root"[^>]*>\s*<[a-z][^>]*\bdata-not-found-snapshot\b/i.test(html)) {
+    violations.push('404.html snapshot nodes lack data-not-found-snapshot; it would show on pages the app routes');
+  }
   return violations;
+}
+
+function checkNotFoundShippable() {
+  const file = join(DIST, '404.html');
+  if (!existsSync(file)) return;
+  const html = readFileSync(file, 'utf-8');
+  if (isBareShell(html)) return;
+  const violations = notFoundShipViolations(html);
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error('[seo-gate] dist/404.html cannot ship as written: exiting 1. See prerenderNotFound in prerender.js.');
+  process.exit(1);
 }
 
 /** { degraded, violations } for dist/404.html; degraded when it is missing or the bare shell. */
@@ -845,6 +889,7 @@ function main() {
 
   checkPrerenderChunkNotShipped();
   checkBlogListingPrerendered();
+  checkNotFoundShippable();
 
   const blogRoutes = prerenderedBlogRoutes();
   const routes = [...STATIC_ROUTES, ...blogRoutes];
