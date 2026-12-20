@@ -2,7 +2,7 @@ import ViewTransitionLink from './ViewTransitionLink';
 import SanityResponsiveImage from './SanityResponsiveImage';
 import Icon from './icons/Icon';
 import { typography } from '../utils/typography';
-import { formatDate } from '../utils/dateFormatter';
+import { formatPublishedDate } from '../utils/dateFormatter';
 import { slugify } from '../utils/slugify';
 // Imported from the module rather than the `../sanity` barrel: the barrel pulls
 // in the configured client and PortableTextComponents, neither of which a card
@@ -85,8 +85,11 @@ function CardCover({
 }) {
   if (!isRenderableImageSource(post.image)) {
     return (
-      <div className="plus-grid flex h-full w-full items-center justify-center">
-        <Icon name="article" className={iconClassName} />
+      <div className="relative flex h-full w-full items-center justify-center">
+        {/* plus-grid masks its own box to the marks, so it is a layer of its own:
+            on the same element it would mask the icon away. */}
+        <span aria-hidden="true" className="plus-grid absolute inset-0" />
+        <Icon name="article" className={`relative ${iconClassName}`} />
       </div>
     );
   }
@@ -105,15 +108,17 @@ function CardCover({
   );
 }
 
-/** Category, date and reading time as separate mono captions. */
-function PostMeta({ post, hideReadingTimeOnMobile }: { post: SanityPostPreview; hideReadingTimeOnMobile?: boolean }) {
+/**
+ * Category, date and reading time as separate mono captions. Every card shows
+ * all three at every width: the compact rows used to drop the reading time on
+ * phones, so most of the index read as if those posts had none.
+ */
+function PostMeta({ post }: { post: SanityPostPreview }) {
   return (
     <>
       <span>{post.category}</span>
-      <span>{formatDate(post.publishedAt)}</span>
-      {post.readingTime && (
-        <span className={hideReadingTimeOnMobile ? 'max-md:hidden' : undefined}>{post.readingTime} min read</span>
-      )}
+      <span>{formatPublishedDate(post.publishedAt)}</span>
+      {post.readingTime && <span>{post.readingTime} min read</span>}
     </>
   );
 }
@@ -281,7 +286,7 @@ const BlogPostCard = ({
         <div
           className={`label-mono flex flex-wrap gap-x-3 gap-y-0.5 text-muted max-md:mb-2 md:flex-col md:gap-y-1.5 md:pt-0.5 ${ON_FLOOD}`}
         >
-          <PostMeta post={post} hideReadingTimeOnMobile={compact} />
+          <PostMeta post={post} />
         </div>
         <div className="min-w-0 max-md:col-start-2">
           <h3

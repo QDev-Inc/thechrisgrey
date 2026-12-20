@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import { typography } from '../utils/typography';
 import { isValidEmail } from '../utils/validators';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -19,10 +19,26 @@ interface NewsletterFormProps {
    * be attributed to the page that drove them.
    */
   source?: string;
+  /** Prefills the address field, e.g. with the email a visitor just used on the contact form. Nothing is sent until they press Subscribe. */
+  initialEmail?: string;
+  /**
+   * How a successful request is confirmed. 'modal' (default) opens the "Check
+   * your inbox" dialog. 'inline' replaces the compact form with that message in
+   * place and moves focus to it, for a form that already sits inside a dialog,
+   * where a second modal would stack over the first.
+   */
+  confirmation?: 'modal' | 'inline';
 }
 
-const NewsletterForm = ({ variant = 'full', source }: NewsletterFormProps) => {
-  const [subscribeEmail, setSubscribeEmail] = useState('');
+const NewsletterForm = ({
+  variant = 'full',
+  source,
+  initialEmail = '',
+  confirmation = 'modal',
+}: NewsletterFormProps) => {
+  const [subscribeEmail, setSubscribeEmail] = useState(initialEmail);
+  const [confirmedInline, setConfirmedInline] = useState(false);
+  const inlineConfirmationRef = useRef<HTMLParagraphElement>(null);
   const [subscribeStatus, setSubscribeStatus] = useState<{
     type: 'idle' | 'loading' | 'success' | 'error';
     message: string;
@@ -40,6 +56,13 @@ const NewsletterForm = ({ variant = 'full', source }: NewsletterFormProps) => {
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [showSuccessModal]);
+
+  // The form (and the focused Subscribe button) is gone once the inline
+  // confirmation replaces it; put focus on the message so it is read out and
+  // stays inside whatever dialog holds the form.
+  useEffect(() => {
+    if (confirmedInline) inlineConfirmationRef.current?.focus();
+  }, [confirmedInline]);
 
   const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
@@ -77,7 +100,8 @@ const NewsletterForm = ({ variant = 'full', source }: NewsletterFormProps) => {
       if (response.ok) {
         setSubscribeEmail('');
         setSubscribeStatus({ type: 'idle', message: '' });
-        setShowSuccessModal(true);
+        if (confirmation === 'inline') setConfirmedInline(true);
+        else setShowSuccessModal(true);
         trackEvent('Newsletter Confirmation Requested', source ? { source } : undefined);
       } else if (response.status === 429) {
         setSubscribeStatus({
@@ -189,6 +213,17 @@ const NewsletterForm = ({ variant = 'full', source }: NewsletterFormProps) => {
             </div>
           </div>
         </section>
+      ) : confirmedInline ? (
+        <p
+          ref={inlineConfirmationRef}
+          tabIndex={-1}
+          role="status"
+          className="flex items-start gap-2.5 border-l-4 border-accent bg-surface p-4 text-ink focus:outline-hidden"
+          style={typography.bodyText}
+        >
+          <Icon name="mark_email_read" className="mt-0.5 shrink-0 text-xl text-accent" />
+          <span>Check your inbox. Open the confirmation email to finish subscribing.</span>
+        </p>
       ) : (
         <div>
           <form className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto" onSubmit={handleSubscribe}>

@@ -9,6 +9,7 @@
 import type {
   SanityImage,
   SanityPost,
+  SanityPostLink,
   SanityPostPreview,
   SanitySeries,
   SanityTag,
@@ -118,6 +119,11 @@ export function filterValidPostPreviews(posts: readonly unknown[]): SanityPostPr
   return posts.filter(isSanityPostPreview);
 }
 
+/** An Older/Newer link target: enough to render its title and route to it. */
+export function isSanityPostLink(value: unknown): value is SanityPostLink {
+  return isObject(value) && hasStringField(value, '_id') && hasStringField(value, 'title') && hasSlug(value);
+}
+
 export function isBlogListingResult(value: unknown): value is BlogListingResult {
   return isObject(value) && Array.isArray(value.posts) && value.posts.every(isSanityPostPreview);
 }
@@ -126,8 +132,10 @@ const MILITARY_BRANCHES = new Set(['army', 'navy', 'marines', 'air-force', 'spac
 
 export function isPodcastGuest(value: unknown): value is PodcastGuest {
   if (!isObject(value)) return false;
-  // branch is optional, but when present must be a known enum value.
-  if (value.branch !== undefined && (typeof value.branch !== 'string' || !MILITARY_BRANCHES.has(value.branch))) {
+  // branch is optional, but when present must be a known enum value. GROQ
+  // projects an unset field as null, which is absent, not a bad value: treating
+  // it as invalid dropped the whole guest list over one guest without a branch.
+  if (!isAbsent(value.branch) && (typeof value.branch !== 'string' || !MILITARY_BRANCHES.has(value.branch))) {
     return false;
   }
   return (

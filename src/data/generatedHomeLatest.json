@@ -1,0 +1,23 @@
+{
+  "essay": {
+    "title": "The Incognito Button Should Be More Prominent",
+    "slug": "the-incognito-button-should-be-more-prominent",
+    "excerpt": "One stray question can teach your AI the wrong thing about you. Why incognito mode matters, and how to protect your context.",
+    "category": "Opionion",
+    "publishedAt": "2026-07-13T20:41:36.424Z",
+    "readingTime": 3,
+    "cover": {
+      "src": "https://cdn.sanity.io/images/k5950b3w/production/b1cbc5d96140bf517ff93454c9541ff88541f7a6-1376x768.png?rect=6,0,1365,768&w=720&h=405&q=75&auto=format",
+      "srcSet": "https://cdn.sanity.io/images/k5950b3w/production/b1cbc5d96140bf517ff93454c9541ff88541f7a6-1376x768.png?rect=6,0,1365,768&w=480&h=270&q=75&auto=format 480w, https://cdn.sanity.io/images/k5950b3w/production/b1cbc5d96140bf517ff93454c9541ff88541f7a6-1376x768.png?rect=6,0,1365,768&w=720&h=405&q=75&auto=format 720w, https://cdn.sanity.io/images/k5950b3w/production/b1cbc5d96140bf517ff93454c9541ff88541f7a6-1376x768.png?rect=6,0,1365,768&w=960&h=540&q=75&auto=format 960w, https://cdn.sanity.io/images/k5950b3w/production/b1cbc5d96140bf517ff93454c9541ff88541f7a6-1376x768.png?rect=6,0,1365,768&w=1280&h=720&q=75&auto=format 1280w",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "episode": {
+    "title": "Service Beyond the Military: Brittinie Wick on Women Veterans, AI in Defense & the Power of Purpose",
+    "episodeNumber": 9,
+    "seasonNumber": 1,
+    "duration": "40:12",
+    "publishedAt": "2026-02-20"
+  }
+}

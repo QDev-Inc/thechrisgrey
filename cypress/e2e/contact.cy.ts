@@ -153,7 +153,7 @@ describe('Contact Page', () => {
     // Success modal should appear
     cy.get('[role="dialog"]').should('be.visible');
     cy.contains('Thank You!').should('be.visible');
-    cy.contains('Thanks for contacting me').should('be.visible');
+    cy.contains('Your message is on its way').should('be.visible');
   });
 
   it('should close the success modal when clicking the Close button', () => {

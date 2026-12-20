@@ -9,9 +9,26 @@ const FOCUSABLE_SELECTORS = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-export function useFocusTrap(isActive: boolean) {
+export interface FocusTrapOptions {
+  /**
+   * Chooses the initial focus target when the trap activates, overriding
+   * `[data-autofocus]` and the first focusable element. Called inside the
+   * activation effect, so it may read browser-only state such as matchMedia.
+   * Return null to keep the default. A returned element that is not
+   * focusable itself (e.g. the dialog container) needs `tabIndex={-1}`.
+   */
+  initialFocus?: (container: HTMLElement) => HTMLElement | null;
+}
+
+export function useFocusTrap(isActive: boolean, options?: FocusTrapOptions) {
   const containerRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  // Read by the activation timer, so a consumer may pass an inline callback
+  // without re-running (and re-focusing) on every render.
+  const initialFocusRef = useRef(options?.initialFocus);
+  useEffect(() => {
+    initialFocusRef.current = options?.initialFocus;
+  });
 
   // Store the previously focused element and focus the first focusable element
   useEffect(() => {
@@ -21,6 +38,11 @@ export function useFocusTrap(isActive: boolean) {
       // Small delay to ensure modal is rendered
       const timer = setTimeout(() => {
         if (containerRef.current) {
+          const chosen = initialFocusRef.current?.(containerRef.current);
+          if (chosen) {
+            chosen.focus();
+            return;
+          }
           // Prefer an explicit initial-focus target (e.g. a chat panel's message
           // input) over the first focusable element. Without this, focus lands on
           // the first header button — wrong for a11y, and a focus-steal race: this
@@ -88,8 +110,9 @@ export function useFocusTrap(isActive: boolean) {
     const lastElement = focusableElements[focusableElements.length - 1];
 
     if (e.shiftKey) {
-      // Shift + Tab: go backwards
-      if (document.activeElement === firstElement) {
+      // Shift + Tab: go backwards. From the container itself (an initial-focus
+      // target) the browser would step out of the trap, so wrap that too.
+      if (document.activeElement === firstElement || document.activeElement === containerRef.current) {
         e.preventDefault();
         lastElement.focus();
       }

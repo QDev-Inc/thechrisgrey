@@ -245,4 +245,67 @@ describe('useFocusTrap', () => {
 
     expect(event.preventDefault).not.toHaveBeenCalled();
   });
+
+  describe('initialFocus option', () => {
+    const buildPanel = () => {
+      const container = document.createElement('div');
+      container.tabIndex = -1;
+      const headerBtn = document.createElement('button');
+      const input = document.createElement('textarea');
+      input.setAttribute('data-autofocus', '');
+      container.append(headerBtn, input);
+      document.body.appendChild(container);
+      return { container, headerBtn, input };
+    };
+
+    it('focuses the element it returns instead of [data-autofocus]', () => {
+      const { container } = buildPanel();
+      const initialFocus = vi.fn((el: HTMLElement) => el);
+
+      const { result, rerender } = renderHook(({ isActive }) => useFocusTrap(isActive, { initialFocus }), {
+        initialProps: { isActive: false },
+      });
+      result.current.containerRef.current = container;
+      rerender({ isActive: true });
+      act(() => {
+        vi.advanceTimersByTime(20);
+      });
+
+      expect(initialFocus).toHaveBeenCalledWith(container);
+      expect(document.activeElement).toBe(container);
+      container.remove();
+    });
+
+    it('falls back to [data-autofocus] when it returns null', () => {
+      const { container, input } = buildPanel();
+
+      const { result, rerender } = renderHook(({ isActive }) => useFocusTrap(isActive, { initialFocus: () => null }), {
+        initialProps: { isActive: false },
+      });
+      result.current.containerRef.current = container;
+      rerender({ isActive: true });
+      act(() => {
+        vi.advanceTimersByTime(20);
+      });
+
+      expect(document.activeElement).toBe(input);
+      container.remove();
+    });
+
+    it('wraps Shift+Tab from the focused container to the last element', () => {
+      const { container, input } = buildPanel();
+      const { result } = renderHook(() => useFocusTrap(true));
+      result.current.containerRef.current = container;
+      container.focus();
+
+      const event = { key: 'Tab', shiftKey: true, preventDefault: vi.fn() } as unknown as React.KeyboardEvent;
+      act(() => {
+        result.current.handleKeyDown(event);
+      });
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(document.activeElement).toBe(input);
+      container.remove();
+    });
+  });
 });

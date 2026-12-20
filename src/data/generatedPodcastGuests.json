@@ -1,0 +1,86 @@
+[
+  {
+    "_id": "bc0bb7b1-5d5b-435b-9295-a9b7f6cc7900",
+    "branch": "army",
+    "episodeUrl": "https://www.youtube.com/watch?v=If2zqyEzJHc&t",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-4c3a7e2f91b5754c1bbd09126ddd7d56a79d2b10-1080x1080-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1,
+            "height": 1080,
+            "width": 1080
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAUABQDASIAAhEBAxEB/8QAGAABAAMBAAAAAAAAAAAAAAAAAAQGCAf/xAAkEAABAwMEAgMBAAAAAAAAAAABAgMEAAURBhITIQdRIjFBFf/EABcBAQADAAAAAAAAAAAAAAAAAAMBAgT/xAAbEQADAAMBAQAAAAAAAAAAAAAAAQIEEjERUf/aAAwDAQACEQMRAD8AuutdRvWhqG1H3BqY7wc+7sAfe31motp1lL05cEwHkrlQnQVMKByvP6kn9rPGp79e5b7hvLj6F8pdS2oEBJPqpdx1NMfsdodS+tMtlSiFg94oKw1c6NdGhwof01zpqdKlwHHpDUppSnVEIOOh1ilZVtfkbUsGLxM3N4pKir5HJyaU84SSS8QG5ZPMrDX8Hl2J5AsAKx3XGFOrS2hIUcD6HqlK1V0hcJ7R+ApSlKip/9k="
+        },
+        "url": "https://cdn.sanity.io/images/uaxzdsfa/production/4c3a7e2f91b5754c1bbd09126ddd7d56a79d2b10-1080x1080.jpg"
+      }
+    },
+    "instagramUrl": "https://www.instagram.com/rileygruppo/",
+    "linkedinUrl": "https://www.linkedin.com/in/rileygruppo/",
+    "name": "Riley Gruppo",
+    "order": 1,
+    "role": "Founder of The STANDARD & Former U.S. Army Infantry Officer",
+    "websiteLabel": null,
+    "websiteUrl": "https://rileygruppo.com/"
+  },
+  {
+    "_id": "0acdec48-2991-4fa7-bc42-7a14405adb29",
+    "branch": "air-force",
+    "episodeUrl": "https://www.youtube.com/watch?v=ndX9SkIY7Mc&t=1s",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-6dfb5f64c866b97f8b0e969786bd2d7605ce19b1-1024x1024-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1,
+            "height": 1024,
+            "width": 1024
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAUABQDASIAAhEBAxEB/8QAGQABAQADAQAAAAAAAAAAAAAAAAYCBQcI/8QAKBAAAgEDAgQGAwAAAAAAAAAAAQIDAAQGBREHEjFBExQhMlFxFiJC/8QAFwEBAQEBAAAAAAAAAAAAAAAABAACBf/EAB0RAAICAgMBAAAAAAAAAAAAAAABAgMREiExUWH/2gAMAwEAAhEDEQA/AIxdLd8OSGFQY3lFyi/G49RVbhmPQzaWq2kwt7+VOYyAbtydwvx91zq81K7jxsGaSSBLZQicvUjvWuxrLr6yyC3u4rt44NvDC9QE+qLGlyfwTK3WOH2eizw3x+1ihXyiysyB2eT1JJ60qQtOJsMECx6lqDzTD2uI/wCe1Keo1pc4OY1a3lJnIsnkb8bkPcsBUnYH9oRsPcKUrFfQuzsz1CVxduAxAHQClKVarwtn6f/Z"
+        },
+        "url": "https://cdn.sanity.io/images/uaxzdsfa/production/6dfb5f64c866b97f8b0e969786bd2d7605ce19b1-1024x1024.jpg"
+      }
+    },
+    "instagramUrl": null,
+    "linkedinUrl": "https://www.linkedin.com/in/brittiniewick/",
+    "name": "Brittinie Wick",
+    "order": 2,
+    "role": "Host of the Women Serve Too Podcast | Doctor of Physical Therapy",
+    "websiteLabel": "Brittinie Wick - Personal Website",
+    "websiteUrl": "https://www.brittiniewick.com/"
+  },
+  {
+    "_id": "36533d9f-e0a2-4895-bcb6-4bb0701cf1cb",
+    "branch": "army",
+    "episodeUrl": "https://www.youtube.com/watch?v=tOYIm61Ewl4",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-6e5d4b3c3f39bc627f6b593d43031d3fb33570e5-400x400-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1,
+            "height": 400,
+            "width": 400
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAUABQDASIAAhEBAxEB/8QAGQABAAIDAAAAAAAAAAAAAAAAAAYIAQQH/8QAJhAAAgEEAQIGAwAAAAAAAAAAAQMCAAQFBhEHEhMhIjFBURSxwf/EABYBAQEBAAAAAAAAAAAAAAAAAAMEBf/EAB4RAAIBBAMBAAAAAAAAAAAAAAABAgMREjEhIjJB/9oADAMBAAIRAxEAPwBteSdhdeu7u3l2OlILgR7gny5qNYlzMBe4rKLe4l7Au575ciXNRzqVt67lTsMlcpFbPU3ny5H1WjsLXI1fCM/KjI94mAPkCorPrb6WwxxlcvTrExPCW0geQRzSoLoW7W9xqmPna9r4eGAZg8er5pTqtBcMncGykWdPdsuRB9vGl+6y97HJQlkiVqHEB9c0pSrQbezsvSq4YvVIxieAHT/lKUrLq+2aFNLBH//Z"
+        },
+        "url": "https://cdn.sanity.io/images/uaxzdsfa/production/6e5d4b3c3f39bc627f6b593d43031d3fb33570e5-400x400.jpg"
+      }
+    },
+    "instagramUrl": null,
+    "linkedinUrl": "https://www.linkedin.com/in/ayanaleonardtexas/",
+    "name": "A'Yana Leonard",
+    "order": 3,
+    "role": "Head of Technical Marketing & Engineering",
+    "websiteLabel": null,
+    "websiteUrl": null
+  }
+]

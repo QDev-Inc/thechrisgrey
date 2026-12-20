@@ -383,7 +383,7 @@ describe('Chat Page Integration', () => {
       renderChat();
 
       await vi.waitFor(() => {
-        expect(document.title).toBe("Alti - Altivum's AI Agent | Christian Perez");
+        expect(document.title).toBe("Alti - Christian's AI Agent | Christian Perez");
       });
     });
   });

@@ -136,6 +136,9 @@ describe('isPodcastGuest / isPodcastGuestArray', () => {
     expect(isPodcastGuest(validGuest)).toBe(true);
     expect(isPodcastGuest({ ...validGuest, branch: 'army' })).toBe(true);
   });
+  it('accepts a guest whose branch GROQ projected as null', () => {
+    expect(isPodcastGuest({ ...validGuest, branch: null })).toBe(true);
+  });
   it('rejects an unknown branch value', () => {
     expect(isPodcastGuest({ ...validGuest, branch: 'starfleet' })).toBe(false);
   });

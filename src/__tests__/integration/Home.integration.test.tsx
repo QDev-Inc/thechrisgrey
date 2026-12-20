@@ -43,7 +43,10 @@ describe('Home Page Integration', () => {
       expect(container.querySelector('section video')).toBeNull();
       expect(screen.getAllByText(/founder · green beret · builder/i).length).toBeGreaterThan(0);
       expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
-      expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
+      expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute(
+        'href',
+        '/contact?intent=project',
+      );
     });
 
     it('puts QDEV INC ahead of every other company on the page', () => {
@@ -153,6 +156,20 @@ describe('Home Page Integration', () => {
       renderHome();
       expect(screen.getByRole('link', { name: /listen to the podcast/i })).toHaveAttribute('href', '/podcast');
       expect(screen.getByRole('link', { name: /get the book/i })).toHaveAttribute('href', '/beyond-the-assessment');
+    });
+  });
+
+  describe('Latest band', () => {
+    it('sits between the work index and the FAQ, with build-time links to the newest essay and episode', () => {
+      const { container } = renderHome();
+      const latest = screen.getByRole('region', { name: /new writing & episodes/i });
+      const work = container.querySelector('#work')!;
+      const faq = container.querySelector('[data-aio-faq]')!;
+
+      expect(work.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(latest.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(latest.querySelector('a[href^="/blog/"]')).not.toBeNull();
+      expect(latest.querySelector('a[href="/podcast"]')).not.toBeNull();
     });
   });
 

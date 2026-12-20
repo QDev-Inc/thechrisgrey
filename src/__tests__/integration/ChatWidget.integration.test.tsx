@@ -364,7 +364,7 @@ describe('Chat Widget Integration', () => {
       await waitFor(() => {
         const dialog = screen.getByRole('dialog');
         expect(dialog).toHaveAttribute('aria-modal', 'true');
-        expect(dialog).toHaveAttribute('aria-label', "Alti - Altivum's AI Agent");
+        expect(dialog).toHaveAttribute('aria-label', "Alti - Christian's AI agent");
       });
     });
 
@@ -409,6 +409,56 @@ describe('Chat Widget Integration', () => {
       await waitFor(() => {
         const input = screen.getByRole('textbox', { name: /type a message/i });
         expect(document.activeElement).toBe(input);
+      });
+    });
+
+    describe('on a touch screen', () => {
+      const realMatchMedia = window.matchMedia;
+
+      beforeEach(() => {
+        window.matchMedia = ((query: string) => ({
+          matches: query === '(pointer: coarse)',
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        })) as unknown as typeof window.matchMedia;
+      });
+
+      afterEach(() => {
+        window.matchMedia = realMatchMedia;
+      });
+
+      it('focuses the dialog rather than the input, so no keyboard covers the greeting', async () => {
+        const user = userEvent.setup();
+        renderWidget();
+
+        await user.click(screen.getByRole('button', { name: /open chat/i }));
+
+        const dialog = await screen.findByRole('dialog');
+        await waitFor(() => expect(dialog).toHaveFocus());
+        expect(screen.getByRole('textbox', { name: /type a message/i })).not.toHaveFocus();
+      });
+
+      it('keeps focus inside the dialog when tabbing in either direction from it', async () => {
+        const user = userEvent.setup();
+        renderWidget();
+
+        await user.click(screen.getByRole('button', { name: /open chat/i }));
+        const dialog = await screen.findByRole('dialog');
+        await waitFor(() => expect(dialog).toHaveFocus());
+
+        await user.tab({ shift: true });
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement).not.toBe(dialog);
+
+        dialog.focus();
+        await user.tab();
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement).not.toBe(dialog);
       });
     });
 

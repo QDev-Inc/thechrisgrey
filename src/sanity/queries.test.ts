@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BLOG_LISTING_QUERY, POST_BY_SLUG_QUERY, PODCAST_GUESTS_QUERY } from './queries';
+import { BLOG_LISTING_QUERY, NOT_SCHEDULED, POST_BY_SLUG_QUERY, PODCAST_GUESTS_QUERY } from './queries';
 
 describe('GROQ queries', () => {
   describe('BLOG_LISTING_QUERY', () => {
@@ -18,9 +18,21 @@ describe('GROQ queries', () => {
       expect(BLOG_LISTING_QUERY).toContain('defined(slug.current)');
     });
 
-    it('should order by featured and publishedAt', () => {
-      expect(BLOG_LISTING_QUERY).toContain('isFeatured desc');
-      expect(BLOG_LISTING_QUERY).toContain('publishedAt desc');
+    it('should order newest first, leaving the featured lead slot to the page', () => {
+      // orderBlogListing lifts the most recent featured post; ordering on
+      // `isFeatured desc` here put every featured post ahead of newer writing.
+      expect(BLOG_LISTING_QUERY).toContain('order(publishedAt desc)');
+      expect(BLOG_LISTING_QUERY).not.toContain('isFeatured desc');
+    });
+
+    it('should leave out posts scheduled for a later date, but not undated ones', () => {
+      expect(NOT_SCHEDULED).toBe('!(defined(publishedAt) && publishedAt > now())');
+      expect(BLOG_LISTING_QUERY).toContain(`&& ${NOT_SCHEDULED}`);
+    });
+
+    it('should give every card a reading time, computing one when the author set none', () => {
+      expect(BLOG_LISTING_QUERY).toContain('"readingTime": coalesce(readingTime,');
+      expect(BLOG_LISTING_QUERY).toContain('pt::text(body)');
     });
 
     it('should project essential post fields', () => {
@@ -90,6 +102,58 @@ describe('GROQ queries', () => {
 
     it('should include relatedPosts projection', () => {
       expect(POST_BY_SLUG_QUERY).toContain('relatedPosts');
+    });
+
+    it('should fall back to automatic read-next cards only when none were hand-picked', () => {
+      expect(POST_BY_SLUG_QUERY).toContain('"autoRelated": select(');
+      expect(POST_BY_SLUG_QUERY).toMatch(/count\(relatedPosts\[[^\]]+\]\) > 0 => null/);
+    });
+
+    it('should count and keep only the hand-picked posts the card guard would show', () => {
+      // The automatic picks stand in unless a curated pick survives, and the
+      // survivors are exactly the curated cards the page renders: one curated
+      // post without an excerpt, or one scheduled for later, used to suppress the
+      // automatic picks and then fail the page's guard, leaving no cards at all.
+      const pick = (field: string) => {
+        const start = POST_BY_SLUG_QUERY.indexOf(field);
+        const open = POST_BY_SLUG_QUERY.indexOf('[', start);
+        return POST_BY_SLUG_QUERY.slice(open + 1, POST_BY_SLUG_QUERY.indexOf(']', open)).replace(/\s+/g, ' ');
+      };
+      const curated = pick('"relatedPosts": relatedPosts');
+      expect(pick('count(relatedPosts')).toBe(curated);
+      for (const guard of [
+        'defined(@->slug.current)',
+        '@->publishedAt <= now()',
+        'defined(@->title)',
+        'defined(@->excerpt)',
+        'defined(coalesce(@->category->title, @->category))',
+      ]) {
+        expect(curated).toContain(guard);
+      }
+    });
+
+    it('should keep drafts and scheduled posts out of every read-next and older/newer subquery', () => {
+      // Each subquery over other posts carries both guards.
+      const subqueries = POST_BY_SLUG_QUERY.split('*[').slice(2);
+      expect(subqueries.length).toBeGreaterThanOrEqual(4);
+      for (const field of ['"autoRelated"', '"newerPost"', '"olderPost"']) {
+        const start = POST_BY_SLUG_QUERY.indexOf(field);
+        const body = POST_BY_SLUG_QUERY.slice(start, POST_BY_SLUG_QUERY.indexOf('\n  "', start + field.length));
+        expect(body, field).toContain('!(_id in path("drafts.**"))');
+        expect(body, field).toContain('publishedAt <= now()');
+      }
+    });
+
+    it('should treat a future-dated post as scheduled: not found by slug, and out of its series navigation', () => {
+      const top = POST_BY_SLUG_QUERY.slice(0, POST_BY_SLUG_QUERY.indexOf('][0]'));
+      expect(top).toContain(NOT_SCHEDULED);
+      const series = POST_BY_SLUG_QUERY.slice(POST_BY_SLUG_QUERY.indexOf('"seriesPosts"'));
+      expect(series).toContain(NOT_SCHEDULED);
+    });
+
+    it('should give the older/newer neighbours only to posts outside a series', () => {
+      expect(POST_BY_SLUG_QUERY).toMatch(/"newerPost": select\(\s*defined\(series\) => null/);
+      expect(POST_BY_SLUG_QUERY).toMatch(/"olderPost": select\(\s*defined\(series\) => null/);
     });
 
     it('should include seriesPosts projection', () => {

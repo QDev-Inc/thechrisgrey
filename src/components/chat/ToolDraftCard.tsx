@@ -3,6 +3,7 @@ import { typography } from '../../utils/typography';
 import { useViewTransitionNavigate } from '../../hooks/useViewTransitionNavigate';
 import { isInternalPath, isSafeBlogSlug, isTrustedVideoUrl } from '../../utils/chatLinks';
 import type { DraftAction } from '../../utils/chatEvents';
+import { contactIntentLabel } from '../../data/contactIntents';
 import NewsletterForm from '../NewsletterForm';
 import Icon from '../icons/Icon';
 
@@ -102,14 +103,6 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
   }
 
   if (action.action === 'contact') {
-    const intentLabel: Record<string, string> = {
-      speaking: 'Speaking invitation',
-      podcast: 'Podcast invitation',
-      consulting: 'Consulting inquiry',
-      collaboration: 'Collaboration',
-      media: 'Media / press',
-      general: 'General inquiry',
-    };
     const openContact = () => {
       navigate('/contact', {
         state: { draft: { subject: action.subject, message: action.body, intent: action.intent } },
@@ -124,7 +117,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
       >
         <p className="text-muted flex items-start gap-2 mb-2" style={typography.smallText}>
           <Icon name="draft" className="text-accent text-lg mt-0.5 shrink-0" />
-          <span>{intentLabel[action.intent] || 'Draft message'}</span>
+          <span>{contactIntentLabel(action.intent) ?? 'Draft message'}</span>
         </p>
         <p className="text-ink mb-1" style={typography.bodyText}>
           {action.subject}

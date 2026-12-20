@@ -60,8 +60,21 @@ export interface SanityPost {
   tags?: SanityTag[];
   series?: SanitySeries;
   seriesOrder?: number;
-  relatedPosts?: SanityPostPreview[];
+  /** Hand-picked in Studio. A reference to a deleted post arrives as null. */
+  relatedPosts?: (SanityPostPreview | null)[] | null;
+  /** Read-next fallback when nothing was hand-picked: same category, then newest. */
+  autoRelated?: SanityPostPreview[] | null;
+  /** Chronological neighbours; null for a post in a series, or at either end. */
+  newerPost?: SanityPostLink | null;
+  olderPost?: SanityPostLink | null;
   seriesPosts?: SanitySeriesPost[];
+}
+
+/** Another post, by title, for the Older/Newer links under an article. */
+export interface SanityPostLink {
+  _id: string;
+  title: string;
+  slug: { current: string };
 }
 
 export interface SanitySeriesPost {

@@ -1,6 +1,13 @@
 export const SITE_ORIGIN = "https://thechrisgrey.com";
 
-export const BLOG_SEARCH_QUERY = `*[_type == "post" && defined(slug.current) && (
+/**
+ * A post dated in the future is scheduled, not published: the site shows it
+ * nowhere until its date (NOT_SCHEDULED in src/sanity/queries.ts, which a test
+ * holds this copy to), so Alti must not find, cite or link it either.
+ */
+export const NOT_SCHEDULED = "!(defined(publishedAt) && publishedAt > now())";
+
+export const BLOG_SEARCH_QUERY = `*[_type == "post" && defined(slug.current) && ${NOT_SCHEDULED} && (
   title match $q ||
   excerpt match $q ||
   pt::text(body) match $q ||
@@ -16,14 +23,14 @@ export const BLOG_SEARCH_QUERY = `*[_type == "post" && defined(slug.current) && 
   publishedAt
 }`;
 
-export const BLOG_CITE_QUERY = `*[_type == "post" && slug.current == $slug][0]{
+export const BLOG_CITE_QUERY = `*[_type == "post" && slug.current == $slug && ${NOT_SCHEDULED}][0]{
   title,
   excerpt,
   "slug": slug.current,
   publishedAt
 }`;
 
-export const BLOG_FULL_POST_QUERY = `*[_type == "post" && slug.current == $slug][0]{
+export const BLOG_FULL_POST_QUERY = `*[_type == "post" && slug.current == $slug && ${NOT_SCHEDULED}][0]{
   title,
   excerpt,
   "slug": slug.current,

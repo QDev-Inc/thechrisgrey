@@ -103,8 +103,8 @@ const ChatContent = () => {
       data-lenis-prevent
     >
       <SEO
-        title="Alti - Altivum's AI Agent"
-        description="Meet Alti, Altivum's AI agent. Have a conversation about Christian Perez's journey from Green Beret to tech founder, Altivum Inc, The Vector Podcast, and more."
+        title="Alti - Christian's AI Agent"
+        description="Meet Alti, Christian's AI agent. Have a conversation about Christian Perez's journey from Green Beret to tech founder, Altivum Inc, The Vector Podcast, and more."
         keywords="Alti, AI agent, Christian Perez, conversation, Altivum, veteran entrepreneur"
         url="https://thechrisgrey.com/chat"
         breadcrumbs={breadcrumbs}
@@ -124,7 +124,7 @@ const ChatContent = () => {
                 Alti<sup className="ml-1 align-super text-[0.22em] tracking-normal text-accent">TM</sup>
               </h1>
               <p className="max-w-[26em] text-muted md:pb-1" style={typography.smallText}>
-                Ask me anything about Christian, Altivum, the podcast, or his book.
+                Ask me anything about Christian, his work, the podcast, or his book.
               </p>
             </div>
           </div>

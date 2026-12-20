@@ -361,3 +361,14 @@ describe('WorkIndex row thumbnails', () => {
     expect(html).not.toContain('data-enter');
   });
 });
+
+describe('WorkIndex navigation badges', () => {
+  it('marks the Blueprint row "Soon", as the menus do, and no other row', () => {
+    const { container } = renderIndex();
+
+    expect(row(/thechrisgrey blueprint/i)).toHaveAccessibleName(/thechrisgrey blueprint architect \(coming soon\)/i);
+    const badges = [...container.querySelectorAll('li a p > span')].filter((el) => el.textContent?.includes('Soon'));
+    expect(badges).toHaveLength(1);
+    expect(badges[0].closest('a')).toHaveAttribute('href', '/blueprint');
+  });
+});

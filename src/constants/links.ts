@@ -45,3 +45,16 @@ export const SOCIAL_LINKS = {
 } as const;
 
 export type SocialLinkKey = keyof typeof SOCIAL_LINKS;
+
+/**
+ * The profiles the site footer's Connect column lists, in order, as keys into
+ * SOCIAL_LINKS so a changed URL reaches the footer too. LinkedIn and Instagram
+ * are the two the homepage shows; YouTube is the channel /links lists.
+ */
+export const FOOTER_SOCIALS: readonly { readonly label: string; readonly key: SocialLinkKey }[] = [
+  { label: 'LinkedIn', key: 'linkedin' },
+  { label: 'Instagram', key: 'instagram' },
+  { label: 'YouTube', key: 'altivumYouTube' },
+  { label: 'GitHub', key: 'github' },
+  { label: 'X (Twitter)', key: 'twitter' },
+];

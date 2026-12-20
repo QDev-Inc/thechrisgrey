@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { formatDate, formatDateShort } from './dateFormatter';
+import { formatDate, formatDateShort, formatPublishedDate, PUBLISHING_TIME_ZONE } from './dateFormatter';
 
 // The off-by-one bug only manifests in negative-offset (e.g. US) timezones, so
 // pin a deterministic one for this suite. Runtime reassignment of process.env.TZ
@@ -183,5 +183,37 @@ describe('dateFormatter — timezone-safe bare dates (regression)', () => {
     // A real instant: 18:30Z is 10:30 local in LA — same calendar day. The fix
     // must NOT force full timestamps to UTC; this documents that boundary.
     expect(formatDate('2026-01-10T18:30:00Z')).toBe('January 10, 2026');
+  });
+});
+
+describe('formatPublishedDate — the same date on every machine', () => {
+  // 01:57 UTC on 21 June is the evening of 20 June where the author publishes.
+  const LATE_EVENING_POST = '2026-06-21T01:57:37.880Z';
+
+  it.each(['UTC', 'America/Los_Angeles', 'Asia/Tokyo', 'Europe/London'])(
+    'prints the publishing-zone calendar day when the machine is in %s',
+    (zone) => {
+      const previous = process.env.TZ;
+      process.env.TZ = zone;
+      try {
+        expect(formatPublishedDate(LATE_EVENING_POST)).toBe('June 20, 2026');
+        expect(formatPublishedDate('2026-07-13T20:41:36.424Z')).toBe('July 13, 2026');
+      } finally {
+        process.env.TZ = previous;
+      }
+    },
+  );
+
+  it('prints a bare calendar date unchanged in any zone', () => {
+    const previous = process.env.TZ;
+    for (const zone of ['UTC', 'Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+      process.env.TZ = zone;
+      expect(formatPublishedDate('2026-02-20')).toBe('February 20, 2026');
+    }
+    process.env.TZ = previous;
+  });
+
+  it('reads timestamps in America/Chicago', () => {
+    expect(PUBLISHING_TIME_ZONE).toBe('America/Chicago');
   });
 });

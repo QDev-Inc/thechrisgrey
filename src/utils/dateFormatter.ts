@@ -46,3 +46,44 @@ export const formatDateShort = (dateString: string): string => {
     year: 'numeric',
   });
 };
+
+/**
+ * The time zone a blog post's date is read in: where the author publishes from
+ * (Clarksville, Tennessee). Fixed, not the visitor's, for two reasons:
+ *
+ * - The /blog index and the homepage are hydrated from prerendered markup, and
+ *   hydration needs the visitor's first render to print exactly what the build
+ *   printed. A post published at 01:57 UTC on 21 June was "June 21" in the
+ *   build's zone and "June 20" in any American visitor's.
+ * - A post's date is the day it went out where it was written. The card, the
+ *   article and the homepage now all agree on it for every reader.
+ */
+export const PUBLISHING_TIME_ZONE = 'America/Chicago';
+
+const PUBLISHED_DATE = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: PUBLISHING_TIME_ZONE,
+});
+
+/**
+ * Format a publication date (e.g. "June 20, 2026") the same way on every
+ * machine. A full timestamp is read in PUBLISHING_TIME_ZONE; a bare
+ * `YYYY-MM-DD` (podcast episodes) is already a calendar date and is printed
+ * as-is. Use this, not formatDate, for anything rendered in prerendered
+ * markup that hydrates.
+ */
+export const formatPublishedDate = (dateString: string): string => {
+  if (BARE_DATE.test(dateString)) {
+    const [year, month, day] = dateString.split('-').map(Number);
+    // Noon UTC formatted in UTC: the calendar date itself, independent of any zone.
+    return new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+  return PUBLISHED_DATE.format(new Date(dateString));
+};

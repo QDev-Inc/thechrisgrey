@@ -1364,6 +1364,83 @@ describe('useChatEngine', () => {
       return { promise, open };
     }
 
+    /** A phone-sized transcript at its top: the greeting fits, the starter chips run below the fold. */
+    function coldScroller(): FakeScroller {
+      return { scrollHeight: 1630, scrollTop: 0, clientHeight: 543, scrollTo: vi.fn() } as unknown as FakeScroller;
+    }
+
+    /** Mounts the engine with the scroller attached before its first effect, as a rendered surface is. */
+    function renderWithScroller(el: FakeScroller) {
+      return renderHook(() => {
+        const engine = useChatEngine();
+        engine.messagesContainerRef.current = el;
+        return engine;
+      });
+    }
+
+    it('opens a cold start at the top, so the capability intro and greeting are in view', () => {
+      const el = coldScroller();
+      renderWithScroller(el);
+
+      expect(el.scrollTo).not.toHaveBeenCalled();
+      expect(el.scrollTop).toBe(0);
+    });
+
+    it('jumps to the bottom on the first message sent from the top of a cold start', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          body: { getReader: () => ({ read: vi.fn().mockResolvedValue({ done: true, value: undefined }) }) },
+        }),
+      );
+      const el = coldScroller();
+      const { result } = renderWithScroller(el);
+
+      await act(async () => {
+        await result.current.handleSend('hi');
+      });
+
+      expect(el.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: el.scrollHeight }));
+    });
+
+    it('keeps a restored conversation with a user turn at the bottom', () => {
+      const stored: Message[] = [
+        { ...initialWelcomeMessage },
+        { id: 'user-1', role: 'user', content: 'Earlier question', timestamp: new Date() },
+        { id: 'assistant-1', role: 'assistant', content: 'Earlier answer', timestamp: new Date() },
+      ];
+      window.sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(stored));
+      const el = coldScroller();
+      renderWithScroller(el);
+
+      expect(el.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: el.scrollHeight }));
+    });
+
+    it('returns a cleared conversation to the top', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          body: { getReader: () => ({ read: vi.fn().mockResolvedValue({ done: true, value: undefined }) }) },
+        }),
+      );
+      const el = coldScroller();
+      const { result } = renderWithScroller(el);
+      await act(async () => {
+        await result.current.handleSend('hi');
+      });
+      el.scrollTop = el.scrollHeight - el.clientHeight;
+      el.scrollTo.mockClear();
+
+      act(() => {
+        result.current.handleClearConversation();
+      });
+
+      expect(el.scrollTo).toHaveBeenCalledTimes(1);
+      expect(el.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+    });
+
     it('stops following the stream when the visitor scrolls up, and resumes at the bottom', async () => {
       const encoder = new TextEncoder();
       const gates = [gate(), gate()];

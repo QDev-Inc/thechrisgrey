@@ -69,8 +69,11 @@ export const STATIC_ROUTES = staticPages.map((page) => page.url);
  * crawl, RSS feed) composes its projection onto the SAME set rather than
  * re-declaring the filter. Drift here silently ships a feed and a sitemap that
  * disagree about which posts exist, which is what VAL-SEO-009 exists to catch.
+ * A post dated in the future is scheduled and stays out of all three until its
+ * date: the guard is NOT_SCHEDULED in src/sanity/queries.ts, whose test holds
+ * this copy to it.
  */
-export const BLOG_POSTS_FILTER = `*[_type == "post" && defined(slug.current)] | order(publishedAt desc)`;
+export const BLOG_POSTS_FILTER = `*[_type == "post" && defined(slug.current) && !(defined(publishedAt) && publishedAt > now())] | order(publishedAt desc)`;
 
 /**
  * GROQ projection for every published blog slug, shared with

@@ -17,6 +17,7 @@ import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/Edit
 import { Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY, PAGE_HERO_MEDIA_SIZES, SUPPORTING_IMAGERY } from '../data/imagery';
+import { contactHref } from '../data/contactIntents';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -448,7 +449,7 @@ const Altivum = () => {
                 className="text-lg transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
               />
             </a>
-            <ViewTransitionLink to="/contact" className={`${BUTTON_OUTLINE} group justify-between`}>
+            <ViewTransitionLink to={contactHref('consulting')} className={`${BUTTON_OUTLINE} group justify-between`}>
               Get in Touch
               <Icon
                 name="arrow_forward"

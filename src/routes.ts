@@ -27,6 +27,7 @@
 
 import { matchPath } from 'react-router-dom';
 import type { PageImporter } from './utils/lazyPage';
+import { SOCIAL_LINKS } from './constants/links';
 
 /**
  * The band a page's first section is painted in, when the fixed navigation
@@ -384,8 +385,20 @@ export function isFullscreenPath(pathname: string): boolean {
   return ROUTES.some((r) => r.fullscreen === true && matchPath(r.path, pathname) !== null);
 }
 
-/** A single header-nav / About-dropdown entry. */
-export interface NavigationItem {
+/**
+ * A short marker shown beside a navigation entry wherever the entry is listed
+ * (the About dropdown, the mobile sheet, the footer and the homepage work
+ * index). `'Soon'` marks a page that is live but not yet open to everyone.
+ */
+export type NavigationBadge = 'Soon';
+
+/** What a badge says aloud: the visible word alone is too terse out of context. */
+export const NAVIGATION_BADGE_SPOKEN: Readonly<Record<NavigationBadge, string>> = {
+  Soon: 'coming soon',
+};
+
+/** A header-nav / About-dropdown entry that opens a page on this site. */
+export interface InternalNavigationItem {
   /** Must be a real `ROUTES` path (or Home `'/'`). Enforced by `routes.test.ts`. */
   path: string;
   /**
@@ -396,33 +409,67 @@ export interface NavigationItem {
    * the PATHS stay in sync with `ROUTES`, not the labels.
    */
   label: string;
+  badge?: NavigationBadge;
 }
 
 /**
- * Canonical navigation surface — the single source of truth for the header nav
- * and the About dropdown. `Navigation.tsx` renders straight from this instead of
- * hardcoding its own arrays, and `routes.test.ts` drift-checks that every path
- * here is a real route and that no `ROUTES` entry silently falls out of the menu.
+ * A navigation entry that leaves the site. It opens in a new tab with a
+ * `north_east` arrow, as every outbound link on the site does.
+ */
+export interface ExternalNavigationItem {
+  href: string;
+  label: string;
+}
+
+export type NavigationItem = InternalNavigationItem | ExternalNavigationItem;
+
+export const isExternalNavigationItem = (item: NavigationItem): item is ExternalNavigationItem => 'href' in item;
+
+/**
+ * Canonical navigation surface — the single source of truth for the header nav,
+ * the About dropdown and the footer's columns. `Navigation.tsx` and `Footer.tsx`
+ * render straight from this instead of hardcoding their own arrays, and
+ * `routes.test.ts` drift-checks that every path here is a real route and that no
+ * `ROUTES` entry silently falls out of the menu.
+ *
+ * The Vector Podcast is top level (media, not biography). QDEV INC, the company
+ * the homepage leads with, is top level too, as the last entry and the only one
+ * that leaves the site. Every surface lists `mainNav` before the About entries,
+ * so QDEV INC comes before Altivum wherever both appear, as it does on the
+ * homepage.
  */
 export const NAVIGATION_CONFIG: {
   readonly mainNav: readonly NavigationItem[];
-  readonly aboutDropdown: readonly NavigationItem[];
+  readonly aboutDropdown: readonly InternalNavigationItem[];
 } = {
   mainNav: [
     { path: HOME_CONTEXT.path, label: 'Home' },
+    { path: '/podcast', label: 'Podcast' },
     { path: '/blog', label: 'Blog' },
     { path: '/chat', label: 'Alti' },
     { path: '/links', label: 'Links' },
     { path: '/contact', label: 'Contact' },
+    { href: SOCIAL_LINKS.qdev, label: 'QDEV INC' },
   ],
   aboutDropdown: [
     { path: '/about', label: 'Personal Biography' },
     { path: '/altivum', label: 'Altivum Inc' },
     { path: '/foundation', label: 'The Altivum Foundation' },
-    { path: '/podcast', label: 'The Vector Podcast' },
     { path: '/beyond-the-assessment', label: 'Beyond the Assessment' },
     { path: '/aws', label: 'Amazon Web Services' },
     { path: '/claude', label: 'Claude' },
-    { path: '/blueprint', label: 'thechrisgrey Blueprint' },
+    { path: '/blueprint', label: 'thechrisgrey Blueprint', badge: 'Soon' },
   ],
 } as const;
+
+/**
+ * The badge the navigation shows for `path`, if any, so a page listed outside
+ * the nav (the homepage work index) marks it the same way.
+ */
+export function navigationBadgeForPath(path: string): NavigationBadge | undefined {
+  const items = [...NAVIGATION_CONFIG.mainNav, ...NAVIGATION_CONFIG.aboutDropdown];
+  for (const item of items) {
+    if (!isExternalNavigationItem(item) && item.path === path) return item.badge;
+  }
+  return undefined;
+}

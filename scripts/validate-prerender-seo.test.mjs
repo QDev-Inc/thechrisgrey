@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   aeoViolations,
+  blogListingLinkViolations,
+  mainContent,
   prerenderChunkViolations,
   schemaViolations,
   seoMetaViolations,
@@ -608,5 +610,52 @@ describe('prerenderChunkViolations', () => {
     expect(prerenderChunkViolations(['index-Ab12.js'], [{ file: 'dist/index.html', html: head('') }])).toEqual([
       expect.stringMatching(/no renderStatic chunk/),
     ]);
+  });
+});
+
+describe('blogListingLinkViolations', () => {
+  const page = (main, outside = '') =>
+    `<!doctype html><html><head></head><body><div id="root"><nav>${outside}</nav><main id="main-content">${main}</main></div></body></html>`;
+  const card = (slug) => `<article><h3><a href="/blog/${slug}">Title</a></h3></article>`;
+
+  it('passes when <main> links to every build-time post', () => {
+    expect(blogListingLinkViolations(page(card('a') + card('b')), ['a', 'b'])).toEqual([]);
+  });
+
+  it('flags a listing that rendered no cards (a loading skeleton or an error state)', () => {
+    const [violation] = blogListingLinkViolations(page('<div class="animate-pulse"></div>'), ['a', 'b']);
+    expect(violation).toMatch(/^2 of 2 build-time posts have no card link in <main>: a, b$/);
+  });
+
+  it('does not count links outside <main>', () => {
+    expect(blogListingLinkViolations(page(card('a'), card('b')), ['a', 'b'])).toEqual([
+      '1 of 2 build-time posts have no card link in <main>: b',
+    ]);
+  });
+
+  it('does not take a filtered or tag link for the post itself', () => {
+    expect(
+      blogListingLinkViolations(page('<a href="/blog/a?tag=x">x</a><a href="/blog/a/">y</a>'), ['a']),
+    ).toHaveLength(1);
+  });
+
+  it('lists at most five missing slugs', () => {
+    const slugs = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    expect(blogListingLinkViolations(page(''), slugs)[0]).toMatch(/: a, b, c, d, e, \.\.\.$/);
+  });
+
+  it('flags a page without a <main> landmark', () => {
+    expect(blogListingLinkViolations('<html><body></body></html>', ['a'])).toEqual([
+      'no <main> landmark, so no post cards',
+    ]);
+  });
+
+  it('asserts nothing when the build-time listing is empty', () => {
+    expect(blogListingLinkViolations('<html></html>', [])).toEqual([]);
+  });
+
+  it('reads the content of the main landmark', () => {
+    expect(mainContent(page('<p>x</p>'))).toBe('<p>x</p>');
+    expect(mainContent('<div></div>')).toBeNull();
   });
 });

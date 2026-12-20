@@ -95,7 +95,7 @@ export const initialWelcomeMessage: Message = {
   id: 'welcome',
   role: 'assistant',
   content:
-    "Hey there, I'm Alti\u2122, Altivum's official AI Agent and friend of Christian's. Feel free to ask about his background, Altivum\u00AE Inc, The Vector Podcast, or his book \"Beyond the Assessment.\" What would you like to know?",
+    'Hey there, I\'m Alti\u2122, Christian\'s AI agent. Feel free to ask about his background, Altivum\u00AE Inc, The Vector Podcast, or his book "Beyond the Assessment." What would you like to know?',
   timestamp: new Date(),
 };
 
@@ -262,6 +262,19 @@ export function useChatEngine(pageContext?: PageContext, options?: ChatEngineOpt
     lastScrollHeightRef.current = el.scrollHeight;
     const driftBeforeUpdate = el.scrollHeight - el.scrollTop - el.clientHeight - grew;
 
+    // Until the visitor has said something (a cold start, or a cleared
+    // conversation), the transcript reads from its top: on /chat the
+    // capability intro sits above the greeting, and on a phone the bottom of a
+    // fresh transcript is only the starter chips, with both scrolled away.
+    // Re-arm following so the first user turn that lands (a send, or a stored
+    // conversation that the first hydrating render had not shown yet) jumps
+    // to the bottom however far the visitor is from it.
+    if (!hasUserMessages) {
+      forceScrollRef.current = true;
+      if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+
     // A new user turn re-arms following even if the visitor had scrolled away:
     // they just spoke, so they want to see the reply.
     const forced = forceScrollRef.current;
@@ -277,7 +290,7 @@ export function useChatEngine(pageContext?: PageContext, options?: ChatEngineOpt
       // project's single gate for that).
       behavior: isStreaming || isMotionDisabled() ? 'auto' : 'smooth',
     });
-  }, [messages, isTyping, isStreaming]);
+  }, [messages, isTyping, isStreaming, hasUserMessages]);
 
   const handleSend = useCallback(
     async (content: string) => {

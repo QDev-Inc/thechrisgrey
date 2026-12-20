@@ -24,7 +24,7 @@ Streaming Lambda for the Alti chat widget. Orchestrates HMAC verification, rate 
 | Tool                            | Enabled when              | Description                                                                                                                       |
 | ------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `navigate_to`                   | always                    | Suggests a whitelisted route; emits `draft_action{action:"navigate"}`                                                             |
-| `draft_message`                 | always                    | Drafts a contact form prefill (speaking, podcast, consulting, collaboration, media, general)                                      |
+| `draft_message`                 | always                    | Drafts a contact form prefill (project, speaking, podcast, consulting, collaboration, media, general)                             |
 | `draft_newsletter_subscription` | always                    | Suggests newsletter subscription; emits `draft_action{action:"newsletter"}`                                                       |
 | `cite_blog_passage`             | `sanityClient` configured | Fetches a specific blog post by slug and emits a citation card                                                                    |
 | `search_blog`                   | `sanityClient` configured | Searches posts by keyword across title/excerpt/body/tags; emits `draft_action{action:"blog_search_results"}` with up to 5 matches |

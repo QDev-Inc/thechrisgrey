@@ -40,9 +40,10 @@ const SYSTEM_FIELDS = new Set(['_id', '_type', '_key', '_ref', '_rev', '_created
 /**
  * Aliases computed by the query rather than stored on the document, so they have
  * no schema field to match. `seriesPosts` is a `select()` subquery over sibling
- * posts.
+ * posts; `autoRelated`, `newerPost` and `olderPost` are the read-next and
+ * chronological-neighbour subqueries over other posts.
  */
-const COMPUTED_PROJECTIONS = new Set(['seriesPosts']);
+const COMPUTED_PROJECTIONS = new Set(['seriesPosts', 'autoRelated', 'newerPost', 'olderPost']);
 
 /** The `{...}` projection body that follows `marker`, with balanced braces. */
 function projectionAfter(query: string, marker: string): string {
@@ -100,7 +101,7 @@ function projectedFieldsInQuery(query: string, marker: string): string[] {
 }
 
 /** Where each query's document-level projection begins. */
-const LISTING_POSTS_MARKER = '| order(isFeatured desc, publishedAt desc)';
+const LISTING_POSTS_MARKER = '| order(publishedAt desc)';
 const POST_DETAIL_MARKER = '][0]';
 const PODCAST_GUESTS_MARKER = '| order(order asc)';
 

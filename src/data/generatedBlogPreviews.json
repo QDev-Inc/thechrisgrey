@@ -1,74 +1,1036 @@
 [
   {
-    "title": "Control the Controllable. Influence the Variables.",
-    "slug": "control-the-controllable-influence-the-variables"
+    "_id": "df3d07f3-04b4-4195-8e20-f405ebd11e0e",
+    "category": "Opionion",
+    "excerpt": "One stray question can teach your AI the wrong thing about you. Why incognito mode matters, and how to protect your context.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-b1cbc5d96140bf517ff93454c9541ff88541f7a6-1376x768-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7916666666666667,
+            "height": 768,
+            "width": 1376
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAIAAADwazoUAAAACXBIWXMAAC4jAAAuIwF4pT92AAACXElEQVR4nCWS60sUURiHz8yZc+bMOWdmztxnd3acvY3r7rpe2tQMIq9Zoay5laVGYSHUBykQxPoQUUEkIgn1RSJDu0CfgiKE6G+LVXg//eDh5X1+LwCyDCCWkCZhJqu6TAVkNuS2wl0sAiwyyPAV7nRCZstEl5AGIAYyBLIEgAwlRZVVDqlQuI1MX3Ui4sXEzWmdiYkTYREgw0eGD5klqUxCBEDU4QFEkkKgZmLTxyIkTsSjVBT7nMoZrzbsVJpGUmVhgTg51coiw4NMQGrKKpMRAYiZCjVV4dOTVTTIi0IjOjtZn783vLoxuLxeGpv3u5tGtsz8hNhZbPqq6SMmIOFAc7LECjUnYkFiRKnI173aSHV2ZfrpTmv709zr/Yn1F/Xx+aA8YEQpC/KaExErRNyRVQ4Qt7DhEivDwrxd6PUqzbg5PnL3ycLO5+t73xbf/1je+zLxYKMwNOmU+0VXDwsSVZzCOpAwhVQQK6NHZatY99L+8rmZmccvV/Z/3v74a+Xw+P7hn9nNNz1jLb/SFF1VHhawCCEVEmZAQlShFnVjM66IfM0t99en2u1XH1a//1s6+rt4cHzn4Pe15+8al264pT4eFqkbqyKAmiEpBMiIIm5TL+aZopFL7VJf91R7avNta/fr3O63uZ2jhd2jq1vb1em2XeztOLNCpLsKNTuFSQo5sd1xprkxz5bc6lD+Yqtx8+HI2rPRta3m0qPqlVvZgQtmUqP+ycG6A7VTGGJZZYjb2HCR4RE7Q/3EiHv8xvmu0ctRc8JJB82kZiY1PZtqTg6bnYeTVB0g9T+ZUl0DFyHClwAAAABJRU5ErkJggg=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/b1cbc5d96140bf517ff93454c9541ff88541f7a6-1376x768.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-07-13T20:41:36.424Z",
+    "readingTime": 3,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-incognito-button-should-be-more-prominent"
+    },
+    "tags": [
+      {
+        "_id": "30189e6a-23c2-4854-944e-843942f7bb34",
+        "slug": {
+          "_type": "slug",
+          "current": "artificial-intelligence"
+        },
+        "title": "Artificial Intelligence"
+      },
+      {
+        "_id": "dd6bc15e-0f82-4006-9ac3-0eaae56ca599",
+        "slug": {
+          "_type": "slug",
+          "current": "prompt-engineering"
+        },
+        "title": "Prompt Engineering"
+      }
+    ],
+    "title": "The Incognito Button Should Be More Prominent"
   },
   {
-    "title": "From Keating to Coding",
-    "slug": "from-keating-to-coding"
+    "_id": "08f9246f-2a5a-455a-aa0f-bf41f46e0cec",
+    "category": "Opionion",
+    "excerpt": "If frontier capability remains a subscription enjoyed by the few, and if local models are legislated out of existence to keep it that way, the democratizing force will not come from Silicon Valley.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-c53d60520f56796d6b9a89b0a08e0bb5fdd5c121-1200x675-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7777777777777777,
+            "height": 675,
+            "width": 1200
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAIAAADwazoUAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACYklEQVR4nB3CW1eaAAAAYH71Xva07aXTqtPW1mrdzCzdwrykIOCFmyBXQVREQRA0RRTJSzt72zn7zgdcPIEJuJAlqiWujgksJrJVmccVsSJzBYYEa+UkWrqDoVjx+Q6GUmXsHkOui/nzfOZ7BgSus09JBHqm8bLAVmWOVEW2ozAdBVeEIkM+VrAUWkqhpSSG/I/G4eJZJn2cethPxIF4If8bQyCGxJs805ZFQ1MsXTI0ShHKAgs3aIihoAZdZKkcTYC1ShwqnqXBo/vEXuwGAMtIgcJrUoPXVdXSdc/seVaz16JEptGWBaPN6S22q9KaXGsKCM9myNo9Al/msqfgI1DhGVoVJUPrOP3+2Hbm3mjuyW2xXIOlttSf2L3xsDMatGxDNruc3iJUCeGZLFlLoQggG5pm9fqeZc9cL5j40Xwe+aJAppPXnEBNltNxOHOC8dB3BxOnOzIVU+f1FqGIKMcC1tRxfHe8mExXs2AdRG9RtFnyTDVx8ZVhqsE6CHcr/zV4CX03eLFeRoY71CxDMjqNtgoE6yDYLJabZbgLX/9E27+b9S7kmUr8/AtNVfyVH7wG82g+W829YDqcun3PbtsDZdCTeh1gsVmE22W4DVfbMNqtordoEfk0Xro8OaiU4YHTNyzdntiuP7Ymju6Y6qAndjW2pdBNCbBc0/Yse2wNXXPompZrGoNOIZs63vuYBh9wEoPgLM0SkibzikDxDEpU8ygMFnK/chmgIdQFkeGEOstRdZaoMzhBYLeXp5/ev7s4+3p7dXq49yF28zNXzGTy6dRj8ip2dfLj28Hx4f7R538XYgZBXydd7AAAAABJRU5ErkJggg=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/c53d60520f56796d6b9a89b0a08e0bb5fdd5c121-1200x675.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-06-29T21:33:26.120Z",
+    "readingTime": 5,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-modern-caste-system"
+    },
+    "tags": [
+      {
+        "_id": "30189e6a-23c2-4854-944e-843942f7bb34",
+        "slug": {
+          "_type": "slug",
+          "current": "artificial-intelligence"
+        },
+        "title": "Artificial Intelligence"
+      }
+    ],
+    "title": "The Modern Caste System"
   },
   {
-    "title": "The Incognito Button Should Be More Prominent",
-    "slug": "the-incognito-button-should-be-more-prominent"
+    "_id": "67bd172e-e39e-43d1-ba23-838089056b34",
+    "category": "Quantum Technology",
+    "excerpt": "What makes a quantum computer effective is how many operations a machine can run before its answer dissolves into noise. That limit is set by fault tolerance, and it is the problem that research in quantum computing is continuously trying to solve.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-fdce0ecec7ae2ae001c25b8f68e69e3f7ef266e5-1200x675-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7777777777777777,
+            "height": 675,
+            "width": 1200
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAIAAADwazoUAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACLElEQVR4nB2R227aMABA87iHqVLVaVNpq1KgJCkJSezYjm8BJ84VKCThUmirVWz//w0T+4AjHZ1j3NjurRv0QWhFhJfx+lhvv9r9eXf4s9udt91Xtzt3+3PX/m7Xp6VaqgknfQDunOkve2LcvHg9Hw4wmc54usmbz0393pbHpn5v61NTHZvqtClPm+LYvH405bYCSTzAuOeDn45nPPhggPGI0slcztZFsX9l61W0WsTNMu1WabeKmyVbL8jrQnWrpKm9RA0p6yP84APDiZAfU1uwMRe40HxZenmO67LsyvZQdW913VXzdQXKAtUFrQs7jp8Zc3hko9CAgmDFnJiPOQ+zhJTa1Zovsu6Qf30U58/i8FbUXY6rLCyyqMosIS3OoKRTggwkMFHUjbnJxX84nepELvRul51P2d/3/HjIlm0WVWlYaFpeYJPRUNIpRgYWOFLUlRftMEtwoSdJwiq9afVpn34c9LbT5VqHeRrolBTaFHLMaBhTnyAj4DiIqcXYiAmgE5il5kxN00QUSlUqqZUsFcnVRClXKaiTMZfDiLqcOgQZTwA+QvSIyIgJL01Amppi9sxjW0ibC5sLi0tLyGcmndk8SJOxkPeQ3AfhvQcvn384wR3Al4bzuTubjyM2InSI6RMkT5AMUTTCdIgim4upmptC3Abh9Yt/ZU6N72PneuL3QGjSyJHcitgAkj5EDx7sOaDngnsP9gHqAzTC0URyi9PbAF5Z3reh8w+oBplvnOU61wAAAABJRU5ErkJggg=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/fdce0ecec7ae2ae001c25b8f68e69e3f7ef266e5-1200x675.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-06-21T01:57:37.880Z",
+    "readingTime": 6,
+    "series": {
+      "_id": "da772d55-e97a-4e51-accb-3327bddfd6cc",
+      "description": null,
+      "slug": {
+        "_type": "slug",
+        "current": "quantum-computing-on-aws"
+      },
+      "title": "Quantum Computing on AWS"
+    },
+    "seriesOrder": 3,
+    "slug": {
+      "_type": "slug",
+      "current": "fault-tolerance-quantum-s-hardest-problem-has-an-end-date"
+    },
+    "tags": [
+      {
+        "_id": "ed47d983-80fc-4e5c-ba59-c07463f38e7a",
+        "slug": {
+          "_type": "slug",
+          "current": "quantum-computing"
+        },
+        "title": "Quantum Computing"
+      },
+      {
+        "_id": "6fd20bbb-4bf5-4f1b-804f-13eeeba1fd9b",
+        "slug": {
+          "_type": "slug",
+          "current": "amazon-braket"
+        },
+        "title": "Amazon Braket"
+      }
+    ],
+    "title": "Fault Tolerance: Quantum's Hardest Problem Has an End-Date"
   },
   {
-    "title": "The Modern Caste System",
-    "slug": "the-modern-caste-system"
+    "_id": "c52c9364-0572-4735-8422-ecbffaeb7d0d",
+    "category": "Quantum Technology",
+    "excerpt": "You have provisioned a lot of infrastructure. From S3 buckets, to Lambda functions, and SageMaker endpoints. But there is a service in your console, that can connect to a machine cooled to near absolute zero, or a cloud of atoms held in place by lasers. I'm talking about Amazon Braket.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-3fd94ca4491a92e4ee03665d1c3dd1309d148188-1200x675-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7777777777777777,
+            "height": 675,
+            "width": 1200
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAIAAADwazoUAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACk0lEQVR4nDXLWVMSAQAA4P01vfTSQ9M0UxrVZA0mFSByiQYi17Isy7Isy43hxcokWIioQBxy3yKNOSIJEgKCHP2dnvreP+BiX9CIQK04chMF21FZLwEO89pxWT8qEcMiMSzqh0V8VCIGefwuo+mlkNsk0j5RNkPLl99oQCMku01jvTzRzej6We2oiE8qlr8/7ZOqbVyxjE7N44p5cmYdnVruC0Q/i3XSaDuJtKKyxhEfuInIOxlsUDYPSqZhyTA+NU3ObIOS+U8Kq4ehWkjRPIEHReOoYr0vGnoZbTuuuInKmhHZdXAVqB2JWnG4lyf6RVO/YBgUiH7B8DuiSm6z/MRbr/ZlZI1W/wH1C8a7HNFOIs2w6DrAvTpe+uUXA1UP9yoobSU0nYyul9N3s3g3i9dCyoCVtil58kX0yIu9Pj+UdjL6dhqvRdSVQ1H5gJ3z8tK7AqBA0s99wloIbMaRbk7fzRm6OaIRR2ObCyT4zKl4GrTMXQbBdlrfSOLpAOryQA63fIv87LXSgJhjtuzmnPkk1YCqkdT9z9rENtcFTbugqdg6sx6GWym8GkF391HVV0ziVGusXId2Ctg3v0g459IeYWxPnjuALiLI9YmmHoZTTq4LopDK6dgG8/xYnveD7l2F2SUzOQWQkclV0dkoC9jCnpD2WeeOdG9H7N3k+7aXgi5RwrMaI/l72Ds3OhPdmA84eZhNyLFC4nUpamPK4DcLyo9UAwgsrlKWUSbPopRYJIiBrdHRYQ0dw9mkleOzfAra6f51DkJwX6EKilHHXUP4dpBvXAbx97COCjyYZ0wJWTPyxeegmKKFWMSKAGbwpFRERf1u/hDdmCftfIZO8lijoaJytXkFccg5DrWQYNjAh/8AHwFl0Opw5ykAAAAASUVORK5CYII="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/3fd94ca4491a92e4ee03665d1c3dd1309d148188-1200x675.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-06-17T20:11:32.592Z",
+    "readingTime": 4,
+    "series": {
+      "_id": "da772d55-e97a-4e51-accb-3327bddfd6cc",
+      "description": null,
+      "slug": {
+        "_type": "slug",
+        "current": "quantum-computing-on-aws"
+      },
+      "title": "Quantum Computing on AWS"
+    },
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "dear-builder-welcome-to-quantum-computing"
+    },
+    "tags": [
+      {
+        "_id": "ed47d983-80fc-4e5c-ba59-c07463f38e7a",
+        "slug": {
+          "_type": "slug",
+          "current": "quantum-computing"
+        },
+        "title": "Quantum Computing"
+      },
+      {
+        "_id": "6fd20bbb-4bf5-4f1b-804f-13eeeba1fd9b",
+        "slug": {
+          "_type": "slug",
+          "current": "amazon-braket"
+        },
+        "title": "Amazon Braket"
+      }
+    ],
+    "title": "Dear Builder, Welcome to Quantum Computing"
   },
   {
-    "title": "Fault Tolerance: Quantum's Hardest Problem Has an End-Date",
-    "slug": "fault-tolerance-quantum-s-hardest-problem-has-an-end-date"
+    "_id": "792ecb84-f350-495e-9982-ddb53afd67db",
+    "category": "Quantum Technology",
+    "excerpt": "\nThis article is an attempt to address this lack of clarity. Despite quantum computing being in its nascent stages, developers, innovators, and business leaders need to understand this technology's current capabilities as well as what use cases and business opportunities can be addressed.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-47157dcb10fb4f174b8ef442c74cf8bd04af1646-1000x558-webp",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7921146953405018,
+            "height": 558,
+            "width": 1000
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAALABQDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAQFBv/EACYQAAEDBAAEBwAAAAAAAAAAAAECAwQABQYREiRBYRMUIVFxgdH/xAAUAQEAAAAAAAAAAAAAAAAAAAAD/8QAGREAAgMBAAAAAAAAAAAAAAAAAAECAxES/9oADAMBAAIRAxEAPwDGYlaJDcVHiREL0rZ4uvancks7ym+Uit7J9Sga12pdi4y2IQDT6kjfQCs/dsiuxSpPnXNb9h+UUbNeoV1JLGSJuPTzIVy5H3RUuRe7kp0kzHd/NFL1ILiJ/9k="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/47157dcb10fb4f174b8ef442c74cf8bd04af1646-1000x558.webp"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-06-12T14:31:19.651Z",
+    "readingTime": 16,
+    "series": {
+      "_id": "da772d55-e97a-4e51-accb-3327bddfd6cc",
+      "description": null,
+      "slug": {
+        "_type": "slug",
+        "current": "quantum-computing-on-aws"
+      },
+      "title": "Quantum Computing on AWS"
+    },
+    "seriesOrder": 1,
+    "slug": {
+      "_type": "slug",
+      "current": "the-state-of-the-tech-quantum-computing-on-aws-2026"
+    },
+    "tags": [
+      {
+        "_id": "ed47d983-80fc-4e5c-ba59-c07463f38e7a",
+        "slug": {
+          "_type": "slug",
+          "current": "quantum-computing"
+        },
+        "title": "Quantum Computing"
+      },
+      {
+        "_id": "6fd20bbb-4bf5-4f1b-804f-13eeeba1fd9b",
+        "slug": {
+          "_type": "slug",
+          "current": "amazon-braket"
+        },
+        "title": "Amazon Braket"
+      },
+      {
+        "_id": "ddfd73b1-3b54-4a36-b854-f567130a6411",
+        "slug": {
+          "_type": "slug",
+          "current": "aws"
+        },
+        "title": "AWS"
+      }
+    ],
+    "title": "The State of the Tech: Quantum Computing on AWS (2026)"
   },
   {
-    "title": "Dear Builder, Welcome to Quantum Computing",
-    "slug": "dear-builder-welcome-to-quantum-computing"
+    "_id": "ced11628-d7b8-478e-8e29-efb709d8e6fb",
+    "category": "Business",
+    "excerpt": "The builders and business leaders who lean into the equivalency, rather than flinch from it, are the ones who will perform optimally in the era of AI Tokenomics.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-312d3bd06e4297ab0ef4501cd04732c8c0f0ea45-8000x4219-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.8961839298411947,
+            "height": 4219,
+            "width": 8000
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAALABQDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAUGB//EACAQAAICAQQDAQAAAAAAAAAAAAECAAMEBQYRIRIiQXH/xAAVAQEBAAAAAAAAAAAAAAAAAAAEBf/EABwRAAICAgMAAAAAAAAAAAAAAAABAhEDBBJRwf/aAAwDAQACEQMRAD8A4BtHDwci5BlAWO3Pqfkz+oKi5161DisOQv5zL2zCUz0Zej4t8kzcVa16pYEUKD31LMo3rKXT8F5+LwwpUyZERCAj/9k="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/312d3bd06e4297ab0ef4501cd04732c8c0f0ea45-8000x4219.jpg"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-03-30T19:56:29.450Z",
+    "readingTime": 6,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-new-tokenomics-a-metric-that-will-define-enterprise-ai"
+    },
+    "tags": [
+      {
+        "_id": "a6728663-99ad-4496-80b1-8443731dbdb1",
+        "slug": {
+          "_type": "slug",
+          "current": "business"
+        },
+        "title": "Business"
+      },
+      {
+        "_id": "30189e6a-23c2-4854-944e-843942f7bb34",
+        "slug": {
+          "_type": "slug",
+          "current": "artificial-intelligence"
+        },
+        "title": "Artificial Intelligence"
+      },
+      {
+        "_id": "c4cef29b-e556-48b9-8c20-75bdfc3e2320",
+        "slug": {
+          "_type": "slug",
+          "current": "reskilling"
+        },
+        "title": "Reskilling"
+      }
+    ],
+    "title": "The New Tokenomics: A Metric That Will Define Enterprise AI"
   },
   {
-    "title": "The State of the Tech: Quantum Computing on AWS (2026)",
-    "slug": "the-state-of-the-tech-quantum-computing-on-aws-2026"
+    "_id": "45429f38-a633-4eae-a517-653780069c24",
+    "category": "Artificial Intelligence",
+    "excerpt": "AI agents are becoming first-class citizens of the internet. From OpenClaw's explosive rise to Cloudflare's agent-optimized delivery and AWS AgentCore, the infrastructure is being rebuilt for machines. Builders who ignore this shift risk building for a world that no longer exists.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-5f9475e4a9b457f9d3ba343fec07d1760dfacb8d-1280x720-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7777777777777777,
+            "height": 720,
+            "width": 1280
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAYAAAB/Ca1DAAAACXBIWXMAAAsTAAALEwEAmpwYAAACq0lEQVR4nG3S20uTcRzHcf+lruqybgOhiwiCorrpSNhBpDNloEUrsrShhqShuaJ2aGutnG3p2jPdQZ076Wx7NKpHS9eOz7P1/N6xFVLQF763Lz58P98m/owudDRdQ9U+U10fRs/spxg7Rshp40W7k4mDncT3tLB0o5+15DJlTVDTQQio1moUCoXGNtUxgSCn5ZhZm+GD/Jps1khp8TT5eDsp/zieR+/xtXURPHye2a7HJCIyC19U0kqNzHfBaqFGvlCmVCrRVMeEECz9WOJO6A6trhZs4fsoy1YUeYJEOkswtMK0dZK5J1bS3gCJ+CecU1/pG88xKKkEZZVcSWskbSSsZ5TzWXqm73HR1oLVN0A2E2U2o2CZL2Oa0XgV+s5cTGYlu0xqQcY8nqLTlOC+PYoUj5EvrjfOtgkWq0VS2QDBN/dImTr46BxlcmqBgakK/YEqo9IGbn+C9x4/XncYlyvGE5MTh/kuS9HHqEUZwSZYP65OTclSsXSxdnU36VsthD0fsEVyPA2sY/evYLF76TYMcrvtNb0XZhnpcBCy9vBDtqNrqw1nE6zXJTYU1LERFMMJFnsuE50c5204jMUn4ZmK4HZ7eXDzGa3NbzixVaJzn8S0fY7yhoLQq/+CuhAU8mUWI0kkswPJYefVpJkOVycXbBcZ8gzh83txmSYwHPVybqcPY9s8scA6WuVno9hN8PcvCVKfa/S6vnH5YYwBs4Tx3RC7rXvZPrqDVsspzC/6cRuN2K49wGZwEBpLs7FWRtd/Y3+BAlXTCaYrXBr+wsFbc3SbggxLLzkydpLm582cGTlG7/WT2A7sJHB8F8mHt1GSMTRVbZT6H/An85ki3ZYV2geimN/GkZIR+qQ+Lr08j2HoCn1nD2Fv3kJ03zY+3m1jNTqNplb+AX8BmIToyuKgiTsAAAAASUVORK5CYII="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/5f9475e4a9b457f9d3ba343fec07d1760dfacb8d-1280x720.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-03-28T01:53:24.646Z",
+    "readingTime": 10,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-internets-new-users-are-not-humans"
+    },
+    "tags": [
+      {
+        "_id": "b7970aec-973e-44fd-b3e5-4f49cdc2d9aa",
+        "slug": {
+          "_type": "slug",
+          "current": "ai-agents"
+        },
+        "title": "AI Agents"
+      },
+      {
+        "_id": "30189e6a-23c2-4854-944e-843942f7bb34",
+        "slug": {
+          "_type": "slug",
+          "current": "artificial-intelligence"
+        },
+        "title": "Artificial Intelligence"
+      },
+      {
+        "_id": "4d8dcdca-dbef-4b86-afbd-7948b41609d0",
+        "slug": {
+          "_type": "slug",
+          "current": "future-technology"
+        },
+        "title": "Future Technology"
+      }
+    ],
+    "title": "The Internet's New Users Are Not Humans"
   },
   {
-    "title": "The New Tokenomics: A Metric That Will Define Enterprise AI",
-    "slug": "the-new-tokenomics-a-metric-that-will-define-enterprise-ai"
+    "_id": "11a7a113-03d9-47a2-9e4a-74a33ba5cd1b",
+    "category": "Artificial Intelligence",
+    "excerpt": "EOS gives us a language and framework for clarity, while AI gives us tools to operationalize that clarity in real time.",
+    "image": {
+      "alt": "SEO & AI",
+      "asset": {
+        "_id": "image-893cf663fa7a3cac7b2133cfd7604871c205cba4-1280x720-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7777777777777777,
+            "height": 720,
+            "width": 1280
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAYAAAB/Ca1DAAAACXBIWXMAAAsTAAALEwEAmpwYAAACX0lEQVR4nCWS2VbiQBRF+ece7NbGiEwqRAaBoGQk81BVGQh83u6V+HDqca99zq3BoSgwhOQoFV+q4lQ1mM0Fq73iXK+4txunsmQdhazSjF1Z9TGk5JBlvMcxr0HIwvd58zwGu1ywFwpDlXxVDadLi9lesW43nNuN8/WKXTfsZMm7LFmrmo+q5lAINmHI/Owz8XxeHYeFZTLYC9nDPqsG69LiXFpO7Q3jesO4tL39QSqMpmXXtKzKhlVZsxGSRRQzPoeMXJ+xaTE+Ggy+hOCkFF91g1U3mF2VzqCDXlrWQqELxaG5YrQ3tnWLrmrWna2QvMQZkyDuLWeOw2Abhr36ppB8qJJtN0FZYbUtdnthVzXohWIjSrZVZ9ewkBXvuWCbpCyTjHmUMvEj5p7PoHtmns9LUrCUFZuq4dBcOCrJvsjR44zpx57J+5q5H/Emyu8kGTP3zMgL0PyYoePzZLsMlmmOngt0UbLoqlQX9t1WXZ0kY+L63Gsjfv36jXY88VKoHrjIBbMo4a8T8NM689ABne7KWd4PrMvq21DVGFXNSpbMcsU0znjcGdwtV2iOzyyXTHPJIpes04wnL+DHyeXe9tA64Nq2+380TXLmuUTPCtZxzDLLWYgSXVW85ZJRnKHFOZO04DktmEQpb+czY8flj+VyZzo8Wg6D4XaL1p08SpimBeMwZuSeeUlS1qrko6zQpeIpyfkTJDyECVqUogURj7bD0LS5t1weTJuJaTG4OxwZWg6TMP6uF8R9XvOCvVIchaDbeRgm3Pkxf4OYUZTyHCVo54B/ttfDHk8W889P/gMnBnWXnCErXQAAAABJRU5ErkJggg=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/893cf663fa7a3cac7b2133cfd7604871c205cba4-1280x720.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-03-14T19:24:15.678Z",
+    "readingTime": 8,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-entrepreneurial-operating-system-in-the-age-of-ai"
+    },
+    "tags": [
+      {
+        "_id": "b7970aec-973e-44fd-b3e5-4f49cdc2d9aa",
+        "slug": {
+          "_type": "slug",
+          "current": "ai-agents"
+        },
+        "title": "AI Agents"
+      },
+      {
+        "_id": "a6728663-99ad-4496-80b1-8443731dbdb1",
+        "slug": {
+          "_type": "slug",
+          "current": "business"
+        },
+        "title": "Business"
+      }
+    ],
+    "title": "The Entrepreneurial Operating System in the Age of AI"
   },
   {
-    "title": "The Internet's New Users Are Not Humans",
-    "slug": "the-internets-new-users-are-not-humans"
+    "_id": "dc718800-0695-4e93-a9a1-0c1afe6af73b",
+    "category": "Business",
+    "excerpt": "Like a pencil, the solutions we build at Altivum® Inc. are the product of deep specialization across hardware, inference, and research; none of which any single company could provide alone.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-278d8f44fb00921196d6c61c34ad999d5d8ecae4-1279x720-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7763888888888888,
+            "height": 720,
+            "width": 1279
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAYAAAB/Ca1DAAAACXBIWXMAAAsTAAALEwEAmpwYAAACnUlEQVR4nCXPSXPaBgCGYX5Em0Pi8cR2TBxsjFmE0C6BNpCEQJJZZbNExoE0yXSZTtJDj/nbbwf38F2f+d5S1rlmotVYOCLbkcXHtMd+6vN9m/BzP+HnlwX/7mf8uRlR3Ls8Jl3ySGXuiwRWE98UGLsdxmadRKtRyl2JdWTwdO9yWAZ8zkO+PET8vU35XqT8sY75mkd8ng/4NB9wyENWY5NQrxLqt2SOQNRtoQsfkO/eUSqmA3bzgH0esV8GbO9dZpHJMrIoEptd1qPIbJ4nHt9WMf8cZhQzD0+r4So3dIUymvABVawiNN5T2uVDtrOAPDlCFkNbxtZFbK1NancoYo1P9xaHaY9veZ+/tjHF1Oc+1Bk6InL9ErlRxjPqmMoxOfHIwh6Ra9Dvadi6hKkd18HVRea+wnNisEsNNmOTh5HFNDRYxBar1CbrKwRWg75Rw+jcUNpkPpGtYqoili7RMxS6hoJlyC+orQqMum2WgUI+1MkCjdhTyAY668xjmThEdpuuXEVsVig9ZS4jW8KQ7lCl5gtiqCJyp0mzfsP11QV3lXOGRp3N6PjMJHJlQkdhPDCIfA3baL5glatzSvOhyXygkNoCllSj3bzl9uaKy4tT3p684uzNL9Tfn5CYdYq0Sz7qErsSsasQeyqBI+OabYRGhXcXp5TyzOdj5rJLTNJeC6FWpnz2hvLpK6pnvyKUX+OKFVYji6dZn8fEZhGoLMJjvsHQUxn6Go7ZplW7ovR1O+WwSniaeKyHOnGvjS3fEkjXRK1znLu3BHKVdeKwW0ZsJz6PsUnqyS9Y7OuMA4PIVeiqdUo/ftvw+/OS1WTAw9immAWsUo+FL5FKl4T1EwatCyZeh1Xqsp2HzMcOltLAUur/o30VzxLwrDb/AXtnkevtDrKAAAAAAElFTkSuQmCC"
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/278d8f44fb00921196d6c61c34ad999d5d8ecae4-1279x720.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-02-27T13:29:00.000Z",
+    "readingTime": 5,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-altivum-inc-tech-stack"
+    },
+    "tags": [
+      {
+        "_id": "a6728663-99ad-4496-80b1-8443731dbdb1",
+        "slug": {
+          "_type": "slug",
+          "current": "business"
+        },
+        "title": "Business"
+      },
+      {
+        "_id": "ddfd73b1-3b54-4a36-b854-f567130a6411",
+        "slug": {
+          "_type": "slug",
+          "current": "aws"
+        },
+        "title": "AWS"
+      },
+      {
+        "_id": "4045ca72-3134-407a-9cdf-a86f43c77e47",
+        "slug": {
+          "_type": "slug",
+          "current": "claude"
+        },
+        "title": "Claude"
+      },
+      {
+        "_id": "9a46dd08-2fda-479d-964d-e5c2edcc196c",
+        "slug": {
+          "_type": "slug",
+          "current": "perplexity"
+        },
+        "title": "Perplexity"
+      }
+    ],
+    "title": "The Altivum® Inc. Tech Stack"
   },
   {
-    "title": "The Entrepreneurial Operating System in the Age of AI",
-    "slug": "the-entrepreneurial-operating-system-in-the-age-of-ai"
+    "_id": "b26404b6-d74c-409f-aa1c-95c2bc21989e",
+    "category": "Leadership",
+    "excerpt": "Leaders are builders of systems and architects of deliberate processes and logical order. Every team, no matter how technical, is ultimately a conversation among human beings and in that conversation, emotional intelligence is imperative. It’s the invisible syntax that holds us together.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-5f1e0da19cfca6746a3088e7f5da420e284c63c5-5504x3072-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7916666666666667,
+            "height": 3072,
+            "width": 5504
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAYAAAB/Ca1DAAAACXBIWXMAAC4jAAAuIwF4pT92AAACqklEQVR4nE3S3W/aZhjGYc4bvgIMKMSAbbAxtsFADCY24EKICeWjpGtCmqzfXbpO69pqm6YeTKp6tH/6N+Ge7OA+eKRXl+5H7xMpHCbJxKJk43GEdAqrKnP1cM7Hn5/x7csH/v36mX/+vOPTux1vb1dcbx5w7nVwDAVTLmNIJerlIlIxj1ouEikkE2SiB2TjMYqHSUxZZLc654/3r/j29298/esXPr+95vXVgt1yzHZ2wnLcx+82addlDKmMJgpoUglLlYgIqSQ/xA7C7PF6SWBz6vP++Y7fX+64u1zy9NxnNbQ5tU0W7jHbqUtwcoytqxhyBa3yHWwpMpFS+pBcPEo2BOMoxTwTu83jM5/d3Ofp3Ody5rEYdJl2TZZDhx/PfOauja0rGKKAKhRQKwKWWiNSyfwPTMRQCjn8tkHgtDm1myw9m83YYT7octa32E48dg9nLIYOvYZCSy6jVwQMWcTW60TKmUPy8Sj5+L5hDCmXpqdVGVkaTqPKQK8xshqc9tosR32uF1N+WgcsRw6OroZvO6qMKVdoK9J+5SSFZDRMMRljPxuVI3qNKo5e46RZZ2K3uDgb8+Zyw4fnl9xdrdlOXMYdE6/VwNEVLEXCqlX2YIJ84oBc7F6Iitn96ZRwWxrjrkng2Tye+7x4suLj6xu+/PqKTy933K5nBK7NwKzTrolYNRFbqxE5SsXJxu6FEdIJNCGH05B40NUZdXR8u0kw7LGeutw+Cnh3s+XN1ZqbTcCj2Zhhx8QQyzSlctg0IqQSHKUSISbn05iVQggOmwo9TaajivT1Kl5LIXAtLmYuF2fDsPWTxZTAc+gbGsf1GnZD+f4pYjZN9X4mbNeuCgx0mYFRpauKtJUy/YaE15SZ2BqLYYfluMfKd7gIxizGLp5l0NdVOvUa/wHnYV+47ZeGfgAAAABJRU5ErkJggg=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/5f1e0da19cfca6746a3088e7f5da420e284c63c5-5504x3072.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-02-17T04:07:37.148Z",
+    "readingTime": 6,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-paradox-of-good-days"
+    },
+    "tags": [
+      {
+        "_id": "a6728663-99ad-4496-80b1-8443731dbdb1",
+        "slug": {
+          "_type": "slug",
+          "current": "business"
+        },
+        "title": "Business"
+      },
+      {
+        "_id": "2554c62e-1914-4f8d-830e-5f4d3c1a8271",
+        "slug": {
+          "_type": "slug",
+          "current": "leadership"
+        },
+        "title": "Leadership"
+      }
+    ],
+    "title": "The Paradox of Good Days"
   },
   {
-    "title": "The Altivum® Inc. Tech Stack",
-    "slug": "the-altivum-inc-tech-stack"
+    "_id": "b0b933df-2f07-4952-bc77-e77e0b6e23e4",
+    "category": "Artificial Intelligence",
+    "excerpt": "Building this feature took my personal website from a static portfolio to an interactive experience.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-2e49b9c60586c87f6e7f57d075a06a71cf4e9ac6-1920x1080-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7777777777777777,
+            "height": 1080,
+            "width": 1920
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAALABQDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAUBBv/EACEQAAIBBAAHAAAAAAAAAAAAAAECAAMEBSEiMkFScYGR/8QAFgEBAQEAAAAAAAAAAAAAAAAABgEC/8QAHBEAAQMFAAAAAAAAAAAAAAAAAAEREwMSITFh/9oADAMBAAIRAxEAPwDv2ytC3Cm4qimp6mDnrA6F3TJ9yHzpxgHzMNNOxfkUwo7uD0qY0XDfq2wdGJDZmB0Yli6ZvP/Z"
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/2e49b9c60586c87f6e7f57d075a06a71cf4e9ac6-1920x1080.jpg"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-01-28T02:24:21.513Z",
+    "readingTime": 4,
+    "series": {
+      "_id": "b45d69ab-e68e-4569-ac2c-63d0fe14db54",
+      "description": "A practical guide for developers and builders getting started with generative AI on Amazon Web Services. This series breaks down the core concepts and hands-on skills needed to integrate AI into your applications, starting with no-code exploration tools and progressing to production-ready architectures. Perfect for anyone looking to move from \"what is AI?\" to \"how do I actually build with it?\"",
+      "slug": {
+        "_type": "slug",
+        "current": "fundamentals-of-building-with-ai-on-aws"
+      },
+      "title": "Fundamentals of Building with AI on AWS"
+    },
+    "seriesOrder": 3,
+    "slug": {
+      "_type": "slug",
+      "current": "building-an-ai-chat-experience-for-your-personal-website"
+    },
+    "tags": [
+      {
+        "_id": "b7cbfb86-b64f-4c9c-97f2-d044f06cafb4",
+        "slug": {
+          "_type": "slug",
+          "current": "generative-ai"
+        },
+        "title": "Generative AI"
+      },
+      {
+        "_id": "1f618329-c581-4000-8a7d-572f4e18d03f",
+        "slug": {
+          "_type": "slug",
+          "current": "retrieval-augmented-generation-rag"
+        },
+        "title": "Retrieval Augmented Generation (RAG)"
+      }
+    ],
+    "title": "Building an AI Chat Experience for Your Personal Website"
   },
   {
-    "title": "The Paradox of Good Days",
-    "slug": "the-paradox-of-good-days"
+    "_id": "f9f6950d-c012-4d31-8817-8b568df6f96a",
+    "category": "Artificial Intelligence",
+    "excerpt": "Clawdbot has gone viral on X. Influencers across every social media platform frame it as the start of a new era of autonomous AI agents, with viral Mac mini or VPS setups showing Clawdbot running as an always‑on AI coworker. While this feels novel, the underlying bargain is not.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-c573a8456306625e3221fe0ac660d87c1799ab54-1408x768-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.8333333333333333,
+            "height": 768,
+            "width": 1408
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAALABQDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAQCAwUG/8QAHxAAAgICAgMBAAAAAAAAAAAAAQIAAwQSESExQVGB/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwX/xAAYEQEAAwEAAAAAAAAAAAAAAAABAAIRMf/aAAwDAQACEQMRAD8A4vBrRkHK/pjN9FYRSOF59GZeM7KBqxEY3ZtdiTLwmbID3JReqrawHiEhk9W9fIQW5vIpVn//2Q=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/c573a8456306625e3221fe0ac660d87c1799ab54-1408x768.jpg"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-01-27T01:39:51.036Z",
+    "readingTime": 10,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-new-principal-agent-contract"
+    },
+    "tags": [
+      {
+        "_id": "b7970aec-973e-44fd-b3e5-4f49cdc2d9aa",
+        "slug": {
+          "_type": "slug",
+          "current": "ai-agents"
+        },
+        "title": "AI Agents"
+      },
+      {
+        "_id": "a6728663-99ad-4496-80b1-8443731dbdb1",
+        "slug": {
+          "_type": "slug",
+          "current": "business"
+        },
+        "title": "Business"
+      },
+      {
+        "_id": "32fc828f-8a00-4e8d-b2d0-8b0210553d28",
+        "slug": {
+          "_type": "slug",
+          "current": "human-in-the-loop"
+        },
+        "title": "Human in the Loop"
+      }
+    ],
+    "title": "The New Principal-Agent Contract"
   },
   {
-    "title": "Building an AI Chat Experience for Your Personal Website",
-    "slug": "building-an-ai-chat-experience-for-your-personal-website"
+    "_id": "315e1395-8bf9-4f78-b779-1dbeb36aff71",
+    "category": "Artificial Intelligence",
+    "excerpt": "She had discovered something her industry analytics couldn't measure—the vast, unexplored territory beyond the echo chamber walls. For the first time, she understood...",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-0ea525eccd380923679b03ded227de4dbc684590-1536x1024-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.5,
+            "height": 1024,
+            "width": 1536
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAANCAIAAAAmMtkJAAAACXBIWXMAAAsTAAALEwEAmpwYAAACNElEQVR4nF2Sy0/jMBjE+ce5cuDIHthKLCyr9gjiKWjpkUS0JaFUIXGxE+q0qUma5uE4cfowWiXRtmJ/J9vyaPyNZ+erZL1eZ1nGGOOcp2ma0IRzvlwu8zwvtklCKY2iKI7jLMtWq1Wl2tmI0zSN45gxltAkLq7FYRhSSuM4DoJgXhKGYZIki8VCCLEVCyGyLPN9nxDiuV4QBLPZzLZt13Xn8/l4PMYYE0KmzpQQkqZpId2IV6sVpdS2bU3TXl9fEUKTycSyLIyx40wQQqZpjsfj9+G7YRjzINg6CyE455+fnwAASZKur6+bzWav13t7ewMFhq7rAACEEABA1/XpdJrn+dY5yzJCCEJIUZSLi4vDw8PTP6ftdluW5U6n81LS7/c1TQMAYIwZY0KI0vnrK1/kYRh6ngchvLy6PPhxcPTr6Pz8/O7uTpblfr+vqmqnRFVV0zQZY9/S5pxHUfSsKCe/T+r1+v39fbvdliRpMBgYhqFp2tPTU3VimmaRWeVciRlLEUKNRmNvb69er7daLVmWdV2HEKIisWKiZqvZ7Xb/n3m5XM5ms8fHx/39/d3d3ePj47Ozs4eHh8Fg8A6hZVkTZ2KapvryAiGM4qjqyTexJEm1Wu1nrXZ1eXVzc3N7e6soz6ZlOY4TlBBCXNdljK3X6+2zhRCUUghht9tVVBUMh5qmqao6HALHcTyvqI3v+67r+r7PM16EvHHe/BbG+OPjA2M8Go2qhf2PUYnneYt8UXX7L3IWr1SfzEkbAAAAAElFTkSuQmCC"
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/0ea525eccd380923679b03ded227de4dbc684590-1536x1024.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-01-24T03:33:44.291Z",
+    "readingTime": 8,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-coffee-shop-just-outside-of-boston"
+    },
+    "tags": [
+      {
+        "_id": "8f1ab6ce-823c-491e-abd3-f82a7245e142",
+        "slug": {
+          "_type": "slug",
+          "current": "culture"
+        },
+        "title": "Culture"
+      },
+      {
+        "_id": "30189e6a-23c2-4854-944e-843942f7bb34",
+        "slug": {
+          "_type": "slug",
+          "current": "artificial-intelligence"
+        },
+        "title": "Artificial Intelligence"
+      },
+      {
+        "_id": "32fc828f-8a00-4e8d-b2d0-8b0210553d28",
+        "slug": {
+          "_type": "slug",
+          "current": "human-in-the-loop"
+        },
+        "title": "Human in the Loop"
+      }
+    ],
+    "title": "The Coffee Shop Just Outside of Boston"
   },
   {
-    "title": "The New Principal-Agent Contract",
-    "slug": "the-new-principal-agent-contract"
+    "_id": "4b52c782-0e61-4d04-9bed-fb2c08302d3c",
+    "category": "Leadership",
+    "excerpt": "There is one fundamental characteristic unique to each and every one of us that will determine success: your perceived locus of control.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-58db2206f8b1586daccc34a1d93088f3777ceb5b-2048x1152-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.7777777777777777,
+            "height": 1152,
+            "width": 2048
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAIAAADwazoUAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACfklEQVR4nAXBeVeaAAAAcD7I/ug9m5WpeUSEeCDghXimOM2SGZrbRAgTLzyyvDq05lFtvVzP3PEt9/sBSvWuft9mJrwYGXQHo2Qo5g1FY0cpJpuNxJOYkzLZnAjqQTASNOEqLbS+oVcodWsKzYe1LUALmvcsBOr2e8OxaDIVT30+ZNJ8SWx1W1W5fJLNUsEI7vbj7gCCunZ2zVuavY1tcH3TsKbQACCCwzYX5g6E6ET69JQTOLEk9oYXP14eXhffx/e9fOFrOEKTvpANcxshm9aAqHXwpnpvfUMPgCYMtjpxt59OJDmBa7Qqg0H7+fn2fTn7s5ov3ybDQZNlmVAoTDg8iAUHYdQAWtU6WKkyApCZsBFef5hOZ1ipUux25fl08Hs5Wfy8m4w7z9P+5L5zxmfp6AFJUoTTY0EdsBk3QDaVFgKshJcK00wmUxAL5arYvaovXkb/VrPJuNOs8b2L0m2/VhRODxN0MBgkKR/h8ppR5+4+qtGbAJwMRA6PczwnnAulsnh93V4tp39X84dRR64UGtVCp1WsVQoCn8t9yRwzKX84YrG7DJB1x4gAdpfPH40fnbA5Ll+uS6Nx7+3X9H05f5xd97q1ZqPYbkn9fmMwbF12m1KtxGQzVChqxUnQZAcQzI06KU8gcnTCnlelwc3V/Gn8upg9Po16/Xatfi5VxKosVeVysVzkxLMczzOZnDdIgwgG6CGrEUbNmCdAJ7IcV5ar/Zve/fRueNevNWvfeC7Fsp+Sx+FYwn8QC0QT8RSbSLGEJ7it2wc+qgxqPQxZHU7fQSyVzglCpSnLl+1yoy5IpWw+H0syLiqMOijUQZntHtjmghBco4cVyp3/tIPycoeK0vYAAAAASUVORK5CYII="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/58db2206f8b1586daccc34a1d93088f3777ceb5b-2048x1152.png"
+      }
+    },
+    "isFeatured": true,
+    "publishedAt": "2026-01-22T16:21:12.016Z",
+    "readingTime": 4,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "control-the-controllable-influence-the-variables"
+    },
+    "tags": [
+      {
+        "_id": "70f5d01d-2a5b-4651-a401-cbc215ee50cd",
+        "slug": {
+          "_type": "slug",
+          "current": "agency"
+        },
+        "title": "Agency"
+      },
+      {
+        "_id": "a6728663-99ad-4496-80b1-8443731dbdb1",
+        "slug": {
+          "_type": "slug",
+          "current": "business"
+        },
+        "title": "Business"
+      },
+      {
+        "_id": "c4cef29b-e556-48b9-8c20-75bdfc3e2320",
+        "slug": {
+          "_type": "slug",
+          "current": "reskilling"
+        },
+        "title": "Reskilling"
+      }
+    ],
+    "title": "Control the Controllable. Influence the Variables."
   },
   {
-    "title": "The Coffee Shop Just Outside of Boston",
-    "slug": "the-coffee-shop-just-outside-of-boston"
+    "_id": "9b7767f1-7a8e-40ae-a935-8b8bd59d8d60",
+    "category": "Artificial Intelligence",
+    "excerpt": "Approximately 16 million small businesses in the United States operate exclusively online. The majority of these rely on templated, drag-and-drop platforms like Wix and Squarespace. This is a perfectly reasonable first step when starting a business, but it's not enough.",
+    "image": {
+      "alt": "Impressionist painting transitioning from water lilies to abstract geometric squares\"",
+      "asset": {
+        "_id": "image-c5edb011e2f91b57fbbccdf7d491bc34356535e6-2816x1536-png",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.8333333333333333,
+            "height": 1536,
+            "width": 2816
+          },
+          "lqip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAALCAIAAADwazoUAAAACXBIWXMAAB2HAAAdhwGP5fFlAAACWElEQVR4nAXBiXKaQAAAUL6w02PGHkk6aauTdtSqyWhST4h3hSCwLKwgIPclKkaNxsQ0Pb6r72ESXUYMzg+vEduzZCY0hchCkSHoEskxOGQITSR1CegK76iMLg50oW+Puhpbh71zTGYaCPY4MBBFztBVz7OjqRcFLpJhk2p2qKYo8oblB2G0i8Nd7G1i62FtbEKoDssYonEA+hRHDgWAFEUxLdMLXD8S1QkxvCHoPlLGtj+bTRfP29Xvwype+atb8z6WLdjAAFnnOJIRAJRGE8NwvSCaxcvl0gl8CqEOYOWJ6thu4Pq3cbRYhoajB/b4zhdtWMMA1RAQHGmG7fr7zerf4fH58LzfP04XC04xunAsKEbgBkE41WxTNfXQs+5DY+uIE7aCcWSDRzJQPN2N9rvNn6eHu90vb/4kWUsSOR1gDkeW6fp26ImagpTxeu7+3QZzW4CDS6zbrOIDSDATZmRYrutN/Yk35/VbUgo6vN4DJiebsqGp1ljRFVlTplNru7I9gwX9IlatXH6vUYUWrJMsyXMk5LqA70DUF6Q2gB1uxMoTqI6RghxdnYdmPLPmkRrZjHJTwsrli2y5na1TObydI4gsfp1ptIrtXvOGwSmm9pNr0yNSHCNNixzjceEc1s7DWt/4rEYXsdpV5mu+cFYofckXjjPpT7ns2UUhUyqWKtVSpVYqN35U8Xq7dQMoXWZ8iZ6p9NKiXZGArTTWuUp++5w4PX798ejVyfsXqdOX6eSbTCqRS73NJxOFVCKXTGSTiYv0Ub3wkcifXOePWucfmoV3/dLJfyZegHmsXjtwAAAAAElFTkSuQmCC"
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/c5edb011e2f91b57fbbccdf7d491bc34356535e6-2816x1536.png"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-01-21T05:22:45.058Z",
+    "readingTime": 12,
+    "series": {
+      "_id": "b45d69ab-e68e-4569-ac2c-63d0fe14db54",
+      "description": "A practical guide for developers and builders getting started with generative AI on Amazon Web Services. This series breaks down the core concepts and hands-on skills needed to integrate AI into your applications, starting with no-code exploration tools and progressing to production-ready architectures. Perfect for anyone looking to move from \"what is AI?\" to \"how do I actually build with it?\"",
+      "slug": {
+        "_type": "slug",
+        "current": "fundamentals-of-building-with-ai-on-aws"
+      },
+      "title": "Fundamentals of Building with AI on AWS"
+    },
+    "seriesOrder": 2,
+    "slug": {
+      "_type": "slug",
+      "current": "what-enterprise-sites-know-that-templates-don-t"
+    },
+    "tags": [
+      {
+        "_id": "c88c872b-9f50-4fa0-893c-84f88232df5a",
+        "slug": {
+          "_type": "slug",
+          "current": "kiro"
+        },
+        "title": "Kiro"
+      },
+      {
+        "_id": "b7cbfb86-b64f-4c9c-97f2-d044f06cafb4",
+        "slug": {
+          "_type": "slug",
+          "current": "generative-ai"
+        },
+        "title": "Generative AI"
+      },
+      {
+        "_id": "cc59ed32-ac71-47f6-82f4-a79ae070c40a",
+        "slug": {
+          "_type": "slug",
+          "current": "aws-amplify"
+        },
+        "title": "AWS Amplify"
+      },
+      {
+        "_id": "33eb1c9f-edde-423d-ace8-08441cdc390c",
+        "slug": {
+          "_type": "slug",
+          "current": "github"
+        },
+        "title": "GitHub"
+      },
+      {
+        "_id": "19db5099-fdab-480b-9168-6cdd20bc8567",
+        "slug": {
+          "_type": "slug",
+          "current": "front-end"
+        },
+        "title": "Front-End"
+      }
+    ],
+    "title": "What Enterprise Sites Know That Templates Don't"
   },
   {
-    "title": "What Enterprise Sites Know That Templates Don't",
-    "slug": "what-enterprise-sites-know-that-templates-don-t"
+    "_id": "36ca1284-ca3c-4440-8da0-d471782ceeab",
+    "category": "Veterans in Tech",
+    "excerpt": "I write this as a veteran, an entrepreneur, and a father.\nI believe it is time to speak up: if your veteran employment program does not include AI training, you are offering a subpar service to a community already struggling to get hired.",
+    "image": {
+      "alt": "Climbing the Modern Corporate Ladder",
+      "asset": {
+        "_id": "image-97e7bde7c9242f7014e55fcd4a1cdc50ac4daa54-6500x4333-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.500115393491807,
+            "height": 4333,
+            "width": 6500
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAANABQDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAcFBv/EACIQAAICAgEEAwEAAAAAAAAAAAECAwQABREGMTJBEhMhcf/EABYBAQEBAAAAAAAAAAAAAAAAAAQDBf/EACIRAAEDAwMFAAAAAAAAAAAAAAECAzEABCEFEUEGEiKB8P/aAAwDAQACEQMRAD8Are+SNDC6q8bDkD4DknnJPOAu1sQPK8SsxUOe5/uUXq7ZTUqh+rykYICT48+xnFw9PGWaQSXHcygsSyAkY5m8dXuGYH3NAOm2iNjdyqJwPXNJNntqix19UGFWNAo/O59nGZc9qzQsS1lmLiNuASOMZI622g9q2sia2UdDPPJDjNx4HIwY4r//2Q=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/97e7bde7c9242f7014e55fcd4a1cdc50ac4daa54-6500x4333.jpg"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-01-14T17:02:22.907Z",
+    "readingTime": 5,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "the-imperative"
+    },
+    "tags": [
+      {
+        "_id": "a6728663-99ad-4496-80b1-8443731dbdb1",
+        "slug": {
+          "_type": "slug",
+          "current": "business"
+        },
+        "title": "Business"
+      },
+      {
+        "_id": "2ffee1ba-2aa5-4af3-b9c7-283cc62e495f",
+        "slug": {
+          "_type": "slug",
+          "current": "career-mapping"
+        },
+        "title": "Career Mapping"
+      },
+      {
+        "_id": "c4cef29b-e556-48b9-8c20-75bdfc3e2320",
+        "slug": {
+          "_type": "slug",
+          "current": "reskilling"
+        },
+        "title": "Reskilling"
+      }
+    ],
+    "title": "The Imperative"
   },
   {
-    "title": "The Imperative",
-    "slug": "the-imperative"
+    "_id": "da4d0e48-b456-49fe-8f5a-a32170d6cc71",
+    "category": "Artificial Intelligence",
+    "excerpt": "PartyRock removes the barrier to entry for AI builders. In this guide, we demonstrate how to go from idea to working prototype in minutes.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-7282eb17d9076d26e02218e7c413d56c6a41c831-1000x545-webp",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.834862385321101,
+            "height": 545,
+            "width": 1000
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAALABQDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAQBAwUH/8QAIBAAAgICAgIDAAAAAAAAAAAAAQIDBAAREjEhYQUTUf/EABUBAQEAAAAAAAAAAAAAAAAAAAID/8QAGBEBAAMBAAAAAAAAAAAAAAAAAQACAxH/2gAMAwEAAhEDEQA/AOJ2pmt/KSSSo/1MWJYed4pZSBAeNeSQH93vIcaQAeB6zMt3LFdiYZnQ+jiz0oVBGT0z0bKJFrT8ZSBGVA6Dd4ZRPamnfnNIzuR2cMNkXpFWqB2f/9k="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/7282eb17d9076d26e02218e7c413d56c6a41c831-1000x545.webp"
+      }
+    },
+    "isFeatured": false,
+    "publishedAt": "2026-01-11T02:21:41.788Z",
+    "readingTime": 12,
+    "series": {
+      "_id": "b45d69ab-e68e-4569-ac2c-63d0fe14db54",
+      "description": "A practical guide for developers and builders getting started with generative AI on Amazon Web Services. This series breaks down the core concepts and hands-on skills needed to integrate AI into your applications, starting with no-code exploration tools and progressing to production-ready architectures. Perfect for anyone looking to move from \"what is AI?\" to \"how do I actually build with it?\"",
+      "slug": {
+        "_type": "slug",
+        "current": "fundamentals-of-building-with-ai-on-aws"
+      },
+      "title": "Fundamentals of Building with AI on AWS"
+    },
+    "seriesOrder": 1,
+    "slug": {
+      "_type": "slug",
+      "current": "make-it-exist-then-make-it-perfect-building-with-partyrock"
+    },
+    "tags": [
+      {
+        "_id": "ddfd73b1-3b54-4a36-b854-f567130a6411",
+        "slug": {
+          "_type": "slug",
+          "current": "aws"
+        },
+        "title": "AWS"
+      },
+      {
+        "_id": "b7cbfb86-b64f-4c9c-97f2-d044f06cafb4",
+        "slug": {
+          "_type": "slug",
+          "current": "generative-ai"
+        },
+        "title": "Generative AI"
+      },
+      {
+        "_id": "dd6bc15e-0f82-4006-9ac3-0eaae56ca599",
+        "slug": {
+          "_type": "slug",
+          "current": "prompt-engineering"
+        },
+        "title": "Prompt Engineering"
+      },
+      {
+        "_id": "403a1af9-98ee-4fcb-9155-02f19843a7c6",
+        "slug": {
+          "_type": "slug",
+          "current": "low-code-no-code"
+        },
+        "title": "Low-Code No-Code"
+      }
+    ],
+    "title": "Make It Exist, Then Make It Perfect: Building with PartyRock"
   },
   {
-    "title": "Make It Exist, Then Make It Perfect: Building with PartyRock",
-    "slug": "make-it-exist-then-make-it-perfect-building-with-partyrock"
+    "_id": "5f1a15f9-c4b8-44e8-bfec-c9e7224f508e",
+    "category": "Artificial Intelligence",
+    "excerpt": "In Dead Poets Society, language is rebellion, precision, and power and in the age of AI, prompts inherit that role, turning well-crafted sentences into the most important interface between human imagination and machine capability.",
+    "image": {
+      "alt": null,
+      "asset": {
+        "_id": "image-ad487fc5776ae68550d2fe79ec287ef86ba7249e-1536x1024-jpg",
+        "metadata": {
+          "dimensions": {
+            "_type": "sanity.imageDimensions",
+            "aspectRatio": 1.5,
+            "height": 1024,
+            "width": 1536
+          },
+          "lqip": "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAANABQDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAYBBAUH/8QAIhAAAQMDBAMBAAAAAAAAAAAAAQIDBQAEEQYSFDETIUFx/8QAFgEBAQEAAAAAAAAAAAAAAAAAAwQF/8QAGxEAAgIDAQAAAAAAAAAAAAAAAAIDIQESUYH/2gAMAwEAAhEDEQA/AOVx2jJKbCl7gspHtSvlKzNhevS5jm2U+UOeMkp699mnfQ8rfWSjx3ykqTg5Gc1M1JLs5dBZbTybg5W8e8/lZsM+r5RrLZYdlw60Urmy1nEucRAUtCANpbIIxRWVLXN4ZB7fevqOe92KKWuB+n//2Q=="
+        },
+        "url": "https://cdn.sanity.io/images/k5950b3w/production/ad487fc5776ae68550d2fe79ec287ef86ba7249e-1536x1024.jpg"
+      }
+    },
+    "isFeatured": true,
+    "publishedAt": "2026-01-09T17:54:04.020Z",
+    "readingTime": 10,
+    "series": null,
+    "seriesOrder": null,
+    "slug": {
+      "_type": "slug",
+      "current": "from-keating-to-coding"
+    },
+    "tags": [
+      {
+        "_id": "dd6bc15e-0f82-4006-9ac3-0eaae56ca599",
+        "slug": {
+          "_type": "slug",
+          "current": "prompt-engineering"
+        },
+        "title": "Prompt Engineering"
+      },
+      {
+        "_id": "9922f3af-81f0-46c2-9fb1-4f041ae46701",
+        "slug": {
+          "_type": "slug",
+          "current": "eloquence"
+        },
+        "title": "Eloquence"
+      }
+    ],
+    "title": "From Keating to Coding"
   }
 ]

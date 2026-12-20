@@ -90,6 +90,18 @@ describe('ToolDraftCard — contact', () => {
     fireEvent.click(screen.getByRole('button', { name: /Review & send/i }));
     expect(current).toBe('/contact');
   });
+
+  it('labels a project draft with the contact form intent it hands off to', () => {
+    renderWithRouter(<ToolDraftCard action={{ ...baseAction, intent: 'project' }} />);
+    expect(screen.getByText('Project / QDEV')).toBeInTheDocument();
+  });
+
+  it('falls back to a neutral label for an intent outside the contact form list', () => {
+    // The intent arrives over the stream as unchecked model output.
+    const action = { ...baseAction, intent: 'sales' } as unknown as typeof baseAction;
+    renderWithRouter(<ToolDraftCard action={action} />);
+    expect(screen.getByText('Draft message')).toBeInTheDocument();
+  });
 });
 
 describe('ToolDraftCard — newsletter', () => {

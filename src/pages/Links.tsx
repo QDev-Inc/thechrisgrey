@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { SEO } from '../components/SEO';
 import { typography } from '../utils/typography';
 import ViewTransitionLink from '../components/ViewTransitionLink';
@@ -14,6 +14,7 @@ import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
+import { useLauncherClearance } from '../components/chat/launcherClearance';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -81,6 +82,83 @@ const SocialRows = ({ socials, idPrefix }: { socials: SocialLink[]; idPrefix: st
     ))}
   </ol>
 );
+
+/** Said after an outbound link's label, so a screen reader knows a new tab opens. */
+const NEW_TAB_NOTICE = <span className="sr-only"> (opens in a new tab)</span>;
+
+type StartHereEntry = { label: string; note: string } & ({ href: string } | { to: string });
+
+/**
+ * The destinations most visitors to a link-in-bio page come for, QDEV INC
+ * first. They sit in the hero, right under the summary, so a phone visitor
+ * arriving from a bio link has one to tap on the first screen; every one is
+ * also in the full lists below.
+ */
+const START_HERE: StartHereEntry[] = [
+  { label: 'QDEV INC', note: 'Quantum software', href: SOCIAL_LINKS.qdev },
+  { label: 'LinkedIn', note: 'Christian Perez', href: SOCIAL_LINKS.linkedin },
+  { label: 'The Vector Podcast', note: 'Episodes', to: '/podcast' },
+  { label: 'Beyond the Assessment', note: 'The book', to: '/beyond-the-assessment' },
+];
+
+const START_HERE_ROW =
+  'group flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation';
+
+const StartHere = () => {
+  // On a phone the list fills the first screen's bottom edge, where the chat
+  // launcher sits; registering it makes the launcher step aside instead of
+  // covering the rows' arrows (the attribute covers the launcher's first
+  // measurement, before this effect runs).
+  const listRef = useRef<HTMLUListElement>(null);
+  useLauncherClearance(listRef);
+  return (
+    <div className="mt-10 md:mt-16">
+      <p id="links-start-here" className="label-mono mb-3 text-muted">
+        Start here
+      </p>
+      <ul
+        ref={listRef}
+        data-launcher-clearance=""
+        aria-labelledby="links-start-here"
+        className="grid border-t border-ink/20 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4"
+      >
+        {START_HERE.map((entry) => {
+          const content = (
+            <>
+              <span className="min-w-0 flex-1">
+                <span
+                  className="type-display block text-balance text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)]"
+                  style={{ lineHeight: 0.95 }}
+                >
+                  {entry.label}
+                </span>
+                <span className="label-mono mt-1 block text-muted">{entry.note}</span>
+              </span>
+              {'href' in entry && NEW_TAB_NOTICE}
+              <Icon
+                name={'href' in entry ? 'north_east' : 'arrow_forward'}
+                className="text-xl transition-transform duration-300 group-hover:translate-x-0.5"
+              />
+            </>
+          );
+          return (
+            <li key={entry.label} className="border-b border-ink/20">
+              {'href' in entry ? (
+                <a href={entry.href} target="_blank" rel="noopener noreferrer" className={START_HERE_ROW}>
+                  {content}
+                </a>
+              ) : (
+                <ViewTransitionLink to={entry.to} className={START_HERE_ROW}>
+                  {content}
+                </ViewTransitionLink>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
 
 /** Section title in the display voice, with a mono count on the right. */
 const IndexHeading = ({ children, count, label }: { children: string; count: number; label: string }) => (
@@ -234,118 +312,45 @@ const Links = () => {
 
       {/* Hero: breadcrumb trail (mirrors the BreadcrumbList JSON-LD), the giant
           title, and the direct-answer summary ahead of the first H2
-          (VAL-AEO-001, VAL-AEO-002). */}
+          (VAL-AEO-001, VAL-AEO-002). Visitors here mostly arrive from a bio
+          link on a phone, so the priority destinations (Start here) sit right
+          under the summary and the three link lists follow the hero directly,
+          QDEV INC first; the newsletter and AWS Builder come after them. */}
       <PageHero
         breadcrumbs={breadcrumbs}
         eyebrow="@thechrisgrey"
         title="All My Links"
         summary={AEO_SUMMARIES['/links']}
         below={
-          <nav aria-label="Sections on this page" className="mt-10 border-t border-ink/20 md:mt-16">
-            <ul className="grid sm:grid-cols-3">
-              {sections.map((section, index) => (
-                <li
-                  key={section.title}
-                  className="border-b border-ink/20 sm:border-b-0 sm:border-r sm:pl-5 sm:pr-5 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
-                >
-                  <a
-                    href={`#${slugify(section.title)}`}
-                    className="group label-mono flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation"
+          <>
+            <StartHere />
+            <nav aria-label="Sections on this page" className="mt-8 border-t border-ink/20 md:mt-12">
+              <ul className="grid sm:grid-cols-3">
+                {sections.map((section, index) => (
+                  <li
+                    key={section.title}
+                    className="border-b border-ink/20 sm:border-b-0 sm:border-r sm:pl-5 sm:pr-5 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
                   >
-                    <span aria-hidden="true" className="text-accent">
-                      {number(index)}
-                    </span>
-                    <span className="flex-1">{section.title}</span>
-                    <Icon
-                      name="arrow_forward"
-                      className="rotate-90 text-base transition-transform duration-300 group-hover:translate-y-1"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+                    <a
+                      href={`#${slugify(section.title)}`}
+                      className="group label-mono flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-accent touch-manipulation"
+                    >
+                      <span aria-hidden="true" className="text-accent">
+                        {number(index)}
+                      </span>
+                      <span className="flex-1">{section.title}</span>
+                      <Icon
+                        name="arrow_forward"
+                        className="rotate-90 text-base transition-transform duration-300 group-hover:translate-y-1"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </>
         }
       />
-
-      {/* Newsletter: the page's one red moment. */}
-      <section className="band-signal relative overflow-hidden">
-        <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
-          <div className="lg:col-span-7">
-            <p className="label-mono mb-6 flex items-center gap-3 text-ink">
-              <span aria-hidden="true" className="h-px w-8 bg-ink" />
-              Newsletter
-            </p>
-            <h2
-              id={slugify('The one link worth keeping')}
-              className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9rem)] text-ink"
-              style={{ lineHeight: 0.82 }}
-            >
-              The one link worth keeping
-            </h2>
-          </div>
-          <div className="lg:col-span-5">
-            <p className="mb-8 max-w-xl text-ink" style={typography.leadText}>
-              Social platforms come and go. Join the newsletter and stay connected no matter where the internet moves
-              next.
-            </p>
-            <div className="[&_form]:mx-0 [&_form]:max-w-none">
-              <NewsletterForm variant="compact" source="links" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* AWS Builder, with the QR code where a photograph would sit. */}
-      <section className="band-inverse relative overflow-hidden">
-        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-14 py-16 md:py-24 lg:grid-cols-12 lg:items-center`}>
-          <div className="lg:col-span-7">
-            <p className="label-mono mb-6 flex items-center gap-3 text-accent">
-              <span aria-hidden="true" className="h-px w-8 bg-accent" />
-              Featured
-            </p>
-            <h2
-              id={slugify('AWS Community Builder')}
-              className="type-display text-balance text-[clamp(2.75rem,1rem+7vw,7.5rem)] text-ink"
-              style={{ lineHeight: 0.84 }}
-            >
-              AWS Community Builder
-            </h2>
-            <p className="mt-8 max-w-xl text-muted" style={typography.leadText}>
-              Connect with me on AWS Builder to explore my cloud architecture projects, technical insights, and
-              contributions to the AWS community.
-            </p>
-            <a
-              href="https://builder.aws.com/profile"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${BUTTON_SOLID} mt-8`}
-            >
-              View Profile
-              <Icon name="open_in_new" className="text-base" />
-            </a>
-          </div>
-          <figure className="relative mx-auto w-full max-w-[19rem] lg:col-span-4 lg:col-start-9 lg:max-w-[22rem]">
-            <div aria-hidden="true" className="plus-grid absolute -bottom-10 -right-6 left-1/4 top-1/3 lg:-right-12" />
-            <div aria-hidden="true" className="absolute -left-3 -top-3 size-24 bg-accent" />
-            <div className="relative border border-ink bg-white p-4">
-              <img
-                src={builderQR}
-                alt="AWS Builder Profile QR Code"
-                width={512}
-                height={512}
-                loading="lazy"
-                decoding="async"
-                className="aspect-square w-full"
-              />
-            </div>
-            <figcaption className="label-mono relative mt-4 flex justify-between bg-canvas text-muted">
-              <span>Scan to connect</span>
-              <span aria-hidden="true">QR</span>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
 
       {/* Websites: full-width numbered rows. */}
       <section className="bg-canvas pt-16 md:pt-24">
@@ -419,6 +424,87 @@ const Links = () => {
             Company - Social Media
           </IndexHeading>
           <SocialRows socials={companySocials} idPrefix="company-" />
+        </div>
+      </section>
+
+      {/* Newsletter: the page's one red moment, after the links a visitor came for. */}
+      <section className="band-signal relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
+          <div className="lg:col-span-7">
+            <p className="label-mono mb-6 flex items-center gap-3 text-ink">
+              <span aria-hidden="true" className="h-px w-8 bg-ink" />
+              Newsletter
+            </p>
+            <h2
+              id={slugify('The one link worth keeping')}
+              className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9rem)] text-ink"
+              style={{ lineHeight: 0.82 }}
+            >
+              The one link worth keeping
+            </h2>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="mb-8 max-w-xl text-ink" style={typography.leadText}>
+              Social platforms come and go. Join the newsletter and stay connected no matter where the internet moves
+              next.
+            </p>
+            <div className="[&_form]:mx-0 [&_form]:max-w-none">
+              <NewsletterForm variant="compact" source="links" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* AWS Builder, with the QR code where a photograph would sit. The code is
+          for scanning from another screen, so phones (where it would be on the
+          screen meant to scan it) get the View Profile button alone. */}
+      <section className="bg-canvas relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-14 py-16 md:py-24 lg:grid-cols-12 lg:items-center`}>
+          <div className="lg:col-span-7">
+            <p className="label-mono mb-6 flex items-center gap-3 text-accent">
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
+              Featured
+            </p>
+            <h2
+              id={slugify('AWS Community Builder')}
+              className="type-display text-balance text-[clamp(2.75rem,1rem+7vw,7.5rem)] text-ink"
+              style={{ lineHeight: 0.84 }}
+            >
+              AWS Community Builder
+            </h2>
+            <p className="mt-8 max-w-xl text-muted" style={typography.leadText}>
+              Connect with me on AWS Builder to explore my cloud architecture projects, technical insights, and
+              contributions to the AWS community.
+            </p>
+            <a
+              href={SOCIAL_LINKS.awsBuilder}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${BUTTON_SOLID} mt-8`}
+            >
+              View Profile
+              <Icon name="open_in_new" className="text-base" />
+            </a>
+          </div>
+          <figure className="relative mx-auto hidden w-full max-w-[19rem] md:block lg:col-span-4 lg:col-start-9 lg:max-w-[22rem]">
+            <div aria-hidden="true" className="plus-grid absolute -bottom-10 -right-6 left-1/4 top-1/3 lg:-right-12" />
+            <div aria-hidden="true" className="absolute -left-3 -top-3 size-24 bg-accent" />
+            <div className="relative border border-ink bg-white p-4">
+              <img
+                src={builderQR}
+                alt="AWS Builder Profile QR Code"
+                width={512}
+                height={512}
+                loading="lazy"
+                decoding="async"
+                className="aspect-square w-full"
+              />
+            </div>
+            <figcaption className="label-mono relative mt-4 flex justify-between bg-canvas text-muted">
+              <span>Scan to connect</span>
+              <span aria-hidden="true">QR</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
 

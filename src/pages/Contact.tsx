@@ -5,14 +5,13 @@ import { useState, useEffect, FormEvent } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { contactFAQs, buildContactPageSchema } from '../utils/schemas';
 import { SOCIAL_LINKS } from '../constants/links';
-import { useFocusTrap } from '../hooks';
 import SocialIcon from '../components/SocialIcon';
 import { trackEvent } from '../utils/analytics';
 import Testimonials from '../components/Testimonials';
 import { createLogger } from '../utils/logger';
 import { withTraceId } from '../utils/traceId';
 import { getTurnstileToken } from '../utils/turnstile';
-import { PageHero, PhotoFrame, BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS } from '../components/page/PagePrimitives';
+import { PageHero, PhotoFrame, BUTTON_OUTLINE, EYEBROW_CLASS } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
@@ -23,6 +22,8 @@ import ResponsiveImage from '../components/ResponsiveImage';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
+import { CONTACT_INTENTS, contactIntentLabel, isContactIntent, type ContactIntent } from '../data/contactIntents';
+import ContactSuccessDialog from '../components/contact/ContactSuccessDialog';
 
 const log = createLogger('Contact');
 
@@ -32,20 +33,6 @@ const breadcrumbs = [
 ];
 
 type FieldName = 'name' | 'email' | 'message';
-
-const CONTACT_INTENTS = [
-  { value: 'general', label: 'General inquiry' },
-  { value: 'speaking', label: 'Speaking engagement' },
-  { value: 'podcast', label: 'Podcast invitation' },
-  { value: 'consulting', label: 'Consulting inquiry' },
-  { value: 'collaboration', label: 'Collaboration' },
-  { value: 'media', label: 'Media / press' },
-] as const;
-
-type ContactIntent = (typeof CONTACT_INTENTS)[number]['value'];
-
-const isContactIntent = (value: string): value is ContactIntent =>
-  CONTACT_INTENTS.some((intent) => intent.value === value);
 
 const AUDIENCE_SIZES = ['Under 50', '50-200', '200-500', '500+'] as const;
 const EVENT_FORMATS = ['Keynote', 'Panel discussion', 'Workshop', 'Podcast recording', 'Other'] as const;
@@ -155,8 +142,9 @@ const Contact = () => {
     message: string;
   }>({ type: 'idle', message: '' });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const { containerRef: modalRef, handleKeyDown: handleModalKeyDown } = useFocusTrap(showSuccessModal);
+  // The address the last message was sent from while its success dialog is
+  // open (the form itself is cleared on success); null when it is closed.
+  const [sentFrom, setSentFrom] = useState<string | null>(null);
 
   // Prefill from the Alti draft_message handoff (/contact?subject=...&message=...&intent=...).
   // State is adjusted during render (not in an effect) so a repeat handoff while the page
@@ -177,7 +165,7 @@ const Contact = () => {
         message: messageParam ? messageParam.slice(0, 5000) : prev.message,
       }));
     }
-    if (intentParam && isContactIntent(intentParam)) {
+    if (isContactIntent(intentParam)) {
       setIntent(intentParam);
     }
   }
@@ -206,18 +194,6 @@ const Contact = () => {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [isDirty, formStatus.type]);
-
-  // Keyboard escape handler for success modal
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showSuccessModal) {
-        setShowSuccessModal(false);
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [showSuccessModal]);
 
   const validateForm = (): Partial<Record<FieldName, string>> => {
     const errors: Partial<Record<FieldName, string>> = {};
@@ -253,7 +229,7 @@ const Contact = () => {
 
     setFormStatus({ type: 'loading', message: 'Sending...' });
 
-    const intentLabel = CONTACT_INTENTS.find((option) => option.value === intent)?.label ?? intent;
+    const intentLabel = contactIntentLabel(intent) ?? intent;
     const detailLines = [
       intent !== 'general' ? `Intent: ${intentLabel}` : '',
       ...(intent === 'speaking'
@@ -295,10 +271,10 @@ const Contact = () => {
       await response.json();
 
       if (response.ok) {
+        setSentFrom(formData.email.trim());
         setFormData({ name: '', email: '', subject: '', message: '', website: '' });
         setEventDetails(EMPTY_EVENT_DETAILS);
         setFormStatus({ type: 'idle', message: '' });
-        setShowSuccessModal(true);
         trackEvent('Contact Submit');
       } else if (response.status === 429) {
         setFormStatus({
@@ -882,50 +858,7 @@ const Contact = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={contactFAQs} className="bg-canvas" />
 
-      {/* Success Modal */}
-      {showSuccessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="absolute inset-0 bg-black/80" onClick={() => setShowSuccessModal(false)}></div>
-          <div
-            ref={modalRef}
-            onKeyDown={handleModalKeyDown}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="contact-modal-title"
-            className="relative w-full max-w-md border border-ink/25 bg-canvas p-7 sm:p-9"
-          >
-            <span aria-hidden="true" className="absolute -left-3 -top-3 -z-10 size-20 bg-accent" />
-            <button
-              onClick={() => setShowSuccessModal(false)}
-              className="absolute right-2 top-2 inline-flex size-11 items-center justify-center text-muted transition-colors hover:text-ink touch-manipulation"
-              aria-label="Close"
-            >
-              <Icon name="close" className="text-2xl" />
-            </button>
-
-            <p aria-hidden="true" className="label-mono mb-5 flex items-center gap-3 text-accent">
-              <Icon name="check_circle" className="text-base" />
-              Sent
-            </p>
-
-            <h3
-              id="contact-modal-title"
-              className="type-display mb-5 text-[clamp(3rem,2rem+4vw,4.5rem)] text-ink"
-              style={{ lineHeight: 0.86 }}
-            >
-              Thank You!
-            </h3>
-
-            <p className="mb-8 text-muted" style={typography.bodyText} role="status" aria-live="polite">
-              Thanks for contacting me. I'll reach back as soon as possible.
-            </p>
-
-            <button onClick={() => setShowSuccessModal(false)} className={BUTTON_SOLID}>
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+      {sentFrom !== null && <ContactSuccessDialog sentFrom={sentFrom} onClose={() => setSentFrom(null)} />}
 
       {/* Leave Page Confirmation Modal */}
     </div>

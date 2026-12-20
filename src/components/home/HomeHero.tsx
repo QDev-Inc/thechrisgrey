@@ -8,6 +8,7 @@ import { typography } from '../../utils/typography';
 import { isMotionDisabled, staggerStyle } from '../../utils/motion';
 import { useLauncherClearance } from '../chat/launcherClearance';
 import { IMAGERY } from '../../data/imagery';
+import { contactHref } from '../../data/contactIntents';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -239,7 +240,7 @@ export default function HomeHero() {
             />
           </a>
           <ViewTransitionLink
-            to="/contact"
+            to={contactHref('project')}
             className="label-mono inline-flex min-h-12 items-center justify-center border border-ink/30 px-5 text-ink transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] touch-manipulation"
           >
             Discuss a project

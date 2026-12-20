@@ -5,6 +5,7 @@ import {
   BLOG_SEARCH_QUERY,
   BLOG_CITE_QUERY,
   BLOG_FULL_POST_QUERY,
+  NOT_SCHEDULED,
   normalizeQuery,
   isMeaningful,
 } from "lambda-shared/sanityQueries";
@@ -31,6 +32,13 @@ describe("sanityQueries — constants", () => {
     assert.equal(typeof BLOG_FULL_POST_QUERY, "string");
     assert.match(BLOG_FULL_POST_QUERY, /pt::text\(body\)/);
     assert.match(BLOG_FULL_POST_QUERY, /tags/);
+  });
+
+  it("every query leaves out a post scheduled for a later date, as the site does", () => {
+    assert.equal(NOT_SCHEDULED, "!(defined(publishedAt) && publishedAt > now())");
+    for (const query of [BLOG_SEARCH_QUERY, BLOG_CITE_QUERY, BLOG_FULL_POST_QUERY]) {
+      assert.ok(query.includes(`&& ${NOT_SCHEDULED}`), query);
+    }
   });
 });
 
