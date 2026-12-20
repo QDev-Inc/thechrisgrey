@@ -122,6 +122,25 @@ describe('ChapterStory', () => {
       expect(stage.textContent).toContain('02 / 03');
     });
 
+    it('sets a chapter without a photograph in type where the photograph goes, from md only', () => {
+      stubScreen({ wide: false, reduced: false });
+      const [first, ...rest] = CHAPTERS;
+      render(
+        <MemoryRouter>
+          <ChapterStory chapters={[{ ...first, photo: undefined }, ...rest]} />
+        </MemoryRouter>,
+      );
+      const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter-photo]'));
+      // Still a slot in the stack, so the pinned states line up with the chapters.
+      expect(slots.map((slot) => slot.dataset.state)).toEqual(['active', 'after', 'after']);
+      expect(slots[0].querySelector('img')).toBeNull();
+      expect(slots[0]).toHaveClass('hidden', 'md:block');
+      const placeholder = slots[0].querySelector('[data-chapter-placeholder]')!;
+      expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+      expect(placeholder).toHaveTextContent('Boston');
+      expect(slots[1]).not.toHaveClass('hidden');
+    });
+
     it('server-renders the first chapter as active and every photograph with its alt text', () => {
       const html = renderToString(story());
       const states = Array.from(html.matchAll(/data-chapter-photo="[^"]*" data-state="(\w+)"/g), (match) => match[1]);

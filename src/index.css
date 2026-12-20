@@ -870,7 +870,7 @@ select:focus:not(:focus-visible) {
   .motion-ok [data-chapter-photo][data-state='after'] {
     clip-path: inset(100% 0 0 0);
   }
-  .motion-ok [data-chapter-photo] > figure {
+  .motion-ok [data-chapter-photo] > * {
     height: 100%;
     aspect-ratio: auto;
   }

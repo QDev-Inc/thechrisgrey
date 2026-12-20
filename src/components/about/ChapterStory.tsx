@@ -5,6 +5,13 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMotionDisabled } from '../../hooks/useReducedMotion';
 import { READING_LINE, activeChapterIndex, chapterState, storyProgress } from './chapterProgress';
 
+export interface StoryPhoto {
+  src: ResponsiveImageSource;
+  alt: string;
+  /** CSS object-position for the crop. */
+  position?: string;
+}
+
 export interface StoryChapter {
   /** Short heading. Its slug is the chapter's fragment id (`Boston` is `#boston`). */
   title: string;
@@ -12,12 +19,13 @@ export interface StoryChapter {
   eyebrow: string;
   /** A year or a period, set large on the pinned photograph on wide screens. */
   marker: string;
-  photo: {
-    src: ResponsiveImageSource;
-    alt: string;
-    /** CSS object-position for the crop. */
-    position?: string;
-  };
+  /**
+   * The chapter's photograph. A chapter without one (its photograph is still
+   * to come) shows its title in type on a red panel where the photograph goes,
+   * from md, where the photographs sit beside the text; phones show its text
+   * alone.
+   */
+  photo?: StoryPhoto;
   /** The chapter's prose. */
   body: ReactNode;
 }
@@ -153,14 +161,32 @@ export const ChapterStory = ({ chapters, className = '' }: ChapterStoryProps) =>
           data-chapter
           className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-center md:gap-12"
         >
-          <div data-chapter-photo data-state={chapterState(index, active)}>
-            <PhotoFrame
-              src={chapter.photo.src}
-              alt={chapter.photo.alt}
-              sizes={PHOTO_SIZES}
-              className="aspect-[4/5]"
-              position={chapter.photo.position}
-            />
+          <div
+            data-chapter-photo
+            data-state={chapterState(index, active)}
+            className={chapter.photo ? undefined : 'hidden md:block'}
+          >
+            {chapter.photo ? (
+              <PhotoFrame
+                src={chapter.photo.src}
+                alt={chapter.photo.alt}
+                sizes={PHOTO_SIZES}
+                className="aspect-[4/5]"
+                position={chapter.photo.position}
+              />
+            ) : (
+              // Decorative: the chapter's heading names the place.
+              <div
+                aria-hidden="true"
+                data-chapter-placeholder
+                className="band-signal relative aspect-[4/5] overflow-hidden"
+              >
+                <span className="plus-grid absolute inset-0 [--plus-color:rgb(0_0_0/0.35)]" />
+                <span className="type-display relative block p-6 text-[clamp(3.5rem,1rem+6vw,8.5rem)] leading-[0.85] text-ink">
+                  {chapter.title}
+                </span>
+              </div>
+            )}
           </div>
           <div data-chapter-text className="min-w-0" style={{ '--chapter-row': index + 1 } as CSSProperties}>
             <SectionHeading eyebrow={chapter.eyebrow} className="mb-5">

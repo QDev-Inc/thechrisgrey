@@ -34,18 +34,19 @@ const EYEBROW_ON_SIGNAL = 'label-mono text-ink';
 /**
  * The biography, in order. Each title is a fragment id (`#boston` is the hero's
  * "Read the story" link); each marker is set large on the pinned photograph.
+ *
+ * Boston has no photograph until the licensed black-and-white photograph of
+ * the city arrives: add it to src/data/imagery.ts (SUPPORTING_IMAGERY, with its
+ * source and licence) and give the chapter a `photo`. Until then ChapterStory
+ * sets the chapter's place in type where the photograph goes. No photograph of
+ * Christian stands in for it: every one of them was taken as an adult, and
+ * beside "Early life" it would read as a picture of his childhood.
  */
 const CHAPTERS: readonly StoryChapter[] = [
   {
     title: 'Boston',
     eyebrow: 'Early life',
     marker: 'Early life',
-    // Placeholder until the licensed black-and-white Boston photograph is added.
-    photo: {
-      src: IMAGERY.book.src,
-      alt: 'Christian Perez reading a book, in black and white',
-      position: '50% 20%',
-    },
     body: (
       <p className={PROSE} style={typography.readingText}>
         I was born in <span className="text-ink">Guatemala City</span> and came to the United States with my family when
@@ -168,8 +169,9 @@ const About = () => {
         }
       />
 
-      {/* The biography: three chapters, each with its photograph, pinned beside
-          the text on wide screens. It ends on the red "builder" band below. */}
+      {/* The biography: three chapters, each with its photograph (Boston's is
+          still to come), pinned beside the text on wide screens. It ends on
+          the red "builder" band below. */}
       <section className="band-inverse py-14 md:py-24">
         <div className={PAGE_CONTAINER}>
           <ChapterStory chapters={CHAPTERS} />

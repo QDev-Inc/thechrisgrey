@@ -55,15 +55,24 @@ describe('About Page Integration', () => {
       const { container } = renderAbout();
       const chapters = Array.from(container.querySelectorAll('[data-chapter]'));
       expect(chapters).toHaveLength(3);
-      const photos = chapters.map((chapter) => chapter.querySelector('[data-chapter-photo] img')!);
-      expect(photos.map((img) => img.getAttribute('alt'))).toEqual([
-        expect.stringMatching(/reading a book/i),
+      const photos = chapters.map((chapter) => chapter.querySelector('[data-chapter-photo] img'));
+      expect(photos.map((img) => img?.getAttribute('alt') ?? null)).toEqual([
+        null,
         SUPPORTING_IMAGERY.aboutService.alt,
         SUPPORTING_IMAGERY.aboutWhyTech.alt,
       ]);
-      const sources = photos.map((img) => img.getAttribute('src'));
-      expect(new Set(sources).size).toBe(3);
+      const sources = photos.slice(1).map((img) => img!.getAttribute('src'));
+      expect(new Set(sources).size).toBe(2);
       expect(sources).not.toContain(IMAGERY.about.src.fallback.src);
+    });
+
+    it('shows no photograph of Christian as his early life: Boston has its place in type until its photograph arrives', () => {
+      const { container } = renderAbout();
+      const boston = container.querySelector('[data-chapter]')!;
+      expect(boston.querySelector('img')).toBeNull();
+      const placeholder = boston.querySelector('[data-chapter-placeholder]')!;
+      expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+      expect(placeholder).toHaveTextContent('Boston');
     });
 
     it('opens the story at #boston from the hero', () => {
