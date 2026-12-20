@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import HighlightedCodeBlock from './HighlightedCodeBlock';
+import { codeRegionLabel } from '../utils/codeRegionLabel';
 import { axeViolations } from '../test/axe';
 
 // Mock the module the component actually imports. Mocking the bare `shiki`
@@ -140,12 +141,12 @@ describe('HighlightedCodeBlock', () => {
       const { container } = render(<HighlightedCodeBlock code="const x = 1;" language="javascript" />);
 
       // The plain fallback scrolls too, so it is reachable from the first paint.
-      const plain = screen.getByRole('region', { name: 'Code: javascript' });
+      const plain = screen.getByRole('region', { name: 'Code: javascript, const x = 1;' });
       expect(plain).toHaveAttribute('tabindex', '0');
       expect(plain.firstElementChild?.tagName).toBe('PRE');
 
       await flushHighlight(container);
-      const highlighted = screen.getByRole('region', { name: 'Code: javascript' });
+      const highlighted = screen.getByRole('region', { name: 'Code: javascript, const x = 1;' });
       expect(highlighted).toHaveAttribute('tabindex', '0');
       expect(highlighted).toContainElement(container.querySelector('pre.shiki') as HTMLElement);
       expect(await axeViolations(container)).toEqual([]);
@@ -162,9 +163,26 @@ describe('HighlightedCodeBlock', () => {
 
     it('is named by its filename when it has one', async () => {
       const { container } = render(<HighlightedCodeBlock code="x = 1" language="python" filename="app.py" />);
-      expect(screen.getByRole('region', { name: 'Code: app.py' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Code: app.py, x = 1' })).toBeInTheDocument();
 
       await flushHighlight(container);
+    });
+  });
+
+  describe('codeRegionLabel', () => {
+    it('tells two blocks of one language apart by how each begins (axe landmark-unique)', () => {
+      expect(codeRegionLabel('\n\n  npm   install  x\nnext', 'bash')).toBe('Code: bash, npm install x');
+      expect(codeRegionLabel('npm run build', 'bash')).toBe('Code: bash, npm run build');
+    });
+
+    it('cuts a long first line', () => {
+      expect(codeRegionLabel(`const value = ${'a'.repeat(80)}`, 'ts')).toBe(
+        `Code: ts, const value = ${'a'.repeat(26)}…`,
+      );
+    });
+
+    it('falls back to the bare name for blank code', () => {
+      expect(codeRegionLabel('   \n', undefined, undefined)).toBe('Code: snippet');
     });
   });
 

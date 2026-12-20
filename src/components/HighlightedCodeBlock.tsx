@@ -2,6 +2,7 @@ import { useState, useEffect, memo } from 'react';
 import { ensureLanguage, isSupportedLanguage, type SupportedLanguage } from '../utils/shikiHighlighter';
 import { createLogger } from '../utils/logger';
 import { useScrollableRegion } from '../hooks/useScrollableRegion';
+import { codeRegionLabel } from '../utils/codeRegionLabel';
 
 const log = createLogger('HighlightedCodeBlock');
 
@@ -16,7 +17,7 @@ const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCode
   // Long lines scroll sideways; while they do, the scroller is a named,
   // focusable region so the keyboard can scroll it too.
   const { ref: scrollerRef, regionProps } = useScrollableRegion<HTMLDivElement>(
-    `Code: ${filename ?? language ?? 'snippet'}`,
+    codeRegionLabel(code, language, filename),
     highlightedHtml,
   );
 
