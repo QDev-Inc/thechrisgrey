@@ -1198,7 +1198,7 @@ select:focus:not(:focus-visible) {
 }
 /* A panel on a short screen keeps its title, role and arrow, closer
    together, and drops the outline. */
-@container (height < 19rem) {
+@container (height < 20.5rem) {
   [data-work-number] {
     visibility: hidden;
     font-size: 1.5rem;
