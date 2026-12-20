@@ -55,16 +55,20 @@ interface SectionHeadingProps {
  * Short section heading with an optional eyebrow. The id is the slug of the
  * text. A hairline runs out from the eyebrow (or sits above the heading when
  * there is none) and draws itself once as the heading scrolls into view.
+ *
+ * The heading is the fragment target, and its scroll margin is exactly the
+ * eyebrow row above it (h-4 + mb-3 = scroll-mt-7), so an in-page link lands
+ * the eyebrow on the anchor line under the nav instead of hiding it there.
  */
 export const SectionHeading = ({ eyebrow, children, as: Tag = 'h2', id, className = '' }: SectionHeadingProps) => (
   <div className={className}>
-    <div className="mb-3 flex max-w-xl items-center gap-4">
+    <div className="mb-3 flex h-4 max-w-xl items-center gap-4">
       {eyebrow && <p className={`${EYEBROW} shrink-0`}>{eyebrow}</p>}
       <RuleDraw className="min-w-8 flex-1" />
     </div>
     <Tag
       id={id ?? slugify(children)}
-      className="type-display text-balance text-[2.5rem] leading-[0.92] text-ink md:text-[3.5rem]"
+      className="scroll-mt-7 type-display text-balance text-[2.5rem] leading-[0.92] text-ink md:text-[3.5rem]"
     >
       {children}
     </Tag>

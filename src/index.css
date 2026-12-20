@@ -558,13 +558,26 @@
   }
 }
 
-/* In-page anchors: the one offset every fragment target lands at, clear of the
-   fixed nav (73px desktop, 65px phone) with room for a section's eyebrow above
-   its heading. The browser's own jump (reduced motion, a URL opened with a
-   hash, scrollIntoView) and Lenis's smooth anchor scroll (useLenis.ts, which
-   subtracts this value) both read it, so targets need no scroll-margin. */
+/* The fixed nav's bar height (Navigation.tsx sizes its bar with it; the nav's
+   1px bottom border sits below it). */
+:root {
+  --nav-height: 4rem;
+}
+@media (width >= 64rem) {
+  :root {
+    --nav-height: 4.5rem;
+  }
+}
+
+/* In-page anchors: the line every fragment target lands on, 0.75rem below the
+   fixed nav's bottom edge at every breakpoint. The browser's own jump (reduced
+   motion, a URL opened with a hash, scrollIntoView, focus) and Lenis's smooth
+   anchor scroll (useLenis.ts) both read it. Lenis and the browser also add a
+   target's scroll-margin-top, so targets carry none, except SectionHeading's
+   heading, whose margin is exactly its eyebrow row: the eyebrow, not the
+   heading below it, lands on the line. */
 html {
-  scroll-padding-top: 7.5rem;
+  scroll-padding-top: calc(var(--nav-height) + 1px + 0.75rem);
 }
 
 /* Lenis smooth scroll */

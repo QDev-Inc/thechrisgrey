@@ -247,6 +247,16 @@ describe('primitive scroll reveals', () => {
       expect(rule).toHaveAttribute('data-enter', 'shown');
     });
 
+    it('lands an in-page link on the eyebrow: the heading scroll margin is exactly the eyebrow row', () => {
+      render(<SectionHeading eyebrow="Early life">Boston</SectionHeading>);
+      const heading = screen.getByRole('heading', { level: 2, name: 'Boston' });
+      const row = screen.getByText('Early life').parentElement!;
+
+      // h-4 (1rem) + mb-3 (0.75rem) = scroll-mt-7 (1.75rem). Change them together.
+      expect(row).toHaveClass('h-4', 'mb-3');
+      expect(heading).toHaveClass('scroll-mt-7');
+    });
+
     it('keeps the rule without an eyebrow', () => {
       render(<SectionHeading>Episodes</SectionHeading>);
 
