@@ -108,15 +108,17 @@ function CardCover({
   );
 }
 
-/** Category, date and reading time as separate mono captions. */
-function PostMeta({ post, hideReadingTimeOnMobile }: { post: SanityPostPreview; hideReadingTimeOnMobile?: boolean }) {
+/**
+ * Category, date and reading time as separate mono captions. Every card shows
+ * all three at every width: the compact rows used to drop the reading time on
+ * phones, so most of the index read as if those posts had none.
+ */
+function PostMeta({ post }: { post: SanityPostPreview }) {
   return (
     <>
       <span>{post.category}</span>
       <span>{formatPublishedDate(post.publishedAt)}</span>
-      {post.readingTime && (
-        <span className={hideReadingTimeOnMobile ? 'max-md:hidden' : undefined}>{post.readingTime} min read</span>
-      )}
+      {post.readingTime && <span>{post.readingTime} min read</span>}
     </>
   );
 }
@@ -284,7 +286,7 @@ const BlogPostCard = ({
         <div
           className={`label-mono flex flex-wrap gap-x-3 gap-y-0.5 text-muted max-md:mb-2 md:flex-col md:gap-y-1.5 md:pt-0.5 ${ON_FLOOD}`}
         >
-          <PostMeta post={post} hideReadingTimeOnMobile={compact} />
+          <PostMeta post={post} />
         </div>
         <div className="min-w-0 max-md:col-start-2">
           <h3

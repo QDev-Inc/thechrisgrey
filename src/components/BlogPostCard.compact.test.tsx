@@ -34,6 +34,13 @@ describe('BlogPostCard compactOnMobile', () => {
     expect(screen.getByRole('article')).toHaveAttribute('data-compact');
   });
 
+  it('keeps the reading time on phones, beside the category and date', () => {
+    renderCard(true);
+    const readingTime = screen.getByText('5 min read');
+    expect(readingTime.className).not.toContain('max-md:hidden');
+    expect(readingTime.parentElement?.className ?? '').not.toContain('max-md:hidden');
+  });
+
   it('renders exactly one heading and one title link, so ids are not duplicated', () => {
     renderCard(true);
     expect(screen.getAllByRole('heading', { name: post.title })).toHaveLength(1);
