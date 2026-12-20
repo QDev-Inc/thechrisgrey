@@ -43,7 +43,8 @@ const PosterLine = ({ text, line, order }: { text: string; line: 'back' | 'front
  * front of it, as "Christian" and "Perez" do on the homepage. The eyebrow,
  * the direct-answer summary and the actions sit on black: a block under the
  * composition on phones and tablets, a column down the band's right edge from
- * lg, so the summary is inside the first screen everywhere.
+ * lg. The summary starts inside the first screen on every portrait phone and
+ * is whole inside it on a 390x844 phone and from lg.
  *
  * The h1 is real text: the two lines are the title's own words, with any
  * screen-reader-only prefix and suffix around them. Its entrance is CSS (the
@@ -55,11 +56,14 @@ const PosterLine = ({ text, line, order }: { text: string; line: 'back' | 'front
  * never on an element that runs a CSS entrance. With motion disabled, in the
  * prerender crawl and during hydration, the composition is still.
  *
- * Every size is CSS (the band is at least svh, between a floor and a ceiling
- * from lg, and grows rather than clip its content; the composition is sized
- * from the stage's width, the lines' lengths and the picture's vw width,
- * capped by the height the first screen has left for it so the summary stays
- * on a short screen), so nothing is measured and nothing shifts.
+ * Every size is CSS, so nothing is measured and nothing shifts: the band is
+ * at least svh (between a floor and a ceiling from lg) and grows rather than
+ * clip its content; the lines are sized from the stage's width and their
+ * lengths, capped by svh; the picture is drawn at its frame's width
+ * (POSTER_FRAMES, which `sizes` states) or narrower, down to the room the
+ * first screen has left once the summary's start is reserved, never under
+ * 40svh nor under the floor that keeps the two lines apart. The "Poster hero"
+ * block in src/index.css derives each of these.
  */
 export function PosterHero({
   breadcrumbs,
@@ -155,7 +159,7 @@ export function PosterHero({
               )}
             </h1>
 
-            <div data-poster-figure className={`absolute z-20 ${frame.place}`}>
+            <div data-poster-figure className="absolute z-20">
               {/* A black block offset behind the picture (the red band's accent is black). */}
               <div
                 aria-hidden="true"

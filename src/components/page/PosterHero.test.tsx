@@ -64,9 +64,11 @@ describe('poster pages', () => {
     expect(posterSummaries.length).toBeGreaterThan(0);
   });
 
-  it("carry a summary short enough for the first screen's budget", () => {
-    // --poster-room in src/index.css leaves the first screen room for a summary
-    // this long below lg; a longer one would push it below a phone's fold.
+  it('carry a summary short enough to be whole on the first screen of a tall phone and from lg', () => {
+    // Its start is on the first screen of any portrait phone whatever its
+    // length (--poster-room in src/index.css reserves the eyebrow and two
+    // lines); its end is on the first screen of a 390x844 phone and of the lg
+    // column only up to this length.
     for (const route of posterSummaries) {
       expect(route, 'a poster page passes its summary from AEO_SUMMARIES').toBeDefined();
       expect(AEO_SUMMARIES[route!].length, route).toBeLessThanOrEqual(POSTER_SUMMARY_MAX_CHARS);

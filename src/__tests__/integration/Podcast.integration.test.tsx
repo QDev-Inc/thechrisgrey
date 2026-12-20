@@ -114,7 +114,7 @@ describe('Podcast Page Integration', () => {
     expect(cover).toHaveAttribute('loading', 'eager');
     expect(cover).toHaveAttribute('fetchpriority', 'high');
     expect(cover).toHaveClass('grayscale');
-    expect(cover).toHaveAttribute('sizes', '(min-width: 64rem) 240px, (min-width: 48rem) 192px, 144px');
+    expect(cover).toHaveAttribute('sizes', '(min-width: 24.25rem) 248px, 64vw');
   });
 
   it('shows the latest episode under the poster, its thumbnail loaded lazily in black and white', () => {

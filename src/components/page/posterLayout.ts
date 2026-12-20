@@ -7,30 +7,29 @@ import type { SiteImage } from '../../data/imagery';
  */
 
 /**
- * The picture's window, by how large its master is. The window's width is CSS
- * (--poster-picture in the "Poster hero" block of src/index.css) and `sizes`
- * states the same widths, so the browser picks the file the window draws
+ * The picture's frame, by how large its master is. The frame's width is CSS
+ * (--poster-width in the "Poster hero" block of src/index.css) and `sizes`
+ * states the same widths, so the browser picks the file the frame draws
  * (square masters in a square window: `object-cover` draws them at exactly
- * that width). On a short screen the CSS caps the window by the height left
- * for it (--poster-room), so it is only ever narrower than `sizes` says: the
- * browser may load a larger file than it needs there, never a smaller one.
- * src/data/imagery.test.ts checks every master is at least twice its widest
- * draw.
+ * that width). Where the first screen is short the CSS draws the picture
+ * narrower than its frame (--poster-picture: the room the first screen has
+ * left, never under 40svh nor the floor that keeps the title lines apart),
+ * never wider, so the browser may load a larger file than it needs there,
+ * never a smaller one. src/data/imagery.test.ts checks every master is at
+ * least twice its widest draw.
  *
  * - `photo`: 64vw on phones up to 34rem (544px) on wide screens, for masters at
  *   least 1088px wide. It stands right of centre on phones, left of centre
  *   beside the black column from lg.
- * - `artwork`: a 144-240px square, for a small master (the podcast's 500px
- *   cover art), so it is never drawn larger than it can hold.
+ * - `artwork`: 64vw up to 15.5rem (248px), for a small master (the podcast's
+ *   500px cover art), so it is never drawn larger than half its pixels.
  */
 export const POSTER_FRAMES = {
   photo: {
-    sizes: '(min-width: 100rem) 544px, (min-width: 64rem) 34vw, (min-width: 48rem) 40vw, (min-width: 40rem) 52vw, 64vw',
-    place: 'right-[6vw] lg:right-auto lg:left-[24%]',
+    sizes: '(min-width: 100rem) 544px, (min-width: 64rem) 34vw, (min-width: 40rem) 52vw, 64vw',
   },
   artwork: {
-    sizes: '(min-width: 64rem) 240px, (min-width: 48rem) 192px, 144px',
-    place: 'right-[8vw] lg:right-auto lg:left-[44%]',
+    sizes: '(min-width: 24.25rem) 248px, 64vw',
   },
 } as const;
 
@@ -48,11 +47,19 @@ export interface PosterArt {
 
 /**
  * The longest direct-answer summary a poster page may carry, in characters.
- * Below lg the poster's picture is given the height the first screen has left
- * after the nav, the lines, the eyebrow and a summary this long (--poster-room
- * in src/index.css), so that the summary is on the first screen of a 360x640
- * phone. A longer summary needs that budget raised. Today's longest is the
- * /altivum summary (419 characters, eleven lines at 360px wide).
+ *
+ * Where the summary starts does not depend on its length: below lg the
+ * picture is given only the room the first screen has left after the nav, the
+ * title lines and the start of the black block (its eyebrow and the summary's
+ * first two lines; --poster-room in src/index.css), so the summary starts on
+ * the first screen of any portrait phone (360x640, 390x664, 393x659).
+ *
+ * Whether the whole summary is on the first screen does: on a 390x844 phone,
+ * under the full-size picture, and in the black column from lg (1024x600,
+ * 1280x600, 1366x657, 1440x900). This bound keeps it there. Today's longest
+ * is the /altivum summary (419 characters), which leaves about one line spare
+ * in the column of a 1024x600 or 1280x600 window and two at 390x844; a longer
+ * summary needs those screens measured again.
  */
 export const POSTER_SUMMARY_MAX_CHARS = 420;
 

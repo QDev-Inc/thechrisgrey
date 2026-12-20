@@ -780,26 +780,54 @@ select:focus:not(:focus-visible) {
      container; its width less the gutters is the measure, the character
      counts are set inline (--poster-back-chars, --poster-front-chars), and
      0.56em is about one character's advance in Archivo at the poster's width
-     (70%) and weight (900). Caps keep a short word from turning into a wall;
-     from lg, where the band is the viewport's height, svh caps keep both lines
-     inside a short, wide window.
-   - The picture's width is --poster-picture: a vw width that PosterHero's
-     `sizes` states (POSTER_FRAMES), capped by --poster-room, the height the
-     first screen has left for it. The cap only ever makes the picture
-     narrower than `sizes` says, so the browser never stretches a file.
-     Below lg the first screen also holds the nav and breadcrumbs (about
-     7.5rem), the lines (about 4.7rem), the black block's top padding and
-     eyebrow (about 4.5rem) and the summary, about 18rem at 360px wide for the
-     longest a poster page may carry (POSTER_SUMMARY_MAX_CHARS in
-     posterLayout.ts, the /altivum summary), so the room is 100svh less 35rem,
-     never under 4.5rem: on a short phone the picture shrinks and the summary
-     stays on the first screen. From lg the stage stands beside the black
-     column under the breadcrumbs (about 7rem), and the lines take at most
+     (70%) and weight (900). Caps keep a short word from turning into a wall,
+     and svh caps keep both lines inside a short or landscape window: 20svh
+     and 18svh below lg, where the lines share the screen with the black
+     block, 30svh and 26svh from lg, where the band is the viewport's height.
+   - --poster-width is the picture's frame, the width PosterHero's `sizes`
+     states (POSTER_FRAMES in posterLayout.ts). The picture is drawn at that
+     width, or narrower where the first screen is short: it takes the room
+     the first screen has left for it (--poster-room), but never less than
+     40svh (--poster-presence, so a landscape phone gives its first screen to
+     the poster and the picture keeps a real size) and never less than the
+     lines' floor (below). It is never wider than its frame, so the browser
+     never stretches the file it picked from `sizes`.
+     Below lg the room is the viewport's height less the nav and breadcrumbs
+     (7.5rem), the lines' share of the composition (--poster-lines) and the
+     start of the black block, its top padding, eyebrow and the summary's
+     first two lines (7.3rem on a phone, 8.4rem from sm, where the summary is
+     set larger), with 1rem to spare: 17rem in all. So on a portrait phone,
+     however short, the summary starts on the first screen; on today's phones
+     the room is wider than the frame, so the picture is drawn full size
+     (64vw, 230-275px) and only a short landscape window narrows it. The whole
+     summary is on the first screen of a 390x844 phone
+     (POSTER_SUMMARY_MAX_CHARS). From lg the stage stands beside the black
+     column under the breadcrumbs (about 7rem) and the lines take at most
      24.8svh, so the room is 75svh less 8rem.
-   - The picture overlaps the lower part of the back line and stops halfway
-     down the front line, and the composition's height is the sum of those
-     parts. From lg the stage stands beside the black column and the
-     composition sits at its foot.
+   - The picture stands across the end of the shorter line: its left edge is
+     0.28 of that line's em-width in (half the line, at 0.56em a character),
+     unless that would push it past the frame's inset from the right edge
+     (6vw, 8vw for artwork), as it does on a portrait phone, where it stands
+     right of centre. From lg it stands left of centre beside the black
+     column (24% in, 44% for artwork).
+   - The lines never collide. The picture overlaps the lower half of the back
+     line and stops halfway down the front line: the composition is 0.48 of
+     the back line's size, then the picture, then 0.4 of the front line's, and
+     the lines' 0.8em boxes clear each other when the picture is at least
+     0.32 back + 0.4 front. --poster-floor is that plus 0.5rem. The
+     composition is built on --poster-span, the larger of the picture and the
+     floor, with the picture at the span's foot, so the lines hold apart by
+     construction, even where a frame is narrower than the floor (the 248px
+     artwork under a very wide screen's lines): the picture then sits lower,
+     clear of the back line, rather than be drawn wider than its file holds.
+   - From lg the stage stands beside the black column, no taller than the
+     first screen's share of it (the viewport less the nav and the
+     breadcrumbs row), and the composition is centred in it (auto margins, so
+     a composition taller than the stage overflows downwards only): whatever
+     the picture's size, the red above and below the composition on the first
+     screen is one even margin. The /podcast artwork, a small master, leaves
+     the most of it; where the column is taller than the first screen
+     (/podcast's actions at 1024x600) the band grows below the stage.
 
    Entrance (in the hero entrance gate above, with every other entrance):
    the lines rise inside their masks ([data-poster-word], the homepage
@@ -813,18 +841,25 @@ select:focus:not(:focus-visible) {
   --poster-gutter: 1.25rem;
 }
 [data-poster-comp] {
-  --poster-room: max(4.5rem, 100svh - 35rem);
   --poster-measure: calc(100cqw - 2 * var(--poster-gutter));
-  --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw);
-  --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 26cqw);
+  --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw, 24svh);
+  --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 26cqw, 20svh);
+  --poster-lines: calc(var(--poster-back) * 0.48 + var(--poster-front) * 0.4);
+  --poster-floor: calc(var(--poster-back) * 0.32 + var(--poster-front) * 0.4 + 0.5rem);
+  --poster-room: calc(100svh - 17rem - var(--poster-lines));
+  --poster-presence: 40svh;
+  --poster-picture: min(var(--poster-width), max(var(--poster-room), var(--poster-presence), var(--poster-floor)));
+  --poster-span: max(var(--poster-picture), var(--poster-floor));
   position: relative;
-  height: calc(var(--poster-back) * 0.48 + var(--poster-picture) + var(--poster-front) * 0.4);
+  height: calc(var(--poster-lines) + var(--poster-span));
 }
 [data-poster-comp][data-poster-frame='photo'] {
-  --poster-picture: min(64vw, var(--poster-room));
+  --poster-width: 64vw;
+  --poster-inset: 6vw;
 }
 [data-poster-comp][data-poster-frame='artwork'] {
-  --poster-picture: min(9rem, var(--poster-room));
+  --poster-width: min(64vw, 15.5rem);
+  --poster-inset: 8vw;
 }
 [data-poster-line='back'] {
   font-size: var(--poster-back);
@@ -833,7 +868,14 @@ select:focus:not(:focus-visible) {
   font-size: var(--poster-front);
 }
 [data-poster-comp] [data-poster-figure] {
-  top: calc(var(--poster-back) * 0.48);
+  top: calc(var(--poster-back) * 0.48 + var(--poster-span) - var(--poster-picture));
+  left: min(
+    calc(
+      var(--poster-gutter) + 0.28 *
+        min(var(--poster-back-chars) * var(--poster-back), var(--poster-front-chars) * var(--poster-front))
+    ),
+    calc(100% - var(--poster-picture) - var(--poster-inset))
+  );
   width: var(--poster-picture);
   aspect-ratio: 1;
 }
@@ -842,15 +884,7 @@ select:focus:not(:focus-visible) {
     --poster-gutter: 2rem;
   }
   [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: min(52vw, var(--poster-room));
-  }
-}
-@media (width >= 48rem) {
-  [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: min(40vw, var(--poster-room));
-  }
-  [data-poster-comp][data-poster-frame='artwork'] {
-    --poster-picture: min(12rem, var(--poster-room));
+    --poster-width: 52vw;
   }
 }
 @media (width >= 64rem) {
@@ -858,23 +892,27 @@ select:focus:not(:focus-visible) {
     --poster-gutter: 3rem;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    max-height: calc(100svh - var(--nav-height) - 2.75rem);
   }
   [data-poster-comp] {
-    --poster-room: calc(75svh - 8rem);
     --poster-back: min(calc(var(--poster-measure) / (var(--poster-back-chars) * 0.56)), 22cqw, 30svh);
     --poster-front: min(calc(var(--poster-measure) / (var(--poster-front-chars) * 0.56)), 20cqw, 26svh);
+    --poster-room: calc(75svh - 8rem);
+    margin-block: auto;
   }
   [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: min(34vw, var(--poster-room));
+    --poster-width: 34vw;
   }
-  [data-poster-comp][data-poster-frame='artwork'] {
-    --poster-picture: min(15rem, var(--poster-room));
+  [data-poster-comp][data-poster-frame='photo'] [data-poster-figure] {
+    left: 24%;
+  }
+  [data-poster-comp][data-poster-frame='artwork'] [data-poster-figure] {
+    left: 44%;
   }
 }
 @media (width >= 100rem) {
   [data-poster-comp][data-poster-frame='photo'] {
-    --poster-picture: min(34rem, var(--poster-room));
+    --poster-width: 34rem;
   }
 }
 
