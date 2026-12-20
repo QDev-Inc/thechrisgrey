@@ -41,7 +41,7 @@ describe('Home Page Integration', () => {
     it('renders the hero without the retired video dependency', () => {
       const { container } = renderHome();
       expect(container.querySelector('section video')).toBeNull();
-      expect(screen.getAllByText(/founder.*operator.*builder/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/founder · green beret · builder/i).length).toBeGreaterThan(0);
       expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
       expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
     });

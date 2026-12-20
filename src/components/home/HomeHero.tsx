@@ -108,7 +108,7 @@ export default function HomeHero() {
       {/* Edge labels */}
       <div className="pointer-events-none absolute bottom-10 left-6 z-30 hidden flex-col items-center gap-6 text-white lg:flex xl:left-9">
         <p data-hero-fade style={staggerStyle(0)} className="vertical-label label-mono">
-          Founder · Operator · Builder
+          Founder · Green Beret · Builder
         </p>
         <span aria-hidden="true" className="h-16 w-px bg-white/40" />
         <span
@@ -178,7 +178,7 @@ export default function HomeHero() {
           style={staggerStyle(2)}
           className="label-mono absolute left-5 top-[5.5rem] z-30 text-white lg:hidden"
         >
-          Founder · Operator · Builder
+          Founder · Green Beret · Builder
         </p>
       </div>
 
