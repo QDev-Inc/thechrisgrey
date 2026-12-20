@@ -3,7 +3,7 @@
     ".": {
       "entry": [
         "vite.config.ts",
-        "src/main.tsx",
+        "src/main.tsx!",
         "src/**/*.test.{ts,tsx}",
         "scripts/validate-env.js",
         "scripts/generate-sitemap.js",
@@ -29,13 +29,30 @@
         "scripts/ingest-podcast-transcripts.mjs",
         "scripts/rewrite-blog-headings.mjs",
         "scripts/transcribe-podcast.mjs",
-        "scripts/transcribe-youtube.mjs"
+        "scripts/transcribe-youtube.mjs",
+        "scripts/mark-deployment.mjs",
+        "scripts/verify-lambda-package.mjs",
+        "scripts/verify-site-browser.mjs",
+        "scripts/scan-material-icons.mjs",
+        "scripts/build-material-icon-paths.mjs"
       ],
-      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{js,mjs}", "vite-plugins/**/*.ts"],
+      "project": ["src/**/*.{ts,tsx}!", "!src/__tests__/**!", "scripts/**/*.{js,mjs}", "vite-plugins/**/*.ts"],
       "ignore": ["public/plausible-init.js"]
     },
-    "lambda/*": {}
+    "lambda/*": {
+      "ignoreDependencies": ["@sentry/node", "posthog-node", "aws-jwt-verify"],
+      "project": ["**/*.mjs!", "!**/__tests__/**!", "!**/__fixtures__/**!", "!memory.schema.mjs!"]
+    }
   },
-  "ignoreDependencies": ["@aws-sdk/lib-dynamodb", "three-stdlib", "@shikijs/themes", "@shikijs/langs", "tailwindcss"],
+  "ignoreDependencies": [
+    "@aws-sdk/lib-dynamodb",
+    "three-stdlib",
+    "@shikijs/themes",
+    "@shikijs/langs",
+    "tailwindcss",
+    "@fontsource-variable/archivo",
+    "@fontsource-variable/jetbrains-mono",
+    "@fontsource/instrument-serif"
+  ],
   "ignoreBinaries": ["yt-dlp"]
 }

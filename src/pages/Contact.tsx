@@ -1,16 +1,8 @@
 import { SEO } from '../components/SEO';
 import { typography } from '../utils/typography';
-import { isValidEmail } from '../utils/validators';
-import { useState, useEffect, FormEvent } from 'react';
-import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { contactFAQs, buildContactPageSchema } from '../utils/schemas';
-import { SOCIAL_LINKS } from '../constants/links';
 import SocialIcon from '../components/SocialIcon';
-import { trackEvent } from '../utils/analytics';
 import Testimonials from '../components/Testimonials';
-import { createLogger } from '../utils/logger';
-import { withTraceId } from '../utils/traceId';
-import { getTurnstileToken } from '../utils/turnstile';
 import { PageHero, PhotoFrame, BUTTON_OUTLINE, EYEBROW_CLASS } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import FAQSection from '../components/aeo/FAQSection';
@@ -22,22 +14,22 @@ import ResponsiveImage from '../components/ResponsiveImage';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
-import { CONTACT_INTENTS, contactIntentLabel, isContactIntent, type ContactIntent } from '../data/contactIntents';
+import { CONTACT_INTENTS, type ContactIntent } from '../data/contactIntents';
+import {
+  AUDIENCE_SIZES,
+  AVAILABILITY,
+  CONTACT_CHANNELS,
+  EVENT_FORMATS,
+  EVENT_TYPES,
+  SPEAKING_TOPICS,
+} from '../data/contact';
+import { CONTACT_FIELD_LIMITS, useContactForm } from '../hooks/useContactForm';
 import ContactSuccessDialog from '../components/contact/ContactSuccessDialog';
-
-const log = createLogger('Contact');
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
   { name: 'Contact', url: 'https://thechrisgrey.com/contact' },
 ];
-
-type FieldName = 'name' | 'email' | 'message';
-
-const AUDIENCE_SIZES = ['Under 50', '50-200', '200-500', '500+'] as const;
-const EVENT_FORMATS = ['Keynote', 'Panel discussion', 'Workshop', 'Podcast recording', 'Other'] as const;
-
-const EMPTY_EVENT_DETAILS = { organization: '', eventDate: '', audienceSize: '', eventFormat: '' };
 
 const LABEL_CLASS = 'label-mono mb-2 block text-muted';
 const REQUIRED_LABEL_CLASS = 'label-mono mb-2 block text-accent';
@@ -53,278 +45,20 @@ const number = (index: number) => String(index + 1).padStart(2, '0');
 /** The most recent talk, whose opening slides close the Speaking & Media section. */
 const RECENT_TALK = TALKS.at(0);
 
-const SPEAKING_TOPICS = [
-  { icon: 'cloud', title: 'Cloud & AI Strategy', desc: 'Enterprise transformation and emerging tech' },
-  { icon: 'military_tech', title: 'Veteran Transition', desc: 'Military to civilian career success' },
-  { icon: 'rocket_launch', title: 'Entrepreneurship', desc: 'Building veteran-owned businesses' },
-  { icon: 'psychology', title: 'Leadership', desc: 'Special Operations lessons for business' },
-];
-
-const EVENT_TYPES = [
-  'Keynote presentations',
-  'Panel discussions',
-  'Podcast guest appearances',
-  'Corporate workshops',
-  'Media interviews',
-  'Veteran organization events',
-];
-
-const AVAILABILITY = [
-  'Virtual consultations available',
-  'Speaking engagements',
-  'Podcast guest appearances',
-  'Strategic consulting',
-];
-
-type ContactChannel = {
-  href: string;
-  external?: boolean;
-  title: string;
-  detail: string;
-} & ({ kind: 'icon'; icon: string } | { kind: 'svg'; platform: string });
-
-const CONTACT_CHANNELS: ContactChannel[] = [
-  { kind: 'icon', icon: 'phone', href: SOCIAL_LINKS.phone, title: 'Phone', detail: '(615) 219-9425' },
-  {
-    kind: 'icon',
-    icon: 'email',
-    href: SOCIAL_LINKS.altivumEmail,
-    title: 'General Inquiries',
-    detail: 'info@altivum.ai',
-  },
-  {
-    kind: 'icon',
-    icon: 'business_center',
-    href: SOCIAL_LINKS.altivumLogicEmail,
-    title: 'Altivum Logic Services',
-    detail: 'logic@altivum.ai',
-  },
-  {
-    kind: 'icon',
-    icon: 'person',
-    href: SOCIAL_LINKS.email,
-    title: 'Direct Email',
-    detail: 'christian.perez@altivum.ai',
-  },
-  {
-    kind: 'svg',
-    platform: 'linkedin',
-    href: SOCIAL_LINKS.linkedin,
-    external: true,
-    title: 'LinkedIn',
-    detail: 'Connect professionally',
-  },
-  {
-    kind: 'svg',
-    platform: 'github',
-    href: SOCIAL_LINKS.github,
-    external: true,
-    title: 'GitHub',
-    detail: 'View open-source projects',
-  },
-];
-
 const Contact = () => {
-  const [searchParams] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-    website: '', // honeypot field
-  });
-  const [intent, setIntent] = useState<ContactIntent>('general');
-  const [eventDetails, setEventDetails] = useState(EMPTY_EVENT_DETAILS);
-  const [formStatus, setFormStatus] = useState<{
-    type: 'idle' | 'loading' | 'error';
-    message: string;
-  }>({ type: 'idle', message: '' });
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
-  // The address the last message was sent from while its success dialog is
-  // open (the form itself is cleared on success); null when it is closed.
-  const [sentFrom, setSentFrom] = useState<string | null>(null);
-
-  // Prefill from the Alti draft_message handoff (/contact?subject=...&message=...&intent=...).
-  // State is adjusted during render (not in an effect) so a repeat handoff while the page
-  // is already mounted still prefills. URLSearchParams.get returns decoded values; sliced
-  // to the same caps the inputs enforce.
-  const draft = location.state?.draft as { subject?: string; message?: string; intent?: string } | undefined;
-  const paramsKey = `${location.key}:${searchParams.toString()}`;
-  const [appliedParamsKey, setAppliedParamsKey] = useState<string | null>(null);
-  if (appliedParamsKey !== paramsKey) {
-    setAppliedParamsKey(paramsKey);
-    const subjectParam = typeof draft?.subject === 'string' ? draft.subject : searchParams.get('subject');
-    const messageParam = typeof draft?.message === 'string' ? draft.message : searchParams.get('message');
-    const intentParam = typeof draft?.intent === 'string' ? draft.intent : searchParams.get('intent');
-    if (subjectParam || messageParam) {
-      setFormData((prev) => ({
-        ...prev,
-        subject: subjectParam ? subjectParam.slice(0, 200) : prev.subject,
-        message: messageParam ? messageParam.slice(0, 5000) : prev.message,
-      }));
-    }
-    if (isContactIntent(intentParam)) {
-      setIntent(intentParam);
-    }
-  }
-
-  useEffect(() => {
-    if (location.search.includes('subject=') || location.search.includes('message=')) {
-      navigate('/contact', { replace: true, state: location.state });
-    }
-  }, [location.search, location.state, navigate]);
-
-  // Dirty-form detection
-  const isDirty = !!(
-    formData.name.trim() ||
-    formData.email.trim() ||
-    formData.subject.trim() ||
-    formData.message.trim() ||
-    Object.values(eventDetails).some((value) => value.trim())
-  );
-
-  // Browser beforeunload guard for tab close/refresh
-  useEffect(() => {
-    if (!isDirty && formStatus.type !== 'loading') return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [isDirty, formStatus.type]);
-
-  const validateForm = (): Partial<Record<FieldName, string>> => {
-    const errors: Partial<Record<FieldName, string>> = {};
-    const name = formData.name.trim();
-    if (name.length < 2 || name.length > 100) {
-      errors.name = 'Name must be between 2 and 100 characters';
-    }
-    if (!isValidEmail(formData.email)) {
-      errors.email = 'Please enter a valid email address';
-    }
-    const message = formData.message.trim();
-    if (message.length < 10 || message.length > 5000) {
-      errors.message = 'Message must be between 10 and 5000 characters';
-    }
-    return errors;
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-
-    // Client-side validation — set per-field errors and focus the first invalid field
-    const errors = validateForm();
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      const order: FieldName[] = ['name', 'email', 'message'];
-      const firstInvalid = order.find((f) => errors[f]);
-      if (firstInvalid) {
-        document.getElementById(firstInvalid)?.focus();
-      }
-      return;
-    }
-    setFieldErrors({});
-
-    setFormStatus({ type: 'loading', message: 'Sending...' });
-
-    const intentLabel = contactIntentLabel(intent) ?? intent;
-    const detailLines = [
-      intent !== 'general' ? `Intent: ${intentLabel}` : '',
-      ...(intent === 'speaking'
-        ? [
-            eventDetails.organization.trim() && `Organization: ${eventDetails.organization.trim()}`,
-            eventDetails.eventDate.trim() && `Event date: ${eventDetails.eventDate.trim()}`,
-            eventDetails.audienceSize && `Audience size: ${eventDetails.audienceSize}`,
-            eventDetails.eventFormat && `Event format: ${eventDetails.eventFormat}`,
-          ]
-        : []),
-    ].filter(Boolean);
-
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-    try {
-      const turnstileToken = await getTurnstileToken('contact');
-      const controller = new AbortController();
-      timeoutId = setTimeout(() => controller.abort(), 10_000);
-      const response = await fetch(
-        import.meta.env.VITE_CONTACT_ENDPOINT,
-        withTraceId({
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            name: formData.name.trim(),
-            email: formData.email.trim(),
-            message: formData.message.trim(),
-            subject: formData.subject.trim(),
-            details: detailLines.join('\n'),
-            website: formData.website, // honeypot
-            turnstileToken,
-          }),
-          signal: controller.signal,
-        }),
-      );
-
-      await response.json();
-
-      if (response.ok) {
-        setSentFrom(formData.email.trim());
-        setFormData({ name: '', email: '', subject: '', message: '', website: '' });
-        setEventDetails(EMPTY_EVENT_DETAILS);
-        setFormStatus({ type: 'idle', message: '' });
-        trackEvent('Contact Submit');
-      } else if (response.status === 429) {
-        setFormStatus({
-          type: 'error',
-          message: 'Too many requests. Please try again in a few minutes.',
-        });
-      } else {
-        setFormStatus({
-          type: 'error',
-          message:
-            response.status === 400
-              ? 'Please check your contact details and message length.'
-              : 'Your message could not be sent. Please try again later or use the email link below.',
-        });
-      }
-    } catch (error) {
-      log.error('send_failed', { error: error instanceof Error ? error.message : String(error) });
-      if (error instanceof Error && error.name === 'AbortError') {
-        setFormStatus({
-          type: 'error',
-          message: 'Request timed out. Please try again.',
-        });
-      } else {
-        setFormStatus({
-          type: 'error',
-          message: 'Network error. Please check your connection and try again.',
-        });
-      }
-    } finally {
-      if (timeoutId) clearTimeout(timeoutId);
-    }
-  };
-
-  const handleEventDetailChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setEventDetails((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    // Clear this field's validation error as the user corrects it
-    if (fieldErrors[name as FieldName]) {
-      setFieldErrors((prev) => {
-        const next = { ...prev };
-        delete next[name as FieldName];
-        return next;
-      });
-    }
-  };
+  const {
+    formData,
+    intent,
+    setIntent,
+    eventDetails,
+    formStatus,
+    fieldErrors,
+    sentFrom,
+    closeSuccess,
+    handleChange,
+    handleEventDetailChange,
+    handleSubmit,
+  } = useContactForm();
 
   return (
     <div className="min-h-screen">
@@ -415,7 +149,7 @@ const Contact = () => {
                       name="organization"
                       value={eventDetails.organization}
                       onChange={handleEventDetailChange}
-                      maxLength={200}
+                      maxLength={CONTACT_FIELD_LIMITS.organization.max}
                       className={FIELD_CLASS}
                       placeholder="Who's hosting the event?"
                     />
@@ -504,8 +238,8 @@ const Contact = () => {
                     value={formData.name}
                     onChange={handleChange}
                     required
-                    minLength={2}
-                    maxLength={100}
+                    minLength={CONTACT_FIELD_LIMITS.name.min}
+                    maxLength={CONTACT_FIELD_LIMITS.name.max}
                     aria-invalid={fieldErrors.name ? true : undefined}
                     aria-describedby={fieldErrors.name ? 'name-error' : undefined}
                     className={FIELD_CLASS}
@@ -529,7 +263,7 @@ const Contact = () => {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    maxLength={255}
+                    maxLength={CONTACT_FIELD_LIMITS.email.max}
                     aria-invalid={fieldErrors.email ? true : undefined}
                     aria-describedby={fieldErrors.email ? 'email-error' : undefined}
                     className={FIELD_CLASS}
@@ -553,7 +287,7 @@ const Contact = () => {
                   name="subject"
                   value={formData.subject}
                   onChange={handleChange}
-                  maxLength={200}
+                  maxLength={CONTACT_FIELD_LIMITS.subject.max}
                   className={FIELD_CLASS}
                   placeholder="What's this about?"
                 />
@@ -569,8 +303,8 @@ const Contact = () => {
                   value={formData.message}
                   onChange={handleChange}
                   required
-                  minLength={10}
-                  maxLength={5000}
+                  minLength={CONTACT_FIELD_LIMITS.message.min}
+                  maxLength={CONTACT_FIELD_LIMITS.message.max}
                   rows={6}
                   aria-invalid={fieldErrors.message ? true : undefined}
                   aria-describedby={fieldErrors.message ? 'message-error' : undefined}
@@ -858,7 +592,7 @@ const Contact = () => {
           so the DOM text and structured data agree (VAL-AEO-004). */}
       <FAQSection faqs={contactFAQs} className="bg-canvas" />
 
-      {sentFrom !== null && <ContactSuccessDialog sentFrom={sentFrom} onClose={() => setSentFrom(null)} />}
+      {sentFrom !== null && <ContactSuccessDialog sentFrom={sentFrom} onClose={closeSuccess} />}
 
       {/* Leave Page Confirmation Modal */}
     </div>

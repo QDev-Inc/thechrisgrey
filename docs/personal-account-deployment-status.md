@@ -33,6 +33,16 @@ account migration and must not be used as the state of this deployment.
   section. The Amplify app and its `main` branch still exist in the foundation
   stack, but AWS now refuses this account access to Amplify.
 
+## Pending Lambda deploys
+
+- mcp-server (`lambda/mcp-server/prompts.mjs`, from the site cleanup PR):
+  `BASE_PROMPT` now calls Alti "Christian's AI agent"
+  instead of "Altivum's official AI agent", matching the site's chat greeting.
+  Live `ask_alti` keeps the old wording until `npm run deploy:personal`
+  (`qdev-personal` / `973662476023`) ships mcp-server. After deploying, send one
+  real `ask_alti` request to the live MCP endpoint and confirm the answer no
+  longer introduces Alti as Altivum's agent. Remove this entry once verified.
+
 ## Hosting: Cloudflare Pages (2026-11-29)
 
 ### What happened

@@ -78,7 +78,7 @@ const FAQSection = ({
           <ul className="list-none border-t border-ink/20 lg:col-span-7">
             {faqs.map((faq, index) => {
               // Prefix with `faq-` so FAQ question IDs never collide with
-              // page-level QuestionHeading IDs that use the same question text
+              // page-level question heading IDs that use the same question text
               // (e.g. /aws has both a section "What is the AWS Community Builders
               // program?" and a FAQ question with the same text). The prefix is
               // slug-form so VAL-AEO-005's slug check still passes.

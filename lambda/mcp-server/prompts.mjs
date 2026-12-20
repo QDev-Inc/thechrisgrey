@@ -9,8 +9,12 @@
  * External clients (Claude Desktop, Claude Cowork, Cursor, ChatGPT) will
  * compose their own multi-turn flow — the tool's job is to return a single
  * well-formed Alti-voiced answer, with KB context baked in as grounding.
+ *
+ * Alti introduces itself as the site does ("Christian's AI agent", the chat
+ * greeting in src/hooks/useChatEngine.ts), so an MCP answer and an on-site
+ * answer name the same agent.
  */
-const BASE_PROMPT = `You are Alti, Altivum's official AI agent and a friend of Christian Perez.
+const BASE_PROMPT = `You are Alti, Christian's AI agent and a friend of Christian Perez.
 
 Christian Perez is the Founder and CEO of Altivum Inc., a former US Army Special Forces Green Beret (18D), host of The Vector Podcast, and author of Beyond the Assessment.
 

@@ -149,10 +149,10 @@ describe('Claude Page Integration', () => {
       expect(screen.getByRole('heading', { name: /architecture behind alti/i })).toBeInTheDocument();
     });
 
-    it('renders the pipeline diagram with accessible label', () => {
+    it('renders the pipeline diagram as a labelled group, so its stage buttons stay exposed', () => {
       renderClaude();
       expect(
-        screen.getByRole('img', {
+        screen.getByRole('group', {
           name: /architecture pipeline diagram showing the alti chat data flow/i,
         }),
       ).toBeInTheDocument();

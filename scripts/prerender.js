@@ -23,9 +23,9 @@
  * the sitemap.
  */
 import { createServer } from 'http';
-import { createReadStream, readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from 'fs';
+import { createReadStream, readFileSync, existsSync, mkdirSync, writeFileSync, statSync, realpathSync } from 'fs';
 import { resolve, dirname, join, extname, sep } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { STATIC_ROUTES, BLOG_SLUGS_QUERY } from './generate-sitemap.js';
 import { createBuildClient } from './lib/sanity-build-client.js';
 
@@ -393,6 +393,99 @@ function embedPostData({ route }) {
   return { embedded: true, bytes: data.json.length };
 }
 
+// --- The 404 page ------------------------------------------------------------
+//
+// Cloudflare Pages serves dist/404.html, with an HTTP 404, for every path that
+// has no file. As the bare shell it showed a dead link a blank page and a
+// spinner until the app's JavaScript arrived. So the crawl renders the NotFound
+// page too, at NOT_FOUND_SENTINEL (a path no route matches), and saves its
+// client snapshot: the poster, its <title> and its noindex robots meta.
+//
+// The snapshot is not marked data-ssr="hydrate" (only swapInStaticMarkup marks
+// markup), so a visitor's browser boots it with createRoot, never hydration:
+// the markup was rendered at the sentinel, not at the visitor's path, and
+// NotFound names the path it is shown at. NotFound leaves that path out of the
+// crawl's render, src/routes.ts pageImporterForPath sends main.tsx to preload
+// the NotFound chunk for an unmatched path, and React's first commit draws the
+// page over its own snapshot, now with the dead link's path.
+//
+// The host serves the same file for paths the app does route, though: /admin
+// (never prerendered), a blog post published or made live after the last build,
+// and a post whose crawl failed. The poster must not show there. So the
+// snapshot's top-level nodes carry data-not-found-snapshot, and a
+// <meta name="tcg-app-routes"> ahead of theme-init.js holds the pattern of every
+// path the app routes (appRoutePatternSource in src/routes.ts, read from the
+// page). On a path it matches, theme-init.js sets html.app-route before first
+// paint, and the CSS hides the snapshot ("Prerendered 404 snapshot" in
+// src/index.css): that page opens on the bare shell, as before the 404 was
+// prerendered, until React's first commit replaces the snapshot.
+export const NOT_FOUND_SENTINEL = '/404';
+export const APP_ROUTES_META = 'tcg-app-routes';
+export const NOT_FOUND_SNAPSHOT_ATTRIBUTE = 'data-not-found-snapshot';
+
+// Runs INSIDE the page (page.evaluate), so it must stay self-contained.
+function markNotFoundSnapshot({ metaName, attribute }) {
+  const pattern = window.__PRERENDER_APP_ROUTES__;
+  if (typeof pattern !== 'string' || pattern.length === 0) return 'the page exposed no app route pattern';
+  try {
+    new RegExp(pattern, 'i');
+  } catch {
+    return 'the app route pattern is not a regular expression';
+  }
+  const init = document.querySelector('script[src="/theme-init.js"]');
+  if (!init) return 'the page has no theme-init.js script to read the pattern';
+  document.querySelector(`meta[name="${metaName}"]`)?.remove();
+  const meta = document.createElement('meta');
+  meta.name = metaName;
+  meta.content = pattern;
+  init.before(meta);
+  const root = document.getElementById('root');
+  if (!root || root.children.length === 0) return 'the page rendered nothing in #root';
+  for (const child of root.children) child.setAttribute(attribute, '');
+  return null;
+}
+
+async function prerenderNotFound(browser, base) {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(30000);
+    await page.goto(`${base}${NOT_FOUND_SENTINEL}?prerender=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction('window.__PRERENDER_READY__ === true', { timeout: 15000 });
+    const markProblem = await page.evaluate(markNotFoundSnapshot, {
+      metaName: APP_ROUTES_META,
+      attribute: NOT_FOUND_SNAPSHOT_ATTRIBUTE,
+    });
+    if (markProblem) throw new Error(markProblem);
+    const html = await page.content();
+    const problem = notFoundSnapshotProblem(html);
+    if (problem) throw new Error(problem);
+    writeFileSync(join(DIST, '404.html'), html, 'utf-8');
+    console.log(`  [prerender] ok (404) ${NOT_FOUND_SENTINEL} -> dist/404.html`);
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * Why a 404 snapshot must not ship, or null when it may: it needs the page's
+ * heading and noindex meta, markup a visitor's browser will not try to
+ * hydrate, and what theme-init.js needs to hide it on a path the app routes.
+ */
+export function notFoundSnapshotProblem(html) {
+  if (!NOINDEX_ROBOTS_META.test(html)) return 'the snapshot has no robots noindex meta';
+  if (!/<h1[\s>]/i.test(html)) return 'the snapshot has no <h1>';
+  if (/<div id="root"[^>]*\bdata-ssr=/.test(html)) return 'the snapshot is marked for hydration';
+  // theme-init.js reads the pattern before first paint, so the meta must come first.
+  const meta = html.search(new RegExp(`<meta[^>]*\\bname="${APP_ROUTES_META}"[^>]*\\bcontent="[^"]+"`));
+  const init = html.indexOf('<script src="/theme-init.js"');
+  if (meta === -1) return `the snapshot has no ${APP_ROUTES_META} meta, so it would show on pages the app routes`;
+  if (init === -1 || meta > init) return `the ${APP_ROUTES_META} meta must come before theme-init.js`;
+  if (!new RegExp(`<div id="root"[^>]*>\\s*<[a-z][^>]*\\b${NOT_FOUND_SNAPSHOT_ATTRIBUTE}\\b`, 'i').test(html)) {
+    return `the snapshot's nodes are not marked ${NOT_FOUND_SNAPSHOT_ATTRIBUTE}, so it would show on pages the app routes`;
+  }
+  return null;
+}
+
 // Share of the client render's main-content words the static render may lack
 // before the route keeps its client snapshot (see swapInStaticMarkup). Room for
 // a responsive variant that words a label differently, not for missing content.
@@ -436,9 +529,9 @@ async function crawl() {
   // metadata, so the shell MUST be captured up front and served from memory —
   // otherwise every route crawled after '/' inherits Home's <title>/canonical/og.
   const shellHtml = readFileSync(join(DIST, 'index.html'), 'utf-8');
-  // Cloudflare Pages answers every unknown path with 404.html. It must be the
-  // bare shell: written after the loop it would be Home's markup, which a
-  // visitor to a dead link would see until the app drew the NotFound page.
+  // Cloudflare Pages answers every unknown path with 404.html. Start it as the
+  // bare shell, never a copy of dist/index.html (Home's markup once '/' is
+  // written); prerenderNotFound() below replaces it with the NotFound page.
   writeFileSync(join(DIST, '404.html'), shellHtml, 'utf-8');
 
   const { server, port } = await startServer(shellHtml);
@@ -515,6 +608,15 @@ async function crawl() {
         console.warn(`  [prerender] WARN skipped ${route}: ${routeErr && routeErr.message}`);
       }
     }
+    try {
+      await prerenderNotFound(browser, base);
+    } catch (notFoundErr) {
+      console.warn(
+        `  [prerender] WARN dist/404.html stays the bare shell (a dead link shows the spinner first): ${
+          notFoundErr && notFoundErr.message
+        }`,
+      );
+    }
   } finally {
     await browser.close();
     server.close();
@@ -566,4 +668,6 @@ async function main() {
   process.exit(0);
 }
 
-main();
+// Crawl only when run as a script, so the test suite can import the helpers.
+const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+if (invokedDirectly) main();

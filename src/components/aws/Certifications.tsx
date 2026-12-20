@@ -38,10 +38,7 @@ const Certifications = ({ certifications = AWS_CERTIFICATIONS }: CertificationsP
               <span aria-hidden="true" className="h-px w-8 bg-accent" />
               Certified by Amazon Web Services
             </p>
-            <h2
-              id={slugify(CERTIFICATIONS_HEADING)}
-              className="type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink"
-            >
+            <h2 id={slugify(CERTIFICATIONS_HEADING)} className="type-display text-balance text-display-lg text-ink">
               {CERTIFICATIONS_HEADING}
             </h2>
           </div>

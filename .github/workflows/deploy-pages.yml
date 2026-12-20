@@ -69,6 +69,10 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Full history: scripts/generate-sitemap.js dates each static page's
+          # <lastmod> by its last commit, and in a shallow clone every file
+          # resolves to the tip commit, so every page would carry the deploy date.
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v6

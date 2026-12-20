@@ -367,10 +367,7 @@ export function ArchitectureXRay() {
               <span aria-hidden="true" className="h-px w-8 bg-accent" />
               How the Alti chat pipeline works
             </p>
-            <h2
-              id={slugify(HEADING)}
-              className="type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink"
-            >
+            <h2 id={slugify(HEADING)} className="type-display text-balance text-display-lg text-ink">
               {HEADING}
             </h2>
           </div>
@@ -387,7 +384,9 @@ export function ArchitectureXRay() {
                 viewBox={viewBox}
                 className="w-full"
                 style={{ minWidth: nodeCount * DESKTOP_SPACING }}
-                role="img"
+                // A group, not an image: role="img" makes its children
+                // presentational, which hid the stage buttons from screen readers.
+                role="group"
                 aria-label="Architecture pipeline diagram showing the Alti chat data flow"
               >
                 {/* Edges first (behind nodes) */}

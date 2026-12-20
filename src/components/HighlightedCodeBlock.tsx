@@ -1,6 +1,8 @@
 import { useState, useEffect, memo } from 'react';
 import { ensureLanguage, isSupportedLanguage, type SupportedLanguage } from '../utils/shikiHighlighter';
 import { createLogger } from '../utils/logger';
+import { useScrollableRegion } from '../hooks/useScrollableRegion';
+import { codeRegionLabel } from '../utils/codeRegionLabel';
 
 const log = createLogger('HighlightedCodeBlock');
 
@@ -12,6 +14,12 @@ interface HighlightedCodeBlockProps {
 
 const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCodeBlockProps) => {
   const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null);
+  // Long lines scroll sideways; while they do, the scroller is a named,
+  // focusable region so the keyboard can scroll it too.
+  const { ref: scrollerRef, regionProps } = useScrollableRegion<HTMLDivElement>(
+    codeRegionLabel(code, language, filename),
+    highlightedHtml,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -22,6 +30,10 @@ const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCode
         const html = highlighter.codeToHtml(code, {
           lang,
           theme: 'github-dark',
+          // The scroller around the <pre> takes focus, and only when it
+          // scrolls (useScrollableRegion); Shiki's own tabindex="0" would add a
+          // second, unnamed stop on every block.
+          tabindex: false,
         });
         if (!cancelled) {
           setHighlightedHtml(html);
@@ -62,17 +74,23 @@ const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCode
           {language && <span>{language}</span>}
         </div>
       )}
+      {/* The <pre> is as wide as its longest line (w-max), so the scroller
+          sees the content grow and the lines scroll inside it. */}
       {highlightedHtml ? (
         // Safe: Shiki generates HTML from its own tokenizer on CMS-authored code strings.
         // No user-supplied content flows through this path.
         <div
-          className="[&>pre]:overflow-x-auto [&>pre]:bg-transparent! [&>pre]:p-4 [&>pre]:font-mono [&>pre]:text-[0.8125rem] [&>pre]:leading-[1.7] md:[&>pre]:p-5"
+          ref={scrollerRef}
+          {...regionProps}
+          className="overflow-x-auto [&>pre]:w-max [&>pre]:min-w-full [&>pre]:bg-transparent! [&>pre]:p-4 [&>pre]:font-mono [&>pre]:text-[0.8125rem] [&>pre]:leading-[1.7] md:[&>pre]:p-5"
           dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         />
       ) : (
-        <pre className="overflow-x-auto p-4 font-mono text-[0.8125rem] leading-[1.7] text-muted md:p-5">
-          <code>{code}</code>
-        </pre>
+        <div ref={scrollerRef} {...regionProps} className="overflow-x-auto">
+          <pre className="w-max min-w-full p-4 font-mono text-[0.8125rem] leading-[1.7] text-muted md:p-5">
+            <code>{code}</code>
+          </pre>
+        </div>
       )}
     </div>
   );

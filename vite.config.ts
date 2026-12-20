@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { responsiveImagesPlugin } from './vite-plugins/responsive-images';
 import { preloadFontsPlugin } from './vite-plugins/preload-fonts';
 import { serverRendererGuardPlugin, skipPrerenderChunkPreload } from './vite-plugins/server-renderer-guard';
+import { envKeyGuardPlugin } from './vite-plugins/env-key-guard';
 
 // Git commit hash for RUM release ID (source map resolution in CloudWatch).
 // Amplify sets AWS_COMMIT_ID during builds; fall back to local git, then 'dev'.
@@ -80,11 +81,12 @@ export default defineConfig({
     // late face reflows text the visitor is already reading (on /chat that swap
     // alone measured CLS 0.1). Preloading all three lands them together.
     preloadFontsPlugin([
-      'archivo-latin-standard-normal',
+      'archivo-latin-wdth62-100-normal',
       'jetbrains-mono-latin-wght-normal',
       'instrument-serif-latin-400-italic',
     ]),
     serverRendererGuardPlugin(),
+    envKeyGuardPlugin(),
     ViteImageOptimizer({
       include: ['**/*.{jpg,jpeg,png,webp}'],
       exclude: [/^[^/]+\.(jpg|jpeg|png|webp)$/],

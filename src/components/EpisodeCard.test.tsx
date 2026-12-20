@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import EpisodeCard from './EpisodeCard';
+import { axeViolations } from '../test/axe';
 import type { PodcastEpisode } from '../types/podcast';
 
 // Pin a negative-offset US timezone so the date-rendering assertions below would
@@ -172,21 +173,43 @@ describe('EpisodeCard', () => {
     });
 
     it('floods with the accent on hover and on keyboard focus, instantly under reduced motion', () => {
-      render(<EpisodeCard episode={baseEpisode} variant="compact" />);
-      const flood = screen.getByRole('button').querySelector('span[aria-hidden="true"]')!;
+      const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      const row = container.querySelector('article > .group')!;
+      const flood = row.querySelector(':scope > span[aria-hidden="true"]')!;
       expect(flood).toHaveClass(
         'bg-accent',
         'scale-y-0',
         'origin-bottom',
         'group-hover:scale-y-100',
-        'group-focus-visible:scale-y-100',
+        // The button is a child of the row, so the row reacts to its focus.
+        'group-has-focus-visible:scale-y-100',
         'ease-[cubic-bezier(0.19,1,0.22,1)]',
         'motion-reduce:transition-none',
       );
       expect(screen.getByRole('heading', { level: 3 })).toHaveClass(
         'group-hover:text-on-accent',
-        'group-focus-visible:text-on-accent',
+        'group-has-focus-visible:text-on-accent',
       );
+      expect(row).toContainElement(screen.getByRole('button'));
+    });
+
+    it('keeps the heading out of the button: the button covers the row and is named by the title', async () => {
+      const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      const heading = screen.getByRole('heading', { level: 3, name: 'Test Episode' });
+      const button = screen.getByRole('button', { name: 'Test Episode' });
+
+      expect(button).toHaveAttribute('aria-labelledby', heading.id);
+      expect(button).toBeEmptyDOMElement();
+      expect(button.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+      expect(heading.closest('button')).toBeNull();
+      // A transparent layer over the whole row, after the row's content so it is on top.
+      expect(button).toHaveClass('absolute', 'inset-0');
+      expect(button.parentElement!.lastElementChild).toBe(button);
+      expect(await axeViolations(container)).toEqual([]);
+
+      await userEvent.setup().click(button);
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(await axeViolations(container)).toEqual([]);
     });
 
     it('opens when a link lands on it, and can still be closed', async () => {

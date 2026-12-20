@@ -113,11 +113,7 @@ export function BlueprintResult({ output, meta, onReset }: BlueprintResultProps)
               <span aria-hidden="true" className="h-px w-8 bg-accent" />
               Blueprint ready
             </span>
-            <h3
-              id="summary-heading"
-              className="type-display text-[clamp(2.5rem,1rem+5vw,5.5rem)] text-ink"
-              style={{ lineHeight: 0.9 }}
-            >
+            <h3 id="summary-heading" className="type-display text-display-md text-ink" style={{ lineHeight: 0.9 }}>
               Architecture overview
             </h3>
           </div>

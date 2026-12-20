@@ -14,7 +14,7 @@ import { setSentryUserContext, addSentryBreadcrumb, enableSentry } from './utils
 import { getOrCreateDeviceId } from './utils/deviceId';
 import { lazyPage } from './utils/lazyPage';
 import { useRouteCommitSignal } from './hooks/useViewTransitionNavigate';
-import { ROUTES_BY_PATH, isFullscreenPath } from './routes';
+import { NOT_FOUND_ROUTE, ROUTES_BY_PATH, isFullscreenPath } from './routes';
 
 // Static import — critical first-load path
 import Home from './pages/Home';
@@ -43,7 +43,7 @@ const AWS = routePage('/aws');
 const Claude = routePage('/claude');
 const Admin = routePage('/admin');
 const Blueprint = routePage('/blueprint');
-const NotFound = lazyPage(() => import('./pages/NotFound'));
+const NotFound = lazyPage(NOT_FOUND_ROUTE.importer);
 
 const PageLoadingFallback = () => (
   <div className="min-h-screen bg-canvas flex items-center justify-center" role="status" aria-label="Loading page">
@@ -174,7 +174,16 @@ function App() {
         </ErrorBoundary>
       </main>
       {!isFullscreenPage && <Footer />}
-      {!isFullscreenPage && <ChatWidget />}
+      {/* The launcher and its panel sit outside <main> and the footer, so they
+          get a landmark of their own; the aside has no box, and the fixed
+          launcher inside it keeps positioning against the viewport. It is
+          hidden with the launcher while the launcher steps aside (the "Chat
+          landmark" CSS in index.css), so it is never an empty landmark. */}
+      {!isFullscreenPage && (
+        <aside aria-label="Chat with Alti" data-chat-landmark="">
+          <ChatWidget />
+        </aside>
+      )}
       <ConsentBanner />
     </div>
   );

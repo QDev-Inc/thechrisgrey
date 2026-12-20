@@ -67,9 +67,11 @@ const renderNav = (path = '/about') =>
         <footer data-vt-persist="footer">
           <a href="#y">Footer link</a>
         </footer>
-        <div data-vt-persist="chat-widget">
-          <button type="button">Open chat</button>
-        </div>
+        <aside aria-label="Chat with Alti">
+          <div data-vt-persist="chat-widget">
+            <button type="button">Open chat</button>
+          </div>
+        </aside>
       </MemoryRouter>
     </LenisContext.Provider>,
   );
@@ -174,14 +176,16 @@ describe('Navigation: mobile sheet', () => {
 
   it('makes the chat launcher inert while open, since it sits outside <main> and the footer', () => {
     renderNav();
-    const widget = document.querySelector<HTMLElement>('[data-vt-persist="chat-widget"]')!;
-    expect(widget).not.toHaveAttribute('inert');
+    // The whole landmark goes inert, so no empty "Chat with Alti" landmark is
+    // left in the accessibility tree beside the sheet.
+    const landmark = screen.getByRole('complementary', { name: 'Chat with Alti' });
+    expect(landmark).not.toHaveAttribute('inert');
 
     openMenu();
-    expect(widget).toHaveAttribute('inert');
+    expect(landmark).toHaveAttribute('inert');
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(widget).not.toHaveAttribute('inert');
+    expect(landmark).not.toHaveAttribute('inert');
   });
 
   it('sizes the sheet to the viewport below the bar, not to its links', () => {

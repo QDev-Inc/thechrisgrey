@@ -14,15 +14,6 @@ const bodyFontWeight = 400;
 const baseLetterSpacing = '-0.015em';
 
 export const typography = {
-  heroHeader: {
-    fontFamily: displayFontFamily,
-    fontWeight: displayFontWeight,
-    fontStretch: displayFontStretch,
-    letterSpacing: displayLetterSpacing,
-    fontSize: 'clamp(3rem, 1.6rem + 6.4vw, 7rem)',
-    lineHeight: 0.9,
-    textTransform: 'uppercase',
-  },
   sectionHeader: {
     fontFamily: displayFontFamily,
     fontWeight: displayFontWeight,

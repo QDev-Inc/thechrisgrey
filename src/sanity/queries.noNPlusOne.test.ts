@@ -27,8 +27,8 @@ import { BLOG_LISTING_QUERY, POST_BY_SLUG_QUERY, PODCAST_GUESTS_QUERY } from './
 /** The three batched query constants the pages must fetch through. */
 const BATCHED_QUERIES = new Set(['BLOG_LISTING_QUERY', 'POST_BY_SLUG_QUERY', 'PODCAST_GUESTS_QUERY']);
 
-/** Page components that fetch from Sanity. */
-const PAGES = ['src/pages/Blog.tsx', 'src/pages/BlogPost.tsx', 'src/pages/Podcast.tsx'];
+/** The modules that fetch from Sanity for a page (BlogPost fetches through its hook). */
+const PAGES = ['src/pages/Blog.tsx', 'src/hooks/useBlogPost.ts', 'src/pages/Podcast.tsx'];
 
 /** Read a page source relative to the repo root (vitest runs at repo root). */
 function readPage(page: string): string {

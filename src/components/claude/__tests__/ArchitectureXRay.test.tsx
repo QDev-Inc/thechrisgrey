@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ArchitectureXRay } from '../ArchitectureXRay';
 import { pipelineNodes } from '../../../data/architectureNodes';
+import { axeViolations } from '../../../test/axe';
 
 // Mock GSAP -- gsap.to must invoke onComplete synchronously so close animations complete
 vi.mock('gsap', () => ({
@@ -52,6 +53,22 @@ describe('ArchitectureXRay', () => {
     sessionStorage.clear();
   });
 
+  it('exposes the stage buttons inside the diagram to assistive technology', async () => {
+    const { container } = render(<ArchitectureXRay />);
+
+    // role="img" would make the stages presentational; a labelled group keeps
+    // them as buttons a screen reader can reach.
+    const diagram = screen.getByRole('group', { name: /architecture pipeline diagram/i });
+    expect(diagram.tagName.toLowerCase()).toBe('svg');
+    for (const node of pipelineNodes) {
+      expect(screen.getByRole('button', { name: `${node.label} ${node.sublabel}` })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+    }
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it('renders all 7 node labels', () => {
     render(<ArchitectureXRay />);
 
@@ -65,7 +82,7 @@ describe('ArchitectureXRay', () => {
     render(<ArchitectureXRay />);
 
     const firstNode = pipelineNodes[0];
-    const nodeButton = screen.getByRole('button', { name: firstNode.label });
+    const nodeButton = screen.getByRole('button', { name: `${firstNode.label} ${firstNode.sublabel}` });
     await user.click(nodeButton);
 
     expect(screen.getByText(firstNode.service)).toBeInTheDocument();
@@ -79,11 +96,11 @@ describe('ArchitectureXRay', () => {
     const secondNode = pipelineNodes[1];
 
     // Click first node
-    await user.click(screen.getByRole('button', { name: firstNode.label }));
+    await user.click(screen.getByRole('button', { name: `${firstNode.label} ${firstNode.sublabel}` }));
     expect(screen.getByText(firstNode.service)).toBeInTheDocument();
 
     // Click second node
-    await user.click(screen.getByRole('button', { name: secondNode.label }));
+    await user.click(screen.getByRole('button', { name: `${secondNode.label} ${secondNode.sublabel}` }));
     expect(screen.getByText(secondNode.service)).toBeInTheDocument();
     expect(screen.queryByText(firstNode.service)).not.toBeInTheDocument();
   });
@@ -93,7 +110,7 @@ describe('ArchitectureXRay', () => {
     render(<ArchitectureXRay />);
 
     const firstNode = pipelineNodes[0];
-    await user.click(screen.getByRole('button', { name: firstNode.label }));
+    await user.click(screen.getByRole('button', { name: `${firstNode.label} ${firstNode.sublabel}` }));
     expect(screen.getByText(firstNode.service)).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });

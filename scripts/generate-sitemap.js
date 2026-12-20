@@ -4,7 +4,7 @@
  * Run after vite build: node scripts/generate-sitemap.js
  */
 
-import { writeFileSync, realpathSync, existsSync } from 'fs';
+import { writeFileSync, realpathSync, statSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { execSync } from 'child_process';
@@ -107,13 +107,33 @@ function formatDate(dateString) {
 }
 
 /**
+ * True when this checkout is a shallow clone. In one, `git log -1 -- <file>`
+ * stops at the grafted tip and returns that commit for every file, so every
+ * static route would get the deploy date. CI checks out with `fetch-depth: 0`
+ * for this reason; the warning below catches a checkout that loses it.
+ */
+function isShallowCheckout() {
+  try {
+    return (
+      execSync('git rev-parse --is-shallow-repository', { cwd: REPO_ROOT, encoding: 'utf-8', timeout: 5000 }).trim() ===
+      'true'
+    );
+  } catch {
+    return false;
+  }
+}
+
+let warnedShallow = false;
+
+/**
  * Resolve the last content-change date for a static route's page component
  * using git commit history (VAL-SEO-003). Unlike fs.mtime (which resets on
  * every checkout), `git log` returns the date the file was last committed —
  * stable across builds as long as the content hasn't changed. Falls back to
- * today's date only if git is unavailable or the file is untracked.
+ * the file's mtime when git is unavailable or the file is untracked, and to
+ * today's date only when the file cannot be read at all.
  */
-function staticRouteLastmod(contentFile) {
+export function staticRouteLastmod(contentFile) {
   const absPath = join(REPO_ROOT, contentFile);
   try {
     // %cI = committer date in ISO 8601 format
@@ -122,20 +142,23 @@ function staticRouteLastmod(contentFile) {
       encoding: 'utf-8',
       timeout: 5000,
     }).trim();
-    if (iso) return formatDate(iso);
-  } catch {
-    // git not available, file untracked, or timeout — fall back to file mtime
-    try {
-      if (existsSync(absPath)) {
-        const stat = execSync(`stat -f %Sm -t %Y-%m-%d "${absPath}"`, {
-          encoding: 'utf-8',
-          timeout: 5000,
-        }).trim();
-        if (stat) return stat;
+    if (iso) {
+      if (!warnedShallow && isShallowCheckout()) {
+        warnedShallow = true;
+        console.warn(
+          '[sitemap] WARN shallow git checkout: every static <lastmod> is the newest commit date. ' +
+            'Check out with full history (actions/checkout fetch-depth: 0).',
+        );
       }
-    } catch {
-      // stat also failed — fall through to today
+      return formatDate(iso);
     }
+  } catch {
+    // git not available, or a timeout: fall through to the file's mtime.
+  }
+  try {
+    return formatDate(statSync(absPath).mtime.toISOString());
+  } catch {
+    // The file is missing: fall through to today.
   }
   return formatDate(new Date().toISOString());
 }

@@ -236,7 +236,7 @@ export function createChatStreamParser(): {
       // across chunks. Everything from that NUL onward is half a frame, so emit
       // only the prose in front of it and discard the rest. Emitting the whole
       // buffer — what this used to do — painted `\x00EVT\x00{"kind":"draft_ac`
-      // into the gold assistant bubble whenever a stream was cut mid-frame,
+      // into the assistant bubble whenever a stream was cut mid-frame,
       // persisted it, and replayed it to the model on the next turn.
       const frameStart = leftover.indexOf('\0');
       const out: ParsedChunk[] = [];

@@ -58,11 +58,12 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
       tabIndex={0}
       role="button"
       aria-expanded={isExpanded}
-      aria-label={node.label}
+      // Both drawn lines, so the name holds all of the visible text (WCAG 2.5.3).
+      aria-label={`${node.label} ${node.sublabel}`}
       onClick={onClick}
       onKeyDown={handleKeyDown}
       // No inline `outline: none` — that would override the global
-      // `[tabindex]:focus-visible` gold ring (index.css) and hide keyboard focus.
+      // `[tabindex]:focus-visible` accent ring (index.css) and hide keyboard focus.
       style={{ cursor: 'pointer' }}
     >
       <rect
@@ -75,6 +76,8 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
         strokeWidth={1}
         fill={style.fill}
       />
+      {/* The space between the two lines makes the visible text "Label
+          Sublabel", as the name is, not "LabelSublabel". */}
       <text
         x={x}
         y={y - 6}
@@ -87,7 +90,7 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
         style={{ fontStretch: '82%', textTransform: 'uppercase', letterSpacing: '-0.01em' }}
       >
         {node.label}
-      </text>
+      </text>{' '}
       <text
         x={x}
         y={y + 14}

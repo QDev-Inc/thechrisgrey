@@ -138,7 +138,7 @@ const AskTheVector = () => {
 
   return (
     <section className="band-ink py-16 md:py-24">
-      <div className={`${PAGE_CONTAINER} grid gap-10 lg:grid-cols-12 lg:gap-12`}>
+      <div className={`${PAGE_CONTAINER} grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12`}>
         <div className="lg:col-span-5">
           {/* Heading */}
           <p className="label-mono mb-5 flex items-center gap-2 text-accent">
@@ -175,13 +175,15 @@ const AskTheVector = () => {
               aria-disabled={busy}
               maxLength={MAX_QUESTION_LENGTH}
               autoComplete="off"
-              className={`flex-1 min-h-14 px-4 bg-transparent border border-ink/30 text-ink placeholder:text-muted focus:outline-hidden focus-visible:border-accent/60 focus-visible:ring-1 focus-visible:ring-accent/40 transition-colors duration-200 ${busy ? 'opacity-50' : ''}`}
+              className={`min-w-0 flex-1 min-h-14 px-4 bg-transparent border border-ink/30 text-ink placeholder:text-muted focus:outline-hidden focus-visible:border-accent/60 focus-visible:ring-1 focus-visible:ring-accent/40 transition-colors duration-200 ${busy ? 'opacity-50' : ''}`}
               style={typography.bodyText}
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
-              aria-label="Search the podcast"
+              // Starts with the visible "Ask" (WCAG 2.5.3: voice control can say
+              // what it sees); on phones the button shows only the icon.
+              aria-label="Ask the podcast"
               className="label-mono min-h-14 px-6 inline-flex items-center justify-center gap-2 bg-accent text-on-accent border border-accent hover:bg-ink hover:border-ink hover:text-canvas active:scale-[0.98] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none touch-manipulation"
             >
               <Icon name={busy ? 'hourglass_empty' : 'search'} className="text-xl leading-none" />

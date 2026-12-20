@@ -37,9 +37,17 @@ describe('PipelineNode', () => {
     expect(screen.getByText('Test Sublabel')).toBeInTheDocument();
   });
 
+  it('is named by both drawn lines, which read apart as visible text (WCAG 2.5.3)', () => {
+    renderNode();
+    const button = screen.getByRole('button', { name: 'Test Label Test Sublabel' });
+    // Without the space the visible text would be "Test LabelTest Sublabel",
+    // which the name does not contain.
+    expect(button.textContent).toBe('Test Label Test Sublabel');
+  });
+
   it('has correct role="button" and aria-expanded attribute', () => {
     renderNode({ isExpanded: false });
-    const button = screen.getByRole('button', { name: 'Test Label' });
+    const button = screen.getByRole('button', { name: 'Test Label Test Sublabel' });
     expect(button).toBeInTheDocument();
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
@@ -47,7 +55,7 @@ describe('PipelineNode', () => {
   it('keyboard Enter triggers onClick callback', () => {
     const onClick = vi.fn();
     renderNode({ onClick });
-    const button = screen.getByRole('button', { name: 'Test Label' });
+    const button = screen.getByRole('button', { name: 'Test Label Test Sublabel' });
     fireEvent.keyDown(button, { key: 'Enter' });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -55,14 +63,14 @@ describe('PipelineNode', () => {
   it('keyboard Space triggers onClick callback', () => {
     const onClick = vi.fn();
     renderNode({ onClick });
-    const button = screen.getByRole('button', { name: 'Test Label' });
+    const button = screen.getByRole('button', { name: 'Test Label Test Sublabel' });
     fireEvent.keyDown(button, { key: ' ' });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('is keyboard-focusable (tabIndex=0)', () => {
     renderNode();
-    const button = screen.getByRole('button', { name: 'Test Label' });
+    const button = screen.getByRole('button', { name: 'Test Label Test Sublabel' });
     expect(button).toHaveAttribute('tabindex', '0');
   });
 
@@ -70,7 +78,7 @@ describe('PipelineNode', () => {
     // An inline `outline: none` would override the global `[tabindex]:focus-visible`
     // gold ring (index.css) and hide keyboard focus. Assert it is not set inline.
     renderNode();
-    const button = screen.getByRole('button', { name: 'Test Label' });
+    const button = screen.getByRole('button', { name: 'Test Label Test Sublabel' });
     expect(button.style.outline).toBe('');
   });
 });

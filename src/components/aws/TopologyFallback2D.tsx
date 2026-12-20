@@ -46,7 +46,10 @@ export function TopologyFallback2D() {
       <svg
         viewBox="60 45 450 340"
         className="mx-auto w-full max-w-4xl border border-ink/15"
-        role="img"
+        // A group, not an image: the clusters inside are buttons, and the
+        // children of role="img" are presentational, which hid every one of
+        // them (and its expanded state) from screen readers.
+        role="group"
         aria-label="AWS infrastructure topology diagram"
       >
         {/* Connection lines */}

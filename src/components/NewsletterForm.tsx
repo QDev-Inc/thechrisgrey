@@ -11,6 +11,18 @@ import Icon from './icons/Icon';
 
 const log = createLogger('NewsletterForm');
 
+/**
+ * The address field, in role tokens so it holds AA in every band the form is
+ * mounted on (the red ending bands, the ink chat card, the paper or ink
+ * /contact dialog). A tint of `ink` lightened the red band's field until white
+ * text measured 4.39:1; the band's own `surface` darkens it instead (5.79:1
+ * for the text, 5.48:1 for the placeholder in `muted`). The border carries the
+ * field's edge at 3:1 or more against the band, since the fill barely differs
+ * from it. Keyboard focus is the site-wide focus-visible outline (index.css).
+ */
+const EMAIL_FIELD =
+  'w-full border border-ink/75 bg-surface text-ink placeholder:text-muted transition-colors duration-300 focus:border-ink disabled:cursor-not-allowed disabled:opacity-50';
+
 interface NewsletterFormProps {
   variant?: 'full' | 'compact';
   /**
@@ -173,7 +185,7 @@ const NewsletterForm = ({
                     }}
                     required
                     disabled={subscribeStatus.type === 'loading'}
-                    className="w-full min-h-14 px-5 bg-ink/10 border border-ink/40 text-ink placeholder-ink/80 focus:outline-hidden focus:border-ink focus:bg-ink/15 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={`min-h-14 px-5 ${EMAIL_FIELD}`}
                   />
                 </div>
                 <button
@@ -241,7 +253,7 @@ const NewsletterForm = ({
                 }}
                 required
                 disabled={subscribeStatus.type === 'loading'}
-                className="w-full min-h-12 px-4 bg-ink/10 border border-ink/40 text-ink placeholder-ink/80 focus:outline-hidden focus:border-ink focus:bg-ink/15 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-base"
+                className={`min-h-12 px-4 text-base ${EMAIL_FIELD}`}
               />
             </div>
             <button

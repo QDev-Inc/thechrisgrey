@@ -136,9 +136,13 @@ export const HOME_CONTEXT = {
 
 /**
  * The catch-all 404 (`<Route path="*">`), which has no `ROUTES` entry. Its
- * poster is the same red field as Home's hero.
+ * poster is the same red field as Home's hero. App.tsx builds the page from
+ * `importer`, and main.tsx preloads it when no route matches the URL, so a
+ * dead link's first render is the 404 page itself, never the loading spinner
+ * (the host serves the prerendered 404 from dist/404.html).
  */
 export const NOT_FOUND_ROUTE = {
+  importer: (() => import('./pages/NotFound')) as PageImporter,
   heroTone: 'signal' as HeroTone,
 };
 
@@ -384,6 +388,42 @@ export function heroToneForPath(pathname: string): HeroTone | undefined {
   if (matchPath(HOME_CONTEXT.path, pathname)) return HOME_CONTEXT.heroTone;
   const route = ROUTES.find((r) => matchPath(r.path, pathname));
   return route ? route.heroTone : NOT_FOUND_ROUTE.heroTone;
+}
+
+/**
+ * The lazy page App.tsx renders on `pathname`, matched as `heroToneForPath`
+ * matches: its `ROUTES` entry's importer, else the catch-all 404's. Null for
+ * Home, which is bundled with the entry. main.tsx preloads it before the first
+ * render.
+ */
+export function pageImporterForPath(pathname: string): PageImporter | null {
+  if (matchPath(HOME_CONTEXT.path, pathname)) return null;
+  return ROUTES.find((r) => matchPath(r.path, pathname))?.importer ?? NOT_FOUND_ROUTE.importer;
+}
+
+/**
+ * One regular-expression source (used with the `i` flag) that matches every
+ * path App.tsx routes to a page of its own: Home and each `ROUTES` entry,
+ * matched as `matchPath` matches them (case-insensitive, any trailing slashes,
+ * a `:param` segment standing for one non-empty segment). The catch-all
+ * 404 is everything else.
+ *
+ * The host serves dist/404.html, the prerendered NotFound poster, for every
+ * path without a file of its own, and that includes pages the app does route:
+ * `/admin` (never prerendered) and a blog post published after the last build.
+ * The crawl writes this pattern into 404.html, and public/theme-init.js hides
+ * the poster before first paint on a path it matches, so such a page opens on
+ * the bare shell instead of announcing "Page Not Found" before it renders.
+ */
+export function appRoutePatternSource(): string {
+  const toSource = (path: string) => {
+    const segments = path
+      .split('/')
+      .filter(Boolean)
+      .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    return segments.length === 0 ? '/+' : `/${segments.join('/')}/*`;
+  };
+  return `^(?:${[HOME_CONTEXT.path, ...ROUTES.map((r) => r.path)].map(toSource).join('|')})$`;
 }
 
 /** Whether `pathname` is a full-viewport app-shell page (see `RouteDefinition.fullscreen`). */

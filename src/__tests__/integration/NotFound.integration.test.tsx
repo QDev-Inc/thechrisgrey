@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import NotFound from '../../pages/NotFound';
@@ -9,14 +10,18 @@ vi.mock('gsap', () => ({
   default: { quickTo: () => vi.fn(), killTweensOf: vi.fn() },
 }));
 
-const renderNotFound = () =>
-  render(
-    <HelmetProvider>
-      <MemoryRouter initialEntries={['/does-not-exist']}>
-        <NotFound />
-      </MemoryRouter>
-    </HelmetProvider>,
-  );
+const page = (
+  <HelmetProvider>
+    <MemoryRouter initialEntries={['/does-not-exist']}>
+      <NotFound />
+    </MemoryRouter>
+  </HelmetProvider>
+);
+const renderNotFound = () => render(page);
+
+afterEach(() => {
+  delete (window as { __PRERENDER__?: boolean }).__PRERENDER__;
+});
 
 describe('NotFound Page Integration', () => {
   it('renders the page heading and recovery copy', () => {
@@ -33,6 +38,21 @@ describe('NotFound Page Integration', () => {
   it('shows the path that was not found', () => {
     renderNotFound();
     expect(screen.getByText('/does-not-exist')).toBeInTheDocument();
+  });
+
+  // dist/404.html is this page prerendered at one path and served for every
+  // dead link, so its markup must not name a path.
+  it('leaves the path out of a server render', () => {
+    const html = renderToString(page);
+    expect(html).toContain('Page Not Found');
+    expect(html).not.toContain('/does-not-exist');
+  });
+
+  it('leaves the path out of the prerender crawl', () => {
+    (window as { __PRERENDER__?: boolean }).__PRERENDER__ = true;
+    renderNotFound();
+    expect(screen.getByRole('heading', { level: 1, name: 'Page Not Found' })).toBeInTheDocument();
+    expect(screen.queryByText('/does-not-exist')).toBeNull();
   });
 
   it('exposes the primary recovery CTAs as routable links', () => {

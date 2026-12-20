@@ -6,7 +6,7 @@
  *  - A key (string identifier)
  *  - A type (boolean | string | number)
  *  - A default value
- *  - An env var source (optional VITE_* variable)
+ *  - An env var source (optional VITE_* variable, read statically)
  *
  * Resolution order (highest priority first):
  *  1. localStorage override (`ff:<flagKey>`) — per-device testing in any env
@@ -39,7 +39,16 @@ interface FlagDefinition<T extends FlagType> {
   key: string;
   type: T;
   description: string;
+  /** Name of the build-time env var, for display (getFeatureFlagMetadata). */
   envVar?: string;
+  /**
+   * Reads that env var. It must be a static `import.meta.env.VITE_*` access,
+   * which Vite replaces with the build's value. A computed one
+   * (`import.meta.env[name]`) makes Vite inline the whole env object, every
+   * VITE_* key and value, into the chunk that holds this module, which is what
+   * vite-plugins/env-key-guard.ts fails the build on.
+   */
+  readEnv?: () => string | undefined;
   /**
    * PostHog feature-flag key. When set and PostHog has delivered flags, the
    * remote value takes precedence over the env var (but not over a localStorage
@@ -67,6 +76,7 @@ const FLAGS = {
     type: 'boolean' as const,
     description: 'Enable the architecture blueprint generator at /blueprint',
     envVar: 'VITE_BLUEPRINT_ENABLED',
+    readEnv: () => import.meta.env.VITE_BLUEPRINT_ENABLED,
     remoteKey: 'blueprint',
     defaultValue: false,
   },
@@ -75,6 +85,7 @@ const FLAGS = {
     type: 'string' as const,
     description: 'Blueprint Lambda endpoint URL',
     envVar: 'VITE_BLUEPRINT_ENDPOINT',
+    readEnv: () => import.meta.env.VITE_BLUEPRINT_ENDPOINT,
     remoteKey: undefined,
     defaultValue: '',
   },
@@ -103,11 +114,6 @@ function parseOverride(value: string | null, type: FlagType): boolean | string |
     return Number.isFinite(n) ? n : null;
   }
   return value;
-}
-
-function readEnvVar(envVar: string | undefined): string | undefined {
-  if (!envVar) return undefined;
-  return import.meta.env[envVar] as string | undefined;
 }
 
 function resolveFlag<K extends FlagKey>(flagKey: K): FlagValue<K> {
@@ -143,8 +149,8 @@ function resolveBuildFlag<K extends FlagKey>(flagKey: K): FlagValue<K> {
   const def = FLAGS[flagKey];
 
   // 3. Check env var
-  const envValue = readEnvVar(def.envVar);
-  if (envValue !== undefined && envValue !== '') {
+  const envValue: unknown = def.readEnv?.();
+  if (typeof envValue === 'string' && envValue !== '') {
     if (def.type === 'boolean') return (envValue === 'true') as FlagValue<K>;
     if ((def.type as FlagType) === 'number') {
       const n = Number(envValue);

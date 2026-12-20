@@ -64,8 +64,9 @@ const HEADING_ID_ROUTES = new Set([...CONTENT_ROUTES, '/privacy']);
 
 // Routes that must emit a robots noindex meta (VAL-SEO-010). These are routes
 // in the prerendered static set that should NOT be indexed. Currently empty
-// because all STATIC_ROUTES are indexable — /chat, /admin, and the 404
-// catch-all are noindex but are NOT in STATIC_ROUTES (not prerendered). If a
+// because all STATIC_ROUTES are indexable — /chat and /admin are noindex but
+// are NOT in STATIC_ROUTES, and the 404 page (dist/404.html) is checked on its
+// own by notFoundPageViolations. If a
 // noindex route is ever added to STATIC_ROUTES, list it here so the validator
 // expects its robots meta instead of flagging it as a violation.
 const NOINDEX_ROUTES = new Set([]);
@@ -652,6 +653,91 @@ function validateRoute(route) {
   return { route, degraded: false, violations };
 }
 
+// --- The prerendered 404 page (dist/404.html) --------------------------------
+//
+// Cloudflare Pages serves 404.html for every path with no file. The crawl
+// renders the NotFound page into it (prerenderNotFound in prerender.js), so a
+// dead link shows the page, not a blank shell and a spinner. It is checked on
+// its own terms: a noindex page with its own title and heading, whose markup a
+// visitor's browser boots with createRoot rather than hydrating (it was
+// rendered at another path than the visitor's).
+
+/** True when the HTML is the bare SPA shell: an empty #root. */
+export function isBareShell(html) {
+  return /<div id="root"[^>]*>\s*<\/div>/.test(html);
+}
+
+/**
+ * Violations for a prerendered dist/404.html.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function notFoundPageViolations(html) {
+  const violations = [...titleViolations(html), ...h1Violations(html)];
+  const robots = html.match(/<meta\s+name="robots"\s+content="([^"]*)"/i);
+  if (!robots || !robots[1].includes('noindex')) {
+    violations.push('404.html must carry a robots noindex meta (VAL-SEO-010)');
+  }
+  return violations;
+}
+
+// --- What 404.html ships (always fatal) --------------------------------------
+//
+// Two defects in a prerendered 404.html are not a crawl that degraded but a page
+// that misbehaves on every visit, so, like the checks below, they fail the build
+// whatever STRICT_* says:
+// - markup marked for hydration: it was rendered at /404, not at the visitor's
+//   path, so hydrating it would mismatch on every dead link;
+// - a snapshot theme-init.js cannot hide: the host serves 404.html for paths
+//   the app routes too (/admin, a post published after the build), and those
+//   would open on "Page Not Found" (see prerenderNotFound in prerender.js).
+
+/**
+ * Violations that make a prerendered 404.html unshippable.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function notFoundShipViolations(html) {
+  const violations = [];
+  if (/<div id="root"[^>]*\bdata-ssr=/.test(html)) {
+    violations.push('404.html is marked for hydration; it must boot with createRoot');
+  }
+  const meta = html.search(/<meta[^>]*\bname="tcg-app-routes"[^>]*\bcontent="[^"]+"/);
+  const init = html.indexOf('<script src="/theme-init.js"');
+  if (meta === -1 || init === -1 || meta > init) {
+    violations.push(
+      '404.html lacks a tcg-app-routes meta ahead of theme-init.js; it would show on pages the app routes',
+    );
+  }
+  if (!/<div id="root"[^>]*>\s*<[a-z][^>]*\bdata-not-found-snapshot\b/i.test(html)) {
+    violations.push('404.html snapshot nodes lack data-not-found-snapshot; it would show on pages the app routes');
+  }
+  return violations;
+}
+
+function checkNotFoundShippable() {
+  const file = join(DIST, '404.html');
+  if (!existsSync(file)) return;
+  const html = readFileSync(file, 'utf-8');
+  if (isBareShell(html)) return;
+  const violations = notFoundShipViolations(html);
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error('[seo-gate] dist/404.html cannot ship as written: exiting 1. See prerenderNotFound in prerender.js.');
+  process.exit(1);
+}
+
+/** { degraded, violations } for dist/404.html; degraded when it is missing or the bare shell. */
+function validateNotFoundPage() {
+  const file = join(DIST, '404.html');
+  if (!existsSync(file)) return { degraded: true, violations: [] };
+  const html = readFileSync(file, 'utf-8');
+  if (isBareShell(html)) return { degraded: true, violations: [] };
+  return { degraded: false, violations: notFoundPageViolations(html) };
+}
+
 /**
  * Prerendered blog-post routes, enumerated from dist/ rather than re-queried
  * from Sanity: this gate runs offline, after prerender.js, and must check
@@ -803,10 +889,11 @@ function main() {
 
   checkPrerenderChunkNotShipped();
   checkBlogListingPrerendered();
+  checkNotFoundShippable();
 
   const blogRoutes = prerenderedBlogRoutes();
   const routes = [...STATIC_ROUTES, ...blogRoutes];
-  const results = routes.map(validateRoute);
+  const results = [...routes.map(validateRoute), { route: '404.html', ...validateNotFoundPage() }];
   const degraded = results.filter((r) => r.degraded).map((r) => r.route);
   const withViolations = results.filter((r) => r.violations.length > 0);
   const totalViolations = withViolations.reduce((n, r) => n + r.violations.length, 0);
@@ -816,7 +903,7 @@ function main() {
   // SHELL_TITLE is the module-level constant shared with titleViolations().
   const titleMap = new Map(); // title -> [routes]
   for (const r of results) {
-    if (r.degraded) continue;
+    if (r.degraded || r.route === '404.html') continue;
     const file = fileForRoute(r.route);
     const html = readFileSync(file, 'utf-8');
     const tm = html.match(/<title[^>]*>([\s\S]*?)<\/title>/);
@@ -837,7 +924,7 @@ function main() {
   // --- Cross-route uniqueness: descriptions (VAL-SEO-006) ---
   const descMap = new Map(); // desc -> [routes]
   for (const r of results) {
-    if (r.degraded) continue;
+    if (r.degraded || r.route === '404.html') continue;
     const file = fileForRoute(r.route);
     const html = readFileSync(file, 'utf-8');
     const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/i);
@@ -862,7 +949,7 @@ function main() {
   // last build step, where both artifacts exist and a mismatch is fatal.
 
   console.log(
-    `[seo-gate] ${STATIC_ROUTES.length} static routes + ${blogRoutes.length} prerendered blog posts checked; ` +
+    `[seo-gate] ${STATIC_ROUTES.length} static routes + ${blogRoutes.length} prerendered blog posts + 404.html checked; ` +
       `${totalViolations} violation(s); ${degraded.length} degraded to CSR` +
       (degraded.length ? `: ${degraded.join(', ')}` : ''),
   );

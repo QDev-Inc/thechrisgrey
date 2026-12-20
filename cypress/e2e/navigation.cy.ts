@@ -16,8 +16,8 @@ describe('Desktop Navigation', () => {
   });
 
   it('should display all primary nav links on desktop', () => {
-    // The nav uses animate-nav-fade-in (opacity 0 -> 1 with delay),
-    // so we check for existence rather than visibility during animation
+    // Existence rather than visibility: a narrow viewport can push the
+    // rightmost links off-screen in the fixed bar.
     cy.get('nav').within(() => {
       cy.contains('Home').should('exist');
       cy.contains('Blog').should('exist');

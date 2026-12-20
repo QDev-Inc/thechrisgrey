@@ -202,7 +202,7 @@ const Podcast = () => {
         summary={AEO_SUMMARIES['/podcast']}
         poster={{ image: IMAGERY.podcast, frame: 'artwork', breakAfter: 2 }}
         actions={PODCAST_PLATFORMS.map((platform, index) => (
-          // One gold action per page: the first platform. The rest are outlined.
+          // One solid action per page: the first platform. The rest are outlined.
           <a
             key={platform.name}
             href={platform.url}
@@ -268,7 +268,7 @@ const Podcast = () => {
 
       {/* Latest episode notes and per-episode listen links */}
       {LATEST_VIDEO_ID && featuredEpisode && (
-        <SectionBand tone="navy">
+        <SectionBand tone="inverse">
           <SectionHeading eyebrow="Latest episode" className="mb-5">
             Episode notes
           </SectionHeading>
@@ -323,7 +323,7 @@ const Podcast = () => {
       <AskTheVector />
 
       {/* Spotify player */}
-      <SectionBand tone="navy" className="!py-12 md:!py-16">
+      <SectionBand tone="inverse" className="!py-12 md:!py-16">
         <div className="max-w-4xl overflow-hidden">
           <SpotifyFacade embedUrl={SPOTIFY_EMBED_URL} title="The Vector Podcast" />
         </div>
@@ -355,7 +355,7 @@ const Podcast = () => {
 
       {/* Featured veterans: a portrait per guest, three to a row on wide screens. */}
       {guests.length > 0 && (
-        <SectionBand tone="navy">
+        <SectionBand tone="inverse">
           <SectionHeading eyebrow="Guests" className="mb-10">
             Featured veterans
           </SectionHeading>

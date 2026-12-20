@@ -242,3 +242,45 @@ describe('ScrollToTop with a URL fragment', () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
   });
 });
+
+describe('ScrollToTop when Lenis arrives after a navigation', () => {
+  it('neither scrolls nor moves focus again when only the Lenis instance changes', () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const lenis = { scrollTo: vi.fn(), resize: vi.fn() } as unknown as Lenis;
+    function Navigate() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <ScrollToTop />
+          <button onClick={() => navigate('/about')}>Next</button>
+          <main>
+            <a href="#later">Later</a>
+          </main>
+        </>
+      );
+    }
+    function Tree({ instance }: { instance: Lenis | null }) {
+      return (
+        <LenisContext.Provider value={{ lenis: instance, scrollTo: () => {} }}>
+          <MemoryRouter initialEntries={firstVisit('/links')}>
+            <Navigate />
+          </MemoryRouter>
+        </LenisContext.Provider>
+      );
+    }
+    const { rerender } = render(<Tree instance={null} />);
+
+    // A PUSH before the lazy Lenis chunk has loaded.
+    fireEvent.click(screen.getByText('Next'));
+    // The visitor moves on: tabs into the page.
+    const later = screen.getByText('Later');
+    later.focus();
+    vi.mocked(window.scrollTo).mockClear();
+
+    rerender(<Tree instance={lenis} />);
+
+    expect(lenis.scrollTo).not.toHaveBeenCalled();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(later);
+  });
+});

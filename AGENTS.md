@@ -79,6 +79,7 @@ rebuild in the container automatically.
 | `npm run syncpack`                     | Detect dependency version drift across workspaces                             |
 | `npm run check:dep-age`                | Check dependency updates meet minimum release age                             |
 | `npm run check:feature-flags`          | Detect dead or orphaned feature flags                                         |
+| `npm run check:route-js`               | Budget-check each prerendered page's boot JavaScript (after a build)          |
 | `npm run deploy:personal -- --dry-run` | Package every Lambda and validate the personal-account stack without writes   |
 | `npm run deploy:personal`              | Deploy all Lambda artifacts and the application stack to the personal account |
 | `npm run deploy:frontend:personal`     | Amplify deploy; blocked while AWS denies the account Amplify (see Deployment) |
@@ -95,7 +96,7 @@ rebuild in the container automatically.
 ```
 validate-env -> generate-podcast-episodes -> generate-claude-changelog -> lint -> tsc -> vite build
   -> generate-og-images -> prerender -> validate-prerender-seo
-  -> generate-sitemap -> generate-rss
+  -> generate-sitemap -> generate-llms -> generate-rss
 ```
 
 Any step failing fails the build. `tsc` runs in `--noEmit` type-check mode and
@@ -113,7 +114,12 @@ bundle:size` (`scripts/track-bundle-size.mjs`) computes gzip/raw size for every
 emitted chunk and checks the named code-split groups + JS/CSS totals against
 `bundle-size-budgets.json`, failing on regressions. The same `build-performance`
 CI job runs it against the freshly built dist output, reports gzip-size deltas
-vs the previous run, and uploads a `bundle-size-report` artifact. For an interactive
+vs the previous run, and uploads a `bundle-size-report` artifact. `totalFontKB`
+in the same file budgets the WOFF2 files (all preloaded on every page). Per page,
+`npm run check:route-js` (`scripts/check-route-js-budget.mjs`, a CI step after
+the build) adds up the entry script and every modulepreload in each prerendered
+HTML file and checks the sum against that file's `routeJs` budgets, which catches
+a page that starts preloading a chunk it does not need. For an interactive
 treemap, run `npm run build:analyze`.
 
 Lambda deployment package sizes are measured and budgeted by `npm run
@@ -215,12 +221,15 @@ gitignored .turbo directory.
   `src/utils/routeManifest.ts` and `src/utils/pageContext.ts` derive from it and
   a drift test (`src/routes.test.ts`) enforces sync. The chat Lambda mirrors this
   via `lambda/chat-stream/validation.mjs` `VALID_PATHS` (drift test guards it).
-- **Typography:** use `src/utils/typography.ts` styles (`typography.heroHeader`,
-  etc.). Never add Google Fonts.
+- **Typography:** use `src/utils/typography.ts` styles (`typography.sectionHeader`,
+  etc.) or the `type-display` utility with a `text-display-*` size from the
+  `@theme` block in `src/index.css`. Never add Google Fonts.
 - **Navigation:** use `<ViewTransitionLink>` for internal links, not `<Link>`
   (except inside error boundaries).
-- **Icons:** Material Icons via CDN (`<span className="material-icons">`); brand
-  logos are inline SVG.
+- **Icons:** `<Icon name="...">` from `src/components/icons/Icon.tsx`, inline SVG
+  from a generated path map (no icon font, no CDN); brand logos are inline SVG.
+- **Colour:** role tokens (`bg-canvas`, `text-ink`, `text-accent`) and bands,
+  never Tailwind's default palette; `src/designSystem.test.ts` enforces it.
 - **Syntax highlighting:** import Shiki through the
   `src/utils/shikiHighlighter.ts` singleton, never `import('shiki')` directly.
 - **3D / WebGL:** mock `AltiMascot`/Three.js in jsdom tests (no WebGL there).

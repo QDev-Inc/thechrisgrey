@@ -15,6 +15,13 @@ declare global {
      */
     __PRERENDER_STATIC_MARKUP__?: () => Promise<string>;
     /**
+     * Set by src/main.tsx during the prerender crawl only: the regular
+     * expression source of every path the app routes to a page of its own
+     * (appRoutePatternSource in src/routes.ts). scripts/prerender.js writes it
+     * into dist/404.html for public/theme-init.js.
+     */
+    __PRERENDER_APP_ROUTES__?: string;
+    /**
      * Set by BlogPost during the prerender crawl only: the post it fetched,
      * which scripts/prerender.js embeds as a JSON data block (see
      * src/sanity/embeddedPost.ts).

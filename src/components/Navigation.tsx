@@ -32,13 +32,20 @@ const MOBILE_OUTBOUND = { arrowSize: 'text-[0.6em]', layout: '' };
  * widget (its launcher, and its panel when open) sits outside <main> and the
  * footer as a fixed layer of its own, so it is listed too: otherwise it stayed
  * operable, and reachable by a screen reader's virtual cursor, beside a sheet
- * that traps focus.
+ * that traps focus. App.tsx mounts it in its own complementary landmark; that
+ * landmark is what goes inert, since an inert widget inside a live <aside>
+ * still left an empty "Chat with Alti" landmark in the accessibility tree.
  */
+const chatWidgetRegion = () => {
+  const widget = document.querySelector<HTMLElement>('[data-vt-persist="chat-widget"]');
+  return widget?.closest<HTMLElement>('aside') ?? widget;
+};
+
 const backgroundRegions = () =>
   [
     document.getElementById('main-content'),
-    document.querySelector('footer[data-vt-persist="footer"]'),
-    document.querySelector('[data-vt-persist="chat-widget"]'),
+    document.querySelector<HTMLElement>('footer[data-vt-persist="footer"]'),
+    chatWidgetRegion(),
   ].filter((el): el is HTMLElement => el !== null);
 
 const Navigation = () => {

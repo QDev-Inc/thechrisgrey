@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TopologyFallback2D } from '../TopologyFallback2D';
 import { clusters } from '../../../data/infrastructureTopology';
+import { axeViolations } from '../../../test/axe';
 
 // Mock GSAP
 vi.mock('gsap', () => ({
@@ -18,6 +19,34 @@ vi.mock('../../../hooks/useFocusTrap', () => ({
 }));
 
 describe('TopologyFallback2D', () => {
+  it('exposes the cluster buttons inside the diagram to assistive technology', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<TopologyFallback2D />);
+
+    // role="img" would make the clusters presentational; a labelled group keeps
+    // them as buttons, each named from its visible label first (WCAG 2.5.3).
+    expect(screen.getByRole('group', { name: 'AWS infrastructure topology diagram' }).tagName.toLowerCase()).toBe(
+      'svg',
+    );
+    const [first] = clusters;
+    const button = screen.getByRole('button', {
+      name: `${first.label} cluster, ${first.services.length} services`,
+    });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    // The button's visible text is its label, which the name contains; the
+    // drawn count sits outside it, hidden from the accessibility tree.
+    expect(button.textContent).toBe(first.label);
+    const count = button.nextElementSibling!;
+    expect(count.textContent).toBe(String(first.services.length).padStart(2, '0'));
+    expect(count).toHaveAttribute('aria-hidden', 'true');
+    expect(count).toHaveAttribute('pointer-events', 'none');
+    expect(await axeViolations(container)).toEqual([]);
+
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it('renders 6 cluster labels', () => {
     render(<TopologyFallback2D />);
 

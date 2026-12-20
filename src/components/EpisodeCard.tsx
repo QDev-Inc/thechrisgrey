@@ -23,7 +23,7 @@ interface EpisodeCardProps {
 const FLOOD_EASE = 'ease-[cubic-bezier(0.19,1,0.22,1)]';
 /** Text over the row turns to the on-accent colour as the flood rises under it. */
 const ON_FLOOD =
-  'transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent motion-reduce:transition-none';
+  'transition-colors duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent motion-reduce:transition-none';
 const LISTEN_LINK =
   'label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent';
 
@@ -55,22 +55,22 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
 
   const anchor = episodeAnchorId(episode);
   const panelId = `${anchor}-panel`;
+  const titleId = `${anchor}-title`;
 
   return (
     <article ref={ref} id={anchor} data-row-reveal className="border-b border-ink/15">
-      <button
-        type="button"
-        onClick={() => setIsExpanded(!isExpanded)}
-        className="group relative block w-full text-left touch-manipulation"
-        aria-expanded={isExpanded}
-        aria-controls={panelId}
-      >
+      {/* The row. The heading is not inside the button (a button's content
+          may not hold headings, and a heading in it was dropped from the
+          outline): the button is a transparent layer over the whole row, last
+          in the row so it is on top, named by the title. The flood follows the
+          row's hover and the button's keyboard focus. */}
+      <div className="group relative">
         <span
           aria-hidden="true"
-          className={`absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ${FLOOD_EASE} group-hover:scale-y-100 group-focus-visible:scale-y-100 motion-reduce:transition-none`}
+          className={`absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ${FLOOD_EASE} group-hover:scale-y-100 group-has-focus-visible:scale-y-100 motion-reduce:transition-none`}
         />
-        <span className="relative flex min-h-16 items-center justify-between gap-4 px-3 py-4 sm:gap-8 sm:px-4">
-          <span className="flex min-w-0 flex-1 items-baseline gap-4 sm:gap-8">
+        <div className="relative flex min-h-16 items-center justify-between gap-4 px-3 py-4 sm:gap-8 sm:px-4">
+          <div className="flex min-w-0 flex-1 items-baseline gap-4 sm:gap-8">
             {/* Episode number */}
             <span className={`label-mono w-12 shrink-0 whitespace-nowrap text-accent ${ON_FLOOD}`}>
               {episode.episodeNumber ? `Ep ${episode.episodeNumber}` : ''}
@@ -79,14 +79,14 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
             {/* Title. Its id is the row's, so it is slug-form and never a title
                 slug the hero's heading for the latest episode already holds. */}
             <h3
-              id={`${anchor}-title`}
-              className={`min-w-0 line-clamp-2 text-base font-semibold tracking-[-0.01em] text-ink transition-[color,translate] duration-500 ${FLOOD_EASE} group-hover:translate-x-2 group-hover:text-on-accent group-focus-visible:text-on-accent motion-reduce:transition-none sm:text-lg md:line-clamp-1`}
+              id={titleId}
+              className={`min-w-0 line-clamp-2 text-base font-semibold tracking-[-0.01em] text-ink transition-[color,translate] duration-500 ${FLOOD_EASE} group-hover:translate-x-2 group-hover:text-on-accent group-has-focus-visible:text-on-accent motion-reduce:transition-none sm:text-lg md:line-clamp-1`}
             >
               {episode.title}
             </h3>
-          </span>
+          </div>
 
-          <span className="flex shrink-0 items-center gap-6">
+          <div className="flex shrink-0 items-center gap-6">
             {/* Duration */}
             <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>
 
@@ -98,11 +98,19 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
             {/* Expand icon */}
             <Icon
               name="add"
-              className={`text-xl text-ink transition-[color,rotate] duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent motion-reduce:transition-none ${isExpanded ? 'rotate-45' : ''}`}
+              className={`text-xl text-ink transition-[color,rotate] duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent motion-reduce:transition-none ${isExpanded ? 'rotate-45' : ''}`}
             />
-          </span>
-        </span>
-      </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="absolute inset-0 size-full cursor-pointer touch-manipulation"
+          aria-expanded={isExpanded}
+          aria-controls={panelId}
+          aria-labelledby={titleId}
+        />
+      </div>
 
       {/* Expanded content */}
       {isExpanded && (

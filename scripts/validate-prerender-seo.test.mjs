@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   aeoViolations,
   blogListingLinkViolations,
+  isBareShell,
   mainContent,
+  notFoundPageViolations,
+  notFoundShipViolations,
   prerenderChunkViolations,
   schemaViolations,
   seoMetaViolations,
@@ -657,5 +660,77 @@ describe('blogListingLinkViolations', () => {
   it('reads the content of the main landmark', () => {
     expect(mainContent(page('<p>x</p>'))).toBe('<p>x</p>');
     expect(mainContent('<div></div>')).toBeNull();
+  });
+});
+
+// --- dist/404.html (the prerendered NotFound page) ---
+
+describe('notFoundPageViolations', () => {
+  const page = ({
+    title = 'Page Not Found | Christian Perez',
+    robots = 'noindex, nofollow',
+    h1 = '<h1 class="type-display">Page Not Found</h1>',
+    root = '<div id="root">',
+  } = {}) =>
+    '<!doctype html><html lang="en"><head>' +
+    (title ? `<title>${title}</title>` : '') +
+    (robots ? `<meta name="robots" content="${robots}">` : '') +
+    `</head><body>${root}<main>${h1}</main></div></body></html>`;
+
+  it('passes the NotFound page with its title, heading and noindex meta', () => {
+    expect(notFoundPageViolations(page())).toEqual([]);
+  });
+
+  it('flags a missing title', () => {
+    expect(notFoundPageViolations(page({ title: null })).join(' ')).toMatch(/<title>/);
+  });
+
+  it('flags a missing or indexable robots meta', () => {
+    expect(notFoundPageViolations(page({ robots: null })).join(' ')).toMatch(/noindex/);
+    expect(notFoundPageViolations(page({ robots: 'index, follow' })).join(' ')).toMatch(/noindex/);
+  });
+
+  it('flags a missing heading', () => {
+    expect(notFoundPageViolations(page({ h1: '' })).join(' ')).toMatch(/<h1>/);
+  });
+});
+
+describe('notFoundShipViolations (always fatal)', () => {
+  const page = ({
+    head = '<meta name="tcg-app-routes" content="^(?:/+|/admin/*)$"><script src="/theme-init.js"></script>',
+    root = '<div id="root">',
+    marked = true,
+  } = {}) =>
+    `<!doctype html><html lang="en"><head>${head}</head><body>${root}` +
+    `<div${marked ? ' data-not-found-snapshot=""' : ''}><main><h1>Page Not Found</h1></main></div></div></body></html>`;
+
+  it('passes a 404 snapshot theme-init.js can hide on paths the app routes', () => {
+    expect(notFoundShipViolations(page())).toEqual([]);
+  });
+
+  it('flags markup marked for hydration', () => {
+    const violations = notFoundShipViolations(
+      page({ root: '<div id="root" data-ssr="hydrate" data-ssr-path="/404">' }),
+    );
+    expect(violations.join(' ')).toMatch(/createRoot/);
+  });
+
+  it('flags a snapshot that would show "Page Not Found" on /admin or a post published after the build', () => {
+    expect(notFoundShipViolations(page({ head: '<script src="/theme-init.js"></script>' })).join(' ')).toMatch(
+      /tcg-app-routes/,
+    );
+    expect(
+      notFoundShipViolations(
+        page({ head: '<script src="/theme-init.js"></script><meta name="tcg-app-routes" content="^/$">' }),
+      ).join(' '),
+    ).toMatch(/ahead of theme-init/);
+    expect(notFoundShipViolations(page({ marked: false })).join(' ')).toMatch(/data-not-found-snapshot/);
+  });
+});
+
+describe('isBareShell', () => {
+  it('recognises the SPA shell, which a degraded crawl leaves as 404.html', () => {
+    expect(isBareShell('<body>\n    <div id="root"></div>\n</body>')).toBe(true);
+    expect(isBareShell('<body><div id="root"><main><h1>Page Not Found</h1></main></div></body>')).toBe(false);
   });
 });

@@ -26,15 +26,16 @@ import type { PosterArt } from './posterLayout';
 
 const EYEBROW = 'label-mono text-accent';
 
+/** Section grounds: the page's own canvas, its opposite, or the red field. */
 const BAND_TONES = {
   dark: 'bg-canvas',
-  navy: 'band-inverse',
-  blue: 'band-signal',
+  inverse: 'band-inverse',
+  signal: 'band-signal',
 } as const;
 
 interface SectionBandProps {
   children: ReactNode;
-  /** Alternate `dark` and `navy` down a page so sections read as separate. */
+  /** Alternate `dark` and `inverse` down a page so sections read as separate. */
   tone?: keyof typeof BAND_TONES;
   className?: string;
   /** Skip the page container, for sections that manage their own width. */
@@ -48,7 +49,7 @@ export const SectionBand = ({ children, tone = 'dark', className = '', bare = fa
 );
 
 interface SectionHeadingProps {
-  /** Small gold label above the heading: a date, a category, a place. */
+  /** Small accent label above the heading: a date, a category, a place. */
   eyebrow?: string;
   children: string;
   as?: 'h2' | 'h3';
@@ -279,7 +280,7 @@ const CompactHero = ({
           </p>
           <h1
             className={`type-display text-balance text-ink ${
-              media ? 'text-[clamp(3.25rem,1.5rem+6.2vw,7.5rem)]' : 'text-[clamp(3.5rem,1rem+11vw,13rem)]'
+              media ? 'text-[clamp(3.25rem,1.5rem+6.2vw,7.5rem)]' : 'text-display-2xl'
             }`}
           >
             {titlePrefix && <span className="sr-only">{titlePrefix} </span>}

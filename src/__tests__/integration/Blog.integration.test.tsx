@@ -351,6 +351,37 @@ describe('Blog Page Integration', () => {
     });
   });
 
+  describe('Heading outline', () => {
+    /** Levels of the headings inside <main>'s listing, in document order. */
+    const levels = (container: HTMLElement) =>
+      [...container.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((h) => Number(h.tagName[1]));
+
+    it('steps from the page h1 to a hidden h2 before the h3 post titles', async () => {
+      const { container } = renderBlog();
+      await waitFor(() => {
+        expect(screen.getByText('Building AI Systems on AWS')).toBeInTheDocument();
+      });
+
+      const index = screen.getByRole('heading', { level: 2, name: 'Essay index' });
+      expect(index).toHaveClass('sr-only');
+      expect(index).toHaveAttribute('id', 'essay-index');
+      // No level is skipped on the way down to the cards.
+      const outline = levels(container);
+      expect(outline.slice(0, 3)).toEqual([1, 2, 3]);
+      outline.forEach((level, i) => {
+        if (i > 0) expect(level - outline[i - 1]).toBeLessThanOrEqual(1);
+      });
+    });
+
+    it('gives that place to the series title under a series filter', async () => {
+      renderBlog('/blog?series=cloud-architecture');
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { level: 2, name: 'Cloud Architecture Series' })).toBeInTheDocument();
+      });
+      expect(screen.queryByRole('heading', { name: 'Essay index' })).not.toBeInTheDocument();
+    });
+  });
+
   describe('Series filtering via URL', () => {
     it('filters posts by series when ?series= param is present', async () => {
       renderBlog('/blog?series=cloud-architecture');

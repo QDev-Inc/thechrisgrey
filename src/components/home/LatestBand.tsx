@@ -136,7 +136,7 @@ function LatestEntry({
         </p>
         <h3
           id={['latest', slugify(title)].filter(Boolean).join('-')}
-          className="type-display text-balance text-[clamp(1.75rem,1.1rem+2.4vw,3.25rem)] text-ink"
+          className="type-display text-balance text-display-xs text-ink"
           style={TITLE_VOICE}
         >
           <ViewTransitionLink

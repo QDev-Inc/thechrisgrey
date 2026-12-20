@@ -351,8 +351,9 @@ describe('SEO Integration Across Pages', () => {
     });
 
     it('every page sets its per-route generated OG card (not the generic fallback)', async () => {
-      // og:image now derives from the per-route build-time card (/og/<slug>.png)
-      // rather than the shared /og.png. Exact slug mapping is covered by
+      // og:image now derives from the per-route build-time card (/og/<file>,
+      // a rendered .png or a committed poster .jpg) rather than the shared
+      // /og.png. Exact file mapping is covered by
       // ogCards.test.ts; here we assert each real page points at a generated card.
       const pages: [React.ComponentType, string][] = [
         [Home, '/'],
@@ -360,7 +361,7 @@ describe('SEO Integration Across Pages', () => {
         [Contact, '/contact'],
         [AWS, '/aws'],
       ];
-      const cardUrl = /^https:\/\/thechrisgrey\.com\/og\/[a-z-]+\.png$/;
+      const cardUrl = /^https:\/\/thechrisgrey\.com\/og\/[a-z-]+\.(?:png|jpg)$/;
 
       for (const [Page, route] of pages) {
         document.head

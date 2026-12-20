@@ -20,7 +20,6 @@ const SpotifyFacade = ({ embedUrl, title }: SpotifyFacadeProps) => {
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
         sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
         title={title}
-        className="rounded-xl"
       />
     );
   }
@@ -29,7 +28,7 @@ const SpotifyFacade = ({ embedUrl, title }: SpotifyFacadeProps) => {
     <button
       type="button"
       onClick={() => setIsLoaded(true)}
-      className="relative w-full h-[352px] bg-linear-to-br from-surface to-raised rounded-xl overflow-hidden group cursor-pointer border border-ink/10 hover:border-accent/50 transition-all duration-300"
+      className="relative w-full h-[352px] bg-linear-to-br from-surface to-raised overflow-hidden group cursor-pointer border border-ink/10 hover:border-accent/50 transition-all duration-300"
       aria-label={`Play ${title} on Spotify`}
     >
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">

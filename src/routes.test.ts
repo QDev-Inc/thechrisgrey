@@ -11,9 +11,12 @@ import {
   navigationBadgeForPath,
   preconnectsForPath,
   heroToneForPath,
+  pageImporterForPath,
+  NOT_FOUND_ROUTE,
   isFullscreenPath,
   CHAPTERS,
   chapterAfter,
+  appRoutePatternSource,
 } from './routes';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -352,6 +355,23 @@ describe('preconnectsForPath — per-route preconnect resolution (VAL-PERF-008)'
   });
 });
 
+describe('pageImporterForPath — the page main.tsx preloads before the first render', () => {
+  it('needs none for Home, which ships in the entry', () => {
+    expect(pageImporterForPath('/')).toBeNull();
+  });
+
+  it("is the route's own importer, matched the way <Routes> matches", () => {
+    expect(pageImporterForPath('/about')).toBe(ROUTES_BY_PATH.get('/about')!.importer);
+    expect(pageImporterForPath('/ABOUT/')).toBe(ROUTES_BY_PATH.get('/about')!.importer);
+    expect(pageImporterForPath('/blog/some-post')).toBe(ROUTES_BY_PATH.get('/blog/:slug')!.importer);
+  });
+
+  it('is the 404 page for a path no route matches, so a dead link never renders the spinner first', () => {
+    expect(pageImporterForPath('/this-does-not-exist')).toBe(NOT_FOUND_ROUTE.importer);
+    expect(pageImporterForPath('/blog/a/b')).toBe(NOT_FOUND_ROUTE.importer);
+  });
+});
+
 describe('heroToneForPath — the band the navigation floats over', () => {
   it('is signal on Home, whose poster runs under the navigation', () => {
     expect(heroToneForPath('/')).toBe('signal');
@@ -451,5 +471,29 @@ describe('CHAPTERS — the reading order NextChapter follows', () => {
     }
     expect([...bands.keys()].sort()).toEqual([...chapterPaths].sort());
     for (const [path, from] of bands) expect(from, path).toBe(path);
+  });
+});
+
+describe('appRoutePatternSource', () => {
+  const pattern = new RegExp(appRoutePatternSource(), 'i');
+  const routed = (path: string) => pageImporterForPath(path) !== NOT_FOUND_ROUTE.importer;
+
+  it('matches exactly the paths App.tsx routes to a page of its own', () => {
+    const paths = [
+      '/',
+      ...ROUTES.map((r) => r.path.replace(/:[^/]+/g, 'some-slug')),
+      ...ROUTES.map((r) => `${r.path.replace(/:[^/]+/g, 'x')}/`),
+      '/ABOUT',
+      '/blog/a/b',
+      '/admin/x',
+      '/nope',
+      '/404',
+      '/blog-',
+      '/aboutx',
+      '//',
+      '/about//',
+      '/blog//x',
+    ];
+    for (const path of paths) expect(pattern.test(path), path).toBe(routed(path));
   });
 });

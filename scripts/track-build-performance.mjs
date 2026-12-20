@@ -43,6 +43,7 @@ const STEPS = [
   { name: 'prerender', command: 'node scripts/prerender.js' },
   { name: 'validate-prerender-seo', command: 'node scripts/validate-prerender-seo.mjs' },
   { name: 'generate-sitemap', command: 'node scripts/generate-sitemap.js' },
+  { name: 'generate-llms', command: 'node scripts/generate-llms.js' },
   { name: 'generate-rss', command: 'node scripts/generate-rss.js' },
 ];
 

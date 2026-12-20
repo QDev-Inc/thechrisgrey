@@ -404,7 +404,7 @@ const Altivum = () => {
                   <span aria-hidden="true" className="label-mono text-accent md:col-span-1 md:pt-2">
                     {number(index)}
                   </span>
-                  <h4 className="type-display text-balance text-[clamp(1.75rem,1.1rem+2.4vw,3.25rem)] text-ink transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] md:col-span-6 md:group-hover:translate-x-3">
+                  <h4 className="type-display text-balance text-display-xs text-ink transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] md:col-span-6 md:group-hover:translate-x-3">
                     {imperative.title}
                   </h4>
                   <p className="max-w-lg text-muted md:col-span-5 md:pt-1" style={typography.bodyText}>

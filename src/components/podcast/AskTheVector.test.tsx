@@ -176,7 +176,7 @@ describe('AskTheVector', () => {
     expect(input).toHaveAttribute('readonly');
     expect(input).toHaveAttribute('aria-disabled', 'true');
     expect(input).not.toBeDisabled();
-    expect(screen.getByRole('button', { name: /Search the podcast/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Ask the podcast' })).toBeDisabled();
 
     fireEvent.change(input, { target: { value: 'another question' } });
     fireEvent.submit(input.closest('form')!);
