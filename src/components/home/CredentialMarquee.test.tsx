@@ -124,6 +124,42 @@ describe('CredentialMarquee', () => {
     expect(lastPaused()).toBe(false);
   });
 
+  it('holds still while keyboard focus rests on the toggle, until the toggle is pressed', () => {
+    render(<CredentialMarquee />);
+    trigger().onRefresh(self(true));
+    const toggle = screen.getByRole('button', { name: 'Pause the credential line' });
+
+    fireEvent.focus(toggle);
+    expect(lastPaused()).toBe(true);
+    fireEvent.blur(toggle);
+    expect(lastPaused()).toBe(false);
+
+    // Pressing it is the visitor's choice and supersedes the focus hold, both ways.
+    fireEvent.focus(toggle);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(lastPaused()).toBe(true);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(lastPaused()).toBe(false);
+    fireEvent.blur(toggle);
+    expect(lastPaused()).toBe(false);
+  });
+
+  it('does not take the focus a pointer press gives the toggle for keyboard focus', () => {
+    render(<CredentialMarquee />);
+    trigger().onRefresh(self(true));
+    const toggle = screen.getByRole('button', { name: 'Pause the credential line' });
+
+    fireEvent.pointerDown(toggle, { pointerType: 'mouse' });
+    fireEvent.focus(toggle);
+    expect(lastPaused()).toBe(false);
+    fireEvent.click(toggle);
+    expect(lastPaused()).toBe(true);
+    fireEvent.click(toggle);
+    expect(lastPaused()).toBe(false);
+  });
+
   it('cancels a pending settle and reverts the loop on unmount', () => {
     const { unmount } = render(<CredentialMarquee />);
     trigger().onUpdate(self(true, 500));

@@ -29,7 +29,7 @@ const Run = ({ hidden = false }: { hidden?: boolean }) => (
 );
 
 /** Why the line is held still. It runs only while none of these is true. */
-type Holds = { offscreen: boolean; hover: boolean; chosen: boolean };
+type Holds = { offscreen: boolean; hover: boolean; focus: boolean; chosen: boolean };
 
 /**
  * The credentials as a running line of display type under the hero. The line
@@ -37,9 +37,13 @@ type Holds = { offscreen: boolean; hover: boolean; chosen: boolean };
  * down and it runs left, scroll up and it turns around, and it eases back to
  * its own pace shortly after the scrolling stops.
  *
- * It stops while it is off screen, while a mouse rests on it, and whenever the
- * visitor presses the Pause toggle (WCAG 2.2.2: motion that lasts more than
- * five seconds must be possible to pause). Still (and wrapped, with no toggle)
+ * It stops while it is off screen, while a mouse rests on it, while keyboard
+ * focus is on its Pause toggle (the keyboard's way of resting on it, so the
+ * line holds still to be read), and whenever the visitor presses that toggle
+ * (WCAG 2.2.2: motion that lasts more than five seconds must be possible to
+ * pause). Pressing the toggle is an explicit choice, so it supersedes the
+ * focus hold: the line then runs or stops as the toggle says, even while the
+ * toggle keeps focus. Still (and wrapped, with no toggle)
  * when motion is disabled; the repeated runs are hidden from assistive
  * technology.
  */
@@ -48,7 +52,10 @@ export default function CredentialMarquee() {
   // Still on the prerender and while hydrating (see useMotionDisabled).
   const still = useMotionDisabled();
   const [paused, setPaused] = useState(false);
-  const holds = useRef<Holds>({ offscreen: false, hover: false, chosen: false });
+  const holds = useRef<Holds>({ offscreen: false, hover: false, focus: false, chosen: false });
+  // Set by a pointer press on the toggle, so the focus that press gives it is
+  // not taken for keyboard focus.
+  const pointerPress = useRef(false);
   const apply = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -62,8 +69,8 @@ export default function CredentialMarquee() {
       // Start deep into the repeats so the line has room to run backwards.
       loop.totalTime(loop.duration() * 200);
       apply.current = () => {
-        const { offscreen, hover, chosen } = hold;
-        loop.paused(offscreen || hover || chosen);
+        const { offscreen, hover, focus, chosen } = hold;
+        loop.paused(offscreen || hover || focus || chosen);
       };
 
       const settle = gsap.quickTo(loop, 'timeScale', { duration: 0.6, ease: 'power2.out' });
@@ -108,6 +115,7 @@ export default function CredentialMarquee() {
       rest?.kill();
       context.revert();
       hold.hover = false;
+      hold.focus = false;
       apply.current = () => {};
     };
   }, [still]);
@@ -148,7 +156,27 @@ export default function CredentialMarquee() {
               type="button"
               aria-label="Pause the credential line"
               aria-pressed={paused}
-              onClick={() => setPaused((value) => !value)}
+              onPointerDown={() => {
+                pointerPress.current = true;
+              }}
+              onFocus={() => {
+                if (!pointerPress.current) {
+                  holds.current.focus = true;
+                  apply.current();
+                }
+                pointerPress.current = false;
+              }}
+              onBlur={() => {
+                pointerPress.current = false;
+                holds.current.focus = false;
+                apply.current();
+              }}
+              onClick={() => {
+                // The visitor's choice supersedes the focus hold; the paused
+                // effect below applies the result.
+                holds.current.focus = false;
+                setPaused((value) => !value);
+              }}
               className="label-mono flex min-h-12 items-center gap-2.5 border border-ink/30 bg-canvas px-4 text-ink transition-colors hover:border-accent hover:text-accent aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-canvas touch-manipulation"
             >
               {paused ? (
