@@ -24,7 +24,11 @@ export interface Talk {
   slides: TalkSlide[];
 }
 
-/** Talks and decks Christian has written and presented. */
+/**
+ * Talks and decks Christian has written and presented, newest first: /aws lists
+ * them in this order and /contact shows the first as the "Recent talk"
+ * (Talks.test.tsx checks the order by year).
+ */
 export const TALKS: Talk[] = [
   {
     id: 'amazon-braket-click-by-click',
