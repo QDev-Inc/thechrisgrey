@@ -1,9 +1,10 @@
-import { lazy, useCallback, useState } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import SafeCanvas from '../SafeCanvas';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
 import Icon from '../icons/Icon';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { launcherClearanceRegions, overlapsAny, subscribeLauncherClearance } from './launcherClearance';
 
 const AltiMascot = lazy(() => import('./AltiMascot'));
 
@@ -38,9 +39,105 @@ const MascotFallback = ({ isOpen }: { isOpen: boolean }) => (
   </div>
 );
 
+// Space kept between the launcher and a page's own controls.
+const CLEARANCE_GAP = 8;
+
+/**
+ * Whether the launcher at `anchorRef` overlaps a region a page reserved with
+ * useLauncherClearance (launcherClearance.ts): true or false once measured,
+ * null before the first measurement.
+ *
+ * null is also the server snapshot, so the prerendered launcher and the first
+ * client render agree (the hydration rule). The launcher does nothing before
+ * hydration anyway, so it waits for the measurement rather than painting over
+ * the home hero's CTAs and then stepping aside.
+ *
+ * It listens to scroll and resize only while some page has a region
+ * registered, so every other page pays nothing per scroll frame. Besides
+ * scroll and resize, the launcher's own box moves when the consent strip
+ * changes the body's padding (--consent-bottom), and a region moves when its
+ * entrance animation ends; a ResizeObserver on <body> and an animationend
+ * listener catch those.
+ */
+function useCoversReservedRegion(anchorRef: RefObject<HTMLElement | null>): boolean | null {
+  const [covers, setCovers] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const regions = launcherClearanceRegions();
+      setCovers(
+        regions.length > 0 &&
+          overlapsAny(
+            anchor.getBoundingClientRect(),
+            regions.map((region) => region.getBoundingClientRect()),
+            CLEARANCE_GAP,
+          ),
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    let watching = false;
+    const watch = (on: boolean) => {
+      if (on === watching) return;
+      watching = on;
+      if (on) {
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        document.addEventListener('animationend', schedule);
+      } else {
+        window.removeEventListener('scroll', schedule);
+        window.removeEventListener('resize', schedule);
+        document.removeEventListener('animationend', schedule);
+        resizeObserver?.disconnect();
+      }
+    };
+
+    const sync = () => {
+      const regions = launcherClearanceRegions();
+      watch(regions.length > 0);
+      if (resizeObserver && regions.length > 0) {
+        resizeObserver.disconnect();
+        resizeObserver.observe(document.body);
+        regions.forEach((region) => resizeObserver.observe(region));
+      }
+      schedule();
+    };
+
+    const unsubscribe = subscribeLauncherClearance(sync);
+    sync();
+    return () => {
+      unsubscribe();
+      watch(false);
+      cancelAnimationFrame(frame);
+    };
+  }, [anchorRef]);
+
+  return covers;
+}
+
 const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const [readyFor3D, setReadyFor3D] = useState(false);
   const markReady = useCallback(() => setReadyFor3D(true), []);
+
+  // Pointer hover is tracked on the button and handed to the model as a ref, so
+  // the canvas never has to be a hit target (see the slot comment below) and
+  // hovering does not re-render the launcher.
+  const hoveredRef = useRef(false);
+  const handlePointerEnter = useCallback(() => {
+    hoveredRef.current = true;
+    markReady();
+  }, [markReady]);
+  const handlePointerLeave = useCallback(() => {
+    hoveredRef.current = false;
+  }, []);
 
   // A context lost after mount is unrecoverable from React's side: three.js
   // preventDefaults the event and stops rendering, and neither the error
@@ -49,6 +146,22 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   // browser hands the context back.
   const [contextLost, setContextLost] = useState(false);
   const handleContextLost = useCallback(() => setContextLost(true), []);
+
+  // The launcher steps aside while it would cover a page's own primary actions
+  // (the home hero's CTAs sit in the same corner) and returns once they scroll
+  // away. visibility:hidden, not just opacity, so a hidden launcher is out of
+  // the tab order and the accessibility tree instead of an invisible stop.
+  // It never hides while the panel is open (it is the close control then) or
+  // while it holds focus, which hiding would silently drop to <body>.
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const coversReserved = useCoversReservedRegion(anchorRef);
+  const [focused, setFocused] = useState(false);
+  const handleFocus = useCallback(() => {
+    setFocused(true);
+    markReady();
+  }, [markReady]);
+  const handleBlur = useCallback(() => setFocused(false), []);
+  const steppedAside = !isOpen && !focused && coversReserved !== false;
 
   // checkWebGLSupport() gates the mount so unsupported GPUs never attempt a
   // Canvas (which can throw outside React's reach — useFrame rAF errors are NOT
@@ -68,21 +181,39 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const tooltipText = isOpen ? 'Close chat' : 'Chat with Alti';
 
   return (
-    <span className="group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex">
+    <span
+      ref={anchorRef}
+      // Stepping aside is instant, so a region scrolling under the launcher is
+      // never covered by a fading, still-tappable button; only the return fades.
+      className={`group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex ${
+        steppedAside
+          ? 'invisible opacity-0'
+          : 'visible opacity-100 transition-[opacity,visibility] duration-200 motion-reduce:transition-none'
+      }`}
+    >
       <button
         onClick={onClick}
-        onPointerEnter={markReady}
-        onFocus={markReady}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         aria-label={isOpen ? 'Close chat' : 'Open chat with Alti'}
         aria-expanded={isOpen}
         aria-describedby={isOpen ? undefined : 'chat-widget-tooltip'}
-        className="peer flex flex-col items-center cursor-pointer bg-transparent border-none p-0 transition-transform duration-200 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className="peer flex flex-col items-center cursor-pointer border border-ink/15 bg-surface p-1 transition-transform duration-200 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       >
         {/* Fixed 64px slot for whichever branch renders. The launcher is
             bottom-anchored with a content-driven height, so letting the taller
             3D column set the height made the button and its tooltip hop upward
-            the moment the lazy chunk landed. */}
-        <span className="relative block w-16 h-16">
+            the moment the lazy chunk landed.
+
+            pointer-events-none keeps the persistent <button> the target of
+            every pointer event. The first pointerenter or focus swaps this
+            subtree (glyph -> Suspense stand-in -> canvas) mid-gesture; when the
+            glyph under the finger was the pointerdown target, its removal made
+            the browser drop the click, so the first tap on a phone did nothing.
+            AltiMascot keeps its canvas click-through for the same reason. */}
+        <span className="pointer-events-none relative block w-16 h-16">
           <span
             className={`absolute inset-0 transition-opacity duration-200 ${
               isOpen && showMascot ? 'opacity-30' : 'opacity-100'
@@ -90,7 +221,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
           >
             {showMascot ? (
               <SafeCanvas fallback={<MascotFallback isOpen={isOpen} />} pageName="Alti mascot">
-                <AltiMascot onContextLost={handleContextLost} />
+                <AltiMascot onContextLost={handleContextLost} hoveredRef={hoveredRef} />
               </SafeCanvas>
             ) : (
               <MascotFallback isOpen={isOpen} />
@@ -112,7 +243,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
             only covered the mesh silhouette, so hovering the button's corners
             lit the tooltip but not the platform, and keyboard focus lit
             neither. */}
-        <span className="relative -mt-1.5 flex h-4 w-14 items-center justify-center">
+        <span className="pointer-events-none relative -mt-1.5 flex h-4 w-14 items-center justify-center">
           <span aria-hidden="true" className="absolute inset-0 rounded-[50%]" style={PLATFORM_IDLE} />
           <span
             aria-hidden="true"
@@ -124,7 +255,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
       <span
         id="chat-widget-tooltip"
         role="tooltip"
-        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-surface px-3 py-1.5 text-sm text-muted opacity-0 shadow-lg ring-1 ring-ink/10 transition-opacity duration-200 group-hover:opacity-100 peer-focus-visible:opacity-100"
+        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap border border-ink/15 bg-surface px-3 py-1.5 text-sm text-muted opacity-0 transition-opacity duration-200 group-hover:opacity-100 peer-focus-visible:opacity-100"
       >
         {tooltipText}
       </span>

@@ -22,11 +22,11 @@ vi.mock('../../assets/profile1.jpeg?responsive', () => ({
     height: 1500,
   },
 }));
-vi.mock('../../assets/aws-community-builder.webp?responsive', () => ({
+vi.mock('../../assets/aws-community-builder-hero-4x3.webp?responsive', () => ({
   default: {
-    fallback: { src: '/mock-aws-cb.webp', width: 1920, height: 1005 },
-    avif: [{ src: '/mock-aws-cb.avif', width: 1920 }],
-    webp: [{ src: '/mock-aws-cb.webp', width: 1920 }],
+    fallback: { src: '/mock-aws-cb.webp', width: 1340, height: 1005 },
+    avif: [{ src: '/mock-aws-cb.avif', width: 1340 }],
+    webp: [{ src: '/mock-aws-cb.webp', width: 1340 }],
     width: 1920,
     height: 1005,
   },

@@ -8,8 +8,8 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * Motion for the editorial inner pages.
  *
- * Every piece here renders its final state as plain markup and lets GSAP move
- * it afterwards, so the prerendered HTML, reduced-motion visitors and jsdom all
+ * Every piece here renders its final state as plain markup and only moves it
+ * afterwards, so the prerendered HTML, reduced-motion visitors and jsdom all
  * get the finished page. Nothing is hidden by a class or an inline style that
  * JavaScript then has to undo.
  */
@@ -21,33 +21,20 @@ interface HeroIntroProps {
 
 /**
  * Page-load entrance for a hero: the `<h1>` wipes up from its baseline, then
- * anything marked `data-intro` (and the direct-answer summary) rises in.
+ * the direct-answer summary and anything marked `data-intro` rise in, ordered
+ * by their `--i` (`staggerStyle`; the summary is 0, so give the others 1, 2...).
+ *
+ * The motion is CSS (the `[data-hero-intro]` rules in src/index.css), not
+ * GSAP, so it starts with the first paint of the prerendered HTML instead of
+ * waiting for hydration, and hydration keeps the same nodes, so it never
+ * replays on markup the visitor has already seen. A client-side navigation
+ * mounts new nodes, so it plays there too.
  */
-export const HeroIntro = ({ children, className }: HeroIntroProps) => {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const root = ref.current;
-    if (!root || isMotionDisabled()) return;
-
-    const context = gsap.context(() => {
-      const intro = gsap.timeline({ defaults: { ease: 'power4.out' } });
-      intro.from('h1', { yPercent: 22, clipPath: 'inset(0% 0% 100% 0%)', duration: 1.1 });
-      const followers = gsap.utils.toArray<HTMLElement>('[data-aio-summary], [data-intro]');
-      if (followers.length) {
-        intro.from(followers, { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.09, ease: 'power3.out' }, 0.35);
-      }
-    }, root);
-
-    return () => context.revert();
-  }, []);
-
-  return (
-    <div ref={ref} className={className}>
-      {children}
-    </div>
-  );
-};
+export const HeroIntro = ({ children, className }: HeroIntroProps) => (
+  <div data-hero-intro className={className}>
+    {children}
+  </div>
+);
 
 interface RevealProps {
   children: ReactNode;

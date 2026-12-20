@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { renderToString } from 'react-dom/server';
+import { MemoryRouter, Route, Routes, StaticRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
 const { mockFetch, mockGetPostCache, mockSetPostCache, mockIsPrerender, mockCaptureError } = vi.hoisted(() => ({
@@ -108,6 +109,161 @@ describe('BlogPost failure branches', () => {
         expect(screen.getByRole('heading', { name: /unable to load article/i })).toBeInTheDocument();
       });
       expect(screen.queryByTestId('seo')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('first paint of a prerendered post', () => {
+    // The prerendered page carries the post as a JSON data block after #root
+    // (scripts/prerender.js). The route boots with createRoot, so its first
+    // commit replaces the snapshot: that commit must already be the article.
+    const buildCopy = {
+      _id: 'post-1',
+      title: 'From Keating to Coding',
+      slug: { current: 'a-real-post' },
+      excerpt: 'How a medic learned to ship software.',
+      category: 'Veterans',
+      publishedAt: '2026-01-15T12:00:00Z',
+      body: [{ _type: 'block', _key: 'k1', children: [{ _type: 'span', text: 'Build-time body' }] }],
+    };
+
+    const embedPost = (post: object, slug = 'a-real-post') => {
+      const block = document.createElement('script');
+      block.type = 'application/json';
+      block.id = '__post-data';
+      block.dataset.slug = slug;
+      block.textContent = JSON.stringify(post).replace(/</g, '\\u003c');
+      document.body.appendChild(block);
+    };
+
+    const deferred = <T,>() => {
+      let resolve!: (value: T) => void;
+      let reject!: (error: unknown) => void;
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+
+    afterEach(() => {
+      document.getElementById('__post-data')?.remove();
+      delete window.__PRERENDER_POST_DATA__;
+    });
+
+    it('renders the article on the first commit, with no loading skeleton', () => {
+      embedPost(buildCopy);
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      renderBlogPost();
+
+      expect(screen.getByRole('heading', { level: 1, name: 'From Keating to Coding' })).toBeInTheDocument();
+      expect(screen.queryByRole('status', { name: /loading article/i })).not.toBeInTheDocument();
+    });
+
+    it('revalidates in the background and swaps in the live post without a loading state', async () => {
+      embedPost(buildCopy);
+      const live = deferred<object>();
+      mockFetch.mockReturnValue(live.promise);
+      renderBlogPost();
+
+      expect(mockFetch).toHaveBeenCalledWith('mock-post-query', { slug: 'a-real-post' }, expect.anything());
+      expect(screen.queryByRole('status', { name: /loading article/i })).not.toBeInTheDocument();
+
+      const updated = { ...buildCopy, title: 'From Keating to Coding (revised)' };
+      live.resolve(updated);
+      expect(await screen.findByRole('heading', { level: 1, name: updated.title })).toBeInTheDocument();
+      expect(mockSetPostCache).toHaveBeenCalledWith('a-real-post', updated);
+      // The build-time copy is spent: a later visit in this tab uses the cache or the network.
+      expect(document.getElementById('__post-data')).toBeNull();
+    });
+
+    it('keeps the build-time article on screen when the revalidation fails', async () => {
+      embedPost(buildCopy);
+      mockFetch.mockRejectedValue(new Error('Sanity 503'));
+      renderBlogPost();
+
+      await waitFor(() => {
+        expect(mockCaptureError).toHaveBeenCalledWith(
+          expect.any(Error),
+          expect.objectContaining({ event: 'fetch_failed', revalidating: true }),
+        );
+      });
+      expect(screen.getByRole('heading', { level: 1, name: 'From Keating to Coding' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /unable to load article/i })).not.toBeInTheDocument();
+    });
+
+    it('shows Article Not Found when Sanity says the post is gone', async () => {
+      embedPost(buildCopy);
+      mockFetch.mockResolvedValue(null);
+      renderBlogPost();
+
+      expect(await screen.findByRole('heading', { name: /article not found/i })).toBeInTheDocument();
+    });
+
+    it('ignores a block written for another post', () => {
+      embedPost({ ...buildCopy, slug: { current: 'another-post' } }, 'another-post');
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      renderBlogPost();
+
+      expect(screen.getByRole('status', { name: /loading article/i })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    });
+
+    it('ignores a block that fails the shape guard', () => {
+      embedPost({ _id: 'post-1', title: 'Missing required fields' });
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      renderBlogPost();
+
+      expect(screen.getByRole('status', { name: /loading article/i })).toBeInTheDocument();
+    });
+
+    it('renders a cached post (a hover prefetch, a back navigation) in its first render, not after an effect', () => {
+      mockGetPostCache.mockReturnValue(buildCopy);
+      // renderToString runs the first render only: no effects.
+      const markup = renderToString(
+        <HelmetProvider>
+          <StaticRouter location="/blog/a-real-post">
+            <Routes>
+              <Route path="/blog/:slug" element={<BlogPost />} />
+            </Routes>
+          </StaticRouter>
+        </HelmetProvider>,
+      );
+
+      expect(markup).toContain('From Keating to Coding');
+      expect(markup).not.toContain('aria-label="Loading article"');
+    });
+
+    it("keeps the crawl's server render the skeleton, so the post keeps its client snapshot and never hydrates", () => {
+      // The crawl renders the route again with react-dom/server after the client
+      // render has filled the post cache. Rendering the article there would let
+      // the crawl save it as hydratable markup whose dates depend on the time zone.
+      mockIsPrerender.mockReturnValue(true);
+      mockGetPostCache.mockReturnValue(buildCopy);
+      embedPost(buildCopy);
+      const markup = renderToString(
+        <HelmetProvider>
+          <StaticRouter location="/blog/a-real-post">
+            <Routes>
+              <Route path="/blog/:slug" element={<BlogPost />} />
+            </Routes>
+          </StaticRouter>
+        </HelmetProvider>,
+      );
+
+      expect(markup).toContain('aria-label="Loading article"');
+      expect(markup).not.toContain('From Keating to Coding');
+    });
+
+    it('during the crawl, starts from the skeleton and leaves the fetched post for the crawl to embed', async () => {
+      mockIsPrerender.mockReturnValue(true);
+      embedPost(buildCopy);
+      mockFetch.mockResolvedValue(buildCopy);
+      renderBlogPost();
+
+      expect(screen.getByRole('status', { name: /loading article/i })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'From Keating to Coding' })).toBeInTheDocument();
+      expect(window.__PRERENDER_POST_DATA__).toMatchObject({ id: '__post-data', slug: 'a-real-post' });
+      expect(JSON.parse(window.__PRERENDER_POST_DATA__!.json)).toEqual(buildCopy);
     });
   });
 

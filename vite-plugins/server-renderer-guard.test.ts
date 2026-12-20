@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findServerRendererInVisitorChunks, type GuardChunk } from './server-renderer-guard';
+import { findServerRendererInVisitorChunks, skipPrerenderChunkPreload, type GuardChunk } from './server-renderer-guard';
 
 const SERVER = '/repo/node_modules/react-dom/cjs/react-dom-server.browser.production.js';
 const SERVER_ENTRY = '/repo/node_modules/react-dom/server.browser.js';
@@ -105,6 +105,15 @@ describe('findServerRendererInVisitorChunks', () => {
     expect(() => findServerRendererInVisitorChunks(chunks)).toThrow(/renderStatic/);
   });
 
+  it('refuses to pass when the prerender chunk is named so the preload filter would miss it', () => {
+    const chunks = [
+      entry({ dynamicImports: ['assets/ssr-render.js'] }),
+      prerender({ fileName: 'assets/ssr-render.js' }),
+      chunk('assets/vendor.js', { moduleIds: [CLIENT] }),
+    ];
+    expect(() => findServerRendererInVisitorChunks(chunks)).toThrow(/PRERENDER_CHUNK_FILE/);
+  });
+
   it('refuses to pass when the bundle has no server renderer at all', () => {
     const chunks = [
       entry(),
@@ -112,5 +121,23 @@ describe('findServerRendererInVisitorChunks', () => {
       chunk('assets/vendor.js', { moduleIds: [CLIENT] }),
     ];
     expect(() => findServerRendererInVisitorChunks(chunks)).toThrow(/no react-dom\/server/);
+  });
+});
+
+describe('skipPrerenderChunkPreload', () => {
+  it('lists no preload dependencies for the prerender chunk', () => {
+    const deps = ['assets/renderStatic-TCxePQ5j.js', 'assets/vendor-a1.js', 'assets/router-b2.js'];
+    expect(skipPrerenderChunkPreload('assets/renderStatic-TCxePQ5j.js', deps)).toEqual([]);
+  });
+
+  it('keeps the dependencies of every other dynamic import', () => {
+    const deps = ['assets/About-c3.js', 'assets/vendor-a1.js'];
+    expect(skipPrerenderChunkPreload('assets/About-c3.js', deps)).toBe(deps);
+    expect(skipPrerenderChunkPreload('assets/index-d4.js', deps)).toBe(deps);
+  });
+
+  it('does not mistake a page whose name merely contains the word', () => {
+    const deps = ['assets/notrenderStatic-e5.js'];
+    expect(skipPrerenderChunkPreload('assets/notrenderStatic-e5.js', deps)).toBe(deps);
   });
 });

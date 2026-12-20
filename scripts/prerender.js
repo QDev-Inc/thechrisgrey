@@ -1,4 +1,4 @@
-/* global window, document -- swapInStaticMarkup runs inside the crawled page (page.evaluate). */
+/* global window, document -- swapInStaticMarkup and embedPostData run inside the crawled page (page.evaluate). */
 /**
  * Build-time prerender (Recommendation 3 Part B).
  *
@@ -356,6 +356,43 @@ async function swapInStaticMarkup({ route, maxMissingWordShare }) {
   return { swapped: true, moved };
 }
 
+// --- Embedded blog post ------------------------------------------------------
+//
+// A blog post keeps its client snapshot (its article arrives by fetch, so the
+// static render above lacks it) and boots with createRoot. Without the post in
+// hand, React's first commit drew the loading skeleton over the article the
+// reader was already looking at. So BlogPost leaves the post it fetched on
+// window.__PRERENDER_POST_DATA__ (crawl only; src/sanity/embeddedPost.ts owns
+// the format and the escaping), and this writes it after #root as
+//
+//   <script type="application/json" id="__post-data" data-slug="...">{...}</script>
+//
+// which BlogPost's first render reads back. Never executed, so the CSP does not
+// apply. Script text is serialized verbatim, so the JSON must arrive with every
+// `<`, `>` and `&` escaped; anything else is refused rather than written.
+//
+// Runs INSIDE the page (page.evaluate), so it must stay self-contained.
+function embedPostData({ route }) {
+  const data = window.__PRERENDER_POST_DATA__;
+  if (!data) return { embedded: false, reason: 'the page exposed no post' };
+  if (`/blog/${data.slug}` !== route) return { embedded: false, reason: `the page exposed /blog/${data.slug}` };
+  if (typeof data.json !== 'string' || /[<>&]/.test(data.json)) {
+    return { embedded: false, reason: 'the post JSON is not escaped for a <script> element' };
+  }
+  if (!/^[_a-z][_a-z0-9-]*$/.test(data.id || ''))
+    return { embedded: false, reason: 'the block id is not a plain name' };
+  // Replace an earlier block only; never remove some other element that has the id.
+  const previous = document.getElementById(data.id);
+  if (previous?.tagName === 'SCRIPT' && previous.type === 'application/json') previous.remove();
+  const block = document.createElement('script');
+  block.type = 'application/json';
+  block.id = data.id;
+  block.dataset.slug = data.slug;
+  block.textContent = data.json;
+  document.body.appendChild(block);
+  return { embedded: true, bytes: data.json.length };
+}
+
 // Share of the client render's main-content words the static render may lack
 // before the route keeps its client snapshot (see swapInStaticMarkup). Room for
 // a responsive variant that words a label differently, not for missing content.
@@ -441,6 +478,14 @@ async function crawl() {
           if (swap.swapped) hydratable += 1;
           else console.warn(`  [prerender] client snapshot kept for ${route} (boots with createRoot): ${swap.reason}`);
           for (const tag of swap.moved || []) console.log(`  [prerender] moved ${tag} into <head> for ${route}`);
+          if (route.startsWith('/blog/')) {
+            const embed = await page.evaluate(embedPostData, { route });
+            if (embed.embedded) console.log(`  [prerender] embedded the post (${embed.bytes} bytes) for ${route}`);
+            else
+              console.warn(
+                `  [prerender] no embedded post for ${route} (first paint shows the skeleton): ${embed.reason}`,
+              );
+          }
           const html = await page.content();
           // A blog slug is never legitimately noindex, so this snapshot is the
           // degraded "Article Not Found" shell rather than the post — the Sanity

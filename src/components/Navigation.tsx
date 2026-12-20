@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import ViewTransitionLink from './ViewTransitionLink';
-import { NAVIGATION_CONFIG } from '../routes';
+import { NAVIGATION_CONFIG, heroToneForPath } from '../routes';
 import Icon from './icons/Icon';
 import ThemeToggle from './ThemeToggle';
 
@@ -100,13 +100,20 @@ const Navigation = () => {
     return ABOUT_DROPDOWN_ITEMS.some((item) => item.path && location.pathname === item.path);
   };
 
-  // Over the homepage hero the bar floats on the red field, so it takes that
-  // band's colour roles; once the page scrolls it becomes a solid bar again.
-  const overHero = location.pathname === '/' && !isScrolled;
+  // Over a red hero (Home, the 404) the bar floats on the red field, so it takes
+  // that band's colour roles; once the page scrolls it becomes a solid bar
+  // again. Which pages open on a red hero is route data (`heroTone` in
+  // src/routes.ts), not a list kept here.
+  const overHero = heroToneForPath(location.pathname) === 'signal' && !isScrolled;
   const isSolid = isScrolled || isMobileMenuOpen;
+  // Secondary text on the bar. Over the red field the signal band's muted
+  // (#fff7f5) is only 4.52:1, a hair over AA for 12px mono labels, so the bar
+  // uses its ink (white, 4.78:1) there; the underline still marks the active
+  // link.
+  const restingText = overHero ? 'text-ink' : 'text-muted';
   const linkClass = (active: boolean) =>
     `label-mono relative px-3 py-2 transition-colors duration-200 after:absolute after:inset-x-3 after:bottom-0.5 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-300 ${
-      active ? 'text-ink after:scale-x-100' : 'text-muted after:scale-x-0 hover:text-ink hover:after:scale-x-100'
+      active ? 'text-ink after:scale-x-100' : `${restingText} after:scale-x-0 hover:text-ink hover:after:scale-x-100`
     }`;
   const mobileLinkClass = (active: boolean) =>
     `type-display flex min-h-12 items-center justify-between border-b border-ink/15 py-3 text-[2.75rem] transition-colors duration-200 ${
@@ -141,7 +148,7 @@ const Navigation = () => {
             >
               <span>CHRISTIAN</span> <span>PEREZ</span>
             </span>
-            <span className="label-mono mt-1 text-[0.625rem] normal-case tracking-[0.08em] text-muted">
+            <span className={`label-mono mt-1 text-[0.625rem] normal-case tracking-[0.08em] ${restingText}`}>
               thechrisgrey
             </span>
           </ViewTransitionLink>

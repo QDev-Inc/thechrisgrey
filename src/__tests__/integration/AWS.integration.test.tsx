@@ -6,11 +6,11 @@ import AWS from '../../pages/AWS';
 
 // Mock responsive image imports (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Each mock returns the ResponsiveImageSource shape.
-vi.mock('../../assets/aws-community-builder.webp?responsive', () => ({
+vi.mock('../../assets/aws-community-builder-hero-4x3.webp?responsive', () => ({
   default: {
-    fallback: { src: '/mock-aws-community-builder.webp', width: 1920, height: 1005 },
-    avif: [{ src: '/mock-aws-community-builder.avif', width: 1920 }],
-    webp: [{ src: '/mock-aws-community-builder.webp', width: 1920 }],
+    fallback: { src: '/mock-aws-community-builder.webp', width: 1340, height: 1005 },
+    avif: [{ src: '/mock-aws-community-builder.avif', width: 1340 }],
+    webp: [{ src: '/mock-aws-community-builder.webp', width: 1340 }],
     width: 1920,
     height: 1005,
   },

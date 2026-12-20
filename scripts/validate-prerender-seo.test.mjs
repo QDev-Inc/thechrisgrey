@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { aeoViolations, schemaViolations, seoMetaViolations } from './validate-prerender-seo.mjs';
+import {
+  aeoViolations,
+  prerenderChunkViolations,
+  schemaViolations,
+  seoMetaViolations,
+} from './validate-prerender-seo.mjs';
 
 // A minimal prerendered HTML fixture with a valid direct-answer summary,
 // question-based H2/H3 with slug ids, and a visible FAQ section matching the
@@ -564,5 +569,44 @@ describe('seoMetaViolations', () => {
       ) + `<script type="application/ld+json">${JSON.stringify(graph)}</script>`;
     const v = seoMetaViolations(html, '/blog/some-post');
     expect(v.filter((x) => x.includes('VAL-SD-010'))).toEqual([]);
+  });
+});
+
+describe('prerenderChunkViolations', () => {
+  const assets = ['index-Ab12.js', 'vendor-Cd34.js', 'renderStatic-TCxePQ5j.js', 'index-Ef56.css'];
+  const head = (links) => `<!doctype html><html><head>${links}</head><body><div id="root"></div></body></html>`;
+
+  it('passes pages that do not reference the prerender chunk', () => {
+    const pages = [
+      { file: 'dist/index.html', html: head('<link rel="modulepreload" href="/assets/vendor-Cd34.js">') },
+      { file: 'dist/404.html', html: head('') },
+    ];
+    expect(prerenderChunkViolations(assets, pages)).toEqual([]);
+  });
+
+  it('reports every page that preloads it', () => {
+    const preload = '<link rel="modulepreload" as="script" crossorigin="" href="/assets/renderStatic-TCxePQ5j.js">';
+    const pages = [
+      { file: 'dist/index.html', html: head(preload) },
+      { file: 'dist/about.html', html: head('') },
+      { file: 'dist/blog/post/index.html', html: head(preload) },
+    ];
+    expect(prerenderChunkViolations(assets, pages)).toEqual([
+      'dist/index.html references the prerender-only chunk renderStatic-TCxePQ5j.js',
+      'dist/blog/post/index.html references the prerender-only chunk renderStatic-TCxePQ5j.js',
+    ]);
+  });
+
+  it('reports a script tag as well as a preload', () => {
+    const pages = [
+      { file: 'dist/index.html', html: head('<script type="module" src="/assets/renderStatic-TCxePQ5j.js"></script>') },
+    ];
+    expect(prerenderChunkViolations(assets, pages)).toHaveLength(1);
+  });
+
+  it('refuses to pass when it cannot find the prerender chunk', () => {
+    expect(prerenderChunkViolations(['index-Ab12.js'], [{ file: 'dist/index.html', html: head('') }])).toEqual([
+      expect.stringMatching(/no renderStatic chunk/),
+    ]);
   });
 });

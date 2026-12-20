@@ -640,6 +640,96 @@ select:focus:not(:focus-visible) {
   }
 }
 
+/* Load-time hero entrances: HomeHero ([data-hero-letter], [data-hero-portrait],
+   [data-hero-fade]) and HeroIntro ([data-hero-intro]).
+
+   They are CSS, not GSAP, so they start with the first paint of the
+   prerendered HTML. A gsap.from() in an effect only ran after hydration, so it
+   hid markup the visitor had already seen and then animated it back.
+   Hydration keeps these nodes, so nothing replays; a client-side navigation
+   mounts new nodes, so the entrance plays there too.
+
+   Two gates: the live reduced-motion query, and html.motion-ok, which
+   public/theme-init.js sets before first paint on every visit except the
+   prerender crawl (?prerender), so the saved snapshot is the final composition.
+
+   The keyframes give only the start state; the end is the element's own style,
+   so a hidden tab or a stalled script still finishes fully visible. They use
+   the individual translate/scale properties, but GSAP must still never tween
+   an element that runs one of them: on its first tween of an element, GSAP's
+   CSSPlugin folds the computed translate/scale into the inline transform it
+   writes, freezing a mid-entrance offset for good. Put GSAP motion on a
+   wrapper (HomeHero's parallax moves [data-hero-figure], not the portrait
+   inside it). --i (staggerStyle in src/utils/motion.ts) is each element's
+   place in the sequence. Easings: cubic-bezier(0.22, 1, 0.36, 1) is power4.out,
+   cubic-bezier(0.25, 1, 0.5, 1) is power3.out. */
+@keyframes hero-rise {
+  from {
+    translate: 0 110%;
+  }
+}
+
+@keyframes hero-settle {
+  from {
+    translate: 0 6%;
+    scale: 1.06;
+  }
+}
+
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+@keyframes hero-wipe {
+  from {
+    translate: 0 22%;
+    clip-path: inset(-0.25em -0.25em calc(100% + 0.25em) -0.25em);
+  }
+  to {
+    clip-path: inset(-0.25em);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-ok [data-hero-letter] {
+    animation: hero-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+  }
+  .motion-ok [data-hero-portrait] {
+    animation: hero-settle 1.4s cubic-bezier(0.25, 1, 0.5, 1) both;
+  }
+  .motion-ok [data-hero-fade] {
+    animation: hero-fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(450ms + var(--i, 0) * 80ms);
+  }
+  /* backwards, not both: the wipe's end state is a clip-path, and holding it
+     would keep the heading clipped (and in its own stacking context) after the
+     wipe. Once the animation ends the h1 returns to its unclipped style; the
+     final inset already clears the glyphs, so that hand-off is invisible. */
+  .motion-ok [data-hero-intro] h1 {
+    animation: hero-wipe 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .motion-ok [data-hero-intro] :is([data-aio-summary], [data-intro]) {
+    animation: hero-fade-up 0.8s cubic-bezier(0.25, 1, 0.5, 1) both;
+    animation-delay: calc(350ms + var(--i, 0) * 90ms);
+  }
+  /* Keyboard focus never lands on an invisible control. The CTAs and the story
+     link wait up to ~930ms for their turn in the sequence, at opacity 0 but
+     already focusable; once focus is anywhere in the hero, its copy is opaque
+     at once (the rise itself carries on). !important declarations outrank
+     animations in the cascade, so this overrides the animated opacity without
+     touching the animation: nothing restarts when focus moves on, and once the
+     entrance has finished the rule changes nothing. Pure CSS, so it holds
+     before hydration too. */
+  .motion-ok [data-hero-root]:focus-within [data-hero-fade],
+  .motion-ok [data-hero-intro]:focus-within :is([data-aio-summary], [data-intro]) {
+    opacity: 1 !important;
+  }
+}
+
 /* View Transitions — progressive enhancement for browsers that support it */
 @supports (view-transition-name: none) {
   ::view-transition-old(root) {

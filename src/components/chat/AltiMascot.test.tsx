@@ -17,10 +17,12 @@ vi.mock('@react-three/fiber', () => ({
     children,
     frameloop,
     onCreated,
+    style,
   }: {
     children: React.ReactNode;
     frameloop?: string;
     onCreated?: (state: { gl: { domElement: HTMLCanvasElement } }) => void;
+    style?: React.CSSProperties;
   }) => {
     if (!r3f.created && onCreated) {
       r3f.created = true;
@@ -28,7 +30,7 @@ vi.mock('@react-three/fiber', () => ({
       onCreated({ gl: { domElement: r3f.glCanvas } });
     }
     return (
-      <div data-testid="r3f-canvas" data-frameloop={frameloop}>
+      <div data-testid="r3f-canvas" data-frameloop={frameloop} style={style}>
         {children}
       </div>
     );
@@ -176,6 +178,31 @@ describe('AltiMascot', () => {
 
       expect(group.position).toEqual({ x: 0, y: 0, z: 0 });
       expect(group.rotation).toEqual({ x: 0, y: 0, z: 0 });
+    });
+  });
+
+  describe('hover lift', () => {
+    it('lifts the model while the launcher reports hover, and settles when it ends', () => {
+      const hoveredRef = { current: true };
+      const { container } = render(<AltiMascot hoveredRef={hoveredRef} />);
+      const group = primeGroupTransforms(container);
+      // Same clock, so the float and sway terms match: only the lift differs.
+      runFrame(0);
+      const lifted = group.position.y;
+      expect(lifted).toBeGreaterThan(0);
+
+      hoveredRef.current = false;
+      runFrame(0);
+      expect(group.position.y).toBeLessThan(lifted);
+    });
+
+    it('never makes the canvas a hit target', () => {
+      // R3F's wrapper defaults to pointer-events: auto. If the canvas takes the
+      // pointerdown, a subtree swap in the launcher mid-tap removes the target
+      // and the browser drops the click (the first tap on a phone did nothing).
+      render(<AltiMascot />);
+      expect(screen.getByTestId('r3f-canvas')).toHaveStyle({ pointerEvents: 'none' });
+      expect(screen.getByTestId('r3f-canvas').parentElement).toHaveStyle({ pointerEvents: 'none' });
     });
   });
 

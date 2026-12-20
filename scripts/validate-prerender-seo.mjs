@@ -19,7 +19,11 @@
  *   - routes with a FAQPage JSON-LD node have a visible [data-aio-faq] section
  *     whose Q/A text matches the JSON-LD mainEntity text.
  *
- * #1 SAFETY CONSTRAINT (mirrors prerender.js): this step is NON-FATAL by
+ * Every HTML file in dist/ is also checked for a reference to the
+ * prerender-only react-dom/server chunk. That one check is always fatal (see
+ * prerenderChunkViolations).
+ *
+ * #1 SAFETY CONSTRAINT (mirrors prerender.js): the SEO checks are NON-FATAL by
  * default. A route that degraded to a CSR shell (no prerendered file) is
  * reported but never fails the build, and violations only set a non-zero exit
  * when STRICT_PRERENDER=true (or STRICT_SEO_VALIDATION=true) — so a broken
@@ -672,11 +676,69 @@ function prerenderedBlogRoutes() {
     .sort();
 }
 
+// --- Prerender-only chunk in shipped HTML (always fatal) ---------------------
+//
+// The crawl renders each page a second time with react-dom/server, from a chunk
+// built for the crawl alone (src/ssr/renderStatic.tsx). No visitor may fetch it.
+// vite-plugins/server-renderer-guard.ts checks the chunk graph during
+// `vite build`, but the HTML is written afterwards, by the crawl, from the live
+// page: the modulepreload link Vite's preload helper added for the crawl's own
+// import of that chunk was saved into every page, and every visitor downloaded
+// the server renderer. Unlike the checks above, this is not a crawl that
+// degraded but a defect in what ships, the same on every run, so it fails the
+// build whatever STRICT_* says.
+
+/** Same pattern as PRERENDER_CHUNK_FILE in vite-plugins/server-renderer-guard.ts, on a bare file name. */
+const PRERENDER_CHUNK_FILE = /^renderStatic(?:-[\w-]+)?\.js$/;
+
+/**
+ * Violations for HTML that references the prerender-only chunk.
+ *
+ * @param {string[]} assetNames file names in dist/assets
+ * @param {{ file: string, html: string }[]} pages every HTML file in dist/
+ * @returns {string[]}
+ */
+export function prerenderChunkViolations(assetNames, pages) {
+  const chunks = assetNames.filter((name) => PRERENDER_CHUNK_FILE.test(name));
+  // The guard plugin fails the build without this chunk, so finding none means
+  // it was renamed and this check would pass having compared nothing.
+  if (chunks.length === 0) {
+    return ['no renderStatic chunk in dist/assets: update PRERENDER_CHUNK_FILE if the prerender chunk was renamed'];
+  }
+  const violations = [];
+  for (const { file, html } of pages) {
+    for (const chunk of chunks) {
+      if (html.includes(chunk)) violations.push(`${file} references the prerender-only chunk ${chunk}`);
+    }
+  }
+  return violations;
+}
+
+function checkPrerenderChunkNotShipped() {
+  const assetsDir = join(DIST, 'assets');
+  const assetNames = existsSync(assetsDir) ? readdirSync(assetsDir) : [];
+  const pages = readdirSync(DIST, { recursive: true })
+    .map(String)
+    .filter((file) => file.endsWith('.html'))
+    .sort()
+    .map((file) => ({ file: join('dist', file), html: readFileSync(join(DIST, file), 'utf-8') }));
+  const violations = prerenderChunkViolations(assetNames, pages);
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] react-dom/server must never reach visitors: exiting 1. ' +
+      'Check skipPrerenderChunkPreload in vite.config.ts and any new import of src/ssr/renderStatic.tsx.',
+  );
+  process.exit(1);
+}
+
 function main() {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.warn('[seo-gate] dist/index.html not found — skipping (run the build first). Non-fatal.');
     process.exit(0);
   }
+
+  checkPrerenderChunkNotShipped();
 
   const blogRoutes = prerenderedBlogRoutes();
   const routes = [...STATIC_ROUTES, ...blogRoutes];

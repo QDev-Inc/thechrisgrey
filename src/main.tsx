@@ -4,6 +4,7 @@ import { matchPath } from 'react-router-dom';
 import { isPrerender } from './utils/prerender';
 import { preloadPage } from './utils/lazyPage';
 import { ROUTES } from './routes';
+import { continueBootAnimations } from './utils/continueBootAnimations';
 import './index.css';
 import { initWebVitals } from './utils/webVitals';
 import './utils/rum';
@@ -60,13 +61,12 @@ async function mount(container: HTMLElement) {
     }
   }
 
-  if (!matchesServerRender(container)) {
-    // The prerendered markup stays on screen until React's first commit replaces it.
-    ReactDOM.createRoot(container).render(<AppTree />);
-    return;
-  }
-
-  // Load the page's chunk first so React hydrates it in one pass (see lazyPage).
+  // Load the page's chunk first so React renders it in one pass (see lazyPage).
+  // Hydration needs that, and so does a fresh render: a page that suspends on
+  // its first render commits the Suspense fallback, which would replace a
+  // prerendered client snapshot (a blog post, a /blog?series= visit) with the
+  // full-page spinner until the chunk arrives. The markup stays on screen while
+  // the chunk loads.
   const route = ROUTES.find((r) => matchPath(r.path, window.location.pathname));
   if (route) {
     try {
@@ -75,6 +75,19 @@ async function mount(container: HTMLElement) {
       // A failed chunk fetch surfaces through React.lazy and the error boundary.
     }
   }
+
+  if (!matchesServerRender(container)) {
+    // The prerendered markup stays on screen until React's first commit
+    // replaces it. Its running CSS entrances carry over to the new nodes
+    // instead of starting again (see continueBootAnimations).
+    continueBootAnimations(container);
+    ReactDOM.createRoot(container).render(<AppTree />);
+    return;
+  }
+  // A hydration mismatch makes React fall back to a client render that replaces
+  // the nodes too; the same carry-over applies. When hydration adopts the
+  // nodes, nothing is replaced and the watcher stops on its own.
+  continueBootAnimations(container);
   ReactDOM.hydrateRoot(container, <AppTree />);
 }
 
