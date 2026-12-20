@@ -154,7 +154,9 @@ describe('Podcast Page Integration', () => {
       renderPodcast();
 
       expect(await screen.findByText('A Newer Guest')).toBeInTheDocument();
-      expect(ScrollTrigger.refresh).toHaveBeenCalledTimes(1);
+      // The refresh is a passive effect of the commit that shows the guest, so
+      // under a loaded run it can land a tick after the text does.
+      await waitFor(() => expect(ScrollTrigger.refresh).toHaveBeenCalledTimes(1));
     });
 
     it('keeps the build-time guests when the revalidation fails', async () => {
