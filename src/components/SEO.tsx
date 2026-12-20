@@ -9,7 +9,7 @@ import {
   buildBreadcrumbSchema,
   serializeJsonLd,
 } from '../utils/schemas';
-import { ogImageForUrl, ogImageType } from '../utils/ogCards';
+import { OG_FALLBACK_IMAGE, OG_FALLBACK_IMAGE_ALT, ogImageForUrl, ogImageType } from '../utils/ogCards';
 import { preconnectsForPath } from '../routes';
 
 /**
@@ -73,8 +73,14 @@ export const SEO = ({
   const ogImageMime = ogImageType(ogImage);
 
   // og:image:alt / twitter:image:alt (VAL-SEO-007). A non-empty descriptive
-  // default keeps every route compliant even when the page doesn't override.
-  const ogImageAlt = imageAlt?.trim() ? imageAlt.trim() : `${fullTitle} — Christian Perez (@thechrisgrey)`;
+  // default keeps every route compliant even when the page doesn't override:
+  // the site card's own description when that is the image shown, else one
+  // naming the page whose card it is.
+  const ogImageAlt = imageAlt?.trim()
+    ? imageAlt.trim()
+    : ogImage === OG_FALLBACK_IMAGE
+      ? OG_FALLBACK_IMAGE_ALT
+      : `${fullTitle} — Christian Perez (@thechrisgrey)`;
 
   // Per-route preconnect origins (VAL-PERF-008). The global, every-page
   // preconnects (analytics beacons) live in index.html; this resolves only the

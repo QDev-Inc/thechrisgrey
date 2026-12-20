@@ -51,6 +51,14 @@ export const OG_CARD_PATHS: readonly string[] = Object.keys(OG_CARD_FILES);
 export const OG_FALLBACK_IMAGE = `${SITE_URL}/og/${OG_CARD_FILES['/']}`;
 
 /**
+ * The og:image:alt of the site card, for every page that shows it: what the
+ * card shows, not the page that shares it (an essay without a cover shares
+ * this card, so "Cover image for ..." would describe a picture that is not there).
+ */
+export const OG_FALLBACK_IMAGE_ALT =
+  'Christian Perez on a red poster: his name and a black-and-white portrait, Founder, Green Beret, Builder; Founder & CEO of QDEV INC';
+
+/**
  * Resolve the og:image URL for a page given its canonical `url`. Returns the
  * per-route card when the route has one, else the site card. Trailing slashes
  * are normalized (a host may serve routes as `/aws/`).

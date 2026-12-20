@@ -3,6 +3,7 @@ import { render, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { SEO } from './SEO';
+import { OG_FALLBACK_IMAGE, OG_FALLBACK_IMAGE_ALT } from '../utils/ogCards';
 
 // react-helmet-async with HelmetProvider context works in server mode.
 // In jsdom, we check the document.head directly after render.
@@ -315,6 +316,29 @@ describe('SEO', () => {
       const tw = document.querySelector('meta[name="twitter:image:alt"]');
       expect(tw).toBeTruthy();
       expect((tw?.getAttribute('content') || '').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('describes the site card itself when a page without its own card shares it', async () => {
+    // An essay without a cover: og:image is the site card, so its alt must
+    // describe that card, not a cover the page does not have.
+    renderSEO({ title: 'Post', description: 'desc', url: 'https://thechrisgrey.com/blog/no-cover' });
+    await waitFor(() => {
+      expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute('content', OG_FALLBACK_IMAGE);
+      expect(document.querySelector('meta[property="og:image:alt"]')).toHaveAttribute('content', OG_FALLBACK_IMAGE_ALT);
+      expect(document.querySelector('meta[name="twitter:image:alt"]')).toHaveAttribute(
+        'content',
+        OG_FALLBACK_IMAGE_ALT,
+      );
+    });
+  });
+
+  it('names the page in the default alt of a page with its own card', async () => {
+    renderSEO({ title: 'About', description: 'desc', url: 'https://thechrisgrey.com/about' });
+    await waitFor(() => {
+      const alt = document.querySelector('meta[property="og:image:alt"]')?.getAttribute('content') ?? '';
+      expect(alt).toContain('About | Christian Perez');
+      expect(alt).not.toBe(OG_FALLBACK_IMAGE_ALT);
     });
   });
 

@@ -377,7 +377,8 @@ const BlogPost = () => {
         title={post.seoTitle || post.title}
         description={post.seoDescription || post.excerpt}
         image={coverImage ? articleImageUrl : undefined}
-        imageAlt={coverImage?.alt ? coverImage.alt : `Cover image for "${post.title}" by Christian Perez`}
+        // Without a cover the page shares the site card, which SEO describes itself.
+        imageAlt={coverImage ? coverImage.alt || `Cover image for "${post.title}" by Christian Perez` : undefined}
         url={shareUrl}
         type="article"
         datePublished={post.publishedAt}
