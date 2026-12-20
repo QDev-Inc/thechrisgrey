@@ -134,8 +134,11 @@ describe('Blog Listing Page', () => {
   });
 });
 
-describe('Blog Listing - Error State', () => {
-  it('should display an error message when Sanity API fails', () => {
+describe('Blog Listing - Failed Revalidation', () => {
+  // /blog renders the build-time listing (BLOG_LISTING_SEED) first and only
+  // revalidates against Sanity in the background, so a failed request keeps
+  // the cards on screen and shows no error.
+  it('keeps the build-time cards when the Sanity API fails', () => {
     cy.intercept('GET', '**/k5950b3w**sanity.io/**', {
       statusCode: 500,
       body: 'Server Error',
@@ -144,7 +147,7 @@ describe('Blog Listing - Error State', () => {
     cy.visit('/blog');
     cy.wait('@sanityError');
 
-    cy.contains('Unable to load posts').should('be.visible');
-    cy.contains('Try Again').should('be.visible');
+    cy.get('main a[href^="/blog/"]').should('have.length.greaterThan', 0);
+    cy.contains('Unable to load posts').should('not.exist');
   });
 });
