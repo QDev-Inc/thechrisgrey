@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Altivum from '../../pages/Altivum';
+import { IMAGERY, SUPPORTING_IMAGERY } from '../../data/imagery';
 
 // Mock responsive image imports (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Each mock returns the ResponsiveImageSource shape.
@@ -124,5 +125,15 @@ describe('Altivum Page Integration', () => {
       // Cross-links point at related pages, not back to the current page.
       expect(hrefs).not.toContain('/altivum');
     });
+  });
+
+  it('opens with the workspace photograph in the hero and a different one beside the founder journey', () => {
+    const { container } = renderAltivum();
+    const hero = container.querySelector('[data-hero-intro]')!;
+    const heroPhoto = within(hero as HTMLElement).getByAltText(IMAGERY.altivum.alt);
+    expect(heroPhoto).toHaveAttribute('fetchpriority', 'high');
+    const founderPhoto = screen.getByAltText(SUPPORTING_IMAGERY.altivumFounder.alt);
+    expect(hero.contains(founderPhoto)).toBe(false);
+    expect(founderPhoto.getAttribute('src')).not.toBe(heroPhoto.getAttribute('src'));
   });
 });

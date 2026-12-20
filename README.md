@@ -276,7 +276,8 @@ thechrisgrey/
 │   ├── .well-known/security.txt
 │   ├── robots.txt
 │   ├── og.png                       # Open Graph image
-│   └── favicon.png
+│   ├── favicon.ico                  # 16/32/48px icon
+│   └── favicon-48.png
 │
 ├── src/
 │   ├── components/

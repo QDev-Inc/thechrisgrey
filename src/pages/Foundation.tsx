@@ -3,7 +3,6 @@ import { SEO } from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import foundationImage from '../assets/foundation-hero-4x3.webp?responsive';
 import { typography } from '../utils/typography';
 import { staggerStyle } from '../utils/motion';
 import { foundationFAQs, buildFoundationOrganizationSchema } from '../utils/schemas';
@@ -15,6 +14,7 @@ import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
 import { CountUp, HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { IMAGERY } from '../data/imagery';
 
 /**
  * `sizes` for the hero photo: the width the picture is DRAWN at, not the frame
@@ -147,11 +147,11 @@ const Foundation = () => {
                 />
                 <Parallax className="relative">
                   <PhotoFrame
-                    src={foundationImage}
-                    alt="Veterans pursuing education in technology"
+                    src={IMAGERY.foundation.src}
+                    alt={IMAGERY.foundation.alt}
                     sizes={HERO_PHOTO_SIZES}
                     className="aspect-[4/3] lg:aspect-[4/5]"
-                    position="62% 50%"
+                    position={IMAGERY.foundation.position}
                     priority
                   />
                 </Parallax>

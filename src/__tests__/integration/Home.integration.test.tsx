@@ -104,7 +104,8 @@ describe('Home Page Integration', () => {
       renderHome();
       const portraits = screen.getAllByAltText('Christian Perez');
       expect(portraits).toHaveLength(1);
-      expect(portraits[0]).toHaveAttribute('srcset', expect.stringContaining('portrait-cutout-720.webp'));
+      expect(portraits[0]).toHaveAttribute('src', expect.stringContaining('portrait-cutout-1200.webp'));
+      expect(portraits[0].closest('picture')).not.toBeNull();
       expect(portraits[0]).toHaveAttribute('fetchpriority', 'high');
     });
   });

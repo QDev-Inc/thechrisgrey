@@ -7,6 +7,12 @@ import { TALKS } from '../../../data/talks';
 describe('Talks', () => {
   const talk = TALKS[0];
 
+  it('lists the talks newest first, so the first is the one /contact calls recent', () => {
+    const years = TALKS.map((entry) => Number(entry.year));
+    years.forEach((year) => expect(Number.isInteger(year)).toBe(true));
+    expect(years).toEqual([...years].sort((a, b) => b - a));
+  });
+
   it('shows the deck title, audience and cover slide', () => {
     render(<Talks />);
     expect(screen.getByRole('heading', { level: 3, name: talk.title })).toBeInTheDocument();

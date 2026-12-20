@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ViewTransitionLink from '../ViewTransitionLink';
@@ -7,12 +7,19 @@ import { SOCIAL_LINKS } from '../../constants/links';
 import { typography } from '../../utils/typography';
 import { isMotionDisabled, staggerStyle } from '../../utils/motion';
 import { useLauncherClearance } from '../chat/launcherClearance';
-import cutoutSmall from '../../assets/portrait-cutout-720.webp';
-import cutoutLarge from '../../assets/portrait-cutout-1200.webp';
+import { IMAGERY } from '../../data/imagery';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const FALLBACK_PORTRAIT = '/press-kit/headshots/Professional%20Headshot.png';
+// The black-and-white cutout of the studio portrait, transparent around the
+// figure (AVIF and WebP, with a PNG that keeps the transparency).
+const cutout = IMAGERY.home.src;
+
+const srcSet = (variants: readonly { src: string; width: number }[]) =>
+  variants.map((variant) => `${variant.src} ${variant.width}w`).join(', ');
+// The portrait fills the figure: half the width beside the edge column on
+// desktop, the full width below it.
+const PORTRAIT_SIZES = '(min-width: 1024px) 50vw, 100vw';
 
 const FIRST_NAME = 'Christian';
 const LAST_NAME = 'Perez';
@@ -62,6 +69,22 @@ export default function HomeHero() {
   const storyRef = useRef<HTMLAnchorElement>(null);
   useLauncherClearance(actionsRef);
   useLauncherClearance(storyRef);
+  // A portrait source that failed to load (a dropped request) falls back to the
+  // PNG cutout, as ResponsiveImage does: the <source>s go and the <img>'s own
+  // src is used.
+  const portraitRef = useRef<HTMLImageElement>(null);
+  const [portraitFailed, setPortraitFailed] = useState(false);
+  const markPortraitFailed = () => setPortraitFailed(true);
+
+  // The portrait is in the prerendered HTML with a high fetch priority, so a
+  // failed source usually settles before hydration attaches onError, which then
+  // never fires. Look at it once on mount; a failure after that reports
+  // through onError.
+  useEffect(() => {
+    const portrait = portraitRef.current;
+    if (portrait?.complete && portrait.currentSrc && portrait.naturalWidth === 0) markPortraitFailed();
+    // Mount only: once the sources are gone, the PNG reports through onError.
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -151,26 +174,23 @@ export default function HomeHero() {
           data-hero-figure
           className="absolute inset-x-0 bottom-0 z-20 mx-auto h-[80%] w-full max-w-none lg:left-[17%] lg:right-auto lg:mx-0 lg:h-[89%] lg:w-[50%]"
         >
-          <img
-            data-hero-portrait
-            src={cutoutLarge}
-            srcSet={`${cutoutSmall} 720w, ${cutoutLarge} 1200w`}
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            onError={(event) => {
-              const image = event.currentTarget;
-              if (image.dataset.fallback) return;
-              image.dataset.fallback = 'true';
-              image.removeAttribute('srcset');
-              image.src = FALLBACK_PORTRAIT;
-            }}
-            width={1200}
-            height={1369}
-            alt="Christian Perez"
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-            className="h-full w-full origin-bottom object-contain object-bottom"
-          />
+          <picture className="block h-full w-full">
+            {!portraitFailed && <source type="image/avif" srcSet={srcSet(cutout.avif)} sizes={PORTRAIT_SIZES} />}
+            {!portraitFailed && <source type="image/webp" srcSet={srcSet(cutout.webp)} sizes={PORTRAIT_SIZES} />}
+            <img
+              ref={portraitRef}
+              data-hero-portrait
+              src={cutout.fallback.src}
+              onError={markPortraitFailed}
+              width={cutout.width}
+              height={cutout.height}
+              alt={IMAGERY.home.alt}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              className="h-full w-full origin-bottom object-contain object-bottom"
+            />
+          </picture>
         </div>
 
         <p

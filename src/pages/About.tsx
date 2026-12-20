@@ -1,7 +1,3 @@
-import chairPortrait from '../assets/profile1.jpeg?responsive';
-import afghanistanPhoto from '../assets/afg.jpg?responsive';
-import horsebackPhoto from '../assets/horse-soldier.jpeg?responsive';
-import readingPhoto from '../assets/reading.jpeg?responsive';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { SEO } from '../components/SEO';
 import Icon from '../components/icons/Icon';
@@ -10,15 +6,11 @@ import { aboutFAQs, buildProfilePageSchema } from '../utils/schemas';
 import NewsletterCTA from '../components/NewsletterCTA';
 import Credentials from '../components/Credentials';
 import FAQSection from '../components/aeo/FAQSection';
-import {
-  BUTTON_OUTLINE,
-  BUTTON_QUIET,
-  PageHero,
-  PhotoFrame,
-  SectionBand,
-  SectionHeading,
-} from '../components/page/PagePrimitives';
+import { BUTTON_OUTLINE, BUTTON_QUIET, PageHero, PhotoFrame, SectionBand } from '../components/page/PagePrimitives';
+import { PAGE_CONTAINER } from '../components/page/pageContainer';
+import ChapterStory, { type StoryChapter } from '../components/about/ChapterStory';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { IMAGERY, PAGE_HERO_MEDIA_SIZES, SUPPORTING_IMAGERY } from '../data/imagery';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -38,6 +30,78 @@ const PROSE = 'max-w-[36em] text-ink/80';
 // both below 4.5:1 for body-size text, so that band uses full white.
 const PROSE_ON_SIGNAL = 'max-w-[36em] text-ink';
 const EYEBROW_ON_SIGNAL = 'label-mono text-ink';
+
+/**
+ * The biography, in order. Each title is a fragment id (`#boston` is the hero's
+ * "Read the story" link); each marker is set large on the pinned photograph.
+ *
+ * Boston has no photograph until the licensed black-and-white photograph of
+ * the city arrives: add it to src/data/imagery.ts (SUPPORTING_IMAGERY, with its
+ * source and licence) and give the chapter a `photo`. Until then ChapterStory
+ * sets the chapter's place in type where the photograph goes. No photograph of
+ * Christian stands in for it: every one of them was taken as an adult, and
+ * beside "Early life" it would read as a picture of his childhood.
+ */
+const CHAPTERS: readonly StoryChapter[] = [
+  {
+    title: 'Boston',
+    eyebrow: 'Early life',
+    marker: 'Early life',
+    body: (
+      <p className={PROSE} style={typography.readingText}>
+        I was born in <span className="text-ink">Guatemala City</span> and came to the United States with my family when
+        I was two. <span className="text-ink">Boston</span> shaped me. From enjoying Italian cuisine in the North End to
+        runs along the Charles River, the city's energy became part of who I am.
+      </p>
+    ),
+  },
+  {
+    title: 'Service',
+    eyebrow: '2012 · U.S. Army Special Forces',
+    marker: '2012',
+    photo: SUPPORTING_IMAGERY.aboutService,
+    body: (
+      <p className={PROSE} style={typography.readingText}>
+        In <span className="text-ink">2012</span>, I joined the Army and later earned my{' '}
+        <span className="text-accent">Green Beret</span> as a Special Forces Medic (18D). I was then assigned to 1st
+        Special Forces Group and soon thereafter deployed to <span className="text-ink">Afghanistan</span> with SFOD-A
+        1236, where I was awarded a <span className="text-accent">Bronze Star</span>. After receiving an Honorable
+        Discharge, I wrote{' '}
+        <ViewTransitionLink to="/beyond-the-assessment" className="text-accent italic link-underline">
+          Beyond the Assessment
+        </ViewTransitionLink>
+        , a reflection on modern masculinity and a dedication to my son, <span className="text-ink">Elijah</span>.
+      </p>
+    ),
+  },
+  {
+    title: 'Why tech',
+    eyebrow: 'February 2025',
+    marker: '2025',
+    photo: SUPPORTING_IMAGERY.aboutWhyTech,
+    body: (
+      <p className={PROSE} style={typography.readingText}>
+        Throughout my military career, I watched the rapid evolution of computing and artificial intelligence. In{' '}
+        <span className="text-ink">February 2025</span>, I founded{' '}
+        <ViewTransitionLink to="/altivum" className="text-accent link-underline">
+          Altivum Inc.
+        </ViewTransitionLink>
+        , a public benefit corporation dedicated to engineering AI systems that{' '}
+        <span className="text-ink">empower people and organizations to adapt and excel</span>. I am also the Founder
+        &amp; CEO of{' '}
+        <a
+          href="https://quantumdev.io"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-accent link-underline"
+        >
+          QDEV INC
+        </a>
+        , which builds software for quantum computing developers.
+      </p>
+    ),
+  },
+];
 
 const About = () => {
   return (
@@ -79,12 +143,12 @@ const About = () => {
         }
         media={
           <PhotoFrame
-            src={chairPortrait}
-            alt="Christian Perez seated in a leather chair, wearing a blue blazer"
-            sizes="(min-width: 768px) 480px, 100vw"
+            src={IMAGERY.about.src}
+            alt={IMAGERY.about.alt}
+            sizes={PAGE_HERO_MEDIA_SIZES}
             className="aspect-[4/3] md:aspect-[5/5.2]"
             caption="A life in service, applied to systems."
-            position="50% 25%"
+            position={IMAGERY.about.position}
             priority
           />
         }
@@ -105,92 +169,14 @@ const About = () => {
         }
       />
 
-      {/* Early life */}
-      <SectionBand>
-        <SectionHeading eyebrow="Early life" className="mb-5">
-          Boston
-        </SectionHeading>
-        <p className={PROSE} style={typography.readingText}>
-          I was born in <span className="text-ink">Guatemala City</span> and came to the United States with my family
-          when I was two. <span className="text-ink">Boston</span> shaped me. From enjoying Italian cuisine in the North
-          End to runs along the Charles River, the city's energy became part of who I am.
-        </p>
-      </SectionBand>
-
-      {/* Military service */}
-      <SectionBand tone="navy">
-        <div className="grid items-start gap-8 md:grid-cols-2 md:gap-14">
-          <div className="min-w-0">
-            <SectionHeading eyebrow="2012 · U.S. Army Special Forces" className="mb-5">
-              Service
-            </SectionHeading>
-            <p className={PROSE} style={typography.readingText}>
-              In <span className="text-ink">2012</span>, I joined the Army and later earned my{' '}
-              <span className="text-accent">Green Beret</span> as a Special Forces Medic (18D). I was then assigned to
-              1st Special Forces Group and soon thereafter deployed to <span className="text-ink">Afghanistan</span>{' '}
-              with SFOD-A 1236, where I was awarded a <span className="text-accent">Bronze Star</span>. After receiving
-              an Honorable Discharge, I wrote{' '}
-              <ViewTransitionLink to="/beyond-the-assessment" className="text-accent italic link-underline">
-                Beyond the Assessment
-              </ViewTransitionLink>
-              , a reflection on modern masculinity and a dedication to my son, <span className="text-ink">Elijah</span>.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <PhotoFrame
-              src={afghanistanPhoto}
-              alt="Christian Perez in combat kit in front of snow-covered mountains in Afghanistan"
-              sizes="(min-width: 768px) 270px, 45vw"
-              className="aspect-[4/5]"
-              position="50% 20%"
-            />
-            <PhotoFrame
-              src={horsebackPhoto}
-              alt="Christian Perez in uniform on horseback, in black and white"
-              sizes="(min-width: 768px) 270px, 45vw"
-              className="aspect-[4/5]"
-              position="60% 20%"
-            />
-          </div>
+      {/* The biography: three chapters, each with its photograph (Boston's is
+          still to come), pinned beside the text on wide screens. It ends on
+          the red "builder" band below. */}
+      <section className="band-inverse py-14 md:py-24">
+        <div className={PAGE_CONTAINER}>
+          <ChapterStory chapters={CHAPTERS} />
         </div>
-      </SectionBand>
-
-      {/* Move into technology */}
-      <SectionBand>
-        <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
-          <PhotoFrame
-            src={readingPhoto}
-            alt="Christian Perez reading his book, in black and white"
-            sizes="(min-width: 768px) 540px, 100vw"
-            className="aspect-[5/4] md:order-none"
-            position="50% 20%"
-          />
-          <div className="min-w-0 max-md:order-first">
-            <SectionHeading eyebrow="February 2025" className="mb-5">
-              Why tech
-            </SectionHeading>
-            <p className={PROSE} style={typography.readingText}>
-              Throughout my military career, I watched the rapid evolution of computing and artificial intelligence. In{' '}
-              <span className="text-ink">February 2025</span>, I founded{' '}
-              <ViewTransitionLink to="/altivum" className="text-accent link-underline">
-                Altivum Inc.
-              </ViewTransitionLink>
-              , a public benefit corporation dedicated to engineering AI systems that{' '}
-              <span className="text-ink">empower people and organizations to adapt and excel</span>. I am also the
-              Founder &amp; CEO of{' '}
-              <a
-                href="https://quantumdev.io"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent link-underline"
-              >
-                QDEV INC
-              </a>
-              , which builds software for quantum computing developers.
-            </p>
-          </div>
-        </div>
-      </SectionBand>
+      </section>
 
       {/* Core mission, on the red field, with the page's one call to action */}
       <SectionBand tone="blue">

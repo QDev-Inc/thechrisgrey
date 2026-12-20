@@ -1,3 +1,22 @@
+/**
+ * Who gets the pointer-following preview: a hovering fine pointer with motion
+ * allowed. Everyone else gets a photo in each row, shown by the
+ * `pointer-preview` variant in src/index.css, which must use the same query.
+ */
+export const POINTER_PREVIEW_QUERY = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+
+/**
+ * The preview photographs to have loaded once row `index` is active: those
+ * already loaded plus that row and the rows either side, so the next row the
+ * pointer reaches is usually ready. Returns `loaded` itself when nothing is
+ * added, so a state update with it is a no-op.
+ */
+export function withNeighbours(loaded: ReadonlySet<number>, index: number, count: number): ReadonlySet<number> {
+  const wanted = [index - 1, index, index + 1].filter((i) => i >= 0 && i < count);
+  if (wanted.every((i) => loaded.has(i))) return loaded;
+  return new Set([...loaded, ...wanted]);
+}
+
 /** Horizontal distance from the anchor point to the preview's centre, in px. */
 export const PREVIEW_OFFSET = 230;
 /** Smallest gap kept between the preview and the edge of the viewport, in px. */

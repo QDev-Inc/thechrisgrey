@@ -62,6 +62,10 @@ async function generateVariants(
 }> {
   const buffer = await fs.readFile(file);
   const meta = await sharp(buffer).metadata();
+  // A source with real transparency (a cutout) keeps it in the fallback too;
+  // a JPEG would fill the transparent pixels with black. An alpha channel that
+  // is fully opaque does not count, so an opaque WebP photo still gets a JPEG.
+  const transparent = meta.hasAlpha === true && !(await sharp(buffer).stats()).isOpaque;
   const origWidth = meta.width ?? 0;
   const origHeight = meta.height ?? 0;
   if (!origWidth || !origHeight) {
@@ -72,7 +76,7 @@ async function generateVariants(
   const targetWidths = [...new Set([...widths.filter((w) => w <= origWidth), origWidth])].sort((a, b) => a - b);
 
   const variants: GeneratedVariant[] = [];
-  const fallbackFormat: 'jpeg' | 'png' = ext === '.png' ? 'png' : 'jpeg';
+  const fallbackFormat: 'jpeg' | 'png' = ext === '.png' || transparent ? 'png' : 'jpeg';
 
   for (const w of targetWidths) {
     const base = sharp(buffer).resize({ width: w, withoutEnlargement: true });
@@ -88,8 +92,8 @@ async function generateVariants(
     });
   }
 
-  // Fallback at the largest generated width (same format family as source for
-  // PNG to preserve transparency; JPEG otherwise).
+  // Fallback at the largest generated width (PNG for a PNG source or any
+  // source with transparency, to preserve it; JPEG otherwise).
   const maxW = targetWidths[targetWidths.length - 1];
   const fbBuffer =
     fallbackFormat === 'png'
@@ -108,7 +112,7 @@ async function generateVariants(
 
 export function responsiveImagesPlugin(opts: ResponsiveImagesOptions = {}) {
   const config: Required<ResponsiveImagesOptions> = {
-    widths: opts.widths ?? [480, 800, 1200, 1920],
+    widths: opts.widths ?? [240, 480, 800, 1200, 1920],
     avifQuality: opts.avifQuality ?? 55,
     webpQuality: opts.webpQuality ?? 70,
     jpegQuality: opts.jpegQuality ?? 78,

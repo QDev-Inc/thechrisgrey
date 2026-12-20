@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Contact from '../../pages/Contact';
 import { SOCIAL_LINKS } from '../../constants/links';
+import { IMAGERY } from '../../data/imagery';
+import { TALKS } from '../../data/talks';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -41,6 +43,27 @@ describe('Contact Page Integration', () => {
     it('renders the hero section with the "Let\'s Connect" heading', () => {
       renderContact();
       expect(screen.getByRole('heading', { level: 1, name: /let's connect/i })).toBeInTheDocument();
+    });
+
+    it('puts a portrait of Christian in the hero, loaded first', () => {
+      const { container } = renderContact();
+      const hero = container.querySelector('[data-hero-intro]') as HTMLElement;
+      const portrait = within(hero).getByAltText(IMAGERY.contact.alt);
+      expect(portrait).toHaveAttribute('fetchpriority', 'high');
+      expect(portrait).toHaveClass('grayscale');
+    });
+
+    it('closes Speaking & Media with the latest talk, linking to its deck on /aws', () => {
+      renderContact();
+      const [talk] = TALKS;
+      const heading = screen.getByRole('heading', { level: 3, name: talk.title });
+      const strip = heading.closest('div.border-t') as HTMLElement;
+      expect(within(strip).getByAltText(talk.cover.alt)).toBeInTheDocument();
+      expect(within(strip).getAllByRole('img')).toHaveLength(4);
+      expect(within(strip).getByRole('link', { name: /see the deck/i })).toHaveAttribute(
+        'href',
+        '/aws#talks-and-decks',
+      );
     });
 
     it('renders the contact form with all required fields', () => {

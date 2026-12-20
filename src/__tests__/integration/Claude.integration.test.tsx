@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Claude from '../../pages/Claude';
+import { IMAGERY } from '../../data/imagery';
 
 // Mock responsive image imports (`?responsive` Vite plugin runs at build/dev,
 // not under Vitest). Each mock returns the ResponsiveImageSource shape.
@@ -71,6 +72,17 @@ describe('Claude Page Integration', () => {
       expect(summary).not.toBeNull();
       expect(firstH2).not.toBeNull();
       expect(summary!.compareDocumentPosition(firstH2!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('shows the stock slot photograph, or no picture while the slot is empty', () => {
+      const { container } = renderClaude();
+      const heroImages = container.querySelector('[data-hero-intro]')!.querySelectorAll('img');
+      if (IMAGERY.claude) {
+        expect(screen.getByAltText(IMAGERY.claude.alt)).toBeInTheDocument();
+      } else {
+        // Never a stand-in photograph that another page leads with.
+        expect(heroImages).toHaveLength(0);
+      }
     });
 
     it('links to the public Claude artifacts profile', () => {

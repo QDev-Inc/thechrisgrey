@@ -3,25 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import About from '../../pages/About';
+import { IMAGERY, SUPPORTING_IMAGERY } from '../../data/imagery';
 
-// Mock the responsive image imports (the `?responsive` Vite plugin runs at
-// build/dev, not under Vitest). Each returns the ResponsiveImageSource shape.
-const { mockImage } = vi.hoisted(() => ({
-  mockImage: (name: string) => ({
-    default: {
-      fallback: { src: `/mock-${name}.jpg`, width: 1200, height: 1200 },
-      avif: [{ src: `/mock-${name}.avif`, width: 1200 }],
-      webp: [{ src: `/mock-${name}.webp`, width: 1200 }],
-      width: 1200,
-      height: 1200,
-    },
-  }),
-}));
-vi.mock('../../assets/profile1.jpeg?responsive', () => mockImage('chair'));
-vi.mock('../../assets/afg.jpg?responsive', () => mockImage('afg'));
-vi.mock('../../assets/horse-soldier.jpeg?responsive', () => mockImage('horse'));
-vi.mock('../../assets/reading.jpeg?responsive', () => mockImage('reading'));
-
+// Pictures come from src/data/imagery.ts; under Vitest each ?responsive import
+// is a stub whose src names its file (vitest.config.ts).
 const renderAbout = () =>
   render(
     <HelmetProvider>
@@ -41,7 +26,7 @@ describe('About Page Integration', () => {
       expect(container.querySelector('[data-aio-summary]')?.textContent).toMatch(
         /Founder & CEO of QDEV INC and Altivum Inc\./,
       );
-      expect(screen.getByAltText(/seated in a leather chair/i)).toBeInTheDocument();
+      expect(screen.getByAltText(IMAGERY.about.alt)).toBeInTheDocument();
     });
 
     it('places the summary before the first h2 (VAL-AEO-002)', () => {
@@ -66,11 +51,34 @@ describe('About Page Integration', () => {
       expect(screen.getByRole('heading', { level: 2, name: /at my core, i'm a builder/i })).toBeInTheDocument();
     });
 
-    it('shows the service and reading photos with descriptive alt text', () => {
+    it('gives every chapter its own photograph, none of them the hero portrait', () => {
+      const { container } = renderAbout();
+      const chapters = Array.from(container.querySelectorAll('[data-chapter]'));
+      expect(chapters).toHaveLength(3);
+      const photos = chapters.map((chapter) => chapter.querySelector('[data-chapter-photo] img'));
+      expect(photos.map((img) => img?.getAttribute('alt') ?? null)).toEqual([
+        null,
+        SUPPORTING_IMAGERY.aboutService.alt,
+        SUPPORTING_IMAGERY.aboutWhyTech.alt,
+      ]);
+      const sources = photos.slice(1).map((img) => img!.getAttribute('src'));
+      expect(new Set(sources).size).toBe(2);
+      expect(sources).not.toContain(IMAGERY.about.src.fallback.src);
+    });
+
+    it('shows no photograph of Christian as his early life: Boston has its place in type until its photograph arrives', () => {
+      const { container } = renderAbout();
+      const boston = container.querySelector('[data-chapter]')!;
+      expect(boston.querySelector('img')).toBeNull();
+      const placeholder = boston.querySelector('[data-chapter-placeholder]')!;
+      expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+      expect(placeholder).toHaveTextContent('Boston');
+    });
+
+    it('opens the story at #boston from the hero', () => {
       renderAbout();
-      expect(screen.getByAltText(/snow-covered mountains in Afghanistan/i)).toBeInTheDocument();
-      expect(screen.getByAltText(/on horseback/i)).toBeInTheDocument();
-      expect(screen.getByAltText(/reading his book/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /read the story/i })).toHaveAttribute('href', '#boston');
+      expect(screen.getByRole('heading', { level: 2, name: 'Boston' })).toHaveAttribute('id', 'boston');
     });
 
     it('links QDEV INC to quantumdev.io', () => {

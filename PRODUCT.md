@@ -157,7 +157,9 @@ Two claims a neighboring personal site could not truthfully copy:
   clearest statement of the house voice.
 - **Assets:** `public/og.png`, `public/tcg.png`, `public/tvp.png` (podcast),
   `public/press-kit/` + `press-kit.zip`, `public/alti.glb`,
-  `public/hero-intro-poster.webp`, self-hosted fonts in `public/fonts/`.
+  `public/favicon.ico` + `public/favicon-48.png`, self-hosted fonts in
+  `public/fonts/`. Page photographs are chosen in `src/data/imagery.ts`;
+  unused source masters live in `design-source/`.
 
 ## Evidence on Hand
 

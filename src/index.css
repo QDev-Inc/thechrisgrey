@@ -458,6 +458,14 @@
   Nothing depends on the v3 default, so `currentcolor` is correct.
 */
 
+/* Screens that get the home work index's pointer-following photo preview: a
+   hovering fine pointer with motion allowed. Everyone else sees a small photo
+   in each row instead. CSS decides which, so the prerendered markup is right
+   for every visitor before any script runs. Keep the query identical to
+   POINTER_PREVIEW_QUERY in src/components/home/workPreview.ts, which mounts
+   the preview itself. */
+@custom-variant pointer-preview (@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference));
+
 @utility text-balance {
   text-wrap: balance;
 }
@@ -797,6 +805,95 @@ select:focus:not(:focus-visible) {
   }
   .motion-ok [data-rule-draw][data-enter='shown'] {
     transition: scale 1.1s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 120ms);
+  }
+}
+
+/* ── ChapterStory: the About biography ─────────────────────────────────────
+   src/components/about/ChapterStory.tsx. The markup is one column of chapters,
+   each photograph above its text on phones and beside it from md: what reduced
+   motion, print, the prerender crawl (no html.motion-ok) and narrow screens
+   get, with every photograph in flow.
+
+   From lg with motion allowed, the same markup becomes a pinned story. Each
+   chapter wrapper ([data-chapter]) dissolves (display: contents), so its photo
+   and text become items of the story grid: the texts take column 2, one row
+   each (--chapter-row), and every photo, with the marker overlay
+   ([data-chapter-stage]) above them, takes column 1 across all the rows,
+   sticky just under the fixed nav (--nav-height), ending above the consent
+   strip (--consent-bottom) while it is up, and stacked in document
+   order. The component sets each photo's and marker's data-state from scroll
+   position. An 'after' photo is clipped to its bottom edge, so the next
+   chapter's photo wipes up over the one being looked at and scrolling back
+   lowers it to uncover that one again; 'before' photos stay whole underneath,
+   so a jump across chapters never shows an empty frame. The marker rolls the
+   same way. The rail fills to --story-progress, written on scroll. Each text
+   is at least 70svh tall, which keeps one chapter at a time above the reading
+   line after an anchor jump. No GSAP touches any of it. */
+@media screen and (prefers-reduced-motion: no-preference) and (width >= 64rem) {
+  .motion-ok [data-chapter-story] {
+    /* The stage's cap below is relative to this grid's width (cqw). */
+    container-type: inline-size;
+    --story-top: calc(var(--nav-height) + 1px + 1.5rem);
+    /* Clear of the consent strip while it is up, so the marker is never under
+       it, and at most 1.3 times as tall as the photo column (5fr of the grid
+       less its 4rem gap) is wide, so a tall screen does not crop the 4:5
+       photographs to a narrow strip. ChapterStory's PHOTO_SIZES assumes it. */
+    --story-stage: min(
+      calc(100svh - var(--nav-height) - 1px - 3rem - var(--consent-bottom, 0px)),
+      calc((100cqw - 4rem) * 5 / 11 * 1.3)
+    );
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: repeat(var(--chapter-count), auto);
+    column-gap: 4rem;
+    row-gap: 0;
+  }
+  .motion-ok [data-chapter] {
+    display: contents;
+  }
+  .motion-ok [data-chapter-photo],
+  .motion-ok [data-chapter-stage] {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: var(--story-top);
+    align-self: start;
+    height: var(--story-stage);
+  }
+  .motion-ok [data-chapter-stage] {
+    display: block;
+  }
+  /* inset(0), not none, so the wipe interpolates (see the PhotoFrame reveal). */
+  .motion-ok [data-chapter-photo] {
+    clip-path: inset(0);
+    transition: clip-path 0.9s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  .motion-ok [data-chapter-photo][data-state='after'] {
+    clip-path: inset(100% 0 0 0);
+  }
+  .motion-ok [data-chapter-photo] > * {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .motion-ok [data-chapter-text] {
+    grid-column: 2;
+    grid-row: var(--chapter-row);
+    min-height: 70svh;
+  }
+  .motion-ok [data-chapter-marker] {
+    transition:
+      translate 0.7s cubic-bezier(0.19, 1, 0.22, 1),
+      opacity 0.4s ease-out;
+  }
+  .motion-ok [data-chapter-marker][data-state='before'] {
+    translate: 0 -100%;
+    opacity: 0;
+  }
+  .motion-ok [data-chapter-marker][data-state='after'] {
+    translate: 0 100%;
+    opacity: 0;
+  }
+  .motion-ok [data-chapter-rail-fill] {
+    scale: 1 var(--story-progress, 0);
   }
 }
 

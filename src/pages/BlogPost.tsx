@@ -9,10 +9,8 @@ import { formatDate } from '../utils/dateFormatter';
 import { SOCIAL_LINKS } from '../constants/links';
 import SocialIcon from '../components/SocialIcon';
 import ResponsiveImage from '../components/ResponsiveImage';
-// Profile image: AVIF/WebP responsive variants via the `?responsive` Vite plugin
-// (VAL-PERF-004). The author bio portrait is shared across Home, BlogPost, and
-// Podcast.
-import profileImage from '../assets/profile1.jpeg?responsive';
+// The author portrait: its own photograph, not one another page leads with (src/data/imagery.ts).
+import { IMAGERY } from '../data/imagery';
 import {
   client,
   urlFor,
@@ -704,9 +702,9 @@ const BlogPost = () => {
               <div className="relative inline-block">
                 <div aria-hidden="true" className="absolute -left-2 -top-2 size-12 bg-accent" />
                 <ResponsiveImage
-                  src={profileImage}
-                  alt="Christian Perez"
-                  sizes="176px"
+                  src={IMAGERY.blogAuthor.src}
+                  alt={IMAGERY.blogAuthor.alt}
+                  sizes="(min-width: 48rem) 176px, 128px"
                   className="relative size-32 object-cover grayscale contrast-[1.08] md:size-44"
                 />
               </div>
