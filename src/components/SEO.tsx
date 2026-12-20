@@ -9,7 +9,7 @@ import {
   buildBreadcrumbSchema,
   serializeJsonLd,
 } from '../utils/schemas';
-import { ogImageForUrl } from '../utils/ogCards';
+import { ogImageForUrl, ogImageType } from '../utils/ogCards';
 import { preconnectsForPath } from '../routes';
 
 /**
@@ -67,9 +67,10 @@ export const SEO = ({
   const fullTitle = title === SITE_TITLE ? title : `${title} | Christian Perez`;
 
   // og:image / twitter:image. An explicit `image` prop wins (e.g. BlogPost
-  // passes the post's Sanity image); otherwise derive the per-route generated
-  // OG card from the canonical url, falling back to the shared /og.png.
+  // passes the post's Sanity image); otherwise derive the per-route OG card
+  // from the canonical url, falling back to the site card.
   const ogImage = image ?? ogImageForUrl(url);
+  const ogImageMime = ogImageType(ogImage);
 
   // og:image:alt / twitter:image:alt (VAL-SEO-007). A non-empty descriptive
   // default keeps every route compliant even when the page doesn't override.
@@ -171,9 +172,12 @@ export const SEO = ({
       <meta property="og:description" content={description} />
       <meta property="og:image" content={ogImage} />
       <meta property="og:image:alt" content={ogImageAlt} />
-      {/* All OG images (generated route cards, /og.png, and the 1200x630
-                Sanity blog crops) are 1200x630. Emitted here, right after og:image,
-                so the dimensions associate with it per OG structured-property rules. */}
+      {/* All OG images (the route cards and the site card under /og/, and the
+                1200x630 Sanity blog crops) are 1200x630. Emitted here, right after
+                og:image, so the dimensions associate with it per OG structured-property
+                rules. The type only for the site's own cards (JPEGs); a Sanity crop's
+                format follows the client's Accept header. */}
+      {ogImageMime && <meta property="og:image:type" content={ogImageMime} />}
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
 

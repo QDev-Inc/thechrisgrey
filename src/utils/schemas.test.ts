@@ -41,6 +41,13 @@ describe('schemas', () => {
       expect(schema['@id']).toBe('https://thechrisgrey.com/#person');
     });
 
+    it('defaults its image to the site card and takes the per-route og:image when given', () => {
+      expect(buildPersonSchema().image).toBe('https://thechrisgrey.com/og/christian-perez-poster.jpg');
+      expect(buildPersonSchema({ image: 'https://thechrisgrey.com/og/aws-card.jpg' }).image).toBe(
+        'https://thechrisgrey.com/og/aws-card.jpg',
+      );
+    });
+
     it('should include name and alternate names', () => {
       const schema = buildPersonSchema();
       expect(schema.name).toBe('Christian Perez');
@@ -416,7 +423,7 @@ describe('schemas', () => {
         url: 'https://thechrisgrey.com/blog/test',
         datePublished: '2026-01-01',
         dateModified: '2026-01-02',
-        image: 'https://thechrisgrey.com/og.png',
+        image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
         articleSection: 'AI',
         keywords: 'ai, cloud',
         wordCount: 100,
@@ -428,7 +435,7 @@ describe('schemas', () => {
       expect(schema.dateModified).toBe('2026-01-02');
       expect(schema.author['@id']).toBe('https://thechrisgrey.com/#person');
       expect(schema.publisher['@id']).toBe('https://altivum.ai/#organization');
-      expect(schema.image).toBe('https://thechrisgrey.com/og.png');
+      expect(schema.image).toBe('https://thechrisgrey.com/og/christian-perez-poster.jpg');
       expect(schema.mainEntityOfPage['@id']).toBe('https://thechrisgrey.com/blog/test');
       expect(schema.articleSection).toBe('AI');
     });
@@ -439,7 +446,7 @@ describe('schemas', () => {
         description: 'd',
         url: 'https://thechrisgrey.com/blog/x',
         datePublished: '2026-01-01',
-        image: 'https://thechrisgrey.com/og.png',
+        image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
       });
       expect(schema.dateModified).toBeUndefined();
       expect(schema.articleSection).toBeUndefined();
@@ -593,7 +600,7 @@ describe('schemas', () => {
           description: 'd',
           url: 'https://thechrisgrey.com/blog/x',
           datePublished: '2026-01-01',
-          image: 'https://thechrisgrey.com/og.png',
+          image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
         }),
       );
       assertRequiredFields(

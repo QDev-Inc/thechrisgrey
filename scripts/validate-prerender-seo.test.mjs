@@ -504,7 +504,7 @@ describe('seoMetaViolations', () => {
           '@type': 'Person',
           '@id': 'https://thechrisgrey.com/#person',
           name: 'Christian Perez',
-          image: 'https://thechrisgrey.com/og.png',
+          image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
         },
       ],
     };

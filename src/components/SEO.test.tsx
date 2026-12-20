@@ -191,17 +191,40 @@ describe('SEO', () => {
     renderSEO({ title: 'AWS', description: 'desc', url: 'https://thechrisgrey.com/aws' });
     await waitFor(() => {
       const og = document.querySelector('meta[property="og:image"]');
-      expect(og).toHaveAttribute('content', 'https://thechrisgrey.com/og/aws.png');
+      expect(og).toHaveAttribute('content', 'https://thechrisgrey.com/og/aws-card.jpg');
       const tw = document.querySelector('meta[name="twitter:image"]');
-      expect(tw).toHaveAttribute('content', 'https://thechrisgrey.com/og/aws.png');
+      expect(tw).toHaveAttribute('content', 'https://thechrisgrey.com/og/aws-card.jpg');
     });
   });
 
-  it('falls back to /og.png when the url has no generated card (e.g. a blog post)', async () => {
+  it('states og:image:type for the site-hosted JPEG cards, right after og:image', async () => {
+    renderSEO({ title: 'AWS', description: 'desc', url: 'https://thechrisgrey.com/aws' });
+    await waitFor(() => {
+      const type = document.querySelector('meta[property="og:image:type"]');
+      expect(type).toHaveAttribute('content', 'image/jpeg');
+    });
+  });
+
+  it('omits og:image:type for an image hosted elsewhere, whose format it cannot know', async () => {
+    renderSEO({
+      title: 'Post',
+      description: 'desc',
+      image: 'https://cdn.sanity.io/images/p/d/abc-1200x630.jpg?auto=format',
+    });
+    await waitFor(() => {
+      expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        'https://cdn.sanity.io/images/p/d/abc-1200x630.jpg?auto=format',
+      );
+    });
+    expect(document.querySelector('meta[property="og:image:type"]')).toBeNull();
+  });
+
+  it('falls back to the site card when the url has no card of its own (e.g. a blog post)', async () => {
     renderSEO({ title: 'Post', description: 'desc', url: 'https://thechrisgrey.com/blog/some-post' });
     await waitFor(() => {
       const meta = document.querySelector('meta[property="og:image"]');
-      expect(meta).toHaveAttribute('content', 'https://thechrisgrey.com/og.png');
+      expect(meta).toHaveAttribute('content', 'https://thechrisgrey.com/og/christian-perez-poster.jpg');
     });
   });
 

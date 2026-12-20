@@ -32,6 +32,7 @@ import SanityResponsiveImage from '../components/SanityResponsiveImage';
 import BlogPostCard from '../components/BlogPostCard';
 import { getYouTubeId } from '../utils/youtube';
 import { buildVideoObjectSchema, buildArticleSchema } from '../utils/schemas';
+import { OG_FALLBACK_IMAGE } from '../utils/ogCards';
 import { createLogger } from '../utils/logger';
 import { isPrerender } from '../utils/prerender';
 import DirectAnswerSummary from '../components/aeo/DirectAnswerSummary';
@@ -357,17 +358,17 @@ const BlogPost = () => {
 
   // Single canonical image URL for both the og:image meta tag and the Article
   // JSON-LD image field (VAL-SD-010). Uses the 1200x630 crop when a Sanity
-  // image is available; otherwise the shared /og.png fallback.
+  // image is available; otherwise the site card (OG_FALLBACK_IMAGE).
   // Shape, not truthiness. `post.image?.asset` passes an asset that never
   // dereferenced, and urlFor is called here OUTSIDE any component boundary — so
-  // it throws straight through the article's render, past the /og.png fallback
+  // it throws straight through the article's render, past the site-card fallback
   // this expression exists to provide. One derived value serves the hero, the
   // og:image and the Article JSON-LD so the three cannot disagree.
   const coverImage = isRenderableImageSource(post.image) ? post.image : null;
   const readNext = readNextPosts(post);
   const articleImageUrl = coverImage
     ? urlFor(coverImage).width(1200).height(630).auto('format').quality(85).url()
-    : 'https://thechrisgrey.com/og.png';
+    : OG_FALLBACK_IMAGE;
 
   return (
     <div className="min-h-screen bg-canvas">
