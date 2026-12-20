@@ -35,8 +35,8 @@ account migration and must not be used as the state of this deployment.
 
 ## Pending Lambda deploys
 
-- mcp-server (`lambda/mcp-server/prompts.mjs`, commit 807114d on
-  `claude/site-f-cleanup`): `BASE_PROMPT` now calls Alti "Christian's AI agent"
+- mcp-server (`lambda/mcp-server/prompts.mjs`, from the site cleanup PR):
+  `BASE_PROMPT` now calls Alti "Christian's AI agent"
   instead of "Altivum's official AI agent", matching the site's chat greeting.
   Live `ask_alti` keeps the old wording until `npm run deploy:personal`
   (`qdev-personal` / `973662476023`) ships mcp-server. After deploying, send one
