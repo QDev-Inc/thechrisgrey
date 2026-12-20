@@ -16,7 +16,7 @@ import { AEO_SUMMARIES, HOME_SUMMARY_LEAD } from '../data/aeoSummaries';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
 import ResponsiveImage from '../components/ResponsiveImage';
-import casualPortrait from '../assets/portrait-casual-900.jpg?responsive';
+import { SUPPORTING_IMAGERY } from '../data/imagery';
 
 const Home = () => {
   return (
@@ -78,9 +78,9 @@ const Home = () => {
             <div aria-hidden="true" className="plus-grid absolute -bottom-10 -right-6 left-1/4 top-1/3 lg:-right-12" />
             <div aria-hidden="true" className="absolute -left-3 -top-3 h-24 w-24 bg-accent" />
             <ResponsiveImage
-              src={casualPortrait}
+              src={SUPPORTING_IMAGERY.homeProfile.src}
               sizes="(min-width: 1024px) 30vw, 24rem"
-              alt="Christian Perez seated in a leather chair, hands clasped, looking off to one side"
+              alt={SUPPORTING_IMAGERY.homeProfile.alt}
               className="relative aspect-[5/6] w-full object-cover shadow-[0_30px_70px_rgba(0,0,0,0.25)]"
             />
             <figcaption className="label-mono relative mt-4 flex justify-between bg-canvas text-muted">

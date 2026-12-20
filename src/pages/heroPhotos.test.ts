@@ -15,9 +15,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * while the frame cropped by height, which upscaled the photo 1.2-2x.
  */
 const HERO_PHOTOS = [
-  // /foundation takes its picture from the imagery map (src/data/imagery.ts).
+  // Both take their picture from the imagery map (src/data/imagery.ts).
   { page: 'Foundation.tsx', asset: 'foundation-hero-4x3.webp', importer: '../data/imagery.ts' },
-  { page: 'AWS.tsx', asset: 'aws-community-builder-hero-4x3.webp', importer: 'AWS.tsx' },
+  { page: 'AWS.tsx', asset: 'aws-community-builder-hero-4x3.webp', importer: '../data/imagery.ts' },
 ];
 
 describe.each(HERO_PHOTOS)('$page hero photo', ({ page, asset, importer }) => {

@@ -1,11 +1,19 @@
 import type { ResponsiveImageSource } from '../components/ResponsiveImage';
-import chairPortrait from '../assets/profile1.jpeg?responsive';
+// The homepage hero's cutout: black and white, transparent around the figure.
+// Through the responsive pipeline it is AVIF and WebP at 240-1200px, with a PNG
+// of the same cutout (transparency kept) for a browser that takes neither.
+import studioCutout from '../assets/portrait-cutout-1200.webp?responsive';
 import studioPortrait from '../assets/portrait-studio-4x5.jpg?responsive';
+import studioSquare from '../assets/portrait-studio.jpg?responsive';
+import chairPortrait from '../assets/profile1.jpeg?responsive';
+import chairHomeCut from '../assets/portrait-casual-900.jpg?responsive';
 import afghanistanPhoto from '../assets/afg.jpg?responsive';
 import afghanistanPortrait from '../assets/portrait-afghanistan-1x1.jpg?responsive';
 import horsebackPortrait from '../assets/portrait-horseback-4x5.jpg?responsive';
 import readingPhoto from '../assets/reading.jpeg?responsive';
 import altivumDeskPhoto from '../assets/altivum.jpg?responsive';
+// Source and licence not recorded (it predates this file). Treat it as the
+// /foundation stock slot to replace: see `foundation` below.
 import officePhoto from '../assets/foundation-hero-4x3.webp?responsive';
 import awsCommunityBuilder from '../assets/aws-community-builder-hero-4x3.webp?responsive';
 import vectorPodcastCover from '../assets/vector-podcast-cover.jpg?responsive';
@@ -14,17 +22,18 @@ import vectorPodcastCover from '../assets/vector-podcast-cover.jpg?responsive';
  * The photographs the site has, by what was photographed rather than by file.
  * Several files can be cut from one photograph, and a visitor sees them as the
  * same picture, so the one-primary-per-photograph rule is checked against this
- * id, not the file name:
+ * id, not the file name. Every file cut from one of these is imported here and
+ * nowhere else (imagery.test.ts):
  *
  * - chair: seated in a leather armchair in a wood-panelled room (press-kit
- *   "Casual Headshot"; profile1.jpeg, and the homepage's portrait-casual-*.jpg).
+ *   "Casual Headshot"; profile1.jpeg, portrait-casual-900.jpg).
  * - studio: blazer, hands clasped, plain studio backdrop (press-kit
- *   "Professional Headshot"; portrait-studio-4x5.jpg, the homepage hero's
- *   portrait-cutout-*.webp and the /aws Community Builder art).
+ *   "Professional Headshot"; portrait-studio-4x5.jpg, portrait-studio.jpg, the
+ *   homepage hero's portrait-cutout-1200.webp, and the AWS Community Builder
+ *   art, aws-community-builder-hero-4x3.webp).
  * - afghanistan: combat kit before snow-covered mountains (press-kit
  *   "Military Headshot"; afg.jpg, portrait-afghanistan-1x1.jpg).
- * - horseback: in uniform on horseback (horse-soldier.jpeg,
- *   portrait-horseback-4x5.jpg).
+ * - horseback: in uniform on horseback (portrait-horseback-4x5.jpg).
  * - reading: reading his book in an armchair (reading.jpeg).
  * - altivum-desk: laptop, pen and Altivum card on a dark desk (altivum.jpg).
  * - office: a stock-style open-plan office (foundation-hero-4x3.webp).
@@ -36,21 +45,36 @@ export interface SiteImage {
   /** What the picture shows, as it is shown (black and white unless `color`). */
   alt: string;
   /**
-   * The photograph this file is cut from. Null for artwork, badges,
-   * certificates and slides, which the uniqueness rule does not cover.
+   * The photograph this file is cut from. Null only for artwork that shows no
+   * photograph (the podcast's cover art).
    */
   photograph: Photograph | null;
+  /**
+   * Why this picture may show a photograph that leads another destination.
+   * Only for artwork an issuer made from a photograph (a badge or programme
+   * art), shown in the issuer's colours: the visitor reads it as the issuer's
+   * artwork, not as another page's photograph.
+   */
+  exempt?: string;
   /** CSS object-position for cover crops, e.g. `50% 20%`. */
   position?: string;
+  /**
+   * The homepage work-index card (a 4:5 thumbnail, and the pointer preview):
+   * its object-position, when the page's own `position` would crop the subject
+   * out of that shape, or `contain` for artwork whose lettering a 4:5 crop
+   * would cut (letterboxed on black).
+   */
+  card?: { position?: string; fit?: 'contain' };
   /** Keep the file's own colours (badges and certificates carry the issuer's brand). */
   color?: boolean;
 }
 
 /**
  * The primary picture of each destination, used both by the destination's page
- * and by its row in the homepage work index, so a page and its preview always
- * agree and no photograph leads two pages. imagery.test.ts enforces that, and
- * that every master is sharp at twice the width it is drawn at.
+ * and by its row in the homepage work index (src/components/home/WorkIndex.tsx),
+ * so a page and its preview always agree. imagery.test.ts checks that no
+ * photograph leads two destinations, that no other module imports a
+ * photograph, and that every master is sharp at twice the width it is drawn at.
  *
  * Stock slots: the owner plans licensed stock photographs for /claude, and
  * possibly /foundation. They are not here yet. When one arrives, download it
@@ -59,6 +83,8 @@ export interface SiteImage {
  * the source URL and licence beside the import.
  */
 export interface Imagery {
+  /** The homepage hero: the cutout set into the red poster. */
+  home: SiteImage;
   /** /about hero; the homepage "Personal Biography" row. */
   about: SiteImage;
   /** The homepage "The Vector Podcast" row: the show's own cover art. */
@@ -87,12 +113,13 @@ export interface Imagery {
   altivum: SiteImage;
   /**
    * POSSIBLE STOCK SLOT: /foundation hero; the homepage "The Altivum
-   * Foundation" row. Today a generic office photograph, described as what it
-   * shows. If replaced, intended: an adult student, seen from behind or
-   * three-quarter and not identifiable, at a laptop with code open in a
-   * university computer lab or library, natural side light; no uniforms,
-   * insignia or brand marks, so it does not pass for a real scholarship
-   * recipient. Cut to 4:3 at least 1000px tall (heroPhotos.test.ts).
+   * Foundation" row. Today a generic office photograph whose source and
+   * licence were never recorded, described as what it shows. If replaced,
+   * intended: an adult student, seen from behind or three-quarter and not
+   * identifiable, at a laptop with code open in a university computer lab or
+   * library, natural side light; no uniforms, insignia or brand marks, so it
+   * does not pass for a real scholarship recipient. Cut to 4:3 at least 1000px
+   * tall (heroPhotos.test.ts).
    */
   foundation: SiteImage;
   /** /contact hero. */
@@ -100,6 +127,11 @@ export interface Imagery {
 }
 
 export const IMAGERY: Imagery = {
+  home: {
+    src: studioCutout,
+    alt: 'Christian Perez',
+    photograph: 'studio',
+  },
   about: {
     src: chairPortrait,
     alt: 'Christian Perez seated in a leather armchair in a wood-panelled room, in a blazer over a black T-shirt',
@@ -110,6 +142,7 @@ export const IMAGERY: Imagery = {
     src: vectorPodcastCover,
     alt: 'The Vector Podcast cover art: the show name over a field of glowing network lines',
     photograph: null,
+    card: { fit: 'contain' },
   },
   podcastHost: {
     src: horsebackPortrait,
@@ -131,8 +164,10 @@ export const IMAGERY: Imagery = {
   aws: {
     src: awsCommunityBuilder,
     alt: 'Christian Perez - AWS Community Builder',
-    photograph: null,
+    photograph: 'studio',
+    exempt: 'AWS Community Builder programme art, made by AWS from the studio portrait and shown in its own colours',
     position: '14% 50%',
+    card: { position: '85% 50%' },
     color: true,
   },
   altivum: {
@@ -160,6 +195,26 @@ export const IMAGERY: Imagery = {
  * that is another page's primary, ideally in a different cut.
  */
 export const SUPPORTING_IMAGERY = {
+  /** The homepage profile statement, beside "Read the biography" (/about leads with the same photograph). */
+  homeProfile: {
+    src: chairHomeCut,
+    alt: 'Christian Perez seated in a leather chair, hands clasped, looking off to one side',
+    photograph: 'chair',
+  },
+  /** /about chapter "Service". */
+  aboutService: {
+    src: afghanistanPhoto,
+    alt: 'Christian Perez in combat kit in front of snow-covered mountains in Afghanistan',
+    photograph: 'afghanistan',
+    position: '50% 20%',
+  },
+  /** /about chapter "Why tech". */
+  aboutWhyTech: {
+    src: studioSquare,
+    alt: 'Studio portrait of Christian Perez in a blazer, in black and white',
+    photograph: 'studio',
+    position: '50% 25%',
+  },
   /** /altivum "founder journey": the founder's Special Forces years behind the company's first principle. */
   altivumFounder: {
     src: afghanistanPhoto,

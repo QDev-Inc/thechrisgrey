@@ -1,8 +1,8 @@
 import { SEO } from '../components/SEO';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import awsCommunityBuilder from '../assets/aws-community-builder-hero-4x3.webp?responsive';
 import { buildWebPageSchema, buildCredentialSchema, awsFAQs } from '../utils/schemas';
+import { IMAGERY } from '../data/imagery';
 import { ogImageForUrl } from '../utils/ogCards';
 import { InfraTopology } from '../components/aws/InfraTopology';
 import Certifications from '../components/aws/Certifications';
@@ -88,13 +88,13 @@ const AWS = () => {
         summary={AEO_SUMMARIES['/aws']}
         media={
           <PhotoFrame
-            src={awsCommunityBuilder}
-            alt="Christian Perez - AWS Community Builder"
+            src={IMAGERY.aws.src}
+            alt={IMAGERY.aws.alt}
             sizes={HERO_PHOTO_SIZES}
             className="aspect-[4/3] md:aspect-[1/1]"
-            position="14% 50%"
+            position={IMAGERY.aws.position}
             priority
-            color
+            color={IMAGERY.aws.color}
           />
         }
       />

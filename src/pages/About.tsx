@@ -1,9 +1,3 @@
-import chairPortrait from '../assets/profile1.jpeg?responsive';
-// Placeholder for the Boston chapter until the licensed black-and-white Boston
-// photograph is added: replace this one import (and the alt text in CHAPTERS).
-import bostonPhoto from '../assets/reading.jpeg?responsive';
-import afghanistanPhoto from '../assets/afg.jpg?responsive';
-import studioPortrait from '../assets/portrait-studio.jpg?responsive';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { SEO } from '../components/SEO';
 import Icon from '../components/icons/Icon';
@@ -16,6 +10,7 @@ import { BUTTON_OUTLINE, BUTTON_QUIET, PageHero, PhotoFrame, SectionBand } from 
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import ChapterStory, { type StoryChapter } from '../components/about/ChapterStory';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { IMAGERY, PAGE_HERO_MEDIA_SIZES, SUPPORTING_IMAGERY } from '../data/imagery';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -45,8 +40,9 @@ const CHAPTERS: readonly StoryChapter[] = [
     title: 'Boston',
     eyebrow: 'Early life',
     marker: 'Early life',
+    // Placeholder until the licensed black-and-white Boston photograph is added.
     photo: {
-      src: bostonPhoto,
+      src: IMAGERY.book.src,
       alt: 'Christian Perez reading a book, in black and white',
       position: '50% 20%',
     },
@@ -62,11 +58,7 @@ const CHAPTERS: readonly StoryChapter[] = [
     title: 'Service',
     eyebrow: '2012 · U.S. Army Special Forces',
     marker: '2012',
-    photo: {
-      src: afghanistanPhoto,
-      alt: 'Christian Perez in combat kit in front of snow-covered mountains in Afghanistan',
-      position: '50% 20%',
-    },
+    photo: SUPPORTING_IMAGERY.aboutService,
     body: (
       <p className={PROSE} style={typography.readingText}>
         In <span className="text-ink">2012</span>, I joined the Army and later earned my{' '}
@@ -85,11 +77,7 @@ const CHAPTERS: readonly StoryChapter[] = [
     title: 'Why tech',
     eyebrow: 'February 2025',
     marker: '2025',
-    photo: {
-      src: studioPortrait,
-      alt: 'Studio portrait of Christian Perez in a blazer, in black and white',
-      position: '50% 25%',
-    },
+    photo: SUPPORTING_IMAGERY.aboutWhyTech,
     body: (
       <p className={PROSE} style={typography.readingText}>
         Throughout my military career, I watched the rapid evolution of computing and artificial intelligence. In{' '}
@@ -154,12 +142,12 @@ const About = () => {
         }
         media={
           <PhotoFrame
-            src={chairPortrait}
-            alt="Christian Perez seated in a leather chair, wearing a blue blazer"
-            sizes="(min-width: 768px) 480px, 100vw"
+            src={IMAGERY.about.src}
+            alt={IMAGERY.about.alt}
+            sizes={PAGE_HERO_MEDIA_SIZES}
             className="aspect-[4/3] md:aspect-[5/5.2]"
             caption="A life in service, applied to systems."
-            position="50% 25%"
+            position={IMAGERY.about.position}
             priority
           />
         }

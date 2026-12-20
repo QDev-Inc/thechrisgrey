@@ -5,6 +5,10 @@ import { renderToString } from 'react-dom/server';
 import WorkIndex from './WorkIndex';
 import { POINTER_PREVIEW_QUERY, previewCentre } from './workPreview';
 import { REDUCED_MOTION_QUERY } from '../../utils/motion';
+import { IMAGERY, type SiteImage } from '../../data/imagery';
+
+/** The file a picture renders as under Vitest (`/stub/<file name>`, vitest.config.ts). */
+const file = (image: SiteImage) => image.src.fallback.src;
 
 // quickTo setters by property, so a test can see where the preview was sent.
 const quick = vi.hoisted(() => ({ setters: {} as Record<string, ReturnType<typeof vi.fn>> }));
@@ -224,18 +228,14 @@ describe('WorkIndex preview photographs', () => {
     const { container } = renderIndex();
 
     fireEvent.pointerEnter(row(/beyond the assessment/i), { clientX: 300, clientY: 420 });
-    expect(previewPhotos(container)).toEqual(['/stub/podcast.jpg', '/stub/book.jpg', '/stub/claude.jpg']);
+    // Its neighbours are the podcast and Claude; the Claude row has no picture.
+    expect(previewPhotos(container)).toEqual([file(IMAGERY.podcast), file(IMAGERY.book)]);
 
     fireEvent.pointerEnter(row(/altivum inc/i), { clientX: 300, clientY: 620 });
     fireEvent.pointerLeave(screen.getAllByRole('list')[0]);
-    expect(previewPhotos(container)).toEqual([
-      '/stub/podcast.jpg',
-      '/stub/book.jpg',
-      '/stub/claude.jpg',
-      '/stub/aws.jpg',
-      '/stub/altivum.jpg',
-      '/stub/foundation.jpg',
-    ]);
+    expect(previewPhotos(container)).toEqual(
+      [IMAGERY.podcast, IMAGERY.book, IMAGERY.aws, IMAGERY.altivum, IMAGERY.foundation].map(file),
+    );
   });
 
   it('loads on keyboard focus too', () => {
@@ -243,21 +243,55 @@ describe('WorkIndex preview photographs', () => {
 
     fireEvent.focus(row(/personal biography/i));
 
-    expect(previewPhotos(container)).toEqual(['/stub/biography.jpg', '/stub/podcast.jpg']);
+    expect(previewPhotos(container)).toEqual([file(IMAGERY.about), file(IMAGERY.podcast)]);
   });
+
+  /** The preview photographs currently shown. */
+  const shownPhotos = (container: HTMLElement) =>
+    [...preview(container)!.querySelectorAll('img')].filter((img) => img.classList.contains('opacity-100'));
 
   it('shows only the active row’s photograph, decorative and in black and white', () => {
     const { container } = renderIndex();
 
-    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
+    fireEvent.pointerEnter(row(/beyond the assessment/i), { clientX: 300, clientY: 420 });
 
-    const shown = [...preview(container)!.querySelectorAll('img')].filter((img) =>
-      img.classList.contains('opacity-100'),
-    );
-    expect(shown.map((img) => img.getAttribute('src'))).toEqual(['/stub/podcast.jpg']);
+    const shown = shownPhotos(container);
+    expect(shown.map((img) => img.getAttribute('src'))).toEqual([file(IMAGERY.book)]);
     expect(shown[0]).toHaveAttribute('alt', '');
     expect(shown[0]).toHaveAttribute('sizes', '17rem');
-    expect(shown[0]).toHaveClass('grayscale');
+    expect(shown[0]).toHaveClass('grayscale', 'object-cover');
+    expect(shown[0]).toHaveStyle({ objectPosition: IMAGERY.book.position });
+  });
+
+  it('letterboxes the podcast cover art, whose lettering a 4:5 crop would cut', () => {
+    const { container } = renderIndex();
+
+    fireEvent.pointerEnter(row(/the vector podcast/i), { clientX: 300, clientY: 420 });
+
+    const [cover] = shownPhotos(container);
+    expect(cover).toHaveAttribute('src', file(IMAGERY.podcast));
+    expect(cover).toHaveClass('object-contain', 'bg-black');
+  });
+
+  it('shows the AWS art in its own colours, cropped to its subject', () => {
+    const { container } = renderIndex();
+
+    fireEvent.pointerEnter(row(/amazon web services/i), { clientX: 300, clientY: 420 });
+
+    const [art] = shownPhotos(container);
+    expect(art).toHaveAttribute('src', file(IMAGERY.aws));
+    expect(art).not.toHaveClass('grayscale');
+    expect(art).toHaveStyle({ objectPosition: IMAGERY.aws.card?.position });
+  });
+
+  it('shows the Claude row’s number, not another page’s photograph, while its stock slot is empty', () => {
+    expect(IMAGERY.claude).toBeNull();
+    const { container } = renderIndex();
+
+    fireEvent.pointerEnter(row(/^claude/i), { clientX: 300, clientY: 420 });
+
+    expect(shownPhotos(container)).toEqual([]);
+    expect(preview(container)).toHaveTextContent('04');
   });
 });
 
@@ -267,30 +301,32 @@ describe('WorkIndex row thumbnails', () => {
     vi.restoreAllMocks();
   });
 
-  it('gives every row a small photograph, lazy and decorative, through the responsive pipeline', () => {
+  it('gives every row its page’s picture, small, lazy and decorative, through the responsive pipeline', () => {
     stubPointer(false);
     const { container } = renderIndex();
 
     const rows = thumbs(container);
     expect(rows).toHaveLength(8);
-    const photos = rows.slice(0, 7).map((thumb) => thumb.querySelector('img')!);
-    expect(photos.map((img) => img.getAttribute('src'))).toEqual([
-      '/stub/biography.jpg',
-      '/stub/podcast.jpg',
-      '/stub/book.jpg',
-      '/stub/claude.jpg',
-      '/stub/aws.jpg',
-      '/stub/altivum.jpg',
-      '/stub/foundation.jpg',
+    expect(rows.map((thumb) => thumb.querySelector('img')?.getAttribute('src') ?? null)).toEqual([
+      file(IMAGERY.about),
+      file(IMAGERY.podcast),
+      file(IMAGERY.book),
+      // The /claude stock slot is empty: the row shows its number.
+      null,
+      file(IMAGERY.aws),
+      file(IMAGERY.altivum),
+      file(IMAGERY.foundation),
+      null,
     ]);
+    const photos = rows.flatMap((thumb) => [...thumb.querySelectorAll('img')]);
     photos.forEach((img) => {
       expect(img).toHaveAttribute('loading', 'lazy');
       expect(img).toHaveAttribute('alt', '');
       expect(img).toHaveAttribute('sizes', '(min-width: 768px) 4.5rem, 3.5rem');
       expect(img.closest('picture')).not.toBeNull();
     });
-    // The Blueprint has no photograph: its number on the red field, as in the preview.
-    expect(rows[7].querySelector('img')).toBeNull();
+    // Claude and the Blueprint have no picture: their number on the red field, as in the preview.
+    expect(rows[3]).toHaveTextContent('04');
     expect(rows[7]).toHaveTextContent('08');
     // No accessible name changes: the thumbnails are hidden from assistive technology.
     rows.forEach((thumb) => expect(thumb).toHaveAttribute('aria-hidden', 'true'));
@@ -319,7 +355,7 @@ describe('WorkIndex row thumbnails', () => {
     );
 
     expect(html.match(/data-work-thumb/g)).toHaveLength(8);
-    expect(html).toContain('/stub/biography.jpg');
+    expect(html).toContain(file(IMAGERY.about));
     expect(html).not.toContain('fixed left-0 top-0');
     // The scroll reveal is armed only after mount: the saved markup is the finished thumbnail.
     expect(html).not.toContain('data-enter');

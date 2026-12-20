@@ -3,25 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import About from '../../pages/About';
+import { IMAGERY, SUPPORTING_IMAGERY } from '../../data/imagery';
 
-// Mock the responsive image imports (the `?responsive` Vite plugin runs at
-// build/dev, not under Vitest). Each returns the ResponsiveImageSource shape.
-const { mockImage } = vi.hoisted(() => ({
-  mockImage: (name: string) => ({
-    default: {
-      fallback: { src: `/mock-${name}.jpg`, width: 1200, height: 1200 },
-      avif: [{ src: `/mock-${name}.avif`, width: 1200 }],
-      webp: [{ src: `/mock-${name}.webp`, width: 1200 }],
-      width: 1200,
-      height: 1200,
-    },
-  }),
-}));
-vi.mock('../../assets/profile1.jpeg?responsive', () => mockImage('chair'));
-vi.mock('../../assets/afg.jpg?responsive', () => mockImage('afg'));
-vi.mock('../../assets/reading.jpeg?responsive', () => mockImage('reading'));
-vi.mock('../../assets/portrait-studio.jpg?responsive', () => mockImage('studio'));
-
+// Pictures come from src/data/imagery.ts; under Vitest each ?responsive import
+// is a stub whose src names its file (vitest.config.ts).
 const renderAbout = () =>
   render(
     <HelmetProvider>
@@ -41,7 +26,7 @@ describe('About Page Integration', () => {
       expect(container.querySelector('[data-aio-summary]')?.textContent).toMatch(
         /Founder & CEO of QDEV INC and Altivum Inc\./,
       );
-      expect(screen.getByAltText(/seated in a leather chair/i)).toBeInTheDocument();
+      expect(screen.getByAltText(IMAGERY.about.alt)).toBeInTheDocument();
     });
 
     it('places the summary before the first h2 (VAL-AEO-002)', () => {
@@ -73,12 +58,12 @@ describe('About Page Integration', () => {
       const photos = chapters.map((chapter) => chapter.querySelector('[data-chapter-photo] img')!);
       expect(photos.map((img) => img.getAttribute('alt'))).toEqual([
         expect.stringMatching(/reading a book/i),
-        expect.stringMatching(/snow-covered mountains in Afghanistan/i),
-        expect.stringMatching(/studio portrait/i),
+        SUPPORTING_IMAGERY.aboutService.alt,
+        SUPPORTING_IMAGERY.aboutWhyTech.alt,
       ]);
       const sources = photos.map((img) => img.getAttribute('src'));
       expect(new Set(sources).size).toBe(3);
-      expect(sources).not.toContain('/mock-chair.jpg');
+      expect(sources).not.toContain(IMAGERY.about.src.fallback.src);
     });
 
     it('opens the story at #boston from the hero', () => {

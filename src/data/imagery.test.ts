@@ -28,33 +28,55 @@ const masterOf = (image: SiteImage) => {
 };
 
 const primaries = Object.entries(IMAGERY).filter((entry): entry is [keyof Imagery, SiteImage] => entry[1] !== null);
-const everyImage: [string, SiteImage][] = [...primaries, ...Object.entries(SUPPORTING_IMAGERY)];
+const supporting = Object.entries(SUPPORTING_IMAGERY) as [keyof typeof SUPPORTING_IMAGERY, SiteImage][];
+const everyImage: [string, SiteImage][] = [...primaries, ...supporting];
 
 /**
- * Pages that still import their photographs directly. Each one is wired to
- * imagery.ts by its own change and then removed from this list; the last test
- * fails while a listed file no longer needs the exemption.
+ * Photographs that lead more than one destination today, waiting on the
+ * owner's choice of which page gives one up. The test fails on a repeat that
+ * is not listed here, and on a listed one that has been resolved until it is
+ * removed, so this list is exactly the repeats the site shows.
+ *
+ * - studio: the homepage hero's cutout and the /contact hero. Every other owner
+ *   photograph already leads a page, so one of the two needs a different
+ *   photograph (or /contact a type-only hero).
  */
-const PENDING_WIRING = ['pages/About.tsx', 'pages/BeyondTheAssessment.tsx'];
+const AWAITING_OWNER: Partial<Record<string, (keyof Imagery)[]>> = { studio: ['home', 'contact'] };
 
-/** Every non-test module under src that imports an asset, with the absolute paths it imports. */
-const assetImports = (() => {
-  const files: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) files.push(path);
-    }
-  };
-  walk(SRC);
-  return files.map((file) => ({
-    file: relative(SRC, file),
-    imports: [...readFileSync(file, 'utf8').matchAll(/^import [^;]*? from '(\.{1,2}\/[^']*assets\/[^']+)'/gm)].map(
-      ([, path]) => resolve(dirname(file), path.replace(/\?responsive$/, '')),
-    ),
-  }));
-})();
+/**
+ * Files under src/assets that are not photographs, and so may be imported
+ * where they are used: certificates, badges, logos, slides and QR codes.
+ * Anything else under src/assets is a photograph (or a cut of one) and belongs
+ * in imagery.ts.
+ */
+const NOT_PHOTOGRAPHS = [
+  /^aws-certs\//,
+  /^talks\//,
+  /^aws-partner-dark\.png$/,
+  /^builder-qr\.png$/,
+  /^claude-bedrock-cert\.png$/,
+];
+const ASSETS = resolve(SRC, 'assets');
+const isPhotograph = (path: string) => !NOT_PHOTOGRAPHS.some((pattern) => pattern.test(relative(ASSETS, path)));
+
+/** Every file under a directory, recursively. */
+const filesUnder = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)],
+  );
+
+/** Every non-test module under src, with its source. */
+const modules = filesUnder(SRC)
+  .filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path))
+  .map((path) => ({ file: relative(SRC, path), path, source: readFileSync(path, 'utf8') }));
+
+/** The absolute paths of the src/assets files each module imports. */
+const assetImports = modules.map(({ file, path, source }) => ({
+  file,
+  imports: [...source.matchAll(/^import [^;]*? from '(\.{1,2}\/[^']*assets\/[^'?]+)(\?[^']*)?'/gm)].map(([, asset]) =>
+    resolve(dirname(path), asset),
+  ),
+}));
 
 describe('imagery', () => {
   it('names each master file once, so the stub src identifies it', () => {
@@ -62,18 +84,31 @@ describe('imagery', () => {
     expect(IMPORTED.size).toBe(imports.length);
   });
 
+  it('uses every file it imports', () => {
+    const used = new Set(everyImage.map(([, image]) => masterOf(image)));
+    expect([...IMPORTED.values()].filter((path) => !used.has(path)).map((path) => basename(path))).toEqual([]);
+  });
+
   it.each(everyImage)('%s has alt text', (_, image) => {
     expect(image.alt.trim().length).toBeGreaterThan(10);
+  });
+
+  it('exempts only issuer art shown in its own colours, and says why', () => {
+    for (const [, image] of everyImage.filter(([, entry]) => entry.exempt !== undefined)) {
+      expect(image.color).toBe(true);
+      expect(image.photograph).not.toBeNull();
+      expect(image.exempt?.trim().length).toBeGreaterThan(20);
+    }
   });
 
   it('leads no two destinations with the same photograph', () => {
     const byPhotograph = new Map<string, string[]>();
     for (const [slot, image] of primaries) {
-      if (image.photograph === null) continue;
+      if (image.photograph === null || image.exempt) continue;
       byPhotograph.set(image.photograph, [...(byPhotograph.get(image.photograph) ?? []), slot]);
     }
-    const repeated = [...byPhotograph].filter(([, slots]) => slots.length > 1);
-    expect(repeated, 'a photograph leads more than one destination').toEqual([]);
+    const repeated = Object.fromEntries([...byPhotograph].filter(([, slots]) => slots.length > 1));
+    expect(repeated, 'a photograph leads more than one destination').toEqual(AWAITING_OWNER);
   });
 
   it('leads no two destinations with the same file', () => {
@@ -81,14 +116,24 @@ describe('imagery', () => {
     expect(new Set(masters).size).toBe(masters.length);
   });
 
-  it('is the only module that imports a photograph it lists', () => {
-    const photographs = new Set(everyImage.filter(([, image]) => image.photograph).map(([, image]) => masterOf(image)));
+  it('is the only module that imports a photograph', () => {
     const importers = assetImports
-      .filter(({ file, imports }) => file !== 'data/imagery.ts' && imports.some((path) => photographs.has(path)))
-      .map(({ file }) => file);
-    expect(importers.filter((file) => !PENDING_WIRING.includes(file))).toEqual([]);
-    // A file that has been wired to imagery.ts leaves the pending list.
-    expect(importers.sort()).toEqual([...PENDING_WIRING].sort());
+      .filter(({ file, imports }) => file !== 'data/imagery.ts' && imports.some(isPhotograph))
+      .map(({ file, imports }) => `${file}: ${imports.filter(isPhotograph).map((path) => relative(ASSETS, path))}`);
+    expect(importers).toEqual([]);
+  });
+
+  it('imports every photograph under src/assets, so none is left unlisted', () => {
+    const imported = new Set(IMPORTED.values());
+    const unlisted = filesUnder(ASSETS).filter((path) => isPhotograph(path) && !imported.has(path));
+    expect(unlisted.map((path) => relative(ASSETS, path))).toEqual([]);
+  });
+
+  it.each(everyImage.map(([slot]) => slot))('%s is shown by a page', (slot) => {
+    const table = slot in SUPPORTING_IMAGERY ? 'SUPPORTING_IMAGERY' : 'IMAGERY';
+    const reference = new RegExp(`\\b${table}\\.${slot}\\b`);
+    const users = modules.filter(({ file, source }) => file !== 'data/imagery.ts' && reference.test(source));
+    expect(users.map(({ file }) => file)).not.toEqual([]);
   });
 
   /**

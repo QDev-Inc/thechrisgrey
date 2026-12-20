@@ -1,7 +1,7 @@
 import { SEO } from '../components/SEO';
 import NewsletterCTA from '../components/NewsletterCTA';
 import CrossLinkBand from '../components/CrossLinkBand';
-import readingImage from '../assets/reading.jpeg?responsive';
+import { IMAGERY } from '../data/imagery';
 import { typography } from '../utils/typography';
 import { bookFAQs, buildBookSchema } from '../utils/schemas';
 import { trackEvent } from '../utils/analytics';
@@ -48,11 +48,11 @@ const BeyondTheAssessment = () => {
         media={
           <Parallax>
             <PhotoFrame
-              src={readingImage}
-              alt="Christian Perez reading Beyond the Assessment"
+              src={IMAGERY.book.src}
+              alt={IMAGERY.book.alt}
               sizes="(min-width: 768px) 520px, 100vw"
               className="aspect-[4/3] md:aspect-[4/5]"
-              position="50% 22%"
+              position={IMAGERY.book.position}
               priority
             />
           </Parallax>

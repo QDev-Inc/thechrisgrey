@@ -2,40 +2,60 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import ViewTransitionLink from '../ViewTransitionLink';
 import Icon from '../icons/Icon';
-import ResponsiveImage, { type ResponsiveImageSource } from '../ResponsiveImage';
+import ResponsiveImage from '../ResponsiveImage';
 import { useScrollReveal } from '../page/scrollReveal';
 import { slugify } from '../../utils/slugify';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMotionDisabled } from '../../hooks/useReducedMotion';
+import { IMAGERY, type SiteImage } from '../../data/imagery';
 import { POINTER_PREVIEW_QUERY, PREVIEW_MAX_TILT, previewCentre, rowAnchor, withNeighbours } from './workPreview';
-import biographyImage from '../../assets/work/biography.jpg?responsive';
-import podcastImage from '../../assets/work/podcast.jpg?responsive';
-import bookImage from '../../assets/work/book.jpg?responsive';
-import claudeImage from '../../assets/work/claude.jpg?responsive';
-import awsImage from '../../assets/work/aws.jpg?responsive';
-import altivumImage from '../../assets/work/altivum.jpg?responsive';
-import foundationImage from '../../assets/work/foundation.jpg?responsive';
 
 /**
  * The index of everything else on the site. QDEV INC has its own band directly
  * above this list, so it is not repeated here. Altivum stays listed, after the
  * personal and media work.
+ *
+ * Each row shows its destination's primary picture from src/data/imagery.ts,
+ * so a row and the page it opens always agree. A destination with no picture
+ * (the /claude stock slot while it is empty, Blueprint) shows its number on a
+ * red block instead. The "Personal Biography" row repeats the photograph of the
+ * profile figure above this list on purpose: both open /about, which leads
+ * with it.
  */
-const WORK = [
-  { title: 'Personal Biography', subtitle: 'Christian Perez', link: '/about', image: biographyImage },
-  { title: 'The Vector Podcast', subtitle: 'Host', link: '/podcast', image: podcastImage },
-  { title: 'Beyond the Assessment', subtitle: 'Author', link: '/beyond-the-assessment', image: bookImage },
-  { title: 'Claude', subtitle: 'Applied AI Engineer', link: '/claude', image: claudeImage },
-  { title: 'Amazon Web Services', subtitle: 'AWS Community Builder (AI Engineering)', link: '/aws', image: awsImage },
-  { title: 'Altivum Inc', subtitle: 'Founder & CEO', link: '/altivum', image: altivumImage },
-  { title: 'The Altivum Foundation', subtitle: 'Founder & President', link: '/foundation', image: foundationImage },
+const WORK: readonly { title: string; subtitle: string; link: string; image: SiteImage | null }[] = [
+  { title: 'Personal Biography', subtitle: 'Christian Perez', link: '/about', image: IMAGERY.about },
+  { title: 'The Vector Podcast', subtitle: 'Host', link: '/podcast', image: IMAGERY.podcast },
+  { title: 'Beyond the Assessment', subtitle: 'Author', link: '/beyond-the-assessment', image: IMAGERY.book },
+  { title: 'Claude', subtitle: 'Applied AI Engineer', link: '/claude', image: IMAGERY.claude },
+  {
+    title: 'Amazon Web Services',
+    subtitle: 'AWS Community Builder (AI Engineering)',
+    link: '/aws',
+    image: IMAGERY.aws,
+  },
+  { title: 'Altivum Inc', subtitle: 'Founder & CEO', link: '/altivum', image: IMAGERY.altivum },
+  { title: 'The Altivum Foundation', subtitle: 'Founder & President', link: '/foundation', image: IMAGERY.foundation },
   { title: 'thechrisgrey Blueprint', subtitle: 'Architect', link: '/blueprint', image: null },
-] as const;
+];
 
 const number = (index: number) => String(index + 1).padStart(2, '0');
 
-/** The black-and-white treatment every photograph on the site gets. */
-const PHOTO_TONE = 'grayscale contrast-[1.08]';
+/**
+ * How a row's picture fills its 4:5 card: cropped (with the card's own
+ * position when the page's would lose the subject), or letterboxed on black for
+ * artwork whose lettering a crop would cut. Black and white, as every
+ * photograph on the site, unless it is issuer art in its own colours.
+ */
+const cardImage = (image: SiteImage) => {
+  const contain = image.card?.fit === 'contain';
+  const position = contain ? undefined : (image.card?.position ?? image.position);
+  return {
+    className: `h-full w-full ${contain ? 'bg-black object-contain' : 'object-cover'} ${
+      image.color ? '' : 'grayscale contrast-[1.08]'
+    }`,
+    style: position ? { objectPosition: position } : undefined,
+  };
+};
 
 /**
  * A row's own photograph, for visitors without the pointer preview: touch
@@ -46,7 +66,7 @@ const PHOTO_TONE = 'grayscale contrast-[1.08]';
  * reveal, src/components/page/scrollReveal.ts). Decorative: the row's text
  * names the page it links to.
  */
-function WorkThumb({ image, index }: { image: ResponsiveImageSource | null; index: number }) {
+function WorkThumb({ image, index }: { image: SiteImage | null; index: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useScrollReveal(ref);
 
@@ -60,12 +80,7 @@ function WorkThumb({ image, index }: { image: ResponsiveImageSource | null; inde
     >
       {image ? (
         <>
-          <ResponsiveImage
-            src={image}
-            alt=""
-            sizes="(min-width: 768px) 4.5rem, 3.5rem"
-            className={`h-full w-full object-cover ${PHOTO_TONE}`}
-          />
+          <ResponsiveImage src={image.src} alt="" sizes="(min-width: 768px) 4.5rem, 3.5rem" {...cardImage(image)} />
           <span className="label-mono absolute left-0 top-0 bg-canvas px-1.5 py-0.5 text-accent">{number(index)}</span>
         </>
       ) : (
@@ -250,13 +265,14 @@ export default function WorkIndex() {
               loadedPhotos.has(index) && (
                 <ResponsiveImage
                   key={item.link}
-                  src={item.image}
+                  src={item.image.src}
                   alt=""
                   sizes="17rem"
                   loading="eager"
-                  className={`absolute inset-0 h-full w-full object-cover ${PHOTO_TONE} transition-[opacity,transform] duration-500 ${
+                  className={`absolute inset-0 ${cardImage(item.image).className} transition-[opacity,transform] duration-500 ${
                     active === index ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
                   }`}
+                  style={cardImage(item.image).style}
                 />
               )
             ) : (

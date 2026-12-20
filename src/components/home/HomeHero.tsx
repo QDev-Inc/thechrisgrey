@@ -7,12 +7,13 @@ import { SOCIAL_LINKS } from '../../constants/links';
 import { typography } from '../../utils/typography';
 import { isMotionDisabled, staggerStyle } from '../../utils/motion';
 import { useLauncherClearance } from '../chat/launcherClearance';
-// The black-and-white cutout, transparent around the figure. Through the
-// responsive pipeline it is AVIF and WebP at 240-1200px, with a PNG of the same
-// cutout (transparency kept) for a browser that takes neither.
-import cutout from '../../assets/portrait-cutout-1200.webp?responsive';
+import { IMAGERY } from '../../data/imagery';
 
 gsap.registerPlugin(ScrollTrigger);
+
+// The black-and-white cutout of the studio portrait, transparent around the
+// figure (AVIF and WebP, with a PNG that keeps the transparency).
+const cutout = IMAGERY.home.src;
 
 const srcSet = (variants: readonly { src: string; width: number }[]) =>
   variants.map((variant) => `${variant.src} ${variant.width}w`).join(', ');
@@ -183,7 +184,7 @@ export default function HomeHero() {
               onError={markPortraitFailed}
               width={cutout.width}
               height={cutout.height}
-              alt="Christian Perez"
+              alt={IMAGERY.home.alt}
               loading="eager"
               decoding="async"
               fetchPriority="high"
