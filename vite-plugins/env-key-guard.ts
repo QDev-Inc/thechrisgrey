@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import type { Plugin } from 'vite';
 
 /**
@@ -15,9 +16,11 @@ import type { Plugin } from 'vite';
  * configuration, but each belongs to the chunk that uses it: the admin
  * endpoint to the admin chunk.
  *
- * A key name is allowed in a chunk only when the source of one of the chunk's
+ * A key name is allowed in a chunk only when the code of one of the chunk's
  * modules mentions it (featureFlags.ts names its env vars for the admin flag
- * table, for one). Anything else arrived by an inlined env object.
+ * table, for one). Comments do not count: they never reach the chunk, so a key
+ * named only in a comment would let the same key from an inlined env object
+ * through. Anything else arrived by an inlined env object.
  */
 
 const ENV_KEY = /\bVITE_[A-Z0-9_]+\b/g;
@@ -36,9 +39,26 @@ export interface ForeignEnvKeys {
 
 /**
  * Chunks holding `VITE_*` key names that no module of the chunk mentions in
- * its source, with those keys. `readSource` returns a module's source text, or
+ * its code (envKeysInCode), with those keys. `readSource` returns a module's source text, or
  * null for a module with no file on disk (a virtual module).
  */
+/** Modules the TypeScript printer can read; anything else (JSON, CSS) has no comments to strip. */
+const SCRIPT_MODULE = /\.[cm]?[jt]sx?$/;
+
+/**
+ * The `VITE_*` key names a module's code mentions, comments left out (the
+ * TypeScript printer drops them). `fileName` picks the parser (TSX, JS, ...).
+ */
+export function envKeysInCode(source: string, fileName: string): string[] {
+  if (!source.includes('VITE_')) return [];
+  let code = source;
+  if (SCRIPT_MODULE.test(fileName)) {
+    const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, false);
+    code = ts.createPrinter({ removeComments: true }).printFile(file);
+  }
+  return code.match(ENV_KEY) ?? [];
+}
+
 export function findForeignEnvKeys(
   chunks: readonly EnvGuardChunk[],
   readSource: (moduleId: string) => string | null,
@@ -49,7 +69,9 @@ export function findForeignEnvKeys(
     if (keys.size === 0) continue;
     const owned = new Set<string>();
     for (const id of chunk.moduleIds) {
-      for (const key of readSource(id)?.match(ENV_KEY) ?? []) owned.add(key);
+      const source = readSource(id);
+      if (source === null) continue;
+      for (const key of envKeysInCode(source, id.split('?')[0])) owned.add(key);
     }
     const foreign = [...keys].filter((key) => !owned.has(key)).sort();
     if (foreign.length > 0) found.push({ fileName: chunk.fileName, keys: foreign });
