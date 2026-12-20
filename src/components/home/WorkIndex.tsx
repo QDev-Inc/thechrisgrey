@@ -18,6 +18,7 @@ import {
   titleMeasure,
   travelStretch,
   travelToReveal,
+  type Hold,
 } from './workTravel';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -61,18 +62,23 @@ const WorkBadge = ({ link }: { link: string }) => {
  * JavaScript get, and it needs no script: swipe, drag the scrollbar, or Tab
  * (the browser scrolls a focused panel into view).
  *
- * Where motion is allowed and the viewport is tall enough (WORK_TRAVEL_QUERY),
- * the "Work index" CSS in src/index.css makes the band taller than the screen
- * by the track's travel and holds its stage with `position: sticky`, and this
- * component scrubs the track's `x` with a GSAP ScrollTrigger: scrolling down
- * moves the panels right to left, 01 at rest when the band arrives and 08
- * whole, for a moment, before it lets go (travelStretch: the band holds a
- * little longer than the travel, and the track rests at both ends). The hold
- * is CSS, so it survives resize, anchors and scroll restoration with nothing
- * to re-pin, and the page is already its final height before this script
- * runs; GSAP writes one transform. The travel is measured from the track and
- * the viewport on every ScrollTrigger refresh. On a touch screen a sideways
- * swipe on the row scrolls the page through the same travel.
+ * Where motion is allowed and the viewport is tall enough (WORK_TRAVEL_QUERY:
+ * portrait phones, tablets and desktops), the "Work index" CSS in
+ * src/index.css makes the band taller than the screen by the track's travel
+ * and holds part of it with `position: sticky`, and this component scrubs the
+ * track's `x` with a GSAP ScrollTrigger: scrolling down moves the panels right
+ * to left, 01 at rest when the hold begins and 08 whole, for a moment, before
+ * it lets go (travelStretch: the band holds a little longer than the travel,
+ * and the track rests at both ends). From a tablet's width the whole stage
+ * holds, heading included; on a phone the heading scrolls away and only the
+ * row ([data-work-row]: the track and its cue) holds, under the nav, so the
+ * screen is given to one panel and a peek of the next. The hold is CSS, so it
+ * survives resize, anchors and scroll restoration with nothing to re-pin, and
+ * the page is already its final height before this script runs; GSAP writes
+ * one transform. Where the hold is on the page is measured from the layout
+ * (measureHold), and the travel from the track and the viewport, on every
+ * ScrollTrigger refresh. On a touch screen a sideways swipe on the held row
+ * scrolls the page through the same travel.
  *
  * A panel floods with ink under keyboard focus, and under a pointer only
  * while nothing is scrolling: the band is marked data-moving while the page or
@@ -97,9 +103,28 @@ const SWIPE_GLIDE = 220;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/**
+ * Where the band holds, read from the layout the "Work index" CSS gives it.
+ * From a tablet's width the stage is the sticky element and holds from the
+ * band's top. On a phone the row is: it sticks under the nav (its `top`) once
+ * the heading above it has scrolled away, for what the band has left.
+ */
+const measureHold = (band: HTMLElement, stage: HTMLElement, heading: HTMLElement, row: HTMLElement): Hold => {
+  const bandTop = band.getBoundingClientRect().top + window.scrollY;
+  const rowStyle = getComputedStyle(row);
+  if (rowStyle.position !== 'sticky') return { top: bandTop, length: band.offsetHeight - stage.offsetHeight };
+  const lead = heading.offsetHeight;
+  return {
+    top: bandTop + lead - (parseFloat(rowStyle.top) || 0),
+    length: band.offsetHeight - lead - row.offsetHeight,
+  };
+};
+
 export default function WorkIndex() {
   const bandRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLOListElement>(null);
   const railRef = useRef<HTMLSpanElement>(null);
@@ -107,7 +132,7 @@ export default function WorkIndex() {
   // The last panel comes to rest against the right edge, where the chat
   // launcher is fixed: in the swipeable track the launcher steps aside while
   // that panel is under it. (While the band holds, the cue's row keeps the
-  // two apart instead.)
+  // two apart instead, on a phone as on a desktop.)
   const lastPanelRef = useRef<HTMLLIElement>(null);
   useLauncherClearance(lastPanelRef);
   const [current, setCurrent] = useState(0);
@@ -128,9 +153,11 @@ export default function WorkIndex() {
   useEffect(() => {
     const band = bandRef.current;
     const stage = stageRef.current;
+    const heading = headingRef.current;
+    const row = rowRef.current;
     const viewport = viewportRef.current;
     const track = trackRef.current;
-    if (!band || !stage || !viewport || !track) return;
+    if (!band || !stage || !heading || !row || !viewport || !track) return;
 
     const show = (progress: number) => {
       // A state update with the value it already holds is dropped by React.
@@ -179,8 +206,8 @@ export default function WorkIndex() {
     viewport.scrollLeft = 0;
 
     const travel = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
-    const bandTop = () => band.getBoundingClientRect().top + window.scrollY;
-    const stretch = () => travelStretch(bandTop(), band.offsetHeight - stage.offsetHeight, travel());
+    const hold = () => measureHold(band, stage, heading, row);
+    const stretch = () => travelStretch(hold(), travel());
 
     const context = gsap.context(() => {
       const tween = gsap.to(track, {
@@ -239,8 +266,8 @@ export default function WorkIndex() {
     const onTouchStart = (event: TouchEvent) => {
       const trigger = triggerRef.current;
       const from = window.scrollY;
-      const top = bandTop();
-      const held = from >= top - 1 && from <= top + band.offsetHeight - stage.offsetHeight + 1;
+      const { top, length } = hold();
+      const held = from >= top - 1 && from <= top + length + 1;
       if (!trigger || !held || event.touches.length !== 1) {
         swipe = null;
         return;
@@ -324,10 +351,13 @@ export default function WorkIndex() {
     revealFrame.current = requestAnimationFrame(() => {
       const band = bandRef.current;
       const stage = stageRef.current;
+      const heading = headingRef.current;
+      const row = rowRef.current;
       const viewport = viewportRef.current;
       const track = trackRef.current;
       const panel = link.parentElement;
-      if (!band || !stage || !viewport || !track || !panel || document.activeElement !== link) return;
+      if (!band || !stage || !heading || !row || !viewport || !track || !panel) return;
+      if (document.activeElement !== link) return;
       const travel = track.scrollWidth - viewport.clientWidth;
       if (travel <= 0) return;
       const gutter = (track.firstElementChild as HTMLElement | null)?.offsetLeft ?? 0;
@@ -348,11 +378,8 @@ export default function WorkIndex() {
       // A panel that is already whole still wants the stage held around it:
       // the browser's focus scroll can stop with the band only part of the way
       // in, where the launcher's corner is over the row.
-      const top = band.getBoundingClientRect().top + window.scrollY;
-      const to =
-        target === null
-          ? clamp(window.scrollY, top, top + band.offsetHeight - stage.offsetHeight)
-          : trigger.start + (target / travel) * run;
+      const { top, length } = measureHold(band, stage, heading, row);
+      const to = target === null ? clamp(window.scrollY, top, top + length) : trigger.start + (target / travel) * run;
       if (Math.abs(to - window.scrollY) < 1) return;
       scrollTo(Math.round(to), { immediate: true });
       // Draw the track there now, not on the next tick: the focus ring is
@@ -373,6 +400,7 @@ export default function WorkIndex() {
     >
       <div ref={stageRef} data-work-stage="" className="flex flex-col">
         <div
+          ref={headingRef}
           data-work-heading=""
           className="grid shrink-0 gap-x-10 gap-y-4 px-5 pb-6 pt-10 sm:px-8 md:pb-8 md:pt-12 lg:grid-cols-12 lg:items-end lg:px-12"
         >
@@ -390,59 +418,62 @@ export default function WorkIndex() {
           </p>
         </div>
 
-        <div ref={viewportRef} data-work-viewport="">
-          <ol ref={trackRef} data-work-track="">
-            {WORK.map((item, index) => (
-              <li
-                key={item.link}
-                data-work-panel=""
-                {...(index === WORK.length - 1 && { ref: lastPanelRef, [LAUNCHER_CLEARANCE_ATTRIBUTE]: '' })}
-              >
-                <ViewTransitionLink
-                  to={item.link}
-                  onFocus={revealFocused}
-                  data-work-link=""
-                  className="relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden p-5 md:p-6 touch-manipulation"
+        {/* What holds on a phone, where the heading scrolls away above it. */}
+        <div ref={rowRef} data-work-row="">
+          <div ref={viewportRef} data-work-viewport="">
+            <ol ref={trackRef} data-work-track="">
+              {WORK.map((item, index) => (
+                <li
+                  key={item.link}
+                  data-work-panel=""
+                  {...(index === WORK.length - 1 && { ref: lastPanelRef, [LAUNCHER_CLEARANCE_ATTRIBUTE]: '' })}
                 >
-                  <span aria-hidden="true" data-work-flood="" className="absolute inset-0 -z-10 bg-ink" />
-                  <span className="relative flex items-start justify-between gap-4">
-                    <span aria-hidden="true" data-work-number="" className="type-display type-outline">
-                      {number(index)}
+                  <ViewTransitionLink
+                    to={item.link}
+                    onFocus={revealFocused}
+                    data-work-link=""
+                    className="relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden p-5 md:p-6 touch-manipulation"
+                  >
+                    <span aria-hidden="true" data-work-flood="" className="absolute inset-0 -z-10 bg-ink" />
+                    <span className="relative flex items-start justify-between gap-4">
+                      <span aria-hidden="true" data-work-number="" className="type-display type-outline">
+                        {number(index)}
+                      </span>
+                      <span data-work-arrow="" className="flex shrink-0">
+                        <Icon name="north_east" className="text-2xl md:text-3xl" />
+                      </span>
                     </span>
-                    <span data-work-arrow="" className="flex shrink-0">
-                      <Icon name="north_east" className="text-2xl md:text-3xl" />
+                    <span className="relative block">
+                      <h3
+                        data-work-title=""
+                        className="type-display"
+                        style={{ lineHeight: 0.9, '--work-measure': titleMeasure(item.title) } as CSSProperties}
+                      >
+                        {item.title}
+                      </h3>
+                      <p data-work-role="" className="label-mono mt-4 flex flex-wrap items-center gap-x-2.5 pt-3">
+                        {item.subtitle}
+                        <WorkBadge link={item.link} />
+                      </p>
                     </span>
-                  </span>
-                  <span className="relative block">
-                    <h3
-                      data-work-title=""
-                      className="type-display"
-                      style={{ lineHeight: 0.9, '--work-measure': titleMeasure(item.title) } as CSSProperties}
-                    >
-                      {item.title}
-                    </h3>
-                    <p data-work-role="" className="label-mono mt-4 flex flex-wrap items-center gap-x-2.5 pt-3">
-                      {item.subtitle}
-                      <WorkBadge link={item.link} />
-                    </p>
-                  </span>
-                </ViewTransitionLink>
-              </li>
-            ))}
-          </ol>
-        </div>
+                  </ViewTransitionLink>
+                </li>
+              ))}
+            </ol>
+          </div>
 
-        <div aria-hidden="true" data-work-cue="" className="flex shrink-0 items-center gap-4 px-5 sm:px-8 lg:px-12">
-          <span className="label-mono shrink-0 text-ink">
-            <span className="text-accent">{number(current)}</span> / {number(WORK.length - 1)}
-          </span>
-          <span className="relative block h-px flex-1 bg-edge">
-            <span
-              ref={railRef}
-              className="absolute inset-0 origin-left bg-ink"
-              style={{ transform: `scaleX(${railFill(0, WORK.length)})` }}
-            />
-          </span>
+          <div aria-hidden="true" data-work-cue="" className="flex shrink-0 items-center gap-4 px-5 sm:px-8 lg:px-12">
+            <span className="label-mono shrink-0 text-ink">
+              <span className="text-accent">{number(current)}</span> / {number(WORK.length - 1)}
+            </span>
+            <span className="relative block h-px flex-1 bg-edge">
+              <span
+                ref={railRef}
+                className="absolute inset-0 origin-left bg-ink"
+                style={{ transform: `scaleX(${railFill(0, WORK.length)})` }}
+              />
+            </span>
+          </div>
         </div>
       </div>
     </section>

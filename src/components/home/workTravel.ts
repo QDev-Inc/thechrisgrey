@@ -1,19 +1,21 @@
 /**
  * Screens where the home work index travels sideways as the page scrolls:
- * motion allowed, at least a tablet's width, and a viewport tall enough to
- * hold the heading, a row of panels and the progress cue under the fixed nav
- * (40rem beside the heading's two-column desktop layout, 48rem below it).
+ * motion allowed and a viewport tall enough for what holds under the fixed
+ * nav. From a tablet's width that is the heading, a row of panels and the
+ * progress cue (40rem beside the heading's two-column desktop layout, 48rem
+ * below it). Below it, on a phone held upright, the heading scrolls away and
+ * only the row and its cue hold, which 32rem is enough for: the shortest
+ * (512px, consent strip up) still gives a panel about 250px.
  * Everything else gets the swipeable track: reduced motion, the prerender
- * crawl, a page without JavaScript, and phones, whose first screen (about
- * 640px once the browser's bars are up) cannot hold a stage, and where a
- * sideways swipe is the gesture a row of panels asks for.
+ * crawl, a page without JavaScript, and a phone on its side or any other
+ * screen too short for a legible row.
  *
  * The "Work index" block in src/index.css sizes the hold with the same query
  * (plus html.motion-ok), so keep the two identical; workTravel.test.ts fails
  * when they differ.
  */
 export const WORK_TRAVEL_QUERY =
-  '(prefers-reduced-motion: no-preference) and (((width >= 64rem) and (height >= 40rem)) or ((width >= 48rem) and (height >= 48rem)))';
+  '(prefers-reduced-motion: no-preference) and (((width >= 64rem) and (height >= 40rem)) or ((width >= 48rem) and (height >= 48rem)) or ((width < 48rem) and (height >= 32rem)))';
 
 /** A panel's place in the track, in px from the track's left edge. */
 interface Span {
@@ -64,15 +66,22 @@ interface Stretch {
 const REST_BEFORE = 1 / 3;
 
 /**
- * Where on the page the track travels: it starts `REST_BEFORE` of the rest
- * after the band's top reaches the top of the screen and runs for exactly
- * `travel` px, so the track moves one pixel per pixel scrolled whatever the
- * band's height says. `bandTop` is the band's offset on the page, `hold` the
- * scroll the stage stays stuck for (the band's height less the stage's).
+ * The band's hold: the page's scroll position (px) at which its sticky part
+ * comes to rest, and how much scroll it stays there for.
  */
-export function travelStretch(bandTop: number, hold: number, travel: number): Stretch {
+export interface Hold {
+  top: number;
+  length: number;
+}
+
+/**
+ * Where on the page the track travels: it starts `REST_BEFORE` of the rest
+ * after the hold begins and runs for exactly `travel` px, so the track moves
+ * one pixel per pixel scrolled whatever the band's height says.
+ */
+export function travelStretch(hold: Hold, travel: number): Stretch {
   const run = Math.max(1, travel);
-  const start = bandTop + Math.max(0, hold - run) * REST_BEFORE;
+  const start = hold.top + Math.max(0, hold.length - run) * REST_BEFORE;
   return { start, end: start + run };
 }
 

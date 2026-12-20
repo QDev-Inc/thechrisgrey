@@ -18,9 +18,32 @@ describe('WORK_TRAVEL_QUERY', () => {
     expect(css).toContain(`@media screen and ${WORK_TRAVEL_QUERY} {\n  .motion-ok [data-work-band] {`);
   });
 
-  it('never matches with reduced motion, nor below a tablet width', () => {
+  it('never matches with reduced motion', () => {
     expect(WORK_TRAVEL_QUERY).toMatch(/^\(prefers-reduced-motion: no-preference\) and \(/);
-    expect(WORK_TRAVEL_QUERY.match(/\(width >= (\d+)rem\)/g)).toEqual(['(width >= 64rem)', '(width >= 48rem)']);
+  });
+
+  it('covers desktops, tablets and upright phones, each with a height its hold needs', () => {
+    expect(WORK_TRAVEL_QUERY.match(/\(\(width [^)]+\) and \(height >= \d+rem\)\)/g)).toEqual([
+      '((width >= 64rem) and (height >= 40rem))',
+      '((width >= 48rem) and (height >= 48rem))',
+      // No phone on its side is 32rem tall.
+      '((width < 48rem) and (height >= 32rem))',
+    ]);
+  });
+
+  it('gives the phone its own hold inside that query: the row, not the stage', () => {
+    const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8');
+    const block = css.slice(
+      css.indexOf(`@media screen and ${WORK_TRAVEL_QUERY} {`),
+      css.indexOf('@media print {\n  [data-work-viewport]'),
+    );
+    const phone = block.slice(block.indexOf('@media (width < 48rem) {'));
+    const wide = block.slice(block.indexOf('@media (width >= 48rem) {'), block.indexOf('@media (width < 48rem) {'));
+    expect(wide).toMatch(/\.motion-ok \[data-work-stage\] \{\s+position: sticky;/);
+    expect(phone).toMatch(/\.motion-ok \[data-work-row\] \{\s+position: sticky;/);
+    expect(phone).not.toContain('[data-work-stage] {');
+    // Small viewport units: a phone browser's bars must not resize the hold.
+    expect(block).not.toMatch(/\d(dvh|lvh|vh)\b/);
   });
 });
 
@@ -83,16 +106,16 @@ describe('the progress cue', () => {
 
 describe('travelStretch', () => {
   it('runs for exactly the travel, a third of the rest after the band arrives', () => {
-    expect(travelStretch(2000, 2000 + 270, 2000)).toEqual({ start: 2090, end: 4090 });
+    expect(travelStretch({ top: 2000, length: 2000 + 270 }, 2000)).toEqual({ start: 2090, end: 4090 });
   });
 
   it('starts with the band when the hold has no rest to give', () => {
     // A classic scrollbar: the measured travel is a little longer than the one CSS sized the band for.
-    expect(travelStretch(2000, 1985, 2000)).toEqual({ start: 2000, end: 4000 });
+    expect(travelStretch({ top: 2000, length: 1985 }, 2000)).toEqual({ start: 2000, end: 4000 });
   });
 
   it('never has a zero length, even when the track fits', () => {
-    const { start, end } = travelStretch(500, 270, 0);
+    const { start, end } = travelStretch({ top: 500, length: 270 }, 0);
     expect(end).toBeGreaterThan(start);
   });
 });

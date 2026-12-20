@@ -80,6 +80,8 @@ const track = (container: HTMLElement) => container.querySelector<HTMLElement>('
 const cue = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-cue]')!;
 const rail = (container: HTMLElement) => cue(container).querySelector<HTMLElement>('.origin-left')!;
 const stage = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-stage]')!;
+const heading = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-heading]')!;
+const row = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-work-row]')!;
 
 /**
  * Where the band sits on the page (jsdom has no layout): its top `top` px down
@@ -91,6 +93,33 @@ const placeBand = (container: HTMLElement, { top = 2000, screen: height = 900, h
   );
   Object.defineProperty(band(container), 'offsetHeight', { configurable: true, value: height + hold });
   Object.defineProperty(stage(container), 'offsetHeight', { configurable: true, value: height });
+};
+
+/**
+ * The same band as a phone lays it out: the stage is as tall as the band and
+ * does not stick; under a heading `lead` px tall the row, `rowHeight` px tall,
+ * sticks `under` px down the screen (below the nav) for `hold` px of scroll.
+ */
+const placePhoneBand = (
+  container: HTMLElement,
+  { top = 2000, lead = 200, under = 65, rowHeight = 779, hold = 2200 } = {},
+) => {
+  vi.spyOn(band(container), 'getBoundingClientRect').mockImplementation(
+    () => ({ top: top - window.scrollY }) as DOMRect,
+  );
+  const height = lead + rowHeight + hold;
+  Object.defineProperty(band(container), 'offsetHeight', { configurable: true, value: height });
+  Object.defineProperty(stage(container), 'offsetHeight', { configurable: true, value: height });
+  Object.defineProperty(heading(container), 'offsetHeight', { configurable: true, value: lead });
+  Object.defineProperty(row(container), 'offsetHeight', { configurable: true, value: rowHeight });
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+    element === row(container)
+      ? ({ position: 'sticky', top: `${under}px` } as CSSStyleDeclaration)
+      : computed(element, pseudo),
+  );
+  // Where the row comes to rest under the nav.
+  return top + lead - under;
 };
 
 /** A finger on the row at (x, y). */
@@ -268,6 +297,9 @@ describe('WorkIndex without the travel', () => {
     );
 
     expect(html).not.toContain('data-travel');
+    // One markup for every mode: the row that holds on a phone wraps the
+    // track and the cue everywhere, after the heading.
+    expect(html).toMatch(/data-work-heading.*<div data-work-row="">.*data-work-viewport.*data-work-cue/s);
     expect(html.match(/data-work-panel/g)).toHaveLength(8);
     expect(html.match(/<a /g)).toHaveLength(8);
     // The track carries no inline transform, and the rail shows one panel's share.
@@ -278,7 +310,7 @@ describe('WorkIndex without the travel', () => {
 
   it.each([
     ['reduced motion', { reducedMotion: true }],
-    ['a phone, or a short screen', { roomy: false }],
+    ['a phone on its side, or any short screen', { roomy: false }],
   ])('leaves the native scroller alone with %s', (_name, screenLike) => {
     stubScreen(screenLike);
     const { container } = renderIndex();
@@ -368,6 +400,74 @@ describe('WorkIndex scroll travel', () => {
     // A third of the rest before the travel, the remainder after it.
     expect(start).toBe(2090);
     expect(2000 + travel + 270 - end).toBe(180);
+  });
+
+  it('on a phone, travels across the hold of the row: from where it sticks under the nav, the heading gone', () => {
+    const { container } = renderIndex();
+    const [{ vars }] = scrub.to;
+    // Eight 304px panels behind a 20px gutter on a 390px screen.
+    const travel = layOut(container, { view: 390, panel: 304, gutter: 20 });
+    const holdTop = placePhoneBand(container, { top: 2000, lead: 200, under: 65, hold: travel + 84 });
+    expect(holdTop).toBe(2135);
+
+    const start = vars.scrollTrigger.start();
+    const end = vars.scrollTrigger.end();
+    // One pixel per pixel scrolled, here too.
+    expect(end - start).toBe(travel);
+    // A third of the 84px rest before the travel, the remainder after it.
+    expect(start).toBe(holdTop + 28);
+    expect(holdTop + travel + 84 - end).toBe(56);
+  });
+
+  it('on a phone, reads a sideways swipe as travel only while the row is held', () => {
+    const { container } = renderIndex();
+    layOut(container, { view: 390, panel: 304, gutter: 20 });
+    const holdTop = placePhoneBand(container, { hold: 2200 });
+
+    // The band's top has passed the top of the screen, but the heading is
+    // still leaving: the row is not held yet.
+    window.scrollY = 2050;
+    fireEvent.touchStart(viewport(container), touch(300, 400));
+    fireEvent.touchMove(viewport(container), touch(100, 400));
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.touchEnd(viewport(container));
+
+    window.scrollY = holdTop + 400;
+    fireEvent.touchStart(viewport(container), touch(300, 400));
+    fireEvent.touchMove(viewport(container), touch(100, 405));
+    expect(scrollTo).toHaveBeenLastCalledWith(holdTop + 600, { immediate: true });
+    fireEvent.touchEnd(viewport(container));
+
+    // Past the end of the hold the row has let go.
+    window.scrollY = holdTop + 2300;
+    scrollTo.mockClear();
+    fireEvent.touchStart(viewport(container), touch(300, 400));
+    fireEvent.touchMove(viewport(container), touch(100, 400));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('on a phone, brings the row to its hold around a focused panel the browser stopped short of', () => {
+    focusFrom('keyboard');
+    const { container } = renderIndex();
+    layOut(container, { view: 390, panel: 304, gutter: 20 });
+    const holdTop = placePhoneBand(container, { hold: 2200 });
+    scrub.trigger.start = holdTop + 30;
+    scrub.trigger.end = holdTop + 30 + 2082;
+
+    // Tab from above: the heading is still on screen, the row below its place.
+    window.scrollY = holdTop - 150;
+    screen.getByRole('link', { name: /personal biography/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(holdTop, { immediate: true });
+
+    // The fourth panel is off screen: the page goes to the point of the
+    // travel that rests it at the gutter.
+    screen.getByRole('link', { name: /^claude/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(holdTop + 30 + 3 * 304, { immediate: true });
+
+    // Shift+Tab from below: the row has started to leave.
+    window.scrollY = holdTop + 2400;
+    screen.getByRole('link', { name: /thechrisgrey blueprint/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(holdTop + 2200, { immediate: true });
   });
 
   it('measures again when the layout no longer matches what the trigger measured', () => {

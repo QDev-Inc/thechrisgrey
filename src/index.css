@@ -1039,30 +1039,35 @@ select:focus:not(:focus-visible) {
 }
 
 /* ── Work index: the homepage's horizontal band ────────────────────────────
-   src/components/home/WorkIndex.tsx. The markup is a heading, an ordered list
-   of eight panels in a horizontal scroller ([data-work-viewport] around
-   [data-work-track]) and a progress cue. As written here first, it is a
-   native scroller with scroll snap: what reduced motion, a short viewport,
-   print, the prerender crawl (no html.motion-ok) and a page without
-   JavaScript get.
+   src/components/home/WorkIndex.tsx. The markup is a heading, then a row
+   ([data-work-row]) of an ordered list of eight panels in a horizontal
+   scroller ([data-work-viewport] around [data-work-track]) and a progress
+   cue. As written here first, it is a native scroller with scroll snap: what
+   reduced motion, a short viewport (a phone on its side), print, the
+   prerender crawl (no html.motion-ok) and a page without JavaScript get.
 
    A panel's width is --work-panel and the track's side padding --work-gutter,
    both set here, so the distance the track has to travel to show its last
    panel (--work-travel) is known to CSS. Panels are wide enough for their
    titles to be the largest thing in them, and never a width that leaves a
-   sliver of the next panel at the edge: the first screen shows one or two
-   whole panels and most of another.
+   sliver of the next panel at the edge: a phone shows one whole panel and a
+   peek of the next, a wider screen one or two whole panels and most of
+   another.
 
-   With motion allowed, on a screen at least a tablet wide and tall enough to
-   hold the stage, the band is taller than the screen by that travel plus a
-   rest (--work-rest), and its stage ([data-work-stage]) is sticky for the
-   whole of it, under the fixed nav (--nav-height) and above the consent strip
-   (--consent-bottom). The page is its final height from the first paint,
-   before any script. WorkIndex then marks the band data-travel, which stops
-   the scroller scrolling (overflow: clip, so focus cannot move it either),
-   and scrubs the track's transform with GSAP, one pixel per pixel scrolled;
-   the rest is split before and after the travel, so panel 01 is still when
-   the band arrives and panel 08 stays whole for a moment before it lets go.
+   With motion allowed, on a screen tall enough for what holds, the band is
+   taller than the screen by that travel plus a rest (--work-rest), and part
+   of it is sticky for the whole of that, under the fixed nav (--nav-height)
+   and above the consent strip (--consent-bottom). From a tablet's width that
+   part is the stage ([data-work-stage]): heading, row and cue. On a phone the
+   heading scrolls away with the page and the row alone holds, so the screen
+   under the nav is one panel, the edge of the next and the cue. The page is
+   its final height from the first paint, before any script. WorkIndex then
+   marks the band data-travel, which stops the scroller scrolling (overflow:
+   clip, so focus cannot move it either), and scrubs the track's transform
+   with GSAP, one pixel per pixel scrolled; the rest is split before and after
+   the travel, so panel 01 is still when the hold begins and panel 08 stays
+   whole for a moment before it lets go. Heights are svh: a phone browser's
+   bars sliding away leave the hold as it is, with the page's colour below it.
    Keep the media query identical to WORK_TRAVEL_QUERY in
    src/components/home/workTravel.ts.
 
@@ -1071,7 +1076,8 @@ select:focus:not(:focus-visible) {
    panel. */
 [data-work-band] {
   --work-gutter: 1.25rem;
-  --work-panel: clamp(15rem, 70vw, 20rem);
+  /* One panel and a peek of the next on a phone. */
+  --work-panel: clamp(15rem, 78vw, 24rem);
   --work-cue: 4.5rem;
   --work-travel: max(0px, calc(var(--work-count) * var(--work-panel) + 2 * var(--work-gutter) - 100vw));
 }
@@ -1088,6 +1094,10 @@ select:focus:not(:focus-visible) {
     --work-gutter: 3rem;
     --work-panel: clamp(22rem, max(36vw, 42svh), 36rem);
   }
+}
+/* Only a phone's hold gives the row a box of its own. */
+[data-work-row] {
+  display: contents;
 }
 [data-work-viewport] {
   overflow-x: auto;
@@ -1211,53 +1221,30 @@ select:focus:not(:focus-visible) {
   height: var(--work-cue);
 }
 
-@media screen and (prefers-reduced-motion: no-preference) and (((width >= 64rem) and (height >= 40rem)) or ((width >= 48rem) and (height >= 48rem))) {
+@media screen and (prefers-reduced-motion: no-preference) and (((width >= 64rem) and (height >= 40rem)) or ((width >= 48rem) and (height >= 48rem)) or ((width < 48rem) and (height >= 32rem))) {
   .motion-ok [data-work-band] {
     /* The launcher is 5.25rem tall, 1.5rem above the bottom edge, and keeps
        0.5rem clear of anything it must not cover. */
     --work-cue: 7.5rem;
     --work-rest: 30svh;
-    height: calc(100svh + var(--work-travel) + var(--work-rest));
+    /* How tall the row of panels is, in panel widths. */
+    --work-rise: 1.5;
   }
   /* The rail stops short of the launcher (4.625rem wide, 1.5rem in). */
   .motion-ok [data-work-cue] {
     padding-right: 7.5rem;
   }
-  .motion-ok [data-work-stage] {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    padding-top: calc(var(--nav-height) + 1px);
-    padding-bottom: var(--consent-bottom, 0px);
-  }
-  /* A fragment link to the heading lands the band's top on the top of the
-     screen (the page's scroll-padding-top is 0.75rem below the nav, and the
-     heading 3rem), where the hold begins with panel 01 at rest. */
-  .motion-ok [data-work-heading] > h2 {
-    scroll-margin-top: 2.25rem;
-  }
-  /* The row of panels is one and a half times as tall as a panel is wide,
-     or what the heading and the cue leave of the screen if that is less.
-     Heading, row and cue sit together under the nav; a tall screen keeps what
-     is left over below them. */
+  /* The row of panels is --work-rise times as tall as a panel is wide, or
+     what the rest of the hold leaves of the screen if that is less. A tall
+     screen keeps what is left over below the cue. */
   .motion-ok [data-work-viewport] {
     flex: 0 1 auto;
-    height: calc(var(--work-panel) * 1.5);
+    height: calc(var(--work-panel) * var(--work-rise));
     max-height: 46rem;
     min-height: 0;
   }
   .motion-ok [data-work-panel] {
     height: 100%;
-  }
-  /* A short screen (a laptop with the consent strip up) gives the heading's
-     margins to the panels. */
-  @media (height < 45rem) {
-    .motion-ok [data-work-heading] {
-      padding-block: 1.5rem 1rem;
-    }
-    .motion-ok [data-work-heading] > h2 {
-      scroll-margin-top: 0.75rem;
-    }
   }
   /* A sideways swipe on the row is the component's to turn into travel; an
      up-and-down one stays the browser's. */
@@ -1268,6 +1255,85 @@ select:focus:not(:focus-visible) {
   }
   .motion-ok [data-work-band][data-travel] [data-work-track] {
     will-change: transform;
+  }
+
+  /* From a tablet's width the whole stage holds: heading, row and cue sit
+     together under the nav. */
+  @media (width >= 48rem) {
+    .motion-ok [data-work-band] {
+      height: calc(100svh + var(--work-travel) + var(--work-rest));
+    }
+    .motion-ok [data-work-stage] {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding-top: calc(var(--nav-height) + 1px);
+      padding-bottom: var(--consent-bottom, 0px);
+    }
+    /* A fragment link to the heading lands the band's top on the top of the
+       screen (the page's scroll-padding-top is 0.75rem below the nav, and the
+       heading 3rem), where the hold begins with panel 01 at rest. */
+    .motion-ok [data-work-heading] > h2 {
+      scroll-margin-top: 2.25rem;
+    }
+    /* A short screen (a laptop with the consent strip up) gives the heading's
+       margins to the panels. */
+    @media (height < 45rem) {
+      .motion-ok [data-work-heading] {
+        padding-block: 1.5rem 1rem;
+      }
+      .motion-ok [data-work-heading] > h2 {
+        scroll-margin-top: 0.75rem;
+      }
+    }
+  }
+
+  /* On a phone the heading scrolls away and the row alone holds, filling the
+     screen between the nav and the consent strip. The stage is as tall as the
+     heading, the row and the scroll the row holds for (its ::after), so the
+     row sticks for exactly the travel and the rest. The rest is short: the
+     heading leaving is already a pause before panel 01 moves. */
+  @media (width < 48rem) {
+    .motion-ok [data-work-band] {
+      --work-rest: 10svh;
+      --work-rise: 1.9;
+    }
+    .motion-ok [data-work-stage]::after {
+      content: '';
+      flex: none;
+      height: calc(var(--work-travel) + var(--work-rest));
+    }
+    /* A little air under the nav's hairline, so it and the panels' top edge
+       do not read as one doubled rule. The consent strip takes its room from
+       inside the row (padding), never from its height: the page below must
+       not move when the strip comes and goes. */
+    .motion-ok [data-work-row] {
+      position: sticky;
+      top: calc(var(--nav-height) + 1px);
+      display: flex;
+      flex-direction: column;
+      height: calc(100svh - var(--nav-height) - 1px);
+      padding-top: 0.75rem;
+      padding-bottom: var(--consent-bottom, 0px);
+    }
+    /* The cue takes what a tall screen leaves under the panels and sets its
+       count on the launcher's centre line (1.5rem + half of 5.25rem up, less
+       half a caption line), so the two read as one row at the foot. */
+    .motion-ok [data-work-cue] {
+      flex: 1 0 var(--work-cue);
+      align-items: flex-end;
+      padding-bottom: 3.625rem;
+    }
+    /* A short panel (a small phone with the consent strip up) drops the
+       outline but keeps its number, as a caption. */
+    @container (height < 20.5rem) {
+      .motion-ok [data-work-number] {
+        visibility: visible;
+        color: var(--work-role);
+        -webkit-text-stroke-width: 0;
+        transition: color 0.3s;
+      }
+    }
   }
 }
 
