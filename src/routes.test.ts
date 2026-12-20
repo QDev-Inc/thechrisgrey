@@ -7,6 +7,8 @@ import {
   ROUTES_BY_PATH,
   HOME_CONTEXT,
   NAVIGATION_CONFIG,
+  isExternalNavigationItem,
+  navigationBadgeForPath,
   preconnectsForPath,
   heroToneForPath,
   isFullscreenPath,
@@ -181,10 +183,8 @@ const NON_NAV_ROUTES = new Set([
 ]);
 
 describe('Navigation ↔ ROUTES drift detector', () => {
-  const navPaths = [
-    ...NAVIGATION_CONFIG.mainNav.map((i) => i.path),
-    ...NAVIGATION_CONFIG.aboutDropdown.map((i) => i.path),
-  ];
+  const allItems = [...NAVIGATION_CONFIG.mainNav, ...NAVIGATION_CONFIG.aboutDropdown];
+  const navPaths = allItems.flatMap((item) => (isExternalNavigationItem(item) ? [] : [item.path]));
 
   it('every nav path is a real ROUTES path (or Home)', () => {
     for (const path of navPaths) {
@@ -208,13 +208,51 @@ describe('Navigation ↔ ROUTES drift detector', () => {
   });
 
   it('every nav item has a non-empty label', () => {
-    for (const item of [...NAVIGATION_CONFIG.mainNav, ...NAVIGATION_CONFIG.aboutDropdown]) {
-      expect(item.label.length, `${item.path} must have a label`).toBeGreaterThan(0);
+    for (const item of allItems) {
+      const key = isExternalNavigationItem(item) ? item.href : item.path;
+      expect(item.label.length, `${key} must have a label`).toBeGreaterThan(0);
     }
   });
 
-  it('the About dropdown still has its 8 known items (regression guard)', () => {
-    expect(NAVIGATION_CONFIG.aboutDropdown).toHaveLength(8);
+  it('every external nav item is an absolute https URL that is not this site', () => {
+    const external = allItems.filter(isExternalNavigationItem);
+    for (const item of external) {
+      const url = new URL(item.href);
+      expect(url.protocol, item.href).toBe('https:');
+      expect(url.hostname, item.href).not.toMatch(/(^|\.)thechrisgrey\.com$/);
+    }
+  });
+
+  it('keeps the intended shape: Podcast and QDEV INC top level, 7 About entries (regression guard)', () => {
+    expect(NAVIGATION_CONFIG.mainNav.map((item) => item.label)).toEqual([
+      'Home',
+      'Podcast',
+      'Blog',
+      'Alti',
+      'Links',
+      'Contact',
+      'QDEV INC',
+    ]);
+    expect(NAVIGATION_CONFIG.aboutDropdown).toHaveLength(7);
+    expect(NAVIGATION_CONFIG.aboutDropdown.map((item) => item.path)).not.toContain('/podcast');
+  });
+
+  it('QDEV INC comes before Altivum (mainNav is listed first on every surface)', () => {
+    const labels = allItems.map((item) => item.label);
+    expect(labels.indexOf('QDEV INC')).toBeGreaterThanOrEqual(0);
+    expect(labels.indexOf('QDEV INC')).toBeLessThan(labels.indexOf('Altivum Inc'));
+  });
+});
+
+describe('navigationBadgeForPath', () => {
+  it('marks Blueprint as coming soon', () => {
+    expect(navigationBadgeForPath('/blueprint')).toBe('Soon');
+  });
+
+  it('returns nothing for a page without a badge, or a path outside the nav', () => {
+    expect(navigationBadgeForPath('/about')).toBeUndefined();
+    expect(navigationBadgeForPath('/privacy')).toBeUndefined();
+    expect(navigationBadgeForPath('/nope')).toBeUndefined();
   });
 });
 

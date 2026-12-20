@@ -234,7 +234,9 @@ const Links = () => {
 
       {/* Hero: breadcrumb trail (mirrors the BreadcrumbList JSON-LD), the giant
           title, and the direct-answer summary ahead of the first H2
-          (VAL-AEO-001, VAL-AEO-002). */}
+          (VAL-AEO-001, VAL-AEO-002). Visitors here mostly arrive from a bio
+          link on a phone, so the three link lists follow it directly, QDEV INC
+          first; the newsletter and AWS Builder come after them. */}
       <PageHero
         breadcrumbs={breadcrumbs}
         eyebrow="@thechrisgrey"
@@ -267,85 +269,6 @@ const Links = () => {
           </nav>
         }
       />
-
-      {/* Newsletter: the page's one red moment. */}
-      <section className="band-signal relative overflow-hidden">
-        <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
-          <div className="lg:col-span-7">
-            <p className="label-mono mb-6 flex items-center gap-3 text-ink">
-              <span aria-hidden="true" className="h-px w-8 bg-ink" />
-              Newsletter
-            </p>
-            <h2
-              id={slugify('The one link worth keeping')}
-              className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9rem)] text-ink"
-              style={{ lineHeight: 0.82 }}
-            >
-              The one link worth keeping
-            </h2>
-          </div>
-          <div className="lg:col-span-5">
-            <p className="mb-8 max-w-xl text-ink" style={typography.leadText}>
-              Social platforms come and go. Join the newsletter and stay connected no matter where the internet moves
-              next.
-            </p>
-            <div className="[&_form]:mx-0 [&_form]:max-w-none">
-              <NewsletterForm variant="compact" source="links" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* AWS Builder, with the QR code where a photograph would sit. */}
-      <section className="band-inverse relative overflow-hidden">
-        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-14 py-16 md:py-24 lg:grid-cols-12 lg:items-center`}>
-          <div className="lg:col-span-7">
-            <p className="label-mono mb-6 flex items-center gap-3 text-accent">
-              <span aria-hidden="true" className="h-px w-8 bg-accent" />
-              Featured
-            </p>
-            <h2
-              id={slugify('AWS Community Builder')}
-              className="type-display text-balance text-[clamp(2.75rem,1rem+7vw,7.5rem)] text-ink"
-              style={{ lineHeight: 0.84 }}
-            >
-              AWS Community Builder
-            </h2>
-            <p className="mt-8 max-w-xl text-muted" style={typography.leadText}>
-              Connect with me on AWS Builder to explore my cloud architecture projects, technical insights, and
-              contributions to the AWS community.
-            </p>
-            <a
-              href="https://builder.aws.com/profile"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${BUTTON_SOLID} mt-8`}
-            >
-              View Profile
-              <Icon name="open_in_new" className="text-base" />
-            </a>
-          </div>
-          <figure className="relative mx-auto w-full max-w-[19rem] lg:col-span-4 lg:col-start-9 lg:max-w-[22rem]">
-            <div aria-hidden="true" className="plus-grid absolute -bottom-10 -right-6 left-1/4 top-1/3 lg:-right-12" />
-            <div aria-hidden="true" className="absolute -left-3 -top-3 size-24 bg-accent" />
-            <div className="relative border border-ink bg-white p-4">
-              <img
-                src={builderQR}
-                alt="AWS Builder Profile QR Code"
-                width={512}
-                height={512}
-                loading="lazy"
-                decoding="async"
-                className="aspect-square w-full"
-              />
-            </div>
-            <figcaption className="label-mono relative mt-4 flex justify-between bg-canvas text-muted">
-              <span>Scan to connect</span>
-              <span aria-hidden="true">QR</span>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
 
       {/* Websites: full-width numbered rows. */}
       <section className="bg-canvas pt-16 md:pt-24">
@@ -419,6 +342,87 @@ const Links = () => {
             Company - Social Media
           </IndexHeading>
           <SocialRows socials={companySocials} idPrefix="company-" />
+        </div>
+      </section>
+
+      {/* Newsletter: the page's one red moment, after the links a visitor came for. */}
+      <section className="band-signal relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
+          <div className="lg:col-span-7">
+            <p className="label-mono mb-6 flex items-center gap-3 text-ink">
+              <span aria-hidden="true" className="h-px w-8 bg-ink" />
+              Newsletter
+            </p>
+            <h2
+              id={slugify('The one link worth keeping')}
+              className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9rem)] text-ink"
+              style={{ lineHeight: 0.82 }}
+            >
+              The one link worth keeping
+            </h2>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="mb-8 max-w-xl text-ink" style={typography.leadText}>
+              Social platforms come and go. Join the newsletter and stay connected no matter where the internet moves
+              next.
+            </p>
+            <div className="[&_form]:mx-0 [&_form]:max-w-none">
+              <NewsletterForm variant="compact" source="links" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* AWS Builder, with the QR code where a photograph would sit. The code is
+          for scanning from another screen, so phones (where it would be on the
+          screen meant to scan it) get the View Profile button alone. */}
+      <section className="bg-canvas relative overflow-hidden">
+        <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-14 py-16 md:py-24 lg:grid-cols-12 lg:items-center`}>
+          <div className="lg:col-span-7">
+            <p className="label-mono mb-6 flex items-center gap-3 text-accent">
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
+              Featured
+            </p>
+            <h2
+              id={slugify('AWS Community Builder')}
+              className="type-display text-balance text-[clamp(2.75rem,1rem+7vw,7.5rem)] text-ink"
+              style={{ lineHeight: 0.84 }}
+            >
+              AWS Community Builder
+            </h2>
+            <p className="mt-8 max-w-xl text-muted" style={typography.leadText}>
+              Connect with me on AWS Builder to explore my cloud architecture projects, technical insights, and
+              contributions to the AWS community.
+            </p>
+            <a
+              href={SOCIAL_LINKS.awsBuilder}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${BUTTON_SOLID} mt-8`}
+            >
+              View Profile
+              <Icon name="open_in_new" className="text-base" />
+            </a>
+          </div>
+          <figure className="relative mx-auto hidden w-full max-w-[19rem] md:block lg:col-span-4 lg:col-start-9 lg:max-w-[22rem]">
+            <div aria-hidden="true" className="plus-grid absolute -bottom-10 -right-6 left-1/4 top-1/3 lg:-right-12" />
+            <div aria-hidden="true" className="absolute -left-3 -top-3 size-24 bg-accent" />
+            <div className="relative border border-ink bg-white p-4">
+              <img
+                src={builderQR}
+                alt="AWS Builder Profile QR Code"
+                width={512}
+                height={512}
+                loading="lazy"
+                decoding="async"
+                className="aspect-square w-full"
+              />
+            </div>
+            <figcaption className="label-mono relative mt-4 flex justify-between bg-canvas text-muted">
+              <span>Scan to connect</span>
+              <span aria-hidden="true">QR</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
 

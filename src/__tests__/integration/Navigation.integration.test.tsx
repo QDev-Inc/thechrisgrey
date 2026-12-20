@@ -43,8 +43,9 @@ describe('Navigation Integration', () => {
       expect(aboutButton).toBeInTheDocument();
     });
 
-    it('renders Blog, Alti, Links, and Contact nav items', () => {
+    it('renders Podcast, Blog, Alti, Links, and Contact nav items', () => {
       renderNavigation();
+      expect(screen.getAllByText('Podcast').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Blog').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Alti').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Links').length).toBeGreaterThanOrEqual(1);
@@ -73,7 +74,7 @@ describe('Navigation Integration', () => {
       });
     });
 
-    it('shows all 8 sub-items in the dropdown', async () => {
+    it('shows all 7 sub-items in the dropdown', async () => {
       const user = userEvent.setup();
       renderNavigation();
 
@@ -81,18 +82,19 @@ describe('Navigation Integration', () => {
 
       await waitFor(() => {
         const menuItems = screen.getAllByRole('menuitem');
-        expect(menuItems).toHaveLength(8);
+        expect(menuItems).toHaveLength(7);
       });
 
       // Check the labels
       expect(screen.getByRole('menuitem', { name: 'Personal Biography' })).toBeInTheDocument();
       expect(screen.getByRole('menuitem', { name: 'Altivum Inc' })).toBeInTheDocument();
       expect(screen.getByRole('menuitem', { name: 'The Altivum Foundation' })).toBeInTheDocument();
-      expect(screen.getByRole('menuitem', { name: 'The Vector Podcast' })).toBeInTheDocument();
+      // The podcast is a top-level entry now, not an About item.
+      expect(screen.queryByRole('menuitem', { name: /podcast/i })).toBeNull();
       expect(screen.getByRole('menuitem', { name: 'Beyond the Assessment' })).toBeInTheDocument();
       expect(screen.getByRole('menuitem', { name: 'Amazon Web Services' })).toBeInTheDocument();
       expect(screen.getByRole('menuitem', { name: 'Claude' })).toBeInTheDocument();
-      expect(screen.getByRole('menuitem', { name: 'thechrisgrey Blueprint' })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'thechrisgrey Blueprint (coming soon)' })).toBeInTheDocument();
     });
 
     it('dropdown sub-items link to correct routes', async () => {
@@ -105,14 +107,16 @@ describe('Navigation Integration', () => {
         expect(screen.getByRole('menuitem', { name: 'Personal Biography' })).toHaveAttribute('href', '/about');
         expect(screen.getByRole('menuitem', { name: 'Altivum Inc' })).toHaveAttribute('href', '/altivum');
         expect(screen.getByRole('menuitem', { name: 'The Altivum Foundation' })).toHaveAttribute('href', '/foundation');
-        expect(screen.getByRole('menuitem', { name: 'The Vector Podcast' })).toHaveAttribute('href', '/podcast');
         expect(screen.getByRole('menuitem', { name: 'Beyond the Assessment' })).toHaveAttribute(
           'href',
           '/beyond-the-assessment',
         );
         expect(screen.getByRole('menuitem', { name: 'Amazon Web Services' })).toHaveAttribute('href', '/aws');
         expect(screen.getByRole('menuitem', { name: 'Claude' })).toHaveAttribute('href', '/claude');
-        expect(screen.getByRole('menuitem', { name: 'thechrisgrey Blueprint' })).toHaveAttribute('href', '/blueprint');
+        expect(screen.getByRole('menuitem', { name: 'thechrisgrey Blueprint (coming soon)' })).toHaveAttribute(
+          'href',
+          '/blueprint',
+        );
       });
     });
 

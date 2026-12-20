@@ -8,6 +8,8 @@ import { slugify } from '../../utils/slugify';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMotionDisabled } from '../../hooks/useReducedMotion';
 import { IMAGERY, type SiteImage } from '../../data/imagery';
+import { navigationBadgeForPath } from '../../routes';
+import NavBadge from '../NavBadge';
 import { POINTER_PREVIEW_QUERY, PREVIEW_MAX_TILT, previewCentre, rowAnchor, withNeighbours } from './workPreview';
 
 /**
@@ -21,6 +23,10 @@ import { POINTER_PREVIEW_QUERY, PREVIEW_MAX_TILT, previewCentre, rowAnchor, with
  * red block instead. The "Personal Biography" row repeats the photograph of the
  * profile figure above this list on purpose: both open /about, which leads
  * with it.
+ *
+ * A row whose page carries a navigation badge (Blueprint: "Soon") shows the
+ * same badge beside its role, read from NAVIGATION_CONFIG in src/routes.ts so
+ * the homepage and the menus always agree.
  */
 const WORK: readonly { title: string; subtitle: string; link: string; image: SiteImage | null }[] = [
   { title: 'Personal Biography', subtitle: 'Christian Perez', link: '/about', image: IMAGERY.about },
@@ -39,6 +45,12 @@ const WORK: readonly { title: string; subtitle: string; link: string; image: Sit
 ];
 
 const number = (index: number) => String(index + 1).padStart(2, '0');
+
+/** The navigation badge of a row's page ("Soon"), if it has one. */
+const WorkBadge = ({ link }: { link: string }) => {
+  const badge = navigationBadgeForPath(link);
+  return badge ? <NavBadge badge={badge} /> : null;
+};
 
 /**
  * How a row's picture fills its 4:5 card: cropped (with the card's own
@@ -240,8 +252,9 @@ export default function WorkIndex() {
               >
                 {item.title}
               </h3>
-              <p className="label-mono relative col-start-2 row-start-2 mt-2 text-muted transition-colors duration-300 group-hover:text-canvas group-focus-visible:text-canvas md:col-start-3 md:row-start-1 md:mt-0 md:text-right">
+              <p className="label-mono relative col-start-2 row-start-2 mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-muted transition-colors duration-300 group-hover:text-canvas group-focus-visible:text-canvas md:col-start-3 md:row-start-1 md:mt-0 md:justify-end md:text-right">
                 {item.subtitle}
+                <WorkBadge link={item.link} />
               </p>
               <Icon
                 name="north_east"
