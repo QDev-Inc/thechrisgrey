@@ -76,6 +76,18 @@ describe('PageHero variant="poster"', () => {
     expect(container.querySelector('[data-hero-variant="poster"] > div')).toHaveClass('band-signal');
   });
 
+  it('fills the first screen at every width, a short title and summary included', () => {
+    const { container } = render(poster());
+    const band = container.querySelector('[data-hero-variant="poster"] > div')!;
+
+    // Below lg the band is a column sized by its content, so it is held to the
+    // viewport's height and the black introduction takes up the rest; from lg
+    // it is the viewport's height, with a floor and a ceiling.
+    expect(band).toHaveClass('min-h-svh', 'lg:h-svh');
+    const intro = screen.getByText(SUMMARY).closest('.band-ink');
+    expect(intro).toHaveClass('flex-1');
+  });
+
   it('loads the picture first, in black and white, at the width its window draws', () => {
     render(poster());
 

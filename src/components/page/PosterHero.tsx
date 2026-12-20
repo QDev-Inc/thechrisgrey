@@ -102,7 +102,7 @@ export function PosterHero({
     <section data-hero-intro data-hero-variant="poster">
       <div
         ref={bandRef}
-        className="band-signal relative isolate flex flex-col overflow-hidden lg:grid lg:h-svh lg:max-h-[62rem] lg:min-h-[44rem] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_30rem]"
+        className="band-signal relative isolate flex min-h-svh flex-col overflow-hidden lg:grid lg:h-svh lg:max-h-[62rem] lg:min-h-[44rem] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_30rem]"
       >
         <div className="relative z-40 px-5 pb-3 pt-[calc(var(--nav-height)+1rem)] sm:px-8 lg:col-start-1 lg:row-start-1 lg:px-12 lg:pb-0">
           {/* Visible breadcrumb trail, mirroring the BreadcrumbList JSON-LD from <SEO>. */}
@@ -176,9 +176,12 @@ export function PosterHero({
         </div>
 
         {/* Introduction: a black block under the picture, full width, on phones
-            and tablets; from lg, a black column down the band's right edge, the
-            eyebrow at its top and the summary and actions at its foot. */}
-        <div className="band-ink relative z-40 px-5 py-7 sm:px-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:justify-between lg:gap-8 lg:px-9 lg:pb-9 lg:pt-[calc(var(--nav-height)+1rem)]">
+            and tablets, growing to fill the first screen when the composition
+            and the summary are shorter than it (the band is at least the
+            viewport's height); from lg, a black column down the band's right
+            edge, the eyebrow at its top and the summary and actions at its
+            foot. */}
+        <div className="band-ink relative z-40 flex-1 px-5 py-7 sm:px-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:justify-between lg:gap-8 lg:px-9 lg:pb-9 lg:pt-[calc(var(--nav-height)+1rem)]">
           <p className="label-mono mb-4 flex min-h-[28px] items-center gap-3 text-accent lg:mb-0">
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
             {eyebrow}
