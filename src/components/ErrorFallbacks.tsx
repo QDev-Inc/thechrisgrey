@@ -36,10 +36,7 @@ function ErrorPoster({ icon, title, message, children, className = 'min-h-screen
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
             Error
           </p>
-          <h1
-            className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9rem)] text-ink"
-            style={{ lineHeight: 0.84 }}
-          >
+          <h1 className="type-display text-balance text-display-xl text-ink" style={{ lineHeight: 0.84 }}>
             {title}
           </h1>
           <p className="mt-8 max-w-xl text-muted" style={typography.leadText}>

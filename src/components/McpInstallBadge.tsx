@@ -100,7 +100,7 @@ export function McpInstallBadge() {
           </p>
           <h2
             id="mcp-install-heading"
-            className="type-display text-balance text-[clamp(2.5rem,1rem+5vw,5.5rem)] text-ink"
+            className="type-display text-balance text-display-md text-ink"
             style={{ lineHeight: 0.9 }}
           >
             Use Alti in Your AI Client

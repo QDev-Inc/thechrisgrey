@@ -172,7 +172,7 @@ const About = () => {
       </section>
 
       {/* Core mission, on the red field, with the page's one call to action */}
-      <SectionBand tone="blue">
+      <SectionBand tone="signal">
         <div className="grid items-start gap-8 md:grid-cols-2 md:gap-14">
           <div className="min-w-0">
             <p className={`${EYEBROW_ON_SIGNAL} mb-3`}>What drives me</p>

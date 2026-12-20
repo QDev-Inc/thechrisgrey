@@ -191,7 +191,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
               {/* Memory-inspection affordance (VAL-ENG-013): a distinct, always-
                   present starter chip that asks Alti to list the facts it has
                   stored about the visitor. Rendered above the page-specific
-                  starter chips and styled with a gold accent so it reads as a
+                  starter chips and styled with the accent so it reads as a
                   transparency/GDPR affordance rather than a topic suggestion.
                   After /forget, Alti reports no stored facts. */}
               <div className="px-4 pt-4">

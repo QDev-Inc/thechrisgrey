@@ -3,7 +3,6 @@ import { render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import DirectAnswerSummary from './DirectAnswerSummary';
 import FAQSection from './FAQSection';
-import QuestionHeading from './QuestionHeading';
 import { AEO_SUMMARIES, HOME_SUMMARY_LEAD } from '../../data/aeoSummaries';
 // @ts-expect-error -- the build-time gate is plain ESM JavaScript without types
 import { aeoViolations } from '../../../scripts/validate-prerender-seo.mjs';
@@ -58,38 +57,6 @@ describe('DirectAnswerSummary', () => {
       const markup = renderToStaticMarkup(<DirectAnswerSummary text={AEO_SUMMARIES['/']} lead={HOME_SUMMARY_LEAD} />);
       expect(aeoViolations(`<main>${markup}<h2 id="next">Next</h2></main>`, '/')).toEqual([]);
     });
-  });
-});
-
-describe('QuestionHeading', () => {
-  it('renders an H2 with a slug-form id derived from the text', () => {
-    const { container } = render(<QuestionHeading>What is AWS certification?</QuestionHeading>);
-    const h2 = container.querySelector('h2');
-    expect(h2).toBeTruthy();
-    expect(h2?.id).toBe('what-is-aws-certification');
-  });
-
-  it('renders an H3 when as="h3"', () => {
-    const { container } = render(<QuestionHeading as="h3">How does Claude work?</QuestionHeading>);
-    const h3 = container.querySelector('h3');
-    expect(h3).toBeTruthy();
-    expect(h3?.id).toBe('how-does-claude-work');
-  });
-
-  it('honors an explicit id override', () => {
-    const { container } = render(<QuestionHeading id="custom-id">What is AWS certification?</QuestionHeading>);
-    expect(container.querySelector('h2')?.id).toBe('custom-id');
-  });
-
-  it('produces a stable id for the same text across renders', () => {
-    const { container: a } = render(<QuestionHeading>What does Altivum Logic do?</QuestionHeading>);
-    const { container: b } = render(<QuestionHeading>What does Altivum Logic do?</QuestionHeading>);
-    expect(a.querySelector('h2')?.id).toBe(b.querySelector('h2')?.id);
-  });
-
-  it('derives the id from nested children (array of strings)', () => {
-    const { container } = render(<QuestionHeading>{['What is ', 'VetROI?']}</QuestionHeading>);
-    expect(container.querySelector('h2')?.id).toBe('what-is-vetroi');
   });
 });
 

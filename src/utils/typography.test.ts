@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { typography } from './typography';
 
-const DISPLAY_KEYS = ['heroHeader', 'sectionHeader', 'cardTitleLarge'] as const;
+const DISPLAY_KEYS = ['sectionHeader', 'cardTitleLarge'] as const;
 
 describe('typography', () => {
   const expectedKeys = [
-    'heroHeader',
     'sectionHeader',
     'cardTitleLarge',
     'cardTitleSmall',
@@ -23,8 +22,8 @@ describe('typography', () => {
     expect(typeof typography).toBe('object');
   });
 
-  it('should have exactly 9 style entries', () => {
-    expect(Object.keys(typography)).toHaveLength(9);
+  it('should have exactly 8 style entries', () => {
+    expect(Object.keys(typography)).toHaveLength(8);
   });
 
   describe.each(expectedKeys)('%s', (key) => {
@@ -59,7 +58,7 @@ describe('typography', () => {
   });
 
   describe('consistent base values', () => {
-    const displayStyles = ['heroHeader', 'sectionHeader', 'cardTitleLarge', 'cardTitleSmall', 'subtitle'] as const;
+    const displayStyles = ['sectionHeader', 'cardTitleLarge', 'cardTitleSmall', 'subtitle'] as const;
     const readingStyles = ['leadText', 'readingText', 'bodyText', 'smallText'] as const;
 
     it('should use medium weight for for display/heading styles', () => {
@@ -74,7 +73,7 @@ describe('typography', () => {
       });
     });
 
-    it('sets every style in the one family and condenses only the three largest', () => {
+    it('sets every style in the one family and condenses only the two largest', () => {
       expectedKeys.forEach((key) => {
         expect(typography[key].fontFamily).toBe(typography.bodyText.fontFamily);
       });

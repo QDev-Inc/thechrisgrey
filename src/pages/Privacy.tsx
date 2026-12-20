@@ -161,10 +161,7 @@ const Privacy = () => {
         <div className={PAGE_CONTAINER}>
           <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
           <div className="grid items-end gap-8 lg:grid-cols-12">
-            <h1
-              className="type-display text-[clamp(3.5rem,1rem+11vw,13rem)] text-ink lg:col-span-9"
-              style={{ lineHeight: 0.82 }}
-            >
+            <h1 className="type-display text-display-2xl text-ink lg:col-span-9" style={{ lineHeight: 0.82 }}>
               Privacy Policy
             </h1>
             <div className="flex items-center gap-4 lg:col-span-3 lg:justify-end lg:pb-3">

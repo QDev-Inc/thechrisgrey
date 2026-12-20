@@ -63,7 +63,7 @@ export function PipelineNode({ node, state, isExpanded, onClick, x, y }: Pipelin
       onClick={onClick}
       onKeyDown={handleKeyDown}
       // No inline `outline: none` — that would override the global
-      // `[tabindex]:focus-visible` gold ring (index.css) and hide keyboard focus.
+      // `[tabindex]:focus-visible` accent ring (index.css) and hide keyboard focus.
       style={{ cursor: 'pointer' }}
     >
       <rect

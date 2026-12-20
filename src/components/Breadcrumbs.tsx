@@ -62,7 +62,7 @@ const Breadcrumbs = ({ items, className = '' }: BreadcrumbsProps) => {
                 <>
                   <ViewTransitionLink
                     to={toPath(item.url)}
-                    className="text-muted hover:text-accent underline-offset-2 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas rounded-sm"
+                    className="text-muted hover:text-accent underline-offset-2 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                   >
                     {item.name}
                   </ViewTransitionLink>

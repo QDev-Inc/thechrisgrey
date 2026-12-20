@@ -437,7 +437,7 @@ const Links = () => {
             </p>
             <h2
               id={slugify('The one link worth keeping')}
-              className="type-display text-balance text-[clamp(3rem,1rem+8.5vw,9rem)] text-ink"
+              className="type-display text-balance text-display-xl text-ink"
               style={{ lineHeight: 0.82 }}
             >
               The one link worth keeping

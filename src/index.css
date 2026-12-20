@@ -271,6 +271,24 @@
   --tracking-altivum: 0.02em;
 
   /*
+    Display sizes for `type-display` headings, largest first. Each becomes a
+    font-size utility (`text-display-lg`); no line height is set, so the
+    heading keeps the one `type-display` or a `leading-*` gives it. Reach for a
+    rung here before writing a one-off `text-[clamp(...)]`.
+      2xl  page titles                xl   error and index-page titles
+      lg   section headlines          md   feature and form headlines
+      sm   band headlines (the size of typography.sectionHeader)
+      xs   card and row titles        2xs  numbered questions, small rows
+  */
+  --text-display-2xl: clamp(3.5rem, 1rem + 11vw, 13rem);
+  --text-display-xl: clamp(3rem, 1rem + 8.5vw, 9rem);
+  --text-display-lg: clamp(2.5rem, 1rem + 6.4vw, 7.5rem);
+  --text-display-md: clamp(2.5rem, 1rem + 5vw, 5.5rem);
+  --text-display-sm: clamp(2.25rem, 1.4rem + 3.6vw, 4.5rem);
+  --text-display-xs: clamp(1.75rem, 1.1rem + 2.4vw, 3.25rem);
+  --text-display-2xs: clamp(1.5rem, 1.1rem + 1.5vw, 2.5rem);
+
+  /*
     Square corners everywhere: the layout is built from hard-edged blocks of
     colour, so `rounded-md`, `rounded-xl` and friends resolve to 0. Circles
     (`rounded-full`) are kept for dots, avatars and icon buttons.
@@ -310,7 +328,6 @@
   --color-signal: #e3170a;
 
   --animate-fade-in: fade-in 1.2s ease-out forwards;
-  --animate-nav-fade-in: nav-fade-in 0.8s ease-out 2s forwards;
   --animate-widget-open: widget-open 250ms ease-out forwards;
   --animate-shimmer: shimmer 2s linear infinite;
 
@@ -318,16 +335,6 @@
     0% {
       opacity: 0;
       transform: translateY(20px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  @keyframes nav-fade-in {
-    0% {
-      opacity: 0;
-      transform: translateY(-20px);
     }
     100% {
       opacity: 1;
@@ -363,8 +370,7 @@
 }
 
 :root[data-theme='light'],
-.band-paper,
-.tone-paper {
+.band-paper {
   color-scheme: light;
   --color-canvas: #f3f2ee;
   --color-surface: #e8e7e2;
@@ -434,12 +440,6 @@
   --color-accent: #ff3120;
   --color-on-accent: #0a0a0a;
 }
-.band-inverse .mono-on-light {
-  filter: brightness(0);
-}
-:root[data-theme='light'] .band-inverse .mono-on-light {
-  filter: none;
-}
 
 .band-ink,
 .band-paper,
@@ -447,16 +447,6 @@
 .band-signal {
   background-color: var(--color-canvas);
   color: var(--color-muted);
-}
-
-/* White-on-transparent artwork (wordmarks) turns to solid ink on the light theme. */
-:root[data-theme='light'] .mono-on-light,
-.band-paper .mono-on-light {
-  filter: brightness(0);
-}
-:root[data-theme='light'] .band-ink .mono-on-light,
-:root[data-theme='light'] .band-signal .mono-on-light {
-  filter: none;
 }
 
 /*
@@ -643,7 +633,6 @@ select:focus:not(:focus-visible) {
     scroll-behavior: auto;
   }
   .animate-fade-in,
-  .animate-nav-fade-in,
   .animate-widget-open {
     animation: none !important;
     opacity: 1 !important;

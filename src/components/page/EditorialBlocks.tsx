@@ -12,7 +12,7 @@ const DISPLAY_SIZES = {
   lg: 'text-[clamp(2.25rem,1.2rem+4.4vw,5.25rem)]',
   /** Titles of numbered rows. */
   md: 'text-[clamp(1.75rem,1.1rem+2.6vw,3.5rem)]',
-  sm: 'text-[clamp(1.5rem,1.1rem+1.5vw,2.5rem)]',
+  sm: 'text-display-2xs',
 } as const;
 
 interface DisplayHeadingProps {

@@ -210,7 +210,7 @@ export default function Blueprint() {
               </p>
               <h2
                 id="form-heading"
-                className="type-display mb-6 text-balance text-[clamp(2.5rem,1rem+5vw,5.5rem)] text-ink"
+                className="type-display mb-6 text-balance text-display-md text-ink"
                 style={{ lineHeight: 0.9 }}
               >
                 Describe your project
@@ -230,7 +230,7 @@ export default function Blueprint() {
           <section aria-labelledby="loading-heading" className={PAGE_CONTAINER}>
             <h2
               id="loading-heading"
-              className="type-display mb-8 text-balance text-[clamp(2.5rem,1rem+5vw,5.5rem)] text-ink"
+              className="type-display mb-8 text-balance text-display-md text-ink"
               style={{ lineHeight: 0.9 }}
             >
               Working on your blueprint…

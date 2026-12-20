@@ -64,7 +64,7 @@ const GIVE_URL = 'https://altivumfoundation.org/give';
 
 // Shared external CTA button, used in both the hero and the closing CTA.
 // `fullWidth` stretches the button across its column with the arrow at the far edge.
-const ctaButtonVariant = { gold: BUTTON_SOLID, outline: BUTTON_OUTLINE } as const;
+const ctaButtonVariant = { solid: BUTTON_SOLID, outline: BUTTON_OUTLINE } as const;
 
 interface FoundationCtaButtonProps {
   href: string;
@@ -127,7 +127,7 @@ const Foundation = () => {
                 {/* Direct-answer summary — first viewport, before the first H2 (VAL-AEO-001, VAL-AEO-002). */}
                 <DirectAnswerSummary text={AEO_SUMMARIES['/foundation']} className="max-w-[34em]" />
                 <div data-intro style={staggerStyle(1)} className="flex flex-wrap gap-2.5">
-                  <FoundationCtaButton href={FOUNDATION_URL} variant="gold">
+                  <FoundationCtaButton href={FOUNDATION_URL} variant="solid">
                     Visit altivumfoundation.org
                   </FoundationCtaButton>
                   <FoundationCtaButton href={GIVE_URL} variant="outline">
@@ -291,7 +291,7 @@ const Foundation = () => {
             </p>
             <p className="label-mono mb-7 text-muted">501(c)(3) &middot; EIN 41-4163272</p>
             <div className="flex flex-col gap-3">
-              <FoundationCtaButton href={GIVE_URL} variant="gold" fullWidth>
+              <FoundationCtaButton href={GIVE_URL} variant="solid" fullWidth>
                 Give Now
               </FoundationCtaButton>
               <FoundationCtaButton href={FOUNDATION_URL} variant="outline" fullWidth>

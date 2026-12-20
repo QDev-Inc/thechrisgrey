@@ -92,10 +92,7 @@ const Talks = ({ talks = TALKS }: TalksProps) => {
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
             Teaching the community
           </p>
-          <h2
-            id={slugify(TALKS_HEADING)}
-            className="type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink"
-          >
+          <h2 id={slugify(TALKS_HEADING)} className="type-display text-balance text-display-lg text-ink">
             {TALKS_HEADING}
           </h2>
         </div>

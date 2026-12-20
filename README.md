@@ -406,7 +406,6 @@ SF Pro Display with system font fallbacks. Ultra-light weight (200) throughout. 
 ### Animations
 
 - `animate-fade-in` : Hero entrance (1.2s)
-- `animate-nav-fade-in` : Nav delayed entrance (0.8s, 2s delay)
 - `shimmer` : Background shimmer effect
 - `widget-open` : Chat widget expansion (250ms)
 

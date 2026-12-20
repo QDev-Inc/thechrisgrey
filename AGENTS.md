@@ -221,12 +221,15 @@ gitignored .turbo directory.
   `src/utils/routeManifest.ts` and `src/utils/pageContext.ts` derive from it and
   a drift test (`src/routes.test.ts`) enforces sync. The chat Lambda mirrors this
   via `lambda/chat-stream/validation.mjs` `VALID_PATHS` (drift test guards it).
-- **Typography:** use `src/utils/typography.ts` styles (`typography.heroHeader`,
-  etc.). Never add Google Fonts.
+- **Typography:** use `src/utils/typography.ts` styles (`typography.sectionHeader`,
+  etc.) or the `type-display` utility with a `text-display-*` size from the
+  `@theme` block in `src/index.css`. Never add Google Fonts.
 - **Navigation:** use `<ViewTransitionLink>` for internal links, not `<Link>`
   (except inside error boundaries).
-- **Icons:** Material Icons via CDN (`<span className="material-icons">`); brand
-  logos are inline SVG.
+- **Icons:** `<Icon name="...">` from `src/components/icons/Icon.tsx`, inline SVG
+  from a generated path map (no icon font, no CDN); brand logos are inline SVG.
+- **Colour:** role tokens (`bg-canvas`, `text-ink`, `text-accent`) and bands,
+  never Tailwind's default palette; `src/designSystem.test.ts` enforces it.
 - **Syntax highlighting:** import Shiki through the
   `src/utils/shikiHighlighter.ts` singleton, never `import('shiki')` directly.
 - **3D / WebGL:** mock `AltiMascot`/Three.js in jsdom tests (no WebGL there).

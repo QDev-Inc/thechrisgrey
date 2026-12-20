@@ -47,10 +47,7 @@ const ClaudeChangelog = ({ items = changelog.items, limit = 6 }: ClaudeChangelog
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
             Claude changelog
           </p>
-          <h2
-            id="whats-new-in-claude"
-            className="type-display text-balance text-[clamp(2.5rem,1rem+6.4vw,7.5rem)] text-ink"
-          >
+          <h2 id="whats-new-in-claude" className="type-display text-balance text-display-lg text-ink">
             What's new in Claude?
           </h2>
         </div>

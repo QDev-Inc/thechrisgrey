@@ -26,8 +26,8 @@ const QUESTION_CLASS = 'type-display text-balance text-ink';
 /**
  * One question and its answer as a full-width numbered row: mono counter,
  * display-type question on the left, the answer in reading text on the right,
- * a hairline above. The heading keeps the slug id `QuestionHeading` would give
- * it, so fragment links to a question still resolve.
+ * a hairline above. The heading's id is the slug of the question, so fragment
+ * links to a question still resolve.
  */
 const NumberedQA = ({ index, question, keyword, children }: NumberedQAProps) => (
   <div>
@@ -42,7 +42,7 @@ const NumberedQA = ({ index, question, keyword, children }: NumberedQAProps) => 
           <h2
             {...KEYWORD_TARGET}
             id={slugify(question)}
-            className={`${QUESTION_CLASS} text-[clamp(1.5rem,1.1rem+1.5vw,2.5rem)]`}
+            className={`${QUESTION_CLASS} text-display-2xs`}
             style={{ lineHeight: 0.95 }}
           >
             {question}

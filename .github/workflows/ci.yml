@@ -58,6 +58,13 @@ jobs:
       - name: Dead code analysis (knip)
         run: npx knip --reporter symbols || echo "::warning::Knip found unused code. Run 'npm run knip' locally to review."
 
+      # Blocking. Production mode leaves tests out of the entries (knip.json marks
+      # the shipped entry and project with `!`), so a component that only its own
+      # test imports is reported here as an unused file, as are dependencies the
+      # shipped code no longer uses. Unused exports stay in the warning step above.
+      - name: Unused production files and dependencies (knip --production)
+        run: npx knip --production --include files,dependencies,unlisted,unresolved,binaries --reporter symbols
+
       - name: Duplicate code detection (jscpd)
         run: npx jscpd src lambda scripts
 
