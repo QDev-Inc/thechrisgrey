@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { useLenisInstance, useLenisContext, samePageAnchorTarget } from './useLenis';
 
 // Shared Lenis instance so we can assert teardown wiring. Hoisted so it exists
@@ -46,9 +46,12 @@ describe('useLenisInstance', () => {
     vi.restoreAllMocks();
   });
 
-  it('initializes Lenis when reduced motion is not preferred', () => {
+  it('initializes Lenis, loaded on demand, when reduced motion is not preferred', async () => {
     const { result } = renderHook(() => useLenisInstance());
-    expect(result.current.lenis).not.toBeNull();
+    // Lenis is a dynamic import, so the first render has no instance yet.
+    expect(result.current.lenis).toBeNull();
+    await waitFor(() => expect(result.current.lenis).not.toBeNull());
+    expect(lenisInstance.on).toHaveBeenCalledWith('scroll', expect.any(Function));
   });
 
   it('does not initialize Lenis when prefers-reduced-motion is active', () => {
@@ -85,11 +88,22 @@ describe('useLenisInstance', () => {
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 100, left: 0, behavior: 'instant' });
   });
 
-  it('cleans up on unmount (removes the scroll listener and destroys Lenis)', () => {
-    const { unmount } = renderHook(() => useLenisInstance());
+  it('cleans up on unmount (removes the scroll listener and destroys Lenis)', async () => {
+    const { result, unmount } = renderHook(() => useLenisInstance());
+    await waitFor(() => expect(result.current.lenis).not.toBeNull());
     unmount();
     expect(lenisInstance.off).toHaveBeenCalledWith('scroll', expect.any(Function));
     expect(lenisInstance.destroy).toHaveBeenCalled();
+  });
+
+  it('never constructs Lenis when unmounted before the chunk arrives', async () => {
+    const { unmount } = renderHook(() => useLenisInstance());
+    unmount();
+    // Let the pending dynamic import settle.
+    await import('lenis');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(lenisInstance.on).not.toHaveBeenCalled();
+    expect(lenisInstance.destroy).not.toHaveBeenCalled();
   });
 });
 
@@ -162,17 +176,24 @@ describe('same-page anchor links', () => {
     vi.restoreAllMocks();
   });
 
-  it('scrolls smoothly through Lenis instead of letting the browser jump', () => {
-    renderHook(() => useLenisInstance());
+  /** Mounts the hook and waits for the on-demand Lenis to attach. */
+  const mountWithLenis = async () => {
+    const hook = renderHook(() => useLenisInstance());
+    await waitFor(() => expect(hook.result.current.lenis).not.toBeNull());
+    return hook;
+  };
+
+  it('scrolls smoothly through Lenis instead of letting the browser jump', async () => {
+    await mountWithLenis();
     expect(click(link)).toBe(true);
     expect(lenisInstance.scrollTo).toHaveBeenCalledWith(target);
     expect(target.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it('writes the hash without a new history entry and keeps the router state', () => {
+  it('writes the hash without a new history entry and keeps the router state', async () => {
     const popstate = vi.fn();
     window.addEventListener('popstate', popstate);
-    renderHook(() => useLenisInstance());
+    await mountWithLenis();
     const length = window.history.length;
     click(link);
     expect(window.location.hash).toBe('#boston');
@@ -182,11 +203,19 @@ describe('same-page anchor links', () => {
     window.removeEventListener('popstate', popstate);
   });
 
-  it('moves focus to the target so the next Tab continues from there', () => {
-    renderHook(() => useLenisInstance());
+  it('moves focus to the target so the next Tab continues from there', async () => {
+    await mountWithLenis();
     click(link);
     expect(document.activeElement).toBe(target);
     expect(target.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('jumps instantly before the on-demand Lenis has attached', async () => {
+    const { result } = renderHook(() => useLenisInstance());
+    expect(click(link)).toBe(true);
+    expect(lenisInstance.scrollTo).not.toHaveBeenCalled();
+    expect(target.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+    await waitFor(() => expect(result.current.lenis).not.toBeNull());
   });
 
   it('jumps without animation when motion is reduced (no Lenis), still cancelling the native jump', () => {
@@ -198,9 +227,9 @@ describe('same-page anchor links', () => {
     expect(document.activeElement).toBe(target);
   });
 
-  it('uses the instant jump while Lenis is stopped (an overlay holds the page)', () => {
+  it('uses the instant jump while Lenis is stopped (an overlay holds the page)', async () => {
     lenisInstance.isStopped = true;
-    renderHook(() => useLenisInstance());
+    await mountWithLenis();
     click(link);
     expect(lenisInstance.scrollTo).not.toHaveBeenCalled();
     expect(target.scrollIntoView).toHaveBeenCalled();
@@ -213,14 +242,14 @@ describe('same-page anchor links', () => {
     ['a link into a new window', () => click(addLink('#boston', { target: '_blank' }))],
     ['a download', () => click(addLink('#boston', { download: '' }))],
     ['an unknown fragment', () => click(addLink('#nowhere'))],
-  ])('leaves %s to the browser', (_label, act) => {
-    renderHook(() => useLenisInstance());
+  ])('leaves %s to the browser', async (_label, act) => {
+    await mountWithLenis();
     expect(act()).toBe(false);
     expect(lenisInstance.scrollTo).not.toHaveBeenCalled();
   });
 
-  it('leaves a click another handler already took', () => {
-    renderHook(() => useLenisInstance());
+  it('leaves a click another handler already took', async () => {
+    await mountWithLenis();
     link.addEventListener('click', (event) => event.preventDefault());
     click(link);
     expect(lenisInstance.scrollTo).not.toHaveBeenCalled();

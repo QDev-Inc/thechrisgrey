@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { REDUCED_MOTION_QUERY } from '../utils/motion';
@@ -88,37 +88,51 @@ export function useLenisInstance() {
     const prefersReducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
     if (prefersReducedMotion) return;
 
-    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    // Lenis is loaded on demand rather than with the entry chunk: nothing on
+    // the first paint depends on it (native scrolling works until it attaches,
+    // and same-page anchors fall back to an instant jump), so it stays off the
+    // boot path. GSAP stays a static import because the homepage's own
+    // components already put it there.
+    let cancelled = false;
+    let teardown: (() => void) | undefined;
 
-    const instance = new Lenis({
-      lerp: isTouchDevice ? 0.07 : 0.1,
-      duration: 1.2,
-      orientation: 'vertical',
-      touchMultiplier: isTouchDevice ? 1.5 : 2,
-      smoothWheel: true,
-    });
+    void import('lenis')
+      .then(({ default: LenisClass }) => {
+        if (cancelled) return;
+        const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
-    // Bridge Lenis to GSAP ScrollTrigger: scrub-linked reveals read Lenis's
-    // animated scroll position (not native scroll), and both run off GSAP's single
-    // ticker clock — eliminating the scrub lag/jitter on the homepage's sticky scroll.
-    instance.on('scroll', ScrollTrigger.update);
-    const tick = (time: number) => instance.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    ScrollTrigger.refresh();
+        const instance = new LenisClass({
+          lerp: isTouchDevice ? 0.07 : 0.1,
+          duration: 1.2,
+          orientation: 'vertical',
+          touchMultiplier: isTouchDevice ? 1.5 : 2,
+          smoothWheel: true,
+        });
 
-    // Lenis must be constructed in a browser-only context (window-dependent +
-    // matchMedia check above), so this useEffect IS the construction site.
-    // Exposing the instance via context provider requires it in state, not a
-    // ref. The setState here is the API, not an anti-pattern.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLenis(instance);
+        // Bridge Lenis to GSAP ScrollTrigger: scrub-linked reveals read Lenis's
+        // animated scroll position (not native scroll), and both run off GSAP's
+        // single ticker clock, which removes the scrub lag on the homepage.
+        instance.on('scroll', ScrollTrigger.update);
+        const tick = (time: number) => instance.raf(time * 1000);
+        gsap.ticker.add(tick);
+        gsap.ticker.lagSmoothing(0);
+        ScrollTrigger.refresh();
+
+        teardown = () => {
+          gsap.ticker.remove(tick);
+          instance.off('scroll', ScrollTrigger.update);
+          instance.destroy();
+        };
+        // The instance is exposed through context, so it lives in state.
+        setLenis(instance);
+      })
+      .catch(() => {
+        // A failed chunk load leaves native scrolling, which is a working page.
+      });
 
     return () => {
-      gsap.ticker.remove(tick);
-      instance.off('scroll', ScrollTrigger.update);
-      instance.destroy();
-      // Cleanup runs after unmount; rule doesn't flag setState here.
+      cancelled = true;
+      teardown?.();
       setLenis(null);
     };
   }, []);

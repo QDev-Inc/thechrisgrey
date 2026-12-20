@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   aeoViolations,
   blogListingLinkViolations,
+  isBareShell,
   mainContent,
+  notFoundPageViolations,
   prerenderChunkViolations,
   schemaViolations,
   seoMetaViolations,
@@ -657,5 +659,51 @@ describe('blogListingLinkViolations', () => {
   it('reads the content of the main landmark', () => {
     expect(mainContent(page('<p>x</p>'))).toBe('<p>x</p>');
     expect(mainContent('<div></div>')).toBeNull();
+  });
+});
+
+// --- dist/404.html (the prerendered NotFound page) ---
+
+describe('notFoundPageViolations', () => {
+  const page = ({
+    title = 'Page Not Found | Christian Perez',
+    robots = 'noindex, nofollow',
+    h1 = '<h1 class="type-display">Page Not Found</h1>',
+    root = '<div id="root">',
+  } = {}) =>
+    '<!doctype html><html lang="en"><head>' +
+    (title ? `<title>${title}</title>` : '') +
+    (robots ? `<meta name="robots" content="${robots}">` : '') +
+    `</head><body>${root}<main>${h1}</main></div></body></html>`;
+
+  it('passes the NotFound page with its title, heading and noindex meta', () => {
+    expect(notFoundPageViolations(page())).toEqual([]);
+  });
+
+  it('flags a missing title', () => {
+    expect(notFoundPageViolations(page({ title: null })).join(' ')).toMatch(/<title>/);
+  });
+
+  it('flags a missing or indexable robots meta', () => {
+    expect(notFoundPageViolations(page({ robots: null })).join(' ')).toMatch(/noindex/);
+    expect(notFoundPageViolations(page({ robots: 'index, follow' })).join(' ')).toMatch(/noindex/);
+  });
+
+  it('flags a missing heading', () => {
+    expect(notFoundPageViolations(page({ h1: '' })).join(' ')).toMatch(/<h1>/);
+  });
+
+  it('flags markup marked for hydration', () => {
+    const violations = notFoundPageViolations(
+      page({ root: '<div id="root" data-ssr="hydrate" data-ssr-path="/404">' }),
+    );
+    expect(violations.join(' ')).toMatch(/createRoot/);
+  });
+});
+
+describe('isBareShell', () => {
+  it('recognises the SPA shell, which a degraded crawl leaves as 404.html', () => {
+    expect(isBareShell('<body>\n    <div id="root"></div>\n</body>')).toBe(true);
+    expect(isBareShell('<body><div id="root"><main><h1>Page Not Found</h1></main></div></body>')).toBe(false);
   });
 });

@@ -79,6 +79,7 @@ rebuild in the container automatically.
 | `npm run syncpack`                     | Detect dependency version drift across workspaces                             |
 | `npm run check:dep-age`                | Check dependency updates meet minimum release age                             |
 | `npm run check:feature-flags`          | Detect dead or orphaned feature flags                                         |
+| `npm run check:route-js`               | Budget-check each prerendered page's boot JavaScript (after a build)          |
 | `npm run deploy:personal -- --dry-run` | Package every Lambda and validate the personal-account stack without writes   |
 | `npm run deploy:personal`              | Deploy all Lambda artifacts and the application stack to the personal account |
 | `npm run deploy:frontend:personal`     | Amplify deploy; blocked while AWS denies the account Amplify (see Deployment) |
@@ -95,7 +96,7 @@ rebuild in the container automatically.
 ```
 validate-env -> generate-podcast-episodes -> generate-claude-changelog -> lint -> tsc -> vite build
   -> generate-og-images -> prerender -> validate-prerender-seo
-  -> generate-sitemap -> generate-rss
+  -> generate-sitemap -> generate-llms -> generate-rss
 ```
 
 Any step failing fails the build. `tsc` runs in `--noEmit` type-check mode and
@@ -113,7 +114,12 @@ bundle:size` (`scripts/track-bundle-size.mjs`) computes gzip/raw size for every
 emitted chunk and checks the named code-split groups + JS/CSS totals against
 `bundle-size-budgets.json`, failing on regressions. The same `build-performance`
 CI job runs it against the freshly built dist output, reports gzip-size deltas
-vs the previous run, and uploads a `bundle-size-report` artifact. For an interactive
+vs the previous run, and uploads a `bundle-size-report` artifact. `totalFontKB`
+in the same file budgets the WOFF2 files (all preloaded on every page). Per page,
+`npm run check:route-js` (`scripts/check-route-js-budget.mjs`, a CI step after
+the build) adds up the entry script and every modulepreload in each prerendered
+HTML file and checks the sum against that file's `routeJs` budgets, which catches
+a page that starts preloading a chunk it does not need. For an interactive
 treemap, run `npm run build:analyze`.
 
 Lambda deployment package sizes are measured and budgeted by `npm run

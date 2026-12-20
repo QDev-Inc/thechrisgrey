@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import LenisProvider from './LenisProvider';
 import { useLenisContext } from '../hooks/useLenis';
 
@@ -31,7 +31,7 @@ describe('LenisProvider', () => {
     expect(screen.getByText('Child content')).toBeInTheDocument();
   });
 
-  it('provides lenis instance via context', () => {
+  it('provides lenis instance via context', async () => {
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
 
     render(
@@ -39,7 +39,8 @@ describe('LenisProvider', () => {
         <TestConsumer />
       </LenisProvider>,
     );
-    expect(screen.getByTestId('status').textContent).toBe('active');
+    // Lenis is loaded on demand, so it attaches after the first render.
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('active'));
 
     vi.restoreAllMocks();
   });

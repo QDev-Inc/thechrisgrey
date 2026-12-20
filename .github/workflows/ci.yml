@@ -13,6 +13,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          # Full history, as the deploy has it: the sitemap dates each static
+          # page by its last commit, which a shallow clone cannot see.
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -149,6 +153,15 @@ jobs:
           VITE_POSTHOG_KEY: phc_ci_placeholder
           VITE_POSTHOG_HOST: https://us.i.posthog.com
           VITE_BLUEPRINT_ENABLED: 'false'
+
+      # Adds up, for each prerendered page, the entry script and every
+      # modulepreload its HTML carries, and fails when a page boots more
+      # JavaScript than its routeJs budget in bundle-size-budgets.json. The
+      # per-chunk budgets cannot see a page that starts preloading a chunk it
+      # does not need. Runs on the production build, before the development
+      # rebuild below replaces dist/.
+      - name: Check boot JavaScript per route
+        run: npm run check:route-js -- --summary
 
       # Opens every hydratable prerendered page in headless Chrome under several
       # visitor profiles and fails if React throws the server markup away.

@@ -1,9 +1,8 @@
 import ReactDOM from 'react-dom/client';
 import AppTree from './AppTree.tsx';
-import { matchPath } from 'react-router-dom';
 import { isPrerender } from './utils/prerender';
 import { preloadPage } from './utils/lazyPage';
-import { ROUTES } from './routes';
+import { pageImporterForPath } from './routes';
 import { continueBootAnimations } from './utils/continueBootAnimations';
 import './index.css';
 import { initWebVitals } from './utils/webVitals';
@@ -23,8 +22,8 @@ initWebVitals();
 // markup: #root carries data-ssr="hydrate" and data-ssr-path, the route it was
 // rendered for. Hydrating keeps those nodes, so the page a visitor already sees
 // is adopted instead of drawn a second time. Everything else (a client snapshot
-// kept for a data-driven route, the bare SPA shell, 404.html, the crawl's own
-// page) renders from scratch. A mismatch is not fatal: React reports it
+// kept for a data-driven route, the bare SPA shell, the prerendered 404 in
+// 404.html, the crawl's own page) renders from scratch. A mismatch is not fatal: React reports it
 // (reportError: the console and Sentry) and renders that part on the client.
 
 /** Query parameters that never change what a page renders. */
@@ -64,13 +63,13 @@ async function mount(container: HTMLElement) {
   // Load the page's chunk first so React renders it in one pass (see lazyPage).
   // Hydration needs that, and so does a fresh render: a page that suspends on
   // its first render commits the Suspense fallback, which would replace a
-  // prerendered client snapshot (a blog post, a /blog?series= visit) with the
-  // full-page spinner until the chunk arrives. The markup stays on screen while
-  // the chunk loads.
-  const route = ROUTES.find((r) => matchPath(r.path, window.location.pathname));
-  if (route) {
+  // prerendered client snapshot (a blog post, a /blog?series= visit, the
+  // prerendered 404 a dead link is served) with the full-page spinner until the
+  // chunk arrives. The markup stays on screen while the chunk loads.
+  const importer = pageImporterForPath(window.location.pathname);
+  if (importer) {
     try {
-      await preloadPage(route.importer);
+      await preloadPage(importer);
     } catch {
       // A failed chunk fetch surfaces through React.lazy and the error boundary.
     }

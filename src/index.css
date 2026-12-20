@@ -1,12 +1,23 @@
 @import 'tailwindcss';
 
+/*
+  Archivo, cut to the widths the site sets (62% to 100%) from fontsource's
+  latin file, which runs to 125%. Nothing asks for a width above 100%, and the
+  cut is 30% smaller (63 KB against 90 KB). Every glyph keeps its advance and
+  the ascent and descent the fallback faces below are matched to. Regenerate it
+  when @fontsource-variable/archivo changes (fonttools 4.69):
+    fonttools varLib.instancer \
+      node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2 \
+      wdth=62:100 -o src/fonts/archivo-latin-wdth62-100-normal.woff2
+  src/fonts/archivoInstance.test.ts holds the file to these axes and metrics.
+*/
 @font-face {
   font-family: 'Archivo Variable';
   font-style: normal;
   font-weight: 100 900;
-  font-stretch: 62% 125%;
+  font-stretch: 62% 100%;
   font-display: swap;
-  src: url('@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2') format('woff2');
+  src: url('./fonts/archivo-latin-wdth62-100-normal.woff2') format('woff2');
 }
 
 @font-face {

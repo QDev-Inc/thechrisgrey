@@ -6,6 +6,8 @@ import { SEO } from '../components/SEO';
 import Icon from '../components/icons/Icon';
 import { typography } from '../utils/typography';
 import { isMotionDisabled } from '../utils/motion';
+import { isPrerender } from '../utils/prerender';
+import { useHydrated } from '../hooks/useHydrated';
 
 const CTA_BASE =
   'label-mono inline-flex min-h-[48px] items-center justify-between gap-6 border px-5 transition-colors duration-300 active:scale-[0.98] touch-manipulation';
@@ -25,9 +27,16 @@ const number = (index: number) => String(index + 1).padStart(2, '0');
  * sheet, the message set over them in white. For visitors with a mouse the
  * numerals drift a little against the pointer (GSAP `quickTo`); with reduced
  * motion, on touch, and in the prerender they simply sit still.
+ *
+ * The build prerenders this page into dist/404.html, which the host serves for
+ * every dead link, so the markup must not name the path it was rendered at
+ * (the crawl's own). The dead link's path is added by the visitor's first
+ * client render: useHydrated is false in a server render and true in a client
+ * one, and the crawl's client render leaves it out too.
  */
 const NotFound = () => {
   const { pathname } = useLocation();
+  const showPath = useHydrated() && !isPrerender();
   const posterRef = useRef<HTMLElement>(null);
   const numeralRef = useRef<HTMLSpanElement>(null);
 
@@ -83,7 +92,7 @@ const NotFound = () => {
         <p className="label-mono mb-5 flex max-w-full items-center gap-3 text-ink md:mb-7">
           <span aria-hidden="true" className="h-px w-8 shrink-0 bg-ink" />
           <span aria-hidden="true">Error</span>
-          <span className="truncate normal-case tracking-[0.04em]">{pathname}</span>
+          <span className="truncate normal-case tracking-[0.04em]">{showPath ? pathname : null}</span>
         </p>
 
         {/* Message */}

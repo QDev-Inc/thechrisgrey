@@ -23,9 +23,9 @@
  * the sitemap.
  */
 import { createServer } from 'http';
-import { createReadStream, readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from 'fs';
+import { createReadStream, readFileSync, existsSync, mkdirSync, writeFileSync, statSync, realpathSync } from 'fs';
 import { resolve, dirname, join, extname, sep } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { STATIC_ROUTES, BLOG_SLUGS_QUERY } from './generate-sitemap.js';
 import { createBuildClient } from './lib/sanity-build-client.js';
 
@@ -393,6 +393,51 @@ function embedPostData({ route }) {
   return { embedded: true, bytes: data.json.length };
 }
 
+// --- The 404 page ------------------------------------------------------------
+//
+// Cloudflare Pages serves dist/404.html, with an HTTP 404, for every path that
+// has no file. As the bare shell it showed a dead link a blank page and a
+// spinner until the app's JavaScript arrived. So the crawl renders the NotFound
+// page too, at NOT_FOUND_SENTINEL (a path no route matches), and saves its
+// client snapshot: the poster, its <title> and its noindex robots meta.
+//
+// The snapshot is not marked data-ssr="hydrate" (only swapInStaticMarkup marks
+// markup), so a visitor's browser boots it with createRoot, never hydration:
+// the markup was rendered at the sentinel, not at the visitor's path, and
+// NotFound names the path it is shown at. NotFound leaves that path out of the
+// crawl's render, src/routes.ts pageImporterForPath sends main.tsx to preload
+// the NotFound chunk for an unmatched path, and React's first commit draws the
+// page over its own snapshot, now with the dead link's path.
+export const NOT_FOUND_SENTINEL = '/404';
+
+async function prerenderNotFound(browser, base) {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(30000);
+    await page.goto(`${base}${NOT_FOUND_SENTINEL}?prerender=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction('window.__PRERENDER_READY__ === true', { timeout: 15000 });
+    const html = await page.content();
+    const problem = notFoundSnapshotProblem(html);
+    if (problem) throw new Error(problem);
+    writeFileSync(join(DIST, '404.html'), html, 'utf-8');
+    console.log(`  [prerender] ok (404) ${NOT_FOUND_SENTINEL} -> dist/404.html`);
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * Why a 404 snapshot must not ship, or null when it may: it needs the page's
+ * heading and noindex meta, and markup a visitor's browser will not try to
+ * hydrate.
+ */
+export function notFoundSnapshotProblem(html) {
+  if (!NOINDEX_ROBOTS_META.test(html)) return 'the snapshot has no robots noindex meta';
+  if (!/<h1[\s>]/i.test(html)) return 'the snapshot has no <h1>';
+  if (/<div id="root"[^>]*\bdata-ssr=/.test(html)) return 'the snapshot is marked for hydration';
+  return null;
+}
+
 // Share of the client render's main-content words the static render may lack
 // before the route keeps its client snapshot (see swapInStaticMarkup). Room for
 // a responsive variant that words a label differently, not for missing content.
@@ -436,9 +481,9 @@ async function crawl() {
   // metadata, so the shell MUST be captured up front and served from memory —
   // otherwise every route crawled after '/' inherits Home's <title>/canonical/og.
   const shellHtml = readFileSync(join(DIST, 'index.html'), 'utf-8');
-  // Cloudflare Pages answers every unknown path with 404.html. It must be the
-  // bare shell: written after the loop it would be Home's markup, which a
-  // visitor to a dead link would see until the app drew the NotFound page.
+  // Cloudflare Pages answers every unknown path with 404.html. Start it as the
+  // bare shell, never a copy of dist/index.html (Home's markup once '/' is
+  // written); prerenderNotFound() below replaces it with the NotFound page.
   writeFileSync(join(DIST, '404.html'), shellHtml, 'utf-8');
 
   const { server, port } = await startServer(shellHtml);
@@ -515,6 +560,15 @@ async function crawl() {
         console.warn(`  [prerender] WARN skipped ${route}: ${routeErr && routeErr.message}`);
       }
     }
+    try {
+      await prerenderNotFound(browser, base);
+    } catch (notFoundErr) {
+      console.warn(
+        `  [prerender] WARN dist/404.html stays the bare shell (a dead link shows the spinner first): ${
+          notFoundErr && notFoundErr.message
+        }`,
+      );
+    }
   } finally {
     await browser.close();
     server.close();
@@ -566,4 +620,6 @@ async function main() {
   process.exit(0);
 }
 
-main();
+// Crawl only when run as a script, so the test suite can import the helpers.
+const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+if (invokedDirectly) main();

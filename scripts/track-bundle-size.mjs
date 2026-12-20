@@ -17,6 +17,13 @@
  * without its meshopt/WebP compression would double the per-page transfer with
  * every budget still green. Each entry is `{ path (relative to dist/), maxBytes }`.
  *
+ * `totalFontKB` budgets every WOFF2 under dist/assets on raw bytes. All of them
+ * are preloaded on every page, so a font that grows (or a second subset that
+ * starts shipping) costs every first visit.
+ *
+ * Per-route boot JavaScript is a separate check, scripts/check-route-js-budget.mjs,
+ * which reads the `routeJs` block of the same file.
+ *
  * Usage:
  *   node scripts/track-bundle-size.mjs                      # measure + budget check
  *   node scripts/track-bundle-size.mjs --output report.json # also write report
@@ -91,11 +98,19 @@ function measure() {
     }
   }
 
+  // Webfonts are WOFF2, already Brotli-compressed, so they are budgeted on raw
+  // bytes. All of them are preloaded on every page (vite-plugins/preload-fonts.ts),
+  // so their total is part of every first visit.
+  const fontFiles = readdirSync(DIST_ASSETS)
+    .filter((f) => f.endsWith('.woff2'))
+    .map((name) => ({ name, rawBytes: statSync(join(DIST_ASSETS, name)).size }));
+
   return {
     generatedAt: new Date().toISOString(),
     fileCount: perFile.length,
     totalJs: { rawBytes: totalJsRaw, gzipBytes: totalJsGzip },
     totalCss: { rawBytes: totalCssRaw, gzipBytes: totalCssGzip },
+    totalFonts: { rawBytes: fontFiles.reduce((sum, f) => sum + f.rawBytes, 0), files: fontFiles },
     files: perFile,
   };
 }
@@ -155,6 +170,11 @@ function deltaCell(currentBytes, previousBytes) {
   return `${sign}${formatKB(Math.abs(delta))} (${delta > 0 ? '+' : ''}${pct}%)`;
 }
 
+/** Whether the WOFF2 total is over its raw-byte budget (`totalFontKB`), when one is set. */
+function fontsOverBudget(report, budgets) {
+  return typeof budgets?.totalFontKB === 'number' && report.totalFonts.rawBytes > budgets.totalFontKB * 1024;
+}
+
 function generateMarkdown(report, chunks, budgets, previous) {
   const lines = [];
   const prevTotals = previous
@@ -168,11 +188,18 @@ function generateMarkdown(report, chunks, budgets, previous) {
     `**Total JS:** ${formatKB(report.totalJs.gzipBytes)} gzip (${formatKB(report.totalJs.rawBytes)} raw) across ${report.fileCount} files`,
   );
   lines.push(`**Total CSS:** ${formatKB(report.totalCss.gzipBytes)} gzip (${formatKB(report.totalCss.rawBytes)} raw)`);
+  lines.push(
+    `**Total fonts:** ${formatKB(report.totalFonts.rawBytes)} WOFF2 across ${report.totalFonts.files.length} files (${report.totalFonts.files.map((f) => `${f.name} ${formatKB(f.rawBytes)}`).join(', ') || 'none'})`,
+  );
   if (budgets) {
     const jsOver = report.totalJs.gzipBytes > budgets.totalJsGzipKB * 1024;
     const cssOver = report.totalCss.gzipBytes > budgets.totalCssGzipKB * 1024;
+    const fontCell =
+      typeof budgets.totalFontKB === 'number'
+        ? ` | Fonts ${budgets.totalFontKB} KB :${fontsOverBudget(report, budgets) ? 'x' : 'white_check_mark'}:`
+        : '';
     lines.push(
-      `**Budgets:** JS ${budgets.totalJsGzipKB} KB :${jsOver ? 'x' : 'white_check_mark'}: | CSS ${budgets.totalCssGzipKB} KB :${cssOver ? 'x' : 'white_check_mark'}:`,
+      `**Budgets:** JS ${budgets.totalJsGzipKB} KB :${jsOver ? 'x' : 'white_check_mark'}: | CSS ${budgets.totalCssGzipKB} KB :${cssOver ? 'x' : 'white_check_mark'}:${fontCell}`,
     );
   }
   lines.push('');
@@ -261,6 +288,7 @@ if (overBudgetAssets.length > 0) problems.push(`${overBudgetAssets.length} asset
 if (missingAssets.length > 0) problems.push(`${missingAssets.length} budgeted asset(s) missing from dist`);
 if (budgets && report.totalJs.gzipBytes > budgets.totalJsGzipKB * 1024) problems.push('total JS over budget');
 if (budgets && report.totalCss.gzipBytes > budgets.totalCssGzipKB * 1024) problems.push('total CSS over budget');
+if (fontsOverBudget(report, budgets)) problems.push('total fonts over budget');
 
 if (problems.length > 0) {
   console.error(`\nBundle size problems: ${problems.join(', ')}.`);

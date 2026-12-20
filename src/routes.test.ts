@@ -11,6 +11,8 @@ import {
   navigationBadgeForPath,
   preconnectsForPath,
   heroToneForPath,
+  pageImporterForPath,
+  NOT_FOUND_ROUTE,
   isFullscreenPath,
   CHAPTERS,
   chapterAfter,
@@ -349,6 +351,23 @@ describe('preconnectsForPath — per-route preconnect resolution (VAL-PERF-008)'
     for (const origin of dead) {
       expect(preconnectsForPath('/'), `Home must not preconnect to dead origin ${origin}`).not.toContain(origin);
     }
+  });
+});
+
+describe('pageImporterForPath — the page main.tsx preloads before the first render', () => {
+  it('needs none for Home, which ships in the entry', () => {
+    expect(pageImporterForPath('/')).toBeNull();
+  });
+
+  it("is the route's own importer, matched the way <Routes> matches", () => {
+    expect(pageImporterForPath('/about')).toBe(ROUTES_BY_PATH.get('/about')!.importer);
+    expect(pageImporterForPath('/ABOUT/')).toBe(ROUTES_BY_PATH.get('/about')!.importer);
+    expect(pageImporterForPath('/blog/some-post')).toBe(ROUTES_BY_PATH.get('/blog/:slug')!.importer);
+  });
+
+  it('is the 404 page for a path no route matches, so a dead link never renders the spinner first', () => {
+    expect(pageImporterForPath('/this-does-not-exist')).toBe(NOT_FOUND_ROUTE.importer);
+    expect(pageImporterForPath('/blog/a/b')).toBe(NOT_FOUND_ROUTE.importer);
   });
 });
 
