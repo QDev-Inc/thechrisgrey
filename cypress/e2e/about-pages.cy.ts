@@ -223,9 +223,8 @@ describe('Cross-Page Navigation from About Dropdown', () => {
     cy.get('[role="menu"]').contains('Altivum Inc').click();
     cy.url().should('include', '/altivum');
 
-    // Navigate to Podcast from dropdown
-    cy.get('button[aria-label="About menu"]').click();
-    cy.get('[role="menu"]').contains('The Vector Podcast').click();
+    // Podcast is a top-level navigation entry, not an About sub-page
+    cy.get('nav').first().contains('a', 'Podcast').click();
     cy.url().should('include', '/podcast');
 
     // Navigate to BTA from dropdown
