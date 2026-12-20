@@ -37,7 +37,7 @@ describe('HomeHero', () => {
     const { container } = renderHero();
 
     expect(screen.getByRole('heading', { level: 1, name: /christian perez/i })).toBeInTheDocument();
-    expect(screen.getAllByText(/founder.*operator.*builder/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/founder · green beret · builder/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
     expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
     expect(screen.getByRole('img', { name: 'Christian Perez' })).toHaveAttribute(

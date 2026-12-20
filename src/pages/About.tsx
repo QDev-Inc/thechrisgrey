@@ -63,7 +63,7 @@ const About = () => {
 
       <PageHero
         breadcrumbs={breadcrumbs}
-        eyebrow="Founder · Operator · Builder"
+        eyebrow="Founder · Green Beret · Builder"
         titlePrefix="About"
         title="Christian Perez"
         summary={AEO_SUMMARIES['/about']}
