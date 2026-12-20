@@ -571,8 +571,8 @@
 
 /* In-page anchors: the line every fragment target lands on, 0.75rem below the
    fixed nav's bottom edge at every breakpoint. The browser's own jump (reduced
-   motion, a URL opened with a hash, scrollIntoView, focus) and Lenis's smooth
-   anchor scroll (useLenis.ts) both read it. Lenis and the browser also add a
+   motion, scrollIntoView, focus), Lenis's smooth anchor scroll (useLenis.ts)
+   and ScrollToTop's landing of a URL opened with a hash all read it. Lenis and the browser also add a
    target's scroll-margin-top, so targets carry none, except SectionHeading's
    heading, whose margin is exactly its eyebrow row: the eyebrow, not the
    heading below it, lands on the line. */

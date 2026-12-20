@@ -20,7 +20,8 @@ export function useLenisContext() {
   return useContext(LenisContext);
 }
 
-const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
+/** Elements that take focus without a tabindex of their own. */
+export const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
 
 /**
  * The element a click on `anchor` scrolls to on the current page, or null when

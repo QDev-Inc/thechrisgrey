@@ -1,21 +1,49 @@
 import { useLayoutEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
-import { useLenisContext } from '../hooks/useLenis';
+import { FOCUSABLE, useLenisContext } from '../hooks/useLenis';
 
 const positions = new Map<string, number>();
 
+/** The element a URL fragment names on the current page, or null. */
+function fragmentTarget(hash: string): HTMLElement | null {
+  if (hash.length < 2) return null;
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sets the scroll position for each location: back and forward restore the
+ * position the visitor left that entry at; otherwise a URL with a fragment
+ * lands its target on the page's anchor line (`scroll-padding-top` in
+ * src/index.css, which `scrollIntoView` and Lenis's `scrollTo(element)` both
+ * honour), the same place an in-page link lands it; anything else starts at
+ * the top. That covers a shared or reloaded `/about#boston` (the first load is
+ * a POP with no remembered position) and a link to another page's fragment.
+ */
 const ScrollToTop = () => {
-  const { pathname, key } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const navigationType = useNavigationType();
   const { lenis } = useLenisContext();
 
   useLayoutEffect(() => {
-    const top = navigationType === 'POP' ? positions.get(key) || 0 : 0;
+    const remembered = navigationType === 'POP' ? positions.get(key) : undefined;
     const restore = () => {
+      const target = remembered === undefined ? fragmentTarget(hash) : null;
+      if (target) {
+        if (lenis) lenis.scrollTo(target, { immediate: true });
+        else target.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return target;
+      }
+      const top = remembered ?? 0;
       if (lenis) lenis.scrollTo(top, { immediate: true });
       else window.scrollTo({ top, left: 0, behavior: 'instant' });
+      return null;
     };
-    restore();
+    const landed = restore();
+    // Once more after layout settles (the page may still be committing).
     const frame = requestAnimationFrame(restore);
     const remember = () => {
       positions.set(key, window.scrollY);
@@ -23,15 +51,19 @@ const ScrollToTop = () => {
     };
     window.addEventListener('scroll', remember, { passive: true });
     if (navigationType === 'PUSH') {
-      const main = document.querySelector('main');
-      main?.setAttribute('tabindex', '-1');
-      main?.focus({ preventScroll: true });
+      // Keyboard users continue from the new page, or from the fragment's
+      // target, as a native fragment navigation would leave them.
+      const focusTarget = landed ?? document.querySelector('main');
+      if (focusTarget && !focusTarget.matches(FOCUSABLE)) {
+        focusTarget.setAttribute('tabindex', '-1');
+      }
+      focusTarget?.focus({ preventScroll: true });
     }
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', remember);
     };
-  }, [pathname, key, navigationType, lenis]);
+  }, [pathname, hash, key, navigationType, lenis]);
 
   return null;
 };
