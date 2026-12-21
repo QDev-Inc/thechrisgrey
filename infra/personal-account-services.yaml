@@ -329,6 +329,12 @@ Resources:
                 Action: dynamodb:UpdateItem
                 Resource:
                   - Fn::ImportValue: thechrisgrey-foundation-RateLimitTableArn
+              # /confirm reads, claims and settles messages an AI agent sent
+              # (MCP send_contact_message) after their sender confirms.
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource:
+                  - Fn::ImportValue: thechrisgrey-foundation-NewsletterConfirmationTableArn
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !If
@@ -587,6 +593,8 @@ Resources:
           RESEND_API_KEY_SECRET_ARN: !Ref ResendSecretArn
           RESEND_FROM_EMAIL: !Ref ResendFromEmail
           CONTACT_RECIPIENT_EMAIL: !Ref ContactRecipientEmail
+          CONTACT_CONFIRMATION_TABLE:
+            Fn::ImportValue: thechrisgrey-foundation-NewsletterConfirmationTableName
 
   NewsletterSubscriptionFunction:
     Type: AWS::Lambda::Function

@@ -29,6 +29,7 @@
     "./emailAddress": "./emailAddress.mjs",
     "./resend": "./resend.mjs",
     "./contactMessage": "./contactMessage.mjs",
+    "./contactConfirmation": "./contactConfirmation.mjs",
     "./newsletterConfirmation": "./newsletterConfirmation.mjs"
   },
   "dependencies": {
