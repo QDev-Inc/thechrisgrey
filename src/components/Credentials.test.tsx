@@ -34,7 +34,10 @@ describe('Credentials section', () => {
 
   it('renders the Veteran Business of the Month reference as a link', () => {
     render(<Credentials />);
-    const link = screen.getByRole('link', { name: /veteran business of the month — open reference/i });
+    // The title is the link, inside its heading, named by the credential alone.
+    const link = screen.getByRole('link', { name: 'Veteran Business of the Month' });
+    expect(link.closest('h3')).toHaveTextContent('Veteran Business of the Month');
+    expect(link).toHaveClass('stretched-link');
     expect(link).toHaveAttribute('href');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');

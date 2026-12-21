@@ -121,7 +121,9 @@ const ChatContent = () => {
             <Breadcrumbs items={breadcrumbs} className="mb-1" />
             <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
               <h1 className="type-display text-[clamp(2.75rem,2rem+3.2vw,4.75rem)] text-ink">
-                Alti<sup className="ml-1 align-super text-[0.22em] tracking-normal text-accent">TM</sup>
+                {/* The trademark sign itself (U+2122), not the letters TM in a
+                    <sup>: extraction reads "Alti™", never "AltiTM". */}
+                Alti<span className="ml-[0.06em] align-top text-[0.42em] tracking-normal text-accent">™</span>
               </h1>
               <p className="max-w-[26em] text-muted md:pb-1" style={typography.smallText}>
                 Ask me anything about Christian, his work, the podcast, or his book.

@@ -109,13 +109,12 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
 
           <div className="flex shrink-0 items-center gap-6">
             {/* Duration */}
-            <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>
-
-            {/* Date */}
+            <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>{' '}
+            {/* Date. The space before it is not drawn (a flex row drops it), but
+                extraction keeps it: "40:12 February 20, 2026", not "40:12February". */}
             <span className={`label-mono hidden text-muted md:block ${ON_FLOOD}`}>
               {formatDate(episode.publishedAt)}
             </span>
-
             {/* Expand icon */}
             <Icon
               name="add"
