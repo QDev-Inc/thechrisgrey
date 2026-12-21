@@ -84,42 +84,26 @@ describe('scroll-driven primitives', () => {
   });
 
   describe('Reveal', () => {
-    const renderReveal = () =>
+    it('renders its rows in their final state, with no hiding style in the markup', () => {
       render(
-        <Reveal as="ol" className="grid" stagger={0.2}>
+        <Reveal as="ol" className="grid">
           <li data-reveal>One</li>
           <li data-reveal>Two</li>
         </Reveal>,
       );
-
-    it('renders its rows in their final state, with no hiding style in the markup', () => {
-      renderReveal();
       const list = screen.getByRole('list');
       expect(list.tagName).toBe('OL');
       expect(list).toHaveClass('grid');
       for (const item of screen.getAllByRole('listitem')) expect(item.getAttribute('style')).toBeNull();
     });
 
-    it('plays the rise once, when the block scrolls into view', () => {
-      renderReveal();
-      expect(gsap.from).toHaveBeenCalledTimes(1);
-      const [, vars] = vi.mocked(gsap.from).mock.calls[0];
-      expect(vars).toMatchObject({ y: 36, autoAlpha: 0, stagger: 0.2 });
-      expect(vars?.scrollTrigger).toMatchObject({ trigger: screen.getByRole('list'), once: true });
-    });
-
-    it('does nothing under reduced motion', () => {
-      setReducedMotion(true);
-      renderReveal();
+    it('runs no GSAP tween: the rows are a CSS reveal (scrollReveal.test.tsx)', () => {
+      render(
+        <Reveal>
+          <p data-reveal>One</p>
+        </Reveal>,
+      );
       expect(gsap.from).not.toHaveBeenCalled();
-    });
-
-    it('reverts its tween on unmount, restoring the rows', () => {
-      const revert = watchContextRevert();
-      const { unmount } = renderReveal();
-      expect(revert).not.toHaveBeenCalled();
-      unmount();
-      expect(revert).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -255,12 +239,12 @@ describe('scroll-driven primitives', () => {
     });
 
     it('leaves the entrance to a Reveal around it', () => {
-      render(
+      const { container } = render(
         <Reveal>
           <RuleDraw />
         </Reveal>,
       );
-      expect(observed).toEqual([]);
+      expect(observed).not.toContain(container.querySelector('[data-rule-draw]'));
     });
 
     it('never arms under reduced motion', () => {

@@ -2,8 +2,9 @@ import { createContext, useContext, useEffect, type RefObject } from 'react';
 import { isMotionDisabled } from '../../utils/motion';
 
 /**
- * One-time scroll reveals built into the page primitives: PhotoFrame's wipe
- * and RuleDraw's hairline (which SectionHeading draws beside its eyebrow).
+ * One-time scroll reveals built into the page primitives: PhotoFrame's wipe,
+ * RuleDraw's hairline (which SectionHeading draws beside its eyebrow) and
+ * Reveal's rows (useScrollRevealTargets).
  *
  * The markup is always the final state. After mount, an element that starts
  * below the viewport is marked `data-enter="armed"`, which the "Scroll reveals
@@ -91,6 +92,22 @@ function observe(element: Element) {
   observer.observe(element);
 }
 
+function forget(element: HTMLElement) {
+  release(element);
+  element.removeAttribute('data-enter');
+  element.style.removeProperty('--enter-order');
+}
+
+/**
+ * Whether anything may be armed now. Without html.motion-ok (the prerender
+ * crawl, or theme-init.js not run) the CSS would never play the reveal, so
+ * arming would only hide the element.
+ */
+const canArm = () =>
+  !isMotionDisabled() &&
+  typeof IntersectionObserver !== 'undefined' &&
+  document.documentElement.classList.contains('motion-ok');
+
 /**
  * Gives the element behind `ref` a one-time scroll reveal (see the module
  * comment). Its CSS selects on `data-enter`; the hook only sets that attribute,
@@ -100,18 +117,33 @@ function observe(element: Element) {
 export function useScrollReveal(ref: RefObject<HTMLElement | null>, enabled = true): void {
   useEffect(() => {
     const element = ref.current;
-    if (!element || !enabled || isMotionDisabled() || typeof IntersectionObserver === 'undefined') return;
-    // Without html.motion-ok (the prerender crawl, or theme-init.js not run) the
-    // CSS would never play the reveal, so arming would only hide the element.
-    if (!document.documentElement.classList.contains('motion-ok')) return;
+    if (!element || !enabled || !canArm()) return;
 
     observe(element);
-    return () => {
-      release(element);
-      element.removeAttribute('data-enter');
-      element.style.removeProperty('--enter-order');
-    };
+    return () => forget(element);
   }, [ref, enabled]);
+}
+
+/**
+ * useScrollReveal for several elements inside the one behind `ref`: each
+ * element `select` returns gets its own reveal, armed only if it starts below
+ * the viewport, so a list assembles row by row as it is scrolled to and rows
+ * that cross the line together are staggered. `select` runs once, after
+ * mount, and must be a stable function (declare it at module level).
+ */
+export function useScrollRevealTargets(
+  ref: RefObject<HTMLElement | null>,
+  select: (root: HTMLElement) => HTMLElement[],
+  enabled = true,
+): void {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || !enabled || !canArm()) return;
+
+    const targets = select(root);
+    targets.forEach(observe);
+    return () => targets.forEach(forget);
+  }, [ref, select, enabled]);
 }
 
 /**

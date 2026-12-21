@@ -8,6 +8,7 @@ import { getSessionToken } from '../../utils/sessionToken';
 import { PipelineNode } from './PipelineNode';
 import { PipelineEdge } from './PipelineEdge';
 import { PipelineList } from './PipelineList';
+import { PipelineText } from './PipelineText';
 import { useHydrated } from '../../hooks/useHydrated';
 import { NodeDetailPanel } from './NodeDetailPanel';
 import { TraceInput } from './TraceInput';
@@ -446,6 +447,9 @@ export function ArchitectureXRay() {
             />
           </div>
         )}
+
+        {/* Every stage's details, readable without a click. */}
+        <PipelineText />
 
         {/* Trace input */}
         <TraceInput onTrace={handleTrace} disabled={traceState === 'tracing'} />

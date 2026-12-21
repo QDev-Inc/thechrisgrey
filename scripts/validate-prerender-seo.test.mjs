@@ -2,10 +2,13 @@ import { describe, it, expect } from 'vitest';
 import {
   aeoViolations,
   blogListingLinkViolations,
+  diagramTextViolations,
+  episodeRowId,
   isBareShell,
   mainContent,
   notFoundPageViolations,
   notFoundShipViolations,
+  podcastEpisodeViolations,
   prerenderChunkViolations,
   schemaImageFileViolations,
   schemaViolations,
@@ -692,6 +695,83 @@ describe('blogListingLinkViolations', () => {
   it('reads the content of the main landmark', () => {
     expect(mainContent(page('<p>x</p>'))).toBe('<p>x</p>');
     expect(mainContent('<div></div>')).toBeNull();
+  });
+});
+
+describe('podcastEpisodeViolations', () => {
+  const page = (main) =>
+    `<!doctype html><html><head></head><body><div id="root"><main id="main-content">${main}</main></div></body></html>`;
+  const episode = (n, overrides = {}) => ({
+    title: `Episode ${n} & "friends"`,
+    description: `What we talked about in episode ${n}, with Brittinie's notes.`,
+    episodeNumber: n,
+    seasonNumber: 1,
+    links: { youtube: `https://www.youtube.com/watch?v=v${n}&t=1` },
+    ...overrides,
+  });
+  // As React renders it: the panel closed (hidden), entities escaped.
+  const row = (n, { panel = true } = {}) =>
+    `<article id="episode-${n}" data-row-reveal="true"><div class="group relative"><h3 id="episode-${n}-title">Episode ${n} &amp; &quot;friends&quot;</h3><button aria-controls="episode-${n}-panel"></button></div>` +
+    (panel
+      ? `<div id="episode-${n}-panel" hidden=""><p>What we talked about in episode ${n}, with Brittinie&#x27;s notes.</p><a href="https://www.youtube.com/watch?v=v${n}&amp;t=1">YouTube</a></div>`
+      : '') +
+    '</article>';
+
+  it('passes when every episode has its row, title, notes and YouTube link', () => {
+    expect(podcastEpisodeViolations(page(row(2) + row(1)), [episode(2), episode(1)])).toEqual([]);
+  });
+
+  it('flags an episode whose row is not in the markup (a list sliced behind a button)', () => {
+    expect(podcastEpisodeViolations(page(row(2)), [episode(2), episode(1)])).toEqual([
+      'episode 1 has no row (<article id="episode-1">) in <main>',
+    ]);
+  });
+
+  it('flags a row whose panel renders only when open', () => {
+    expect(podcastEpisodeViolations(page(row(1, { panel: false })), [episode(1)])).toEqual([
+      'episode 1 lacks its description, YouTube link in its row',
+    ]);
+  });
+
+  it('does not let the notes elsewhere on the page stand in for the row', () => {
+    const hero = `<h2>Episode 1</h2><p>${episode(1).description.replace("'", '&#x27;')}</p>`;
+    expect(podcastEpisodeViolations(page(hero + row(1, { panel: false })), [episode(1)])).toHaveLength(1);
+  });
+
+  it('names a later season the way episodeAnchor.ts does', () => {
+    expect(episodeRowId({ episodeNumber: 3, seasonNumber: 2 })).toBe('season-2-episode-3');
+    expect(episodeRowId({ episodeNumber: 3, seasonNumber: 1 })).toBe('episode-3');
+    expect(episodeRowId({ episodeNumber: null })).toBeNull();
+  });
+
+  it('flags a page without a <main> landmark, and asserts nothing without episodes', () => {
+    expect(podcastEpisodeViolations('<html></html>', [episode(1)])).toEqual(['no <main> landmark, so no episode rows']);
+    expect(podcastEpisodeViolations('<html></html>', [])).toEqual([]);
+  });
+});
+
+describe('diagramTextViolations', () => {
+  const page = (main) => `<html><body><main id="main-content">${main}</main></body></html>`;
+  const texts = ['Serves the prerendered site & its assets.', "Edge-caches what's built."];
+
+  it('passes when <main> carries every description, as React escapes it', () => {
+    const html = page(
+      '<details data-diagram-text="true"><summary>Read</summary><ul><li><span>Pages</span> (Hosting, Global): Serves the prerendered site &amp; its assets.</li>' +
+        '<li><span>CDN</span><!-- --> (CDN, Global): Edge-caches what&#x27;s built.</li></ul></details>',
+    );
+    expect(diagramTextViolations(html, texts)).toEqual([]);
+  });
+
+  it('flags descriptions that are only in a script or not on the page at all', () => {
+    const html = page(`<script type="application/json">${JSON.stringify(texts)}</script><p>Diagram</p>`);
+    expect(diagramTextViolations(html, texts)).toEqual([
+      expect.stringMatching(/^2 of 2 diagram descriptions are not in <main>: "Serves the prerendered/),
+    ]);
+  });
+
+  it('flags a page without a <main> landmark, and asserts nothing without texts', () => {
+    expect(diagramTextViolations('<html></html>', texts)).toEqual(['no <main> landmark, so no diagram text']);
+    expect(diagramTextViolations('<html></html>', [])).toEqual([]);
   });
 });
 

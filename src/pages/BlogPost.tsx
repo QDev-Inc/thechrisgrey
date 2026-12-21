@@ -11,19 +11,14 @@ import SocialIcon from '../components/SocialIcon';
 import ResponsiveImage from '../components/ResponsiveImage';
 // The author portrait: its own photograph, not one another page leads with (src/data/imagery.ts).
 import { IMAGERY } from '../data/imagery';
-import {
-  urlFor,
-  portableTextComponents,
-  type SanityPost,
-  type SanityPostPreview,
-  type SanitySeriesPost,
-} from '../sanity';
+import { urlFor, type SanityPost, type SanityPostPreview, type SanitySeriesPost } from '../sanity';
 // Pure helpers imported from their own modules rather than the `../sanity`
 // barrel, which the integration test replaces with a hand-enumerated factory:
 // adding a helper here would otherwise fail that whole suite at first access.
 import { filterValidPostPreviews, isRenderableImageSource, isSanityPostLink } from '../sanity/guards';
 import { isRetryableSanityError } from '../sanity/errors';
 import { isAllowedHref } from '../sanity/href';
+import { portableTextComponentsFor } from '../sanity/PortableTextComponents';
 import { useBlogPost } from '../hooks/useBlogPost';
 import ReadingProgressBar from '../components/ReadingProgressBar';
 import BlogPostArticleSkeleton from '../components/BlogPostArticleSkeleton';
@@ -537,7 +532,8 @@ const BlogPost = () => {
                 // index.css never registers it, so prose/prose-invert/prose-lg
                 // emitted no CSS at all. Body typography comes from
                 // portableTextComponents, which is where it should be changed.
-                <PortableText value={post.body} components={portableTextComponents} />
+                // The title is the h1, so the body's headings start at h2.
+                <PortableText value={post.body} components={portableTextComponentsFor(post.body)} />
               ) : (
                 <p className="text-ink/85" style={typography.readingText}>
                   {post.excerpt}
