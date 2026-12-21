@@ -42,8 +42,24 @@ describe('agentAccess: the MCP server', () => {
   });
 
   it('states the rate limit the Lambda enforces by default', () => {
-    const handler = read('lambda/mcp-server/index.mjs');
-    expect(handler).toMatch(new RegExp(`MCP_RATE_LIMIT_MAX \\|\\| ${MCP_REQUESTS_PER_HOUR_PER_IP}\\)`));
+    // The token tier's bucket (accessLimits in lambda/mcp-server/access.mjs).
+    const access = read('lambda/mcp-server/access.mjs');
+    expect(access).toMatch(new RegExp(`env\\.MCP_RATE_LIMIT_MAX, ${MCP_REQUESTS_PER_HOUR_PER_IP}\\)`));
+  });
+
+  it('states the anonymous limits the Lambda enforces by default', () => {
+    // ask_alti has its own anonymous bucket; every other tool shares the read bucket.
+    const access = read('lambda/mcp-server/access.mjs');
+    const defaultOf = (envName: string) => {
+      const match = new RegExp(`env\\.${envName}, (\\d+)\\)`).exec(access);
+      expect(match, `${envName} default in access.mjs`).not.toBeNull();
+      return Number(match![1]);
+    };
+    for (const tool of MCP_TOOLS) {
+      if (tool.anonymousLimit === null) continue;
+      const envName = tool.name === 'ask_alti' ? 'MCP_ASK_ANON_RATE_LIMIT_MAX' : 'MCP_READ_RATE_LIMIT_MAX';
+      expect(tool.anonymousLimit).toBe(`${defaultOf(envName)} calls per hour per IP address`);
+    }
   });
 
   it('states the session-token lifetime the issuer uses by default', () => {

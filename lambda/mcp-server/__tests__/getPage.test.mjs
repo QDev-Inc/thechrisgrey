@@ -23,10 +23,63 @@ function staticRoutes() {
 const titles = new Map(PAGE_PATHS.map((path) => [path, path === "/" ? "Home" : `Title of ${path}`]));
 const summaries = Object.fromEntries(PAGE_PATHS.map((path) => [path, `Summary of ${path}.`]));
 const pages = describePages(PAGE_PATHS, titles, summaries);
+// The agent manual the generator writes around the pages (agent access and
+// contact first, podcast, book and press kit last). Its sections carry URLs
+// too, so the parser has to tell them from page sections.
+const SITE = "https://thechrisgrey.com";
+const MANUAL = {
+  access: {
+    endpoint: "https://mcp.example.test",
+    transport: "streamable-http",
+    anonymousLive: false,
+    tools: [{ name: "search_blog", summary: "Search the essays.", anonymousLimit: null }],
+    sessionUrl: `${SITE}/claude`,
+    sessionMinutes: 30,
+    sessionHeader: "Authorization: Bearer <token>",
+    requestsPerHourPerIp: 60,
+  },
+  contact: {
+    channels: [{ title: "Email", detail: "someone@example.test", href: "mailto:someone@example.test" }],
+    intents: [{ value: "general", label: "General" }],
+    prefillUrl: `${SITE}/contact`,
+    limits: { subject: { max: 100 }, message: { min: 10, max: 1000 } },
+    replyWindow: "24-48 hours",
+    newsletterUrl: `${SITE}/`,
+    chatUrl: `${SITE}/chat`,
+  },
+  podcast: {
+    pageUrl: `${SITE}/podcast`,
+    spotify: "https://open.spotify.com/show/x",
+    apple: "https://podcasts.apple.com/x",
+    rss: "https://example.test/rss",
+    episodes: [
+      {
+        label: "Episode 1: Welcome",
+        url: `${SITE}/podcast#episode-1`,
+        publishedAt: "2025-08-18",
+        duration: "15:44",
+        youtube: "https://www.youtube.com/watch?v=x",
+        description: "The first episode.",
+      },
+    ],
+  },
+  book: {
+    title: "Beyond the Assessment",
+    url: `${SITE}/beyond-the-assessment`,
+    description: "A book.",
+    publisher: null,
+    buyUrl: "https://example.test/book",
+  },
+  pressKit: {
+    zipUrl: `${SITE}/press-kit.zip`,
+    files: [{ label: "Short bio", url: `${SITE}/press-kit/bios/bio-short.txt`, kind: "text" }],
+  },
+};
 const FIXTURE = buildLlmsFullTxt({
   pages,
   posts: describePosts([{ slug: "an-essay", title: "An Essay", excerpt: "About things." }]),
   faqs: new Map([["/about", [{ question: "Who is Christian Perez?", answer: "A former Green Beret." }]]]),
+  manual: MANUAL,
 });
 
 function textResponse(body, init = {}) {
@@ -55,6 +108,9 @@ describe("parseLlmsFull", () => {
     assert.match(parsed.get("/about").body, /Summary of \/about\./);
     assert.match(parsed.get("/about").body, /\*\*Who is Christian Perez\?\*\*\n\nA former Green Beret\./);
     assert.doesNotMatch(parsed.get("/privacy").body, /An Essay/);
+    // The manual's own sections, which carry URLs too, never become pages.
+    assert.doesNotMatch(parsed.get("/").body, /MCP server|Episode 1: Welcome/);
+    assert.doesNotMatch(parsed.get("/privacy").body, /Beyond the Assessment|Short bio/);
   });
 
   it("ignores sections without a URL line and URLs on another host", () => {
