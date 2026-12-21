@@ -23,8 +23,17 @@
  * answer cross-origin requests: their rule comes AFTER `/*`, detaches the
  * site-wide Cross-Origin-Resource-Policy before setting `cross-origin` (else
  * Pages would comma-join the two values), and sets Access-Control-Allow-Origin
- * again after `/*` detached Pages' default. The deploy's smoke test checks the
- * served result, since only the live edge proves how Pages applied the rules.
+ * again after `/*` detached Pages' default. That order is how Pages applies
+ * the file, as its asset server's source shows (`attachHeaders` in
+ * asset-server/handler.ts of @cloudflare/pages-shared, the package that runs
+ * Pages and `wrangler pages dev`; read at 0.13.232): it starts from its
+ * defaults (`access-control-allow-origin: *`, Referrer-Policy, nosniff), then
+ * walks every rule whose pattern matches, in file order, deleting the rule's
+ * `!` names before setting its headers; the first rule to set a name replaces
+ * it and later rules append. So a detach removes only what came before it:
+ * `/*`'s `! Access-Control-Allow-Origin` cannot strip the value a later rule
+ * sets. scripts/agent-discovery.test.mjs replays the file with that algorithm,
+ * and the deploy's smoke test still checks the live edge.
  */
 import { readFileSync, writeFileSync, existsSync, copyFileSync, realpathSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';

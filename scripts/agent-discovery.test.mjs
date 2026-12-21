@@ -120,6 +120,8 @@ describe('generated discovery documents', () => {
  * rule, top to bottom; within a rule, `! Name` removes the header first, then
  * the first rule to set a name replaces any default and later rules append to
  * it (comma-joined). The defaults stand in for what Pages sends unprompted.
+ * This is `attachHeaders` in @cloudflare/pages-shared's asset-server/handler.ts
+ * (the code Pages runs), as of 0.13.232.
  */
 function served(path, text) {
   const rules = [];
