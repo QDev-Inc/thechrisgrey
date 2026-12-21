@@ -567,8 +567,22 @@ describe('Contact Page Integration', () => {
       expect(linkedin).toHaveAttribute('target', '_blank');
       expect(linkedin).toHaveAttribute('rel', 'noopener noreferrer');
 
-      const phone = screen.getByRole('link', { name: /\(615\) 219-9425/i });
+      const phone = screen.getByRole('link', { name: 'Phone' });
+      expect(phone).toHaveAttribute('href', 'tel:+16152199425');
       expect(phone).not.toHaveAttribute('target');
+    });
+
+    it('makes each channel’s name its link, inside its heading, with the detail beside it', () => {
+      const { container } = renderContact();
+
+      container.querySelectorAll('a').forEach((anchor) => {
+        expect(anchor.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+      });
+      const phone = screen.getByRole('link', { name: 'Phone' });
+      expect(phone).toHaveClass('stretched-link');
+      const heading = phone.closest('h3')!;
+      expect(heading).toHaveTextContent('Phone');
+      expect(heading.nextElementSibling).toHaveTextContent('(615) 219-9425');
     });
   });
 });

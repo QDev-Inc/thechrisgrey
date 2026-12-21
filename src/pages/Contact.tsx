@@ -38,7 +38,8 @@ const FIELD_CLASS =
 const SELECT_CLASS = `${FIELD_CLASS} cursor-pointer appearance-none`;
 const FIELD_ERROR_CLASS = 'label-mono mt-2 normal-case tracking-[0.02em] text-accent';
 
-const ROW_TEXT_FLIP = 'transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent';
+const ROW_TEXT_FLIP =
+  'transition-colors duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent';
 
 const number = (index: number) => String(index + 1).padStart(2, '0');
 
@@ -384,24 +385,25 @@ const Contact = () => {
               within 24-48 hours.
             </p>
 
-            {/* Contact channels: numbered hairline rows */}
+            {/* Contact channels: numbered hairline rows. Each row's link is the
+                channel's name, inside the h3 and stretched over the row, so the
+                link is named by the channel and the heading is not inside it.
+                The flood sits under the content (-z-10 in the row's isolated
+                stacking context), so nothing between the link and the row is
+                positioned. */}
             <ol className="border-t border-ink/20">
               {CONTACT_CHANNELS.map((channel, index) => (
                 <li key={channel.title} className="border-b border-ink/20">
-                  <a
-                    href={channel.href}
-                    {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className="group relative grid min-h-[4.5rem] grid-cols-[1.75rem_1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-3.5 touch-manipulation"
-                  >
+                  <div className="group relative isolate grid min-h-[4.5rem] grid-cols-[1.75rem_1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-3.5">
                     <span
                       aria-hidden="true"
-                      className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
+                      className="absolute inset-0 -z-10 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-has-focus-visible:scale-y-100"
                     />
-                    <span aria-hidden="true" className={`label-mono relative text-accent ${ROW_TEXT_FLIP}`}>
+                    <span aria-hidden="true" className={`label-mono text-accent ${ROW_TEXT_FLIP}`}>
                       {number(index)}
                     </span>
                     <span
-                      className={`relative flex size-7 items-center justify-center text-ink [&_svg]:size-5 ${ROW_TEXT_FLIP}`}
+                      className={`flex size-7 items-center justify-center text-ink [&_svg]:size-5 ${ROW_TEXT_FLIP}`}
                     >
                       {channel.kind === 'icon' ? (
                         <Icon name={channel.icon} className="text-xl" />
@@ -409,25 +411,31 @@ const Contact = () => {
                         <SocialIcon platform={channel.platform} />
                       )}
                     </span>
-                    <span className="relative min-w-0">
+                    <div className="min-w-0">
                       <h3
                         id={slugify(channel.title)}
                         className={`type-display text-[1.375rem] text-ink ${ROW_TEXT_FLIP}`}
                         style={{ lineHeight: 1 }}
                       >
-                        {channel.title}
+                        <a
+                          href={channel.href}
+                          {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                          className="stretched-link touch-manipulation"
+                        >
+                          {channel.title}
+                        </a>
                       </h3>
                       <p
                         className={`label-mono mt-1 truncate normal-case tracking-[0.04em] text-muted ${ROW_TEXT_FLIP}`}
                       >
                         {channel.detail}
                       </p>
-                    </span>
+                    </div>
                     <Icon
                       name="north_east"
-                      className="relative text-lg text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                      className="text-lg text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-has-focus-visible:text-on-accent"
                     />
-                  </a>
+                  </div>
                 </li>
               ))}
             </ol>

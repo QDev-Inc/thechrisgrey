@@ -131,7 +131,7 @@ describe('About Page Integration', () => {
 
     it('links the Veteran Business of the Month reference to the Clarksville article', () => {
       renderAbout();
-      const link = screen.getByRole('link', { name: /veteran business of the month — open reference/i });
+      const link = screen.getByRole('link', { name: 'Veteran Business of the Month' });
       expect(link.getAttribute('href')).toMatch(/clarksvilleonline\.com/);
     });
   });
