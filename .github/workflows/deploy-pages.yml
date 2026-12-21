@@ -270,10 +270,19 @@ jobs:
           }
           if head_of / | grep -qi '^link:.*rel="api-catalog"'; then echo "ok   / sends the Link header"; else echo "::error::/ has no Link header naming the API catalog"; fail=1; fi
           has /.well-known/api-catalog content-type 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
-          for path in /llms.txt /.well-known/api-catalog /.well-known/mcp/server-card.json /rss.xml; do
+          # An essay's Markdown copy, named by the guide it is listed in.
+          essay_md=$(curl -sS --max-time 20 "${SITE_URL}/llms.txt" | grep -oE "${SITE_URL}/blog/[a-z0-9-]+\.md" | head -1 | sed "s#^${SITE_URL}##")
+          [ -n "$essay_md" ] || { echo "::error::/llms.txt lists no essay Markdown copy"; fail=1; }
+          for path in /llms.txt /.well-known/api-catalog /.well-known/mcp/server-card.json /rss.xml ${essay_md}; do
             has "$path" access-control-allow-origin '*'
             has "$path" cross-origin-resource-policy cross-origin
           done
+          # Files with more than one rule (cache, cross-origin, media type) keep all of them:
+          # Pages keeps only the last block it reads for a pattern, so the build merges them.
+          has /rss.xml cache-control 'public, max-age=3600'
+          has /rss.xml content-type 'application/rss+xml; charset=utf-8'
+          has /sitemap.xml cache-control 'public, max-age=3600'
+          [ -z "$essay_md" ] || has "$essay_md" content-type 'text/markdown; charset=utf-8'
           has /contact cross-origin-resource-policy same-origin
           exit "$fail"
 

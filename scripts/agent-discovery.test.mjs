@@ -16,7 +16,7 @@ import {
   protocolVersion,
   readServerJson,
 } from './generate-agent-discovery.mjs';
-import { buildRules, renderHeaders } from './generate-cf-headers.mjs';
+import { buildRules, mergeSamePattern, renderHeaders } from './generate-cf-headers.mjs';
 import { MCP_ENDPOINT as AGENT_ACCESS_ENDPOINT } from '../src/data/agentAccess';
 import { MCP_ENDPOINT as BADGE_FALLBACK_ENDPOINT } from '../src/data/mcpEndpoint';
 
@@ -122,6 +122,12 @@ describe('generated discovery documents', () => {
  * it (comma-joined). The defaults stand in for what Pages sends unprompted.
  * This is `attachHeaders` in @cloudflare/pages-shared's asset-server/handler.ts
  * (the code Pages runs), as of 0.13.232.
+ *
+ * Before that, Pages reads the file into rules keyed by pattern, so a second
+ * block with the same pattern replaces the first: on 2026-12-21 the live
+ * /rss.xml, written as three `/rss.xml` blocks (cache, cross-origin, content
+ * type), carried only the last block's Content-Type. The replay keeps the
+ * first block's position and the last block's headers.
  */
 function served(path, text) {
   const rules = [];
@@ -129,8 +135,11 @@ function served(path, text) {
   for (const line of text.split('\n')) {
     if (!line.trim() || line.startsWith('#')) continue;
     if (!line.startsWith(' ')) {
-      current = { pattern: line.trim(), unset: [], set: [] };
-      rules.push(current);
+      const pattern = line.trim();
+      const earlier = rules.findIndex((rule) => rule.pattern === pattern);
+      current = { pattern, unset: [], set: [] };
+      if (earlier === -1) rules.push(current);
+      else rules[earlier] = current;
     } else if (line.trim().startsWith('!')) {
       current.unset.push(line.trim().slice(1).trim().toLowerCase());
     } else {
@@ -219,6 +228,44 @@ describe('dist/_headers for agents', () => {
     expect(served('/rss.xml', text).get('content-type')).toBe('application/rss+xml; charset=utf-8');
     expect(served(OPENAPI_PATH, text).get('content-type')).toBe('application/yaml; charset=utf-8');
     expect(served('/blog/some-post.md', text).get('content-type')).toBe('text/markdown; charset=utf-8');
+  });
+
+  it('writes one block per pattern, since Pages keeps only the last block it reads for one', () => {
+    const patterns = buildRules().map(([pattern]) => pattern);
+    expect(new Set(patterns).size).toBe(patterns.length);
+    expect(() =>
+      renderHeaders([
+        ['/a', ['X-One: 1']],
+        ['/a', ['X-Two: 2']],
+      ]),
+    ).toThrow(/\/a named by more than one block/);
+  });
+
+  it("merges blocks that share a pattern at the first one's place, headers in order", () => {
+    expect(
+      mergeSamePattern([
+        ['/a', ['X-One: 1']],
+        ['/b', ['X-B: b']],
+        ['/a', ['! X-Two', 'X-Two: 2']],
+      ]),
+    ).toEqual([
+      ['/a', ['X-One: 1', '! X-Two', 'X-Two: 2']],
+      ['/b', ['X-B: b']],
+    ]);
+  });
+
+  it.each([
+    ['/rss.xml', 'application/rss+xml; charset=utf-8'],
+    ['/blog/some-post.md', 'text/markdown; charset=utf-8'],
+  ])('gives %s its cache rule, cross-origin access and media type together', (path, type) => {
+    const headers = served(path, text);
+    expect(headers.get('cache-control')).toBe('public, max-age=3600');
+    expect(headers.get('access-control-allow-origin')).toBe('*');
+    expect(headers.get('content-type')).toBe(type);
+  });
+
+  it('keeps the sitemap cache rule beside its cross-origin access', () => {
+    expect(served('/sitemap.xml', text).get('cache-control')).toBe('public, max-age=3600');
   });
 
   it('lists every cross-origin path once', () => {
