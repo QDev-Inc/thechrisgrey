@@ -275,6 +275,18 @@ Resources:
                 Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
                 Resource:
                   - Fn::ImportValue: thechrisgrey-foundation-RateLimitTableArn
+              # subscribe_newsletter and send_contact_message store a pending
+              # confirmation and email its link through Resend.
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource:
+                  - Fn::ImportValue: thechrisgrey-foundation-NewsletterConfirmationTableArn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !If
+                  - HasResendSecret
+                  - !Ref ResendSecretArn
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:unconfigured'
               - Effect: Allow
                 Action: cloudwatch:PutMetricData
                 Resource: '*'
@@ -329,6 +341,12 @@ Resources:
                 Action: dynamodb:UpdateItem
                 Resource:
                   - Fn::ImportValue: thechrisgrey-foundation-RateLimitTableArn
+              # /confirm reads, claims and settles messages an AI agent sent
+              # (MCP send_contact_message) after their sender confirms.
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource:
+                  - Fn::ImportValue: thechrisgrey-foundation-NewsletterConfirmationTableArn
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !If
@@ -550,6 +568,13 @@ Resources:
           SESSION_TOKEN_KEY: !Ref SessionTokenKey
           SANITY_PROJECT_ID: k5950b3w
           SANITY_DATASET: production
+          RESEND_API_KEY_SECRET_ARN: !Ref ResendSecretArn
+          RESEND_FROM_EMAIL: !Ref ResendFromEmail
+          RESEND_NEWSLETTER_SEGMENT_ID: !Ref ResendNewsletterSegmentId
+          RESEND_BLUEPRINT_SEGMENT_ID: !Ref ResendBlueprintSegmentId
+          NEWSLETTER_CONFIRMATION_TABLE:
+            Fn::ImportValue: thechrisgrey-foundation-NewsletterConfirmationTableName
+          CONTACT_CONFIRM_URL: !Sub '${ContactEmailUrl.FunctionUrl}confirm'
 
   SessionTokenFunction:
     Type: AWS::Lambda::Function
@@ -594,6 +619,8 @@ Resources:
           RESEND_API_KEY_SECRET_ARN: !Ref ResendSecretArn
           RESEND_FROM_EMAIL: !Ref ResendFromEmail
           CONTACT_RECIPIENT_EMAIL: !Ref ContactRecipientEmail
+          CONTACT_CONFIRMATION_TABLE:
+            Fn::ImportValue: thechrisgrey-foundation-NewsletterConfirmationTableName
 
   NewsletterSubscriptionFunction:
     Type: AWS::Lambda::Function

@@ -23,6 +23,7 @@ import { buildDraftContactMessageMcpTool, buildGetContactOptionsMcpTool } from "
 import { createKbCache } from "./kbCache.mjs";
 import { loadBundledJson } from "./bundledData.mjs";
 import { accessFor, accessLimits, describeAccess, secondsUntilWindowEnds } from "./access.mjs";
+import { buildActionMcpTools } from "./actionTools.mjs";
 
 const REGION = process.env.AWS_REGION || "us-east-1";
 const RATE_LIMIT_TABLE = process.env.CHAT_RATE_LIMIT_TABLE || "thechrisgrey-chat-ratelimit";
@@ -295,6 +296,9 @@ function buildTools(metrics, requestId) {
       metrics,
       requestId,
     }),
+    // subscribe_newsletter and send_contact_message, each listed only when its
+    // configuration is present (actionTools.mjs).
+    ...buildActionMcpTools({ docClient, metrics, requestId }),
   ];
 }
 

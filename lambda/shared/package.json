@@ -26,7 +26,12 @@
     "./dynamoDbSchemas": "./dynamoDbSchemas.mjs",
     "./turnstile": "./turnstile.mjs",
     "./secrets": "./secrets.mjs",
-    "./podcastSearch": "./podcastSearch.mjs"
+    "./podcastSearch": "./podcastSearch.mjs",
+    "./emailAddress": "./emailAddress.mjs",
+    "./resend": "./resend.mjs",
+    "./contactMessage": "./contactMessage.mjs",
+    "./contactConfirmation": "./contactConfirmation.mjs",
+    "./newsletterConfirmation": "./newsletterConfirmation.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch": "^3.1068.0",
