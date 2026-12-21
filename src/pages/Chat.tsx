@@ -147,7 +147,7 @@ const ChatContent = () => {
               onClick={onForget}
               disabled={isForgetting}
               className={`${HEADER_ACTION} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink/25 disabled:hover:text-muted`}
-              aria-label="Forget what I told Alti"
+              aria-label="Forget me (erase what Alti remembers)"
             >
               <Icon name="delete_sweep" className="text-base" />
               <span className="hidden sm:inline">Forget me</span>

@@ -83,6 +83,6 @@ describe('Alti agent — draft actions smoke test', () => {
     }).as('chatOk');
 
     cy.visit('/chat');
-    cy.get('button[aria-label="Forget what I told Alti"]').should('be.visible');
+    cy.get('button[aria-label="Forget me (erase what Alti remembers)"]').should('be.visible');
   });
 });
