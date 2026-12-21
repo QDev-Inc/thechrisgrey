@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
+import { TRANSCRIPTS_PATH } from './generate-podcast-transcripts.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
@@ -60,6 +61,11 @@ export const LINK_HEADER = [
  * answers with `Access-Control-Allow-Origin: *` and
  * `Cross-Origin-Resource-Policy: cross-origin` in place of the site-wide
  * same-origin policy. Static, public, credential-free files only.
+ *
+ * Every same-origin file llms.txt or llms-full.txt links to must match one of
+ * these: generate-cf-headers.mjs fails the build on one that does not
+ * (uncoveredMachineUrls below), so an agent that can read the guide can always
+ * fetch what it points to.
  */
 export const CROSS_ORIGIN_PATHS = [
   '/llms.txt',
@@ -70,9 +76,62 @@ export const CROSS_ORIGIN_PATHS = [
   '/.well-known/*',
   '/openapi/*',
   '/blog/*.md',
+  `${TRANSCRIPTS_PATH}/*`,
   '/og/*',
   '/press-kit/*',
+  '/press-kit.zip',
 ];
+
+/**
+ * Whether a `_headers` pattern matches a path the way Cloudflare Pages matches
+ * it: the whole path, with `*` (a splat) matching any run of characters,
+ * slashes included.
+ */
+export function headerPatternMatches(pattern, path) {
+  const source = pattern
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*');
+  return new RegExp(`^${source}$`).test(path);
+}
+
+/**
+ * A same-origin path that names a file rather than a page: one under
+ * /.well-known/, or whose last segment has an extension. The site's pages are
+ * served at extensionless paths (`/about`, `/blog/<slug>`), and stay same-origin.
+ */
+export function isMachineFilePath(path) {
+  if (path.startsWith('/.well-known/')) return true;
+  const last = path.slice(path.lastIndexOf('/') + 1);
+  return /\.[A-Za-z0-9]+$/.test(last);
+}
+
+/** Every URL in a text: Markdown link targets and bare URLs, trailing sentence punctuation dropped. */
+const URL_IN_TEXT = /https?:\/\/[^\s<>()"'`\]]+/g;
+
+/**
+ * The same-origin files a text links to that no cross-origin pattern covers,
+ * as sorted, de-duplicated paths. Used on the built llms.txt and llms-full.txt.
+ *
+ * @param {string} text
+ * @param {{ site?: string, patterns?: readonly string[] }} [options]
+ * @returns {string[]}
+ */
+export function uncoveredMachineUrls(text, { site = SITE_URL, patterns = CROSS_ORIGIN_PATHS } = {}) {
+  const origin = new URL(site).origin;
+  const uncovered = new Set();
+  for (const match of String(text).matchAll(URL_IN_TEXT)) {
+    let url;
+    try {
+      url = new URL(match[0].replace(/[.,;:!?]+$/, ''));
+    } catch {
+      continue;
+    }
+    if (url.origin !== origin || !isMachineFilePath(url.pathname)) continue;
+    if (!patterns.some((pattern) => headerPatternMatches(pattern, url.pathname))) uncovered.add(url.pathname);
+  }
+  return [...uncovered].sort();
+}
 
 /** Content types Cloudflare Pages would otherwise guess wrong (or not at all, for the extensionless catalog). */
 export const CONTENT_TYPES = {

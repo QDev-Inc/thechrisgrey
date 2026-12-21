@@ -10,12 +10,31 @@ import {
   OPENAPI_PATH,
   SERVER_CARD_PATH,
   discoveryFiles,
+  headerPatternMatches,
+  isMachineFilePath,
   normalizeUrl,
   openApiServerUrl,
   protocolVersion,
   readServerJson,
+  uncoveredMachineUrls,
 } from './generate-agent-discovery.mjs';
-import { buildRules, renderHeaders } from './generate-cf-headers.mjs';
+import { buildRules, guideCorsGaps, renderHeaders } from './generate-cf-headers.mjs';
+import {
+  assembleManual,
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  describePages,
+  describePosts,
+  describePressKitFile,
+  describeTranscripts,
+} from './generate-llms.js';
+import { TRANSCRIPTS_PATH } from './generate-podcast-transcripts.js';
+import * as agentAccess from '../src/data/agentAccess';
+import { CONTACT_INTENTS } from '../src/data/contactIntents';
+import { PODCAST_EPISODES } from '../src/data/podcastEpisodes';
+import { episodeHref } from '../src/utils/episodeAnchor';
+import { SOCIAL_LINKS } from '../src/constants/links';
+import { buildBookSchema } from '../src/utils/schemas';
 import { MCP_ENDPOINT as AGENT_ACCESS_ENDPOINT } from '../src/data/agentAccess';
 import { MCP_ENDPOINT as BADGE_FALLBACK_ENDPOINT } from '../src/data/mcpEndpoint';
 
@@ -141,11 +160,7 @@ function served(path, text) {
   ]);
   const setByRules = new Set();
   for (const rule of rules) {
-    const source = rule.pattern
-      .split('*')
-      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-      .join('.*');
-    if (!new RegExp(`^${source}$`).test(path)) continue;
+    if (!headerPatternMatches(rule.pattern, path)) continue;
     for (const name of rule.unset) headers.delete(name);
     for (const [name, value] of rule.set) {
       if (setByRules.has(name) && headers.has(name)) headers.set(name, `${headers.get(name)}, ${value}`);
@@ -187,8 +202,10 @@ describe('dist/_headers for agents', () => {
     '/.well-known/security.txt',
     OPENAPI_PATH,
     '/blog/some-post.md',
+    `${TRANSCRIPTS_PATH}/episode-9.txt`,
     '/og/home.jpg',
     '/press-kit/bios/bio-short.txt',
+    '/press-kit.zip',
   ])('lets any origin read %s, with one CORP value rather than two joined', (path) => {
     const headers = served(path, text);
     expect(headers.get('access-control-allow-origin')).toBe('*');
@@ -202,7 +219,87 @@ describe('dist/_headers for agents', () => {
     expect(served('/blog/some-post.md', text).get('content-type')).toBe('text/markdown; charset=utf-8');
   });
 
+  it('caches the files each build rewrites for an hour, as the feeds are', () => {
+    for (const path of ['/blog/some-post.md', `${TRANSCRIPTS_PATH}/episode-9.txt`]) {
+      expect(served(path, text).get('cache-control')).toBe('public, max-age=3600');
+    }
+  });
+
   it('lists every cross-origin path once', () => {
     expect(new Set(CROSS_ORIGIN_PATHS).size).toBe(CROSS_ORIGIN_PATHS.length);
+  });
+});
+
+describe('every file the agent guides link to is readable from another origin', () => {
+  const SITE = 'https://thechrisgrey.com';
+
+  /** llms.txt and llms-full.txt as the build writes them, from the real modules and the published transcripts. */
+  function builtGuides() {
+    const pages = describePages(
+      ['/', '/about'],
+      new Map([
+        ['/', 'Home'],
+        ['/about', 'Personal Biography'],
+      ]),
+      { '/': 'Christian Perez is a founder.' },
+    );
+    const posts = describePosts([{ title: 'On Selection', slug: 'on-selection', excerpt: 'An essay.' }]);
+    const transcripts = describeTranscripts(JSON.parse(read('src/data/generatedPodcastTranscripts.json')));
+    const manual = assembleManual({
+      agent: agentAccess,
+      intents: CONTACT_INTENTS,
+      episodes: PODCAST_EPISODES,
+      episodeHref,
+      links: SOCIAL_LINKS,
+      book: buildBookSchema(),
+      pressKit: {
+        zipUrl: `${SITE}/press-kit.zip`,
+        files: [describePressKitFile('headshots/Casual Headshot.png'), describePressKitFile('bios/bio-short.txt')],
+      },
+    });
+    return {
+      'llms.txt': buildLlmsTxt({ pages, posts, manual, transcripts }),
+      'llms-full.txt': buildLlmsFullTxt({ pages, posts, faqs: new Map(), manual, transcripts }),
+    };
+  }
+
+  it('the guides link transcripts, Markdown copies and press kit files, and every one has a cross-origin rule', () => {
+    const guides = builtGuides();
+    for (const text of Object.values(guides)) {
+      expect(text).toContain(`${SITE}${TRANSCRIPTS_PATH}/episode-9.txt`);
+      expect(text).toContain(`${SITE}/blog/on-selection.md`);
+      expect(text).toContain(`${SITE}/press-kit.zip`);
+    }
+    expect(guideCorsGaps(guides)).toEqual([]);
+  });
+
+  it('reports a linked file that no rule covers, by guide', () => {
+    const patterns = CROSS_ORIGIN_PATHS.filter((pattern) => !pattern.startsWith(TRANSCRIPTS_PATH));
+    const { 'llms.txt': llms } = builtGuides();
+    const gaps = uncoveredMachineUrls(llms, { patterns });
+    expect(gaps).toContain(`${TRANSCRIPTS_PATH}/episode-9.txt`);
+    expect(gaps.every((path) => path.startsWith(`${TRANSCRIPTS_PATH}/`))).toBe(true);
+    expect(guideCorsGaps({ 'llms.txt': `See ${SITE}/data/new-file.json.` })).toEqual(['llms.txt: /data/new-file.json']);
+  });
+
+  it('counts files, not pages, other origins or fragments of a sentence', () => {
+    const text = [
+      `[About](${SITE}/about) [Episode](${SITE}/podcast#episode-1) ${SITE}/contact?intent=speaking&subject=Talk.`,
+      `[Elsewhere](https://example.com/file.json) the full guide is at ${SITE}/llms-full.txt.`,
+      `[Card](${SITE}/.well-known/mcp/server-card.json), [Kit](${SITE}/press-kit/bios/Bio%20Short.txt)`,
+    ].join('\n');
+    expect(uncoveredMachineUrls(text)).toEqual([]);
+    expect(uncoveredMachineUrls(text, { patterns: [] })).toEqual([
+      '/.well-known/mcp/server-card.json',
+      '/llms-full.txt',
+      '/press-kit/bios/Bio%20Short.txt',
+    ]);
+  });
+
+  it('tells a file path from a page path', () => {
+    expect(isMachineFilePath('/podcast/transcripts/episode-9.txt')).toBe(true);
+    expect(isMachineFilePath('/.well-known/api-catalog')).toBe(true);
+    expect(isMachineFilePath('/blog/on-selection')).toBe(false);
+    expect(isMachineFilePath('/')).toBe(false);
   });
 });
