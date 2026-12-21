@@ -406,6 +406,9 @@ Resources:
           SANITY_PROJECT_ID: k5950b3w
           SANITY_DATASET: production
           SANITY_READ_TOKEN: !Ref SanityReadToken
+          # Named in the chat endpoint's 401/429 bodies, so an agent that finds
+          # it is sent to the MCP server, where every tool runs without a token.
+          MCP_ENDPOINT: !GetAtt McpServerUrl.FunctionUrl
 
   BlueprintFunction:
     Type: AWS::Lambda::Function
@@ -519,6 +522,10 @@ Resources:
       Role: !GetAtt McpServerRole.Arn
       MemorySize: 512
       Timeout: 60
+      # Every tool runs without a session token, so cap how much of the
+      # account's concurrency an anonymous burst can take. Requests over the
+      # cap get a 429 from the Function URL before the handler runs.
+      ReservedConcurrentExecutions: 20
       Code:
         S3Bucket:
           Fn::ImportValue: thechrisgrey-foundation-ArtifactBucketName

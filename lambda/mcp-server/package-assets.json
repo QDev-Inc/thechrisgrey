@@ -1,0 +1,7 @@
+{
+  "$comment": "Repository files bundled into the mcp-server deployment package by scripts/deploy-lambda.sh (see scripts/lib/package-assets.mjs). Keys are package paths, values repository paths.",
+  "assets": {
+    "bundled/podcast-index.json": "lambda/chat-stream/podcast-index.json",
+    "bundled/podcast-episodes.json": "src/data/generatedEpisodes.json"
+  }
+}

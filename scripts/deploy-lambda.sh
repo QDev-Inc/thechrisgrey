@@ -16,6 +16,8 @@
 #      sanityQueries.mjs out of a deployed chat-stream artifact).
 #   3. Verifies the ENTIRE module graph resolves before upload — any missing
 #      import aborts the deploy instead of crashing the Lambda on cold start.
+#   4. Copies the repository files a Lambda names in package-assets.json into
+#      the bundle and fails the package if any is missing.
 #
 set -euo pipefail
 
@@ -55,6 +57,15 @@ if [ -L node_modules/lambda-shared ]; then
   # shared's own node_modules (used only for its standalone tests) must never ship —
   # at runtime, shared resolves its deps from this Lambda's node_modules.
   rm -rf node_modules/lambda-shared/node_modules
+fi
+
+if [ -f package-assets.json ]; then
+  # Repository files this Lambda serves from outside its own directory (see
+  # scripts/lib/package-assets.mjs). Staged into the gitignored bundled/ for the
+  # zip and removed again however the script exits.
+  trap 'node "$ROOT/scripts/lib/package-assets.mjs" clean "$DIR"' EXIT
+  echo "==> [$NAME] Bundling repository assets"
+  node "$ROOT/scripts/lib/package-assets.mjs" stage "$DIR"
 fi
 
 echo "==> [$NAME] Zipping"

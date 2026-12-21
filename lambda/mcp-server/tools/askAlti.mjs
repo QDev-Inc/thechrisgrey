@@ -160,11 +160,14 @@ export function buildAskAltiMcpTool({
 }) {
   return {
     name: "ask_alti",
+    title: "Ask Alti",
     description:
       "Ask Alti, Christian Perez's AI agent, a single question about Christian — his work at Altivum, " +
       "The Vector Podcast, his book 'Beyond the Assessment', his military service as a Green Beret, " +
       "or his AWS / Applied AI engineering practice. Returns a concise 2-4 sentence reply grounded in " +
-      "Christian's published writing and autobiography. Does NOT answer general knowledge questions.",
+      "Christian's published writing and autobiography. Does NOT answer general knowledge questions. " +
+      "No authentication required; anonymous callers have a lower hourly limit than callers with a session token.",
+    annotations: { readOnlyHint: true, idempotentHint: false, openWorldHint: false },
     inputSchema: INPUT_SCHEMA,
     handler: async (/** @type {{ arguments: any }} */ { arguments: args }) => {
       const question = typeof args?.question === "string" ? args.question.trim() : "";

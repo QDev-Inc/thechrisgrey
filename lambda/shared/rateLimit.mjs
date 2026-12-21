@@ -119,3 +119,14 @@ export async function checkRateLimit(
     return unavailable();
   }
 }
+
+/**
+ * Seconds until a fixed window (aligned to the epoch, as checkRateLimit aligns
+ * it) starts over: the Retry-After of a request refused in it.
+ * @param {number} windowSeconds @param {number} [nowMs]
+ * @returns {number}
+ */
+export function secondsUntilWindowEnds(windowSeconds, nowMs = Date.now()) {
+  const now = Math.floor(nowMs / 1000);
+  return Math.max(1, windowSeconds - (now % windowSeconds));
+}
