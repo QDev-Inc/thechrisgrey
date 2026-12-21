@@ -10,10 +10,23 @@
 #   Search:     Googlebot, Googlebot-Image, Bingbot
 #   OpenAI:     GPTBot (training), OAI-SearchBot (search), ChatGPT-User (user fetches)
 #   Anthropic:  ClaudeBot (training), Claude-SearchBot (search), Claude-User (user fetches)
-#   Others:     PerplexityBot, Cohere-ai
+#   Perplexity: PerplexityBot (search), Perplexity-User (user fetches)
+#   Apple:      Applebot (search), Applebot-Extended (AI-training token)
+#   Others:     Amazonbot, DuckAssistBot, MistralAI-User, meta-externalagent, Cohere-ai
 #   Google-Extended is Google's AI-training token, not a separate crawler.
 #
+# The only path kept from crawlers is /health.json, an internal probe. Every
+# other file, JSON included, is open: the agent discovery documents
+# (/.well-known/api-catalog, /.well-known/mcp/server-card.json) are meant to
+# be read.
+#
+# Content-Signal (contentsignals.org) states how the content may be used once
+# fetched: in search results, as input to an AI answer, and for AI training.
+# All three are welcome. It matches the content-signal header Cloudflare sends
+# on the site's Markdown responses.
+#
 # A plain-text guide to the site for language models: https://thechrisgrey.com/llms.txt
+# Machine-readable index of the site's APIs (RFC 9727): https://thechrisgrey.com/.well-known/api-catalog
 
 User-agent: *
 User-agent: Googlebot
@@ -26,10 +39,17 @@ User-agent: ClaudeBot
 User-agent: Claude-SearchBot
 User-agent: Claude-User
 User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Amazonbot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: meta-externalagent
 User-agent: Cohere-ai
 User-agent: Google-Extended
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
-Disallow: /api/
-Disallow: /*.json$
+Disallow: /health.json
 
 Sitemap: https://thechrisgrey.com/sitemap.xml
