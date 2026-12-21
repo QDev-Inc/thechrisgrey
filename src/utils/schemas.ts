@@ -5,6 +5,7 @@
 
 import { SOCIAL_LINKS } from '../constants/links';
 import { CREDENTIALS } from '../data/credentials';
+import { OG_FALLBACK_IMAGE, ogImageForUrl } from './ogCards';
 
 // Base URLs
 const SITE_URL = 'https://thechrisgrey.com';
@@ -33,7 +34,7 @@ interface ServiceData {
  * Enhanced Person schema with E-E-A-T signals
  *
  * @param options.image - Optional image URL override for the Person's `image`
- *   field. Defaults to the shared `/og.png`. Pass the per-route og:image so the
+ *   field. Defaults to the site card (`OG_FALLBACK_IMAGE`). Pass the per-route og:image so the
  *   JSON-LD primary image and the og:image meta tag resolve to the same asset
  *   (VAL-SD-010). For routes with a page-specific schema image (Article,
  *   PodcastSeries), that image is primary and already matches og:image.
@@ -44,7 +45,7 @@ export const buildPersonSchema = (options?: { image?: string }) => ({
   name: 'Christian Perez',
   alternateName: ['thechrisgrey', 'Chris Perez'],
   url: SITE_URL,
-  image: options?.image ?? `${SITE_URL}/og.png`,
+  image: options?.image ?? OG_FALLBACK_IMAGE,
   description:
     'Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret (18D), Bronze Star Recipient, Host of The Vector Podcast, and Author of Beyond the Assessment.',
   jobTitle: 'Founder & CEO',
@@ -335,7 +336,8 @@ export const buildPodcastSeriesSchema = () => ({
   description:
     'The Vector Podcast explores conversations at the intersection of veteran experience, emerging technology, and purposeful entrepreneurship. Hosted by Christian Perez, each episode features leaders navigating the transition from service to innovation.',
   webFeed: 'https://api.riverside.fm/hosting/heA0qRHh.rss',
-  image: `${SITE_URL}/og/podcast.png`,
+  // The /podcast share card, so the schema image and og:image name one file.
+  image: ogImageForUrl(`${SITE_URL}/podcast`),
   author: {
     '@id': `${SITE_URL}/#person`,
   },

@@ -155,7 +155,7 @@ Two claims a neighboring personal site could not truthfully copy:
   and lets them carry their own weight; it does not perform intensity. Alti's
   own response contract — plain text, conversational, 2–6 sentences — is the
   clearest statement of the house voice.
-- **Assets:** `public/og.png`, `public/tcg.png`, `public/tvp.png` (podcast),
+- **Assets:** share cards in `scripts/og-assets/` (drawn by `scripts/generate-og-images.mjs --draw`), `public/tcg.png`, `public/tvp.png` (podcast),
   `public/press-kit/` + `press-kit.zip`, `public/alti.glb`,
   `public/favicon.ico` + `public/favicon-48.png`, self-hosted fonts in
   `public/fonts/`. Page photographs are chosen in `src/data/imagery.ts`;

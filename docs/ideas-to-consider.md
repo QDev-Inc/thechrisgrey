@@ -2,22 +2,6 @@
 
 ---
 
-## High Impact
-
-### Page-Specific Open Graph Images
-
-**Priority:** Medium
-**Effort:** Medium
-**Why:** Currently using one `og.png` for all pages. Unique images for About, Podcast, Book, etc. improve social sharing engagement.
-
-**Implementation:**
-
-- Create OG images for each main page (1200x630)
-- Update SEO component calls with page-specific images
-- Consider auto-generating for blog posts
-
----
-
 ## Nice to Have
 
 ### Print Styles for Blog
@@ -36,6 +20,14 @@
 ---
 
 ## Completed
+
+### Page-Specific Open Graph Images - IMPLEMENTED
+
+**Status:** Every share card redrawn in the new design on December 20, 2026
+
+Each indexable static route has its own 1200x630 JPEG card in `scripts/og-assets/`, drawn in headless Chrome by `node scripts/generate-og-images.mjs --draw` and copied into `dist/og/` at build time; `OG_CARD_FILES` in `src/utils/ogCards.ts` points each route's `og:image` at its card. An essay with a Sanity cover shares its cover; an essay without one, and every other page, shares the homepage's card (`OG_FALLBACK_IMAGE`). The retired `og.png` is gone. Still open: a generated card per essay without a cover.
+
+---
 
 ### Speaking & Media Section - IMPLEMENTED
 

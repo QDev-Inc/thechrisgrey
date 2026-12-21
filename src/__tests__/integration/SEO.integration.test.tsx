@@ -68,6 +68,7 @@ import Home from '../../pages/Home';
 import Blog from '../../pages/Blog';
 import Contact from '../../pages/Contact';
 import AWS from '../../pages/AWS';
+import { OG_CARD_FILES, OG_FALLBACK_IMAGE } from '../../utils/ogCards';
 
 const renderPage = (PageComponent: React.ComponentType, route: string) => {
   return render(
@@ -350,20 +351,21 @@ describe('SEO Integration Across Pages', () => {
       }
     });
 
-    it('every page sets its per-route generated OG card (not the generic fallback)', async () => {
-      // og:image now derives from the per-route build-time card (/og/<file>,
-      // a rendered .png or a committed poster .jpg) rather than the shared
-      // /og.png. Exact file mapping is covered by
-      // ogCards.test.ts; here we assert each real page points at a generated card.
+    it('every page sets its own OG card, and only home shares the site card', async () => {
+      // og:image derives from the page's committed card (/og/<file>, see
+      // scripts/generate-og-images.mjs). The site card (OG_FALLBACK_IMAGE) is
+      // home's own card; every other page must point at its own. The full
+      // route-to-file mapping is covered by ogCards.test.ts.
       const pages: [React.ComponentType, string][] = [
         [Home, '/'],
         [Blog, '/blog'],
         [Contact, '/contact'],
         [AWS, '/aws'],
       ];
-      const cardUrl = /^https:\/\/thechrisgrey\.com\/og\/[a-z-]+\.(?:png|jpg)$/;
 
       for (const [Page, route] of pages) {
+        const cardUrl = `https://thechrisgrey.com/og/${OG_CARD_FILES[route]}`;
+        expect(cardUrl === OG_FALLBACK_IMAGE, `${route} shares the site card`).toBe(route === '/');
         document.head
           .querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]')
           .forEach((el) => el.remove());
@@ -373,8 +375,8 @@ describe('SEO Integration Across Pages', () => {
         await waitFor(() => {
           const ogImage = document.querySelector('meta[property="og:image"]');
           const twImage = document.querySelector('meta[name="twitter:image"]');
-          expect(ogImage?.getAttribute('content')).toMatch(cardUrl);
-          expect(twImage?.getAttribute('content')).toMatch(cardUrl);
+          expect(ogImage?.getAttribute('content')).toBe(cardUrl);
+          expect(twImage?.getAttribute('content')).toBe(cardUrl);
         });
 
         unmount();

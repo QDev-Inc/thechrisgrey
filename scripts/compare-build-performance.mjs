@@ -22,14 +22,34 @@
  * budgets provide a stable, committed performance target that always applies.
  * Over-budget steps (and a blown total budget) are reported and cause a
  * non-zero exit, alongside regressions.
+ *
+ * Hosted runners differ in speed: on a slow one, lint, tsc and vite-build all
+ * take 40-55% longer with no change to the code. Each report carries
+ * `calibrationMs`, the runner's time for a fixed workload
+ * (`scripts/lib/runner-speed.mjs`). When both reports have one, a step's
+ * previous time is scaled by the ratio of the two calibrations before the
+ * regression test (20% and at least 5s slower), so a slower machine is not
+ * reported as slower code.
+ * The absolute budgets are wall-clock ceilings with headroom for the slower
+ * runners and are not scaled.
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'fs';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, join } from 'path';
 
 const REGRESSION_THRESHOLD = 0.2; // 20% slower than previous = regression
 const IMPROVEMENT_THRESHOLD = 0.1; // 10% faster = improvement worth noting
+// A step must also be this much slower (after the runner adjustment) to count
+// as a regression. Short steps jitter by more than 20% between runs on the
+// same machine (prerender went 12.2s to 15.4s on a re-run of unchanged code),
+// and a few seconds on a two-minute build is not worth failing CI for.
+const MIN_REGRESSION_MS = 5000;
+// A calibration ratio outside this range means a broken measurement, not a
+// real runner difference (observed runners differ by about 1.5x), so the
+// comparison falls back to raw times.
+const MIN_SPEED_FACTOR = 1 / 3;
+const MAX_SPEED_FACTOR = 3;
 
 const DEFAULT_BUDGETS_PATH = join(dirname(dirname(fileURLToPath(import.meta.url))), 'build-performance-budgets.json');
 
@@ -46,7 +66,7 @@ function parseArgs() {
   return opts;
 }
 
-function readBudgets(path) {
+export function readBudgets(path) {
   if (!path || !existsSync(path)) return null;
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf-8'));
@@ -59,7 +79,7 @@ function readBudgets(path) {
   }
 }
 
-function applyBudgets(comparison, current, budgets) {
+export function applyBudgets(comparison, current, budgets) {
   if (!budgets) {
     return { steps: comparison.steps, totalOverBudget: false, hasBudgets: false };
   }
@@ -97,39 +117,85 @@ function formatDelta(deltaMs, pctChange) {
   return `${sign}${formatDuration(Math.abs(deltaMs))} (${pctSign}${pctChange.toFixed(1)}%)`;
 }
 
-function compareReports(current, previous) {
+/**
+ * How much slower the current runner is than the previous one (2 = twice as
+ * slow), from the two reports' fixed-workload calibrations. Null when either
+ * report lacks a usable calibration or the ratio is implausible.
+ */
+export function runnerSpeedFactor(current, previous) {
+  const cur = current?.calibrationMs;
+  const prev = previous?.calibrationMs;
+  if (!Number.isFinite(cur) || !Number.isFinite(prev) || cur <= 0 || prev <= 0) return null;
+  const factor = cur / prev;
+  if (factor < MIN_SPEED_FACTOR || factor > MAX_SPEED_FACTOR) return null;
+  return factor;
+}
+
+function classify(ratio, excessMs = Infinity) {
+  if (ratio > REGRESSION_THRESHOLD && excessMs > MIN_REGRESSION_MS) return 'regression';
+  if (ratio < -IMPROVEMENT_THRESHOLD) return 'improvement';
+  return 'same';
+}
+
+export function compareReports(current, previous) {
   if (!previous) {
     return {
-      steps: current.steps.map((s) => ({ ...s, deltaMs: null, pctChange: null, status: 'new' })),
+      steps: current.steps.map((s) => ({
+        ...s,
+        deltaMs: null,
+        pctChange: null,
+        adjustedPctChange: null,
+        status: 'new',
+      })),
       totalDeltaMs: null,
       totalPctChange: null,
+      totalAdjustedPctChange: null,
+      speedFactor: null,
       hasPrevious: false,
     };
   }
 
+  const speedFactor = runnerSpeedFactor(current, previous);
+  const scale = speedFactor ?? 1;
   const prevSteps = new Map(previous.steps.map((s) => [s.name, s]));
   const steps = current.steps.map((s) => {
     const prev = prevSteps.get(s.name);
-    if (!prev) return { ...s, deltaMs: null, pctChange: null, status: 'new' };
+    if (!prev) return { ...s, deltaMs: null, pctChange: null, adjustedPctChange: null, status: 'new' };
     const deltaMs = s.durationMs - prev.durationMs;
     const pctChange = prev.durationMs > 0 ? (deltaMs / prev.durationMs) * 100 : 0;
-    let status = 'same';
-    const ratio = deltaMs / prev.durationMs;
-    if (ratio > REGRESSION_THRESHOLD) status = 'regression';
-    else if (ratio < -IMPROVEMENT_THRESHOLD) status = 'improvement';
-    return { ...s, deltaMs, pctChange, status };
+    // The previous time this runner would have taken for the same work.
+    const expectedMs = prev.durationMs * scale;
+    const adjustedRatio = expectedMs > 0 ? (s.durationMs - expectedMs) / expectedMs : 0;
+    return {
+      ...s,
+      deltaMs,
+      pctChange,
+      adjustedPctChange: adjustedRatio * 100,
+      status: classify(adjustedRatio, s.durationMs - expectedMs),
+    };
   });
 
   const totalDeltaMs = current.totalDurationMs - previous.totalDurationMs;
   const totalPctChange = previous.totalDurationMs > 0 ? (totalDeltaMs / previous.totalDurationMs) * 100 : 0;
+  const expectedTotal = previous.totalDurationMs * scale;
+  const totalAdjustedPctChange =
+    expectedTotal > 0 ? ((current.totalDurationMs - expectedTotal) / expectedTotal) * 100 : 0;
 
-  return { steps, totalDeltaMs, totalPctChange, hasPrevious: true };
+  return {
+    steps,
+    totalDeltaMs,
+    totalPctChange,
+    totalAdjustedPctChange,
+    totalExcessMs: current.totalDurationMs - expectedTotal,
+    speedFactor,
+    hasPrevious: true,
+  };
 }
 
 // Header block: total build time, optional total budget, vs-previous delta, meta.
 function renderSummary(current, comparison, budgetResult) {
   const lines = [];
-  const { totalDeltaMs, totalPctChange, hasPrevious } = comparison;
+  const { totalDeltaMs, totalPctChange, totalAdjustedPctChange, speedFactor, hasPrevious } = comparison;
 
   lines.push('## Build Performance Report');
   lines.push('');
@@ -143,18 +209,14 @@ function renderSummary(current, comparison, budgetResult) {
   if (hasPrevious) {
     const totalSign = totalDeltaMs > 0 ? '+' : '';
     const totalPctSign = totalPctChange > 0 ? '+' : '';
-    const totalStatus =
-      totalPctChange > REGRESSION_THRESHOLD * 100
-        ? 'regression'
-        : totalPctChange < -IMPROVEMENT_THRESHOLD * 100
-          ? 'improvement'
-          : 'same';
+    const totalStatus = classify(totalAdjustedPctChange / 100, comparison.totalExcessMs);
 
     const emoji =
       totalStatus === 'regression' ? 'warning' : totalStatus === 'improvement' ? 'rocket' : 'white_check_mark';
     lines.push(
       `**vs previous:** ${totalSign}${formatDuration(Math.abs(totalDeltaMs))} (${totalPctSign}${totalPctChange.toFixed(1)}%) :${emoji}:`,
     );
+    lines.push(describeRunnerSpeed(current, speedFactor));
   } else {
     lines.push('*No previous build to compare (first run or artifact expired).*');
   }
@@ -164,6 +226,15 @@ function renderSummary(current, comparison, budgetResult) {
     `**Node:** ${current.nodeVersion} | **Steps:** ${current.successCount}/${current.stepCount} passed | **Date:** ${current.startTime}`,
   );
   return lines;
+}
+
+function describeRunnerSpeed(current, speedFactor) {
+  if (speedFactor === null) {
+    return '**Runner speed:** not compared (a report has no usable calibration), so raw times are compared.';
+  }
+  const pct = Math.abs(speedFactor - 1) * 100;
+  const relation = pct < 1 ? 'the same speed as' : `${pct.toFixed(0)}% ${speedFactor > 1 ? 'slower' : 'faster'} than`;
+  return `**Runner speed:** this runner is ${relation} the previous one (calibration ${current.calibrationMs}ms); regressions are judged after removing that difference.`;
 }
 
 // One row of the per-step table (duration, budget, delta, status).
@@ -215,7 +286,9 @@ function renderDetailSections(current, steps, budgetResult) {
     lines.push('');
     lines.push(`### Regressions (${regressions.length})`);
     for (const r of regressions) {
-      lines.push(`- **${r.name}**: ${formatDelta(r.deltaMs, r.pctChange)} slower than previous`);
+      lines.push(
+        `- **${r.name}**: ${formatDelta(r.deltaMs, r.pctChange)} slower than previous (${r.adjustedPctChange.toFixed(1)}% after the runner-speed adjustment)`,
+      );
     }
   }
 
@@ -231,7 +304,7 @@ function renderDetailSections(current, steps, budgetResult) {
   return lines;
 }
 
-function generateMarkdown(current, comparison, budgetResult) {
+export function generateMarkdown(current, comparison, budgetResult) {
   const { steps } = comparison;
   const budgetSteps = new Map((budgetResult?.steps ?? []).map((s) => [s.name, s]));
 
@@ -252,42 +325,57 @@ function generateMarkdown(current, comparison, budgetResult) {
 
 // ── Main ────────────────────────────────────────────────────────────────────
 
-const opts = parseArgs();
-
-if (!opts.current) {
-  console.error(
-    'Usage: node scripts/compare-build-performance.mjs --current <report.json> [--previous <prev.json>] [--summary]',
-  );
-  process.exit(1);
+/**
+ * Problems that fail the check: regressions (after the runner-speed
+ * adjustment), steps over budget and a blown total budget.
+ */
+export function findProblems(comparison, budgetResult) {
+  const problems = [];
+  const regressions = comparison.steps.filter((s) => s.status === 'regression');
+  const overBudget = budgetResult.steps.filter((s) => s.overBudget);
+  if (regressions.length > 0) problems.push(`${regressions.length} regression(s)`);
+  if (overBudget.length > 0) problems.push(`${overBudget.length} step(s) over budget`);
+  if (budgetResult.totalOverBudget) problems.push('total over budget');
+  return problems;
 }
 
-const current = readReport(opts.current);
-if (!current) {
-  console.error(`Could not read current report: ${opts.current}`);
-  process.exit(1);
+function main() {
+  const opts = parseArgs();
+
+  if (!opts.current) {
+    console.error(
+      'Usage: node scripts/compare-build-performance.mjs --current <report.json> [--previous <prev.json>] [--summary]',
+    );
+    process.exit(1);
+  }
+
+  const current = readReport(opts.current);
+  if (!current) {
+    console.error(`Could not read current report: ${opts.current}`);
+    process.exit(1);
+  }
+
+  const previous = readReport(opts.previous);
+  const comparison = compareReports(current, previous);
+  const budgets = readBudgets(opts.budgets);
+  const budgetResult = applyBudgets(comparison, current, budgets);
+  const markdown = generateMarkdown(current, comparison, budgetResult);
+
+  if (opts.summary && process.env.GITHUB_STEP_SUMMARY) {
+    writeFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + '\n');
+    console.log('Summary written to $GITHUB_STEP_SUMMARY');
+  } else {
+    console.log(markdown);
+  }
+
+  const problems = findProblems(comparison, budgetResult);
+
+  if (problems.length > 0) {
+    console.error(`\nBuild performance problems: ${problems.join(', ')}.`);
+    process.exit(1);
+  }
 }
 
-const previous = readReport(opts.previous);
-const comparison = compareReports(current, previous);
-const budgets = readBudgets(opts.budgets);
-const budgetResult = applyBudgets(comparison, current, budgets);
-const markdown = generateMarkdown(current, comparison, budgetResult);
-
-if (opts.summary && process.env.GITHUB_STEP_SUMMARY) {
-  writeFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + '\n');
-  console.log('Summary written to $GITHUB_STEP_SUMMARY');
-} else {
-  console.log(markdown);
-}
-
-const regressions = comparison.steps.filter((s) => s.status === 'regression');
-const overBudget = budgetResult.steps.filter((s) => s.overBudget);
-const problems = [];
-if (regressions.length > 0) problems.push(`${regressions.length} regression(s)`);
-if (overBudget.length > 0) problems.push(`${overBudget.length} step(s) over budget`);
-if (budgetResult.totalOverBudget) problems.push('total over budget');
-
-if (problems.length > 0) {
-  console.error(`\nBuild performance problems: ${problems.join(', ')}.`);
-  process.exit(1);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }

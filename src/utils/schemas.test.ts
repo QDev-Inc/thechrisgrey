@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   buildPersonSchema,
@@ -32,6 +35,11 @@ import {
   serializeJsonLd,
 } from './schemas';
 import { CREDENTIALS } from '../data/credentials';
+import { OG_CARD_FILES } from './ogCards';
+
+/** The committed card behind a site URL under /og/ (the build copies scripts/og-assets/ to dist/og/). */
+const OG_ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../../scripts/og-assets');
+const committedCardFor = (url: string) => resolve(OG_ASSETS, url.replace('https://thechrisgrey.com/og/', ''));
 
 describe('schemas', () => {
   describe('buildPersonSchema', () => {
@@ -39,6 +47,13 @@ describe('schemas', () => {
       const schema = buildPersonSchema();
       expect(schema['@type']).toBe('Person');
       expect(schema['@id']).toBe('https://thechrisgrey.com/#person');
+    });
+
+    it('defaults its image to the site card and takes the per-route og:image when given', () => {
+      expect(buildPersonSchema().image).toBe('https://thechrisgrey.com/og/christian-perez-poster.jpg');
+      expect(buildPersonSchema({ image: 'https://thechrisgrey.com/og/aws-card.jpg' }).image).toBe(
+        'https://thechrisgrey.com/og/aws-card.jpg',
+      );
     });
 
     it('should include name and alternate names', () => {
@@ -295,7 +310,9 @@ describe('schemas', () => {
       expect(schema['@type']).toBe('PodcastSeries');
       expect(schema.name).toBe('The Vector Podcast');
       // VAL-SD-010: the schema image matches the per-route og:image card.
-      expect(schema.image).toBe('https://thechrisgrey.com/og/podcast.png');
+      expect(schema.image).toBe(`https://thechrisgrey.com/og/${OG_CARD_FILES['/podcast']}`);
+      // ...and that card is a file the build serves, not a retired URL.
+      expect(existsSync(committedCardFor(schema.image))).toBe(true);
     });
   });
 
@@ -416,7 +433,7 @@ describe('schemas', () => {
         url: 'https://thechrisgrey.com/blog/test',
         datePublished: '2026-01-01',
         dateModified: '2026-01-02',
-        image: 'https://thechrisgrey.com/og.png',
+        image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
         articleSection: 'AI',
         keywords: 'ai, cloud',
         wordCount: 100,
@@ -428,7 +445,7 @@ describe('schemas', () => {
       expect(schema.dateModified).toBe('2026-01-02');
       expect(schema.author['@id']).toBe('https://thechrisgrey.com/#person');
       expect(schema.publisher['@id']).toBe('https://altivum.ai/#organization');
-      expect(schema.image).toBe('https://thechrisgrey.com/og.png');
+      expect(schema.image).toBe('https://thechrisgrey.com/og/christian-perez-poster.jpg');
       expect(schema.mainEntityOfPage['@id']).toBe('https://thechrisgrey.com/blog/test');
       expect(schema.articleSection).toBe('AI');
     });
@@ -439,7 +456,7 @@ describe('schemas', () => {
         description: 'd',
         url: 'https://thechrisgrey.com/blog/x',
         datePublished: '2026-01-01',
-        image: 'https://thechrisgrey.com/og.png',
+        image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
       });
       expect(schema.dateModified).toBeUndefined();
       expect(schema.articleSection).toBeUndefined();
@@ -593,7 +610,7 @@ describe('schemas', () => {
           description: 'd',
           url: 'https://thechrisgrey.com/blog/x',
           datePublished: '2026-01-01',
-          image: 'https://thechrisgrey.com/og.png',
+          image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
         }),
       );
       assertRequiredFields(
