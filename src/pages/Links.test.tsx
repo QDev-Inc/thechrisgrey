@@ -71,6 +71,8 @@ describe('/links page order', () => {
   it('puts the priority destinations under the summary, ahead of the jump links and the first H2', () => {
     const { container } = renderLinks();
     const startHere = screen.getByRole('list', { name: 'Start here' });
+    // Each row's label and note are separate words in its text, not "LinkedInChristian Perez".
+    expect(within(startHere).getAllByRole('listitem')[1].textContent).toMatch(/^LinkedIn Christian Perez/);
     const rows = within(startHere).getAllByRole('link');
     expect(rows.map((row) => row.getAttribute('href'))).toEqual([
       SOCIAL_LINKS.qdev,

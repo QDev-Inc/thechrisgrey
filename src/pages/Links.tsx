@@ -141,7 +141,7 @@ const StartHere = () => {
                   style={{ lineHeight: 0.95 }}
                 >
                   {entry.label}
-                </span>
+                </span>{' '}
                 <span className="label-mono mt-1 block text-muted">{entry.note}</span>
               </span>
               {'href' in entry && NEW_TAB_NOTICE}

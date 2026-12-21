@@ -119,6 +119,9 @@ describe('HomeHero', () => {
     const { container } = renderHero();
 
     expect(screen.getByRole('heading', { level: 1, name: /christian perez/i })).toBeInTheDocument();
+    // The name once: the artwork letters are outside the heading, so its text
+    // (what extraction and Markdown read) is not "Christian PerezChristianPerez".
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Christian Perez');
     expect(screen.getAllByText(/founder · green beret · builder/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
     expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact?intent=project');

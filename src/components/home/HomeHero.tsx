@@ -146,13 +146,16 @@ export default function HomeHero() {
       </div>
 
       <div className="relative z-10 min-h-[118vw] flex-1 sm:min-h-[90vw] lg:min-h-0">
-        <h1
+        <div
           className="type-display pointer-events-none absolute inset-0 select-none text-white"
           style={{ fontStretch: '70%', fontWeight: 900 }}
         >
-          {/* The name once, as plain text, for assistive technology; the two
-              letter-split words below are the same name drawn as artwork. */}
-          <span className="sr-only">Christian Perez</span>
+          {/* The heading is the name once, as plain text: its text, its
+              accessible name and every extraction of the page read "Christian
+              Perez". The two letter-split words beside it are the same name
+              drawn as artwork, outside the heading and hidden from assistive
+              technology. */}
+          <h1 className="sr-only">Christian Perez</h1>
           {/* Back word: behind the portrait. */}
           <span
             aria-hidden="true"
@@ -169,7 +172,7 @@ export default function HomeHero() {
           >
             <Letters word={LAST_NAME} start={FIRST_NAME.length} />
           </span>
-        </h1>
+        </div>
 
         <div
           data-hero-figure
