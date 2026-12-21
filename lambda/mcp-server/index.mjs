@@ -40,6 +40,16 @@ const SERVER_INFO = { name: "alti-mcp", version: "1.1.0" };
 /** Where a person mints a session token (the higher ask_alti allowance). */
 const SESSION_TOKEN_PAGE = "https://thechrisgrey.com/claude";
 const ACCESS_TERMS = describeAccess(LIMITS, SESSION_TOKEN_PAGE);
+/**
+ * The web origins whose pages may POST here: the Function URL's CORS
+ * allowlist. MCP clients and agents send no Origin header; a browser sends one
+ * on every cross-origin POST, including the "simple" requests that skip the
+ * preflight, so checking it is what keeps a third-party page from making its
+ * visitors call the tools (MCP Streamable HTTP asks servers to validate it).
+ */
+const ALLOWED_ORIGINS = parseOrigins(
+  process.env.MCP_CORS_ORIGIN || process.env.CORS_ORIGIN || "https://thechrisgrey.com",
+);
 
 /**
  * What initialize tells a client: the server, the action tools this
@@ -79,6 +89,30 @@ const METRICS_NAMESPACE = "TheChrisGrey/McpServer";
 /** @param {string} ip */
 function hashIp(ip) {
   return crypto.createHash("sha256").update(ip).digest("hex").slice(0, 24);
+}
+
+/** @param {string} value */
+function parseOrigins(value) {
+  return value
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
+/**
+ * A request header by name, whatever its case (Function URLs lowercase them;
+ * tests and other front doors may not).
+ * @param {Record<string, string | undefined> | undefined} headers @param {string} name
+ */
+function header(headers, name) {
+  if (!headers) return "";
+  const key = Object.keys(headers).find((candidate) => candidate.toLowerCase() === name);
+  return key ? headers[key] || "" : "";
+}
+
+/** Whether a Content-Type names JSON (`application/json`, parameters allowed). */
+function isJsonContentType(/** @type {string} */ value) {
+  return value.split(";")[0].trim().toLowerCase() === "application/json";
 }
 
 /** @param {any} raw */
@@ -132,6 +166,19 @@ function validateRpcBody(body, requestOrigin) {
     return jsonRpcResponse(
       400,
       { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } },
+      requestOrigin,
+    );
+  }
+  if (Array.isArray(body)) {
+    // MCP 2025-06-18 removed JSON-RPC batching; answering a batch with 202
+    // would leave a request that has an id without a reply.
+    return jsonRpcResponse(
+      400,
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "Batch requests are not supported: send one JSON-RPC request per POST." },
+      },
       requestOrigin,
     );
   }
@@ -322,7 +369,7 @@ export const handler = async (event) => {
   setRequestContext(requestId, "mcp-server", { method, path });
   // Capture the request Origin once so every response (including rejections)
   // echoes an allowlisted origin instead of a wildcard.
-  const requestOrigin = event.headers?.origin || event.headers?.Origin || "";
+  const requestOrigin = header(event.headers, "origin");
 
   // CORS preflight
   if (method === "OPTIONS") {
@@ -341,6 +388,41 @@ export const handler = async (event) => {
         jsonrpc: "2.0",
         id: null,
         error: { code: -32600, message: "Only POST is accepted on this endpoint." },
+      },
+      requestOrigin,
+    );
+  }
+
+  if (requestOrigin && !ALLOWED_ORIGINS.includes(requestOrigin)) {
+    log.info("mcp_origin_rejected", { origin: requestOrigin.slice(0, 200) });
+    metrics.record("McpOriginRejection");
+    await metrics.flush();
+    return jsonRpcResponse(
+      403,
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32000,
+          message:
+            "Forbidden: this endpoint does not take requests from web pages on other origins. " +
+            "MCP clients and agents send no Origin header.",
+        },
+      },
+      requestOrigin,
+    );
+  }
+
+  if (!isJsonContentType(header(event.headers, "content-type"))) {
+    return jsonRpcResponse(
+      415,
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32600,
+          message: "Unsupported Media Type: POST the JSON-RPC request with Content-Type: application/json.",
+        },
       },
       requestOrigin,
     );

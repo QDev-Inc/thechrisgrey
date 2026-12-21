@@ -75,7 +75,7 @@ function makeEvent({ body, headers = {} } = {}) {
   return {
     requestContext: { http: { method: "POST", sourceIp: IP, requestId: "r1" } },
     rawPath: "/",
-    headers,
+    headers: { "content-type": "application/json", ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   };
 }
