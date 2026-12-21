@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createContactEmailHandler, sendContactEmail } from "../index.mjs";
+import { createContactEmailHandler } from "../index.mjs";
 
 const ORIGIN = "https://thechrisgrey.com";
 
@@ -123,43 +123,6 @@ test("delivers the form's intent line for any intent, including a project (QDEV)
 test("returns 503 when delivery configuration is incomplete", async () => {
   const response = await makeHandler({ config: { from: "", recipient: "" } })(makeEvent({ body: validBody() }));
   assert.equal(response.statusCode, 503);
-});
-
-test("sendContactEmail uses Resend's email endpoint with an idempotency key", async () => {
-  let request;
-  await sendContactEmail({
-    apiKey: "re_test_key",
-    from: "Christian <contact@thechrisgrey.com>",
-    recipient: "christian@example.com",
-    contact: { name: "Taylor <Jones>", email: "taylor@example.com", message: "Hello <there>" },
-    requestId: "request-123",
-    fetchImpl: async (url, init) => {
-      request = { url, init };
-      return { ok: true };
-    },
-  });
-  assert.equal(request.url, "https://api.resend.com/emails");
-  assert.equal(request.init.headers.Authorization, "Bearer re_test_key");
-  assert.equal(request.init.headers["Idempotency-Key"], "contact-request-123");
-  const payload = JSON.parse(request.init.body);
-  assert.equal(payload.reply_to, "taylor@example.com");
-  assert.match(payload.html, /Taylor &lt;Jones&gt;/);
-  assert.match(payload.html, /Hello &lt;there&gt;/);
-});
-
-test("sendContactEmail surfaces a Resend failure without exposing its response", async () => {
-  await assert.rejects(
-    () =>
-      sendContactEmail({
-        apiKey: "re_test_key",
-        from: "from@example.com",
-        recipient: "to@example.com",
-        contact: validBody(),
-        requestId: "request-123",
-        fetchImpl: async () => ({ ok: false, status: 422 }),
-      }),
-    /resend_email_422/,
-  );
 });
 
 test("missing Turnstile configuration rejects requests", async () => {
