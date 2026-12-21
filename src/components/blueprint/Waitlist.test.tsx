@@ -71,6 +71,8 @@ describe('Waitlist', () => {
     it('renders an email input and a submit button', async () => {
       const { getByPlaceholderText, getByRole } = await renderWaitlist();
       expect(getByPlaceholderText('you@example.com')).toBeInTheDocument();
+      expect(getByPlaceholderText('you@example.com')).toHaveAttribute('name', 'email');
+      expect(getByPlaceholderText('you@example.com')).toHaveAttribute('autocomplete', 'email');
       expect(getByRole('button', { name: /join waitlist/i })).toBeInTheDocument();
     });
   });

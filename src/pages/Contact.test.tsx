@@ -380,4 +380,10 @@ describe('Contact when the browser cannot be verified', () => {
     expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it('tells autofill which fields hold the name and the address', () => {
+    renderContactAt('/contact');
+    expect(screen.getByLabelText(/name \*/i)).toHaveAttribute('autocomplete', 'name');
+    expect(screen.getByLabelText(/email \*/i)).toHaveAttribute('autocomplete', 'email');
+  });
 });

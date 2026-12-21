@@ -5,6 +5,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import NewsletterForm from './NewsletterForm';
 import { VerificationError } from '../utils/turnstile';
+import { axeViolations } from '../test/axe';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -211,14 +212,35 @@ describe('NewsletterForm', () => {
     });
   });
 
-  describe.each(['full', 'compact'] as const)('the %s form', (variant) => {
+  describe.each(['full', 'compact'] as const)('the %s address field', (variant) => {
+    it('is named by a label, not the placeholder, and tells autofill it holds an email', async () => {
+      const { container } = render(<NewsletterForm variant={variant} />);
+      const input = screen.getByLabelText('Email address');
+      expect(input).toBe(screen.getByPlaceholderText('Enter your email address'));
+      expect(input).toHaveAttribute('name', 'email');
+      expect(input).toHaveAttribute('autocomplete', 'email');
+      expect(await axeViolations(container)).toEqual([]);
+    });
+
+    it('labels each of two forms on one page with its own field', () => {
+      render(
+        <>
+          <NewsletterForm variant={variant} />
+          <NewsletterForm variant={variant} />
+        </>,
+      );
+      const [first, second] = screen.getAllByLabelText('Email address');
+      expect(first).not.toBe(second);
+      expect(first.id).not.toBe(second.id);
+    });
+
     it('says the browser could not be verified, with the email and /llms.txt, and sends nothing', async () => {
       const user = userEvent.setup();
       mockGetTurnstileToken.mockRejectedValueOnce(new VerificationError('unavailable', 'turnstile api unavailable'));
       vi.spyOn(console, 'error').mockImplementation(() => {});
 
       render(<NewsletterForm variant={variant} />);
-      await user.type(screen.getByPlaceholderText('Enter your email address'), 'test@example.com');
+      await user.type(screen.getByLabelText('Email address'), 'test@example.com');
       await user.click(screen.getByRole('button', { name: /subscribe/i }));
 
       const alert = await screen.findByRole('alert');

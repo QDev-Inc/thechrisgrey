@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, FormEvent } from 'react';
+import { useState, useEffect, useId, useRef, FormEvent } from 'react';
 import { typography } from '../utils/typography';
 import { isValidEmail } from '../utils/validators';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -50,6 +50,9 @@ const NewsletterForm = ({
   initialEmail = '',
   confirmation = 'modal',
 }: NewsletterFormProps) => {
+  // Unique per instance: a page can hold two compact forms (a chapter ending and
+  // Alti's newsletter draft card), and each label must name its own field.
+  const inputId = `newsletter-email-${variant}-${useId()}`;
   const [subscribeEmail, setSubscribeEmail] = useState(initialEmail);
   const [confirmedInline, setConfirmedInline] = useState(false);
   const inlineConfirmationRef = useRef<HTMLParagraphElement>(null);
@@ -150,8 +153,6 @@ const NewsletterForm = ({
     }
   };
 
-  const inputId = variant === 'full' ? 'newsletter-email-full' : 'newsletter-email-compact';
-
   return (
     <>
       {variant === 'full' ? (
@@ -178,9 +179,14 @@ const NewsletterForm = ({
 
               <form className="mb-6 flex flex-col gap-3 sm:flex-row" onSubmit={handleSubscribe}>
                 <div className="flex-1 relative group">
+                  <label htmlFor={inputId} className="sr-only">
+                    Email address
+                  </label>
                   <input
                     id={inputId}
                     type="email"
+                    name="email"
+                    autoComplete="email"
                     placeholder="Enter your email address"
                     value={subscribeEmail}
                     onChange={(e) => {
@@ -250,9 +256,14 @@ const NewsletterForm = ({
         <div>
           <form className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto" onSubmit={handleSubscribe}>
             <div className="flex-1">
+              <label htmlFor={inputId} className="sr-only">
+                Email address
+              </label>
               <input
                 id={inputId}
                 type="email"
+                name="email"
+                autoComplete="email"
                 placeholder="Enter your email address"
                 value={subscribeEmail}
                 onChange={(e) => {
