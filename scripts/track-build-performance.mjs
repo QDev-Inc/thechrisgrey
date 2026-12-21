@@ -40,6 +40,7 @@ const STEPS = [
   { name: 'tsc', command: 'tsc' },
   { name: 'vite-build', command: 'vite build && node scripts/check-critical-images.mjs' },
   { name: 'generate-og-images', command: 'node scripts/generate-og-images.mjs' },
+  { name: 'generate-podcast-transcripts', command: 'node scripts/generate-podcast-transcripts.js --dist' },
   { name: 'prerender', command: 'node scripts/prerender.js' },
   { name: 'validate-prerender-seo', command: 'node scripts/validate-prerender-seo.mjs' },
   { name: 'generate-sitemap', command: 'node scripts/generate-sitemap.js' },

@@ -8,6 +8,7 @@
     "tsc": 20000,
     "vite-build": 100000,
     "generate-og-images": 15000,
+    "generate-podcast-transcripts": 5000,
     "prerender": 90000,
     "validate-prerender-seo": 10000,
     "generate-sitemap": 15000,

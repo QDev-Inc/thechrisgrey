@@ -23,6 +23,9 @@
  *
  * A complete run also refreshes lambda/chat-stream/podcast-index.json for
  * timestamped keyword search when KNOWLEDGE_SOURCE=sanity. Commit that snapshot.
+ * It is public text, not only search data: the site build publishes it as
+ * /podcast/transcripts/episode-N.txt (scripts/generate-podcast-transcripts.js),
+ * so the next deploy after the commit puts the new text on the site.
  *
  * Env (only used in the printed commands):
  *   PODCAST_KB_SOURCE_BUCKET   PodcastKnowledgeBaseSourceBucketName stack output
