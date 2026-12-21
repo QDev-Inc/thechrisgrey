@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { PortableText } from '@portabletext/react';
 import { SEO } from '../components/SEO';
+import { BreakableUrl } from '../components/BreakableUrl';
 import { PageHead } from '../components/PageHead';
 import NewsletterForm from '../components/NewsletterForm';
 import { typography } from '../utils/typography';
@@ -546,7 +547,7 @@ const BlogPost = () => {
                   clipboard permission that agents and some browsers lack. */}
               <p className="w-full min-w-0 text-muted lg:mt-2" style={typography.smallText}>
                 <span className="sr-only">Link to this essay: </span>
-                <span className="select-all break-all font-mono text-xs">{shareUrl}</span>
+                <BreakableUrl url={shareUrl} className="select-all font-mono text-xs" />
               </p>
             </div>
           </div>
