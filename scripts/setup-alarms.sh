@@ -529,6 +529,25 @@ aws cloudwatch put-metric-alarm \
   --comparison-operator "GreaterThanThreshold" \
   --treat-missing-data "notBreaching"
 
+# The action tools' site-wide daily caps (50 newsletter, 20 contact
+# confirmations) are shared by every agent, so one actor can use them up and
+# lock everyone else out until 00:00 UTC. Any refusal by a daily cap is worth
+# a look: it means the cap was reached, by real demand or by someone spending it.
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-action-daily-cap" \
+  --alarm-description "MCP subscribe_newsletter or send_contact_message reached its site-wide daily cap (refusals by the daily limit in a 1-hour window)" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --metrics '[
+    {"Id":"newsletter","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SubscribeNewsletter_daily"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"contact","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SendContactMessage_daily"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"daily","ReturnData":true,"Label":"Daily cap refusals","Expression":"FILL(newsletter, 0) + FILL(contact, 0)"}
+  ]' \
+  --evaluation-periods 1 \
+  --threshold 0 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
 # MCP errors — log-based metric filter catches handler errors that don't have
 # a dedicated CloudWatch metric. The mcp-server logs structured JSON with
 # level:"error" for any handler or rate-limit error.
