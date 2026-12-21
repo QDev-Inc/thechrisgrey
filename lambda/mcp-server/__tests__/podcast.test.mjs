@@ -86,6 +86,7 @@ describe("list_podcast_episodes", () => {
     assert.match(text, new RegExp(`Episode ${newest.episodeNumber} \\(`));
     assert.match(text, /On the site: https:\/\/thechrisgrey\.com\/podcast#episode-/);
     assert.match(text, /YouTube: https:\/\/www\.youtube\.com\/watch\?v=/);
+    assert.doesNotMatch(text, /\n\n\n/, "one blank line between blocks");
   });
 
   it("honours a limit", async () => {

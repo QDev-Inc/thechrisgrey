@@ -166,7 +166,7 @@ function formatEpisodeList(episodes, total) {
       .filter(Boolean)
       .join("\n");
   });
-  return [header, "", ...blocks].join("\n\n");
+  return [header, ...blocks].join("\n\n");
 }
 
 /** @param {unknown} raw @param {number} fallback @param {number} max */
