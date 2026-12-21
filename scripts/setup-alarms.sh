@@ -473,6 +473,42 @@ aws cloudwatch put-metric-alarm \
   --comparison-operator "GreaterThanThreshold" \
   --treat-missing-data "notBreaching"
 
+# Anonymous ask_alti draws on its own global cost budget (service "mcp-anon",
+# MCP_ANON_BUDGET_HOURLY / MCP_ANON_BUDGET_DAILY). A refusal means anonymous
+# agents have used it up and are being told to come back later or bring a
+# session token, so the owner should hear about it the first time.
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-anon-budget-exhausted" \
+  --alarm-description "Anonymous MCP ask_alti calls were refused by the mcp-anon cost budget in the last hour" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --namespace "TheChrisGrey/McpServer" \
+  --metric-name "McpCostBudgetRejection_Anonymous" \
+  --statistic "Sum" \
+  --period 3600 \
+  --evaluation-periods 1 \
+  --threshold 0 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
+# The function's reserved concurrency (infra/personal-account-services.yaml)
+# caps an anonymous burst. Throttles mean that cap is being hit and callers
+# are getting 429s from the Function URL before the handler runs.
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-throttles" \
+  --alarm-description "MCP server invocations throttled by reserved concurrency exceed 20 in a 15-minute window" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --namespace "AWS/Lambda" \
+  --metric-name "Throttles" \
+  --dimensions "Name=FunctionName,Value=thechrisgrey-mcp-server" \
+  --statistic "Sum" \
+  --period 900 \
+  --evaluation-periods 1 \
+  --threshold 20 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
 # MCP errors — log-based metric filter catches handler errors that don't have
 # a dedicated CloudWatch metric. The mcp-server logs structured JSON with
 # level:"error" for any handler or rate-limit error.
@@ -612,7 +648,7 @@ echo "  Blueprint:    opus-cost, errors, validation-failures, opus-timeout, gene
 echo "  KB-builder:   kb-builder-errors (log-based, namespace TheChrisGrey/KBBuilder)"
 echo "  KB-sync:      kb-sync-failure"
 echo "  Metrics:      metrics-errors (log-based, telemetry pipeline health)"
-echo "  MCP-server:   mcp-ratelimit-surge, mcp-errors (log-based)"
+echo "  MCP-server:   mcp-ratelimit-surge, mcp-anon-budget-exhausted, mcp-throttles, mcp-errors (log-based)"
 echo "  Session-token: session-turnstile-failures (log-based), session-ratelimit-surge (log-based)"
 echo ""
 echo "To verify all alarms:"

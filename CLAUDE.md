@@ -221,7 +221,7 @@ Listing order: the most recently published `isFeatured` post leads, every other 
   - KB-builder: kb-builder-errors (>5/15min, log-based)
   - KB-sync: kb-sync-failure (>0/5min)
   - Metrics: metrics-errors (>5/15min, log-based, telemetry pipeline health)
-  - MCP-server: mcp-ratelimit-surge (>20/hr), mcp-errors (>10/15min, log-based)
+  - MCP-server: mcp-ratelimit-surge (>20/hr), mcp-anon-budget-exhausted (>0/hr), mcp-throttles (>20/15min), mcp-errors (>10/15min, log-based)
   - Session-token: session-turnstile-failures (>30/hr, log-based), session-ratelimit-surge (>50/hr, log-based)
   - Alarms are managed via `scripts/setup-alarms.sh` (run after infra changes)
 - Site Health Dashboard on `/admin` via `useSiteHealth.ts`
@@ -235,7 +235,7 @@ Seven services under `lambda/`. All ESM `.mjs`, all on AWS SDK v3 (current `^3.1
 - **`lambda/kb-builder/`** — Cognito-auth'd CRUD on Sanity `kbEntry`. Builds `knowledge-base.txt` → S3 → auto-sync. PUT/DELETE both check `_type === 'kbEntry'` before writing.
 - **`lambda/kb-sync/`** — S3 event-triggered `StartIngestionJob` for the Bedrock KB.
 - **`lambda/metrics/`** — Web Vitals + CSP report ingestion → CloudWatch. Cognito-auth'd `/health`.
-- **`lambda/mcp-server/`** — Public MCP server exposing `ask_alti` tool (KB retrieval + Bedrock + Guardrail). Same guardrail as chat-stream. Imports `checkRateLimit` via the `lambda-shared/rateLimit` subpath (not the barrel) to keep the CloudWatch SDK out of cold start.
+- **`lambda/mcp-server/`** — Public MCP server. Every tool runs without a session token (`access.mjs`): the zero-cost reads (`search_blog`, `get_blog_post`, `list_podcast_episodes`, `search_podcast`, `get_page`, `get_contact_options`, `draft_contact_message`, which builds a prefilled `/contact` link and sends nothing) and `ask_alti` (KB retrieval + Bedrock + the same guardrail as chat-stream). A token, when sent, is verified and refused with 403 if invalid. `tools/call` alone is limited per IP, in separate DynamoDB buckets (reads, anonymous `ask_alti`, token `ask_alti`; a 429 carries `Retry-After`), and anonymous `ask_alti` also draws on its own global cost budget (`mcp-anon`); discovery never touches the limiter. `get_page` reads the live `llms-full.txt` (its path enum is drift-tested against `VALID_PATHS` and the sitemap). Podcast data comes from files outside the Lambda directory, which `package-assets.json` names: `deploy-lambda.sh` copies them into `bundled/` for the zip and `verify-lambda-package.mjs` fails a package without them, so episodes and transcripts are as fresh as the last deploy. Transcript search is `lambda-shared/podcastSearch`, shared with chat-stream. Imports `checkRateLimit` via the `lambda-shared/rateLimit` subpath (not the barrel) to keep the CloudWatch SDK out of cold start.
 - **`lambda/shared/`** — `checkRateLimit` (atomic DynamoDB ADD), `validateCognitoToken` (with email allowlist), `respond`, `hmac`, `metrics` MetricsCollector, `sanityQueries`. Listed as `"lambda-shared": "file:../shared"` in each Lambda's package.json. AWS SDK clients injected as params.
 
 ### Component Patterns

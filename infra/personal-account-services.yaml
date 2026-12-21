@@ -519,6 +519,10 @@ Resources:
       Role: !GetAtt McpServerRole.Arn
       MemorySize: 512
       Timeout: 60
+      # Every tool runs without a session token, so cap how much of the
+      # account's concurrency an anonymous burst can take. Requests over the
+      # cap get a 429 from the Function URL before the handler runs.
+      ReservedConcurrentExecutions: 20
       Code:
         S3Bucket:
           Fn::ImportValue: thechrisgrey-foundation-ArtifactBucketName
