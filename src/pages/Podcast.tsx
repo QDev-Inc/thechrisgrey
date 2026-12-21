@@ -71,9 +71,6 @@ function formatMonthYear(iso: string): string {
   return label ? `${label} ${year}` : year;
 }
 
-/** Rows of "All episodes" shown before "Show all": the latest episode and the four before it. */
-const INITIAL_EPISODE_ROWS = 5;
-
 /** The element id a URL fragment names, or '' for none or a malformed escape. */
 function fragmentId(hash: string): string {
   try {
@@ -88,7 +85,6 @@ const sameGuests = (a: readonly PodcastGuest[], b: readonly PodcastGuest[]) =>
   a === b || JSON.stringify(a) === JSON.stringify(b);
 
 const Podcast = () => {
-  const [showAllEpisodes, setShowAllEpisodes] = useState(false);
   // The guests as of the last build (scripts/generate-podcast-guests.js), so the
   // section is in the server render and the prerendered HTML; Sanity is asked
   // for anything newer below.
@@ -138,18 +134,14 @@ const Podcast = () => {
   const featuredEpisode = PODCAST_EPISODES[0];
 
   // A link to an episode (/podcast#episode-9, from the homepage's Latest band
-  // or the /contact dialog) lands on its row: the row opens, and an older
-  // episode beyond the first rows brings the rest of the list with it. The
-  // server render and the prerendered HTML have no fragment, so a hydrating
-  // render ignores it (useHydrated) and React re-renders with it at once; any
-  // other first render has the row in its first commit, where ScrollToTop
-  // lands it.
+  // or the /contact dialog) lands on its row, which opens. Every row is in the
+  // markup, so ScrollToTop finds the target on the first commit. The server
+  // render and the prerendered HTML have no fragment, so a hydrating render
+  // ignores it (useHydrated) and React opens the row at once after; the panel
+  // opens below the row, so the landing does not move.
   const { hash } = useLocation();
   const hydrated = useHydrated();
   const landedId = hydrated ? fragmentId(hash) : '';
-  const landedIndex = landedId ? PODCAST_EPISODES.findIndex((episode) => episodeAnchorId(episode) === landedId) : -1;
-  const allEpisodesShown = showAllEpisodes || landedIndex >= INITIAL_EPISODE_ROWS;
-  const displayedEpisodes = allEpisodesShown ? PODCAST_EPISODES : PODCAST_EPISODES.slice(0, INITIAL_EPISODE_ROWS);
 
   return (
     <div className="min-h-screen">
@@ -329,14 +321,16 @@ const Podcast = () => {
         </div>
       </SectionBand>
 
-      {/* All episodes: every episode, the latest first, each row the target of links to it. */}
+      {/* All episodes: every episode, the latest first, each row the target of
+          links to it. All of them, notes and listen links included, are in the
+          markup, so a reader or agent that does not click still gets them. */}
       {PODCAST_EPISODES.length > 0 && (
         <SectionBand>
           <SectionHeading eyebrow="Episodes" className="mb-8">
             All episodes
           </SectionHeading>
           <div className="border-t border-ink/15">
-            {displayedEpisodes.map((episode) => (
+            {PODCAST_EPISODES.map((episode) => (
               <EpisodeCard
                 key={episode.id}
                 episode={episode}
@@ -345,11 +339,6 @@ const Podcast = () => {
               />
             ))}
           </div>
-          {PODCAST_EPISODES.length > INITIAL_EPISODE_ROWS && !allEpisodesShown && (
-            <button type="button" onClick={() => setShowAllEpisodes(true)} className={`${BUTTON_QUIET} mt-6`}>
-              Show All {PODCAST_EPISODES.length} Episodes
-            </button>
-          )}
         </SectionBand>
       )}
 

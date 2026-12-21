@@ -21,9 +21,11 @@
  *     whose Q/A text matches the JSON-LD mainEntity text.
  *
  * Every HTML file in dist/ is also checked for a reference to the
- * prerender-only react-dom/server chunk, and a prerendered /blog for a card link
- * to every post of the build-time listing. Those two checks are always fatal
- * (see prerenderChunkViolations and blogListingLinkViolations).
+ * prerender-only react-dom/server chunk, a prerendered /blog for a card link
+ * to every post of the build-time listing, and a prerendered /podcast for every
+ * episode's row, notes and YouTube link. Those checks are always fatal (see
+ * prerenderChunkViolations, blogListingLinkViolations and
+ * podcastEpisodeViolations).
  *
  * #1 SAFETY CONSTRAINT (mirrors prerender.js): the SEO checks are NON-FATAL by
  * default. A route that degraded to a CSR shell (no prerendered file) is
@@ -918,6 +920,110 @@ function checkBlogListingPrerendered() {
   process.exit(1);
 }
 
+// --- Podcast episodes in the prerendered /podcast (always fatal) -------------
+//
+// Every episode row on /podcast, with its notes and listen links, is in the
+// markup (src/components/EpisodeCard.tsx keeps a closed row's panel in the DOM,
+// hidden), built from src/data/generatedEpisodes.json, so a reader or agent that
+// never clicks still gets every episode. A prerendered /podcast that lacks an
+// episode's row, title, description or YouTube link inside <main> is a defect in
+// what ships (rows sliced again, a panel rendered only when open), the same on
+// every run, so it fails the build whatever STRICT_* says.
+
+const EPISODES_PATH = resolve(__dirname, '../src/data/generatedEpisodes.json');
+const PODCAST_FILES = ['podcast.html', join('podcast', 'index.html')];
+
+/** Text as a reader sees it: HTML entities decoded (named, decimal, hex). */
+function decodeHtml(text) {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0' };
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, body) => {
+    if (body[0] === '#') {
+      const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+    }
+    return named[body.toLowerCase()] ?? entity;
+  });
+}
+
+/**
+ * The fragment id of a numbered episode's row, as src/utils/episodeAnchor.ts
+ * builds it (season 1 is `episode-N`, a later season `season-S-episode-N`), or
+ * null for an episode without a number (its id is a title slug, not repeated
+ * here).
+ */
+export function episodeRowId({ episodeNumber, seasonNumber }) {
+  const isCount = (n) => Number.isInteger(n) && n > 0;
+  if (!isCount(episodeNumber)) return null;
+  return isCount(seasonNumber) && seasonNumber > 1
+    ? `season-${seasonNumber}-episode-${episodeNumber}`
+    : `episode-${episodeNumber}`;
+}
+
+/**
+ * Violations for a prerendered /podcast that does not carry, inside <main>,
+ * every episode's row with its title, description and YouTube watch link. A
+ * numbered episode is looked for inside its own row (the <article> with its
+ * fragment id), so the latest episode's hero and notes band cannot stand in
+ * for its row; an unnumbered one anywhere in <main>.
+ *
+ * @param {string} html the prerendered /podcast page
+ * @param {{ title: string, description?: string, episodeNumber?: number, seasonNumber?: number, links?: { youtube?: string } }[]} episodes
+ * @returns {string[]}
+ */
+export function podcastEpisodeViolations(html, episodes) {
+  if (episodes.length === 0) return [];
+  const main = mainContent(html);
+  if (main === null) return ['no <main> landmark, so no episode rows'];
+  const rows = new Map(
+    [...main.matchAll(/<article\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)].map((m) => [
+      decodeHtml(m[1]),
+      m[2],
+    ]),
+  );
+  const squash = (text) => text.replace(/\s+/g, ' ').trim();
+  const textOf = (markup) =>
+    squash(decodeHtml(markup.replace(/<script\b[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ')));
+  const hrefsOf = (markup) => new Set([...markup.matchAll(/\shref="([^"]+)"/g)].map((m) => decodeHtml(m[1])));
+  const violations = [];
+  for (const episode of episodes) {
+    const label = `episode ${episode.episodeNumber ?? `"${episode.title}"`}`;
+    const id = episodeRowId(episode);
+    if (id && !rows.has(id)) {
+      violations.push(`${label} has no row (<article id="${id}">) in <main>`);
+      continue;
+    }
+    const scope = id ? rows.get(id) : main;
+    const text = textOf(scope);
+    const missing = [];
+    if (!text.includes(squash(episode.title))) missing.push('title');
+    if (episode.description && !text.includes(squash(episode.description))) missing.push('description');
+    if (episode.links?.youtube && !hrefsOf(scope).has(episode.links.youtube)) missing.push('YouTube link');
+    if (missing.length) violations.push(`${label} lacks its ${missing.join(', ')} in ${id ? 'its row' : '<main>'}`);
+  }
+  return violations;
+}
+
+/** The episodes of the build (written by scripts/generate-podcast-episodes.js before the bundle). */
+function buildTimeEpisodes() {
+  if (!existsSync(EPISODES_PATH)) return [];
+  const data = JSON.parse(readFileSync(EPISODES_PATH, 'utf-8'));
+  return Array.isArray(data?.episodes) ? data.episodes : [];
+}
+
+function checkPodcastEpisodesPrerendered() {
+  const episodes = buildTimeEpisodes();
+  const violations = PODCAST_FILES.filter((file) => existsSync(join(DIST, file))).flatMap((file) =>
+    podcastEpisodeViolations(readFileSync(join(DIST, file), 'utf-8'), episodes).map((v) => `dist/${file}: ${v}`),
+  );
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] the prerendered /podcast must carry every episode, with its notes and listen links: exiting 1. ' +
+      'Check that src/pages/Podcast.tsx renders every PODCAST_EPISODES row and EpisodeCard keeps closed panels in the DOM.',
+  );
+  process.exit(1);
+}
+
 function main() {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.warn('[seo-gate] dist/index.html not found — skipping (run the build first). Non-fatal.');
@@ -926,6 +1032,7 @@ function main() {
 
   checkPrerenderChunkNotShipped();
   checkBlogListingPrerendered();
+  checkPodcastEpisodesPrerendered();
   checkNotFoundShippable();
 
   const blogRoutes = prerenderedBlogRoutes();
