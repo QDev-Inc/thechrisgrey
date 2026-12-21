@@ -180,6 +180,36 @@ function listingStatusMessage(state: {
   return `${state.filteredCount} ${state.filteredCount === 1 ? 'article' : 'articles'}`;
 }
 
+/** Choose a category in a copy of the query: 'All' drops it, and a new category clears the tag. */
+function applyCategory(params: URLSearchParams, category: string): void {
+  if (category === 'All') {
+    params.delete('category');
+  } else {
+    params.set('category', category);
+  }
+  // Clear tag when changing category for cleaner UX
+  params.delete('tag');
+}
+
+/** The filters already chosen, as hidden fields, so submitting the search form without JavaScript keeps them. */
+function CarriedFilterFields({
+  category,
+  tag,
+  series,
+}: {
+  category: string;
+  tag: string | null;
+  series: string | null;
+}) {
+  return (
+    <>
+      {category !== 'All' && <input type="hidden" name="category" value={category} />}
+      {tag && <input type="hidden" name="tag" value={tag} />}
+      {series && <input type="hidden" name="series" value={series} />}
+    </>
+  );
+}
+
 /** Same cards in the same order, so a revalidation that changed nothing keeps the list, and its layout, as it is. */
 const sameListing = (a: readonly SanityPostPreview[], b: readonly SanityPostPreview[]) =>
   a === b || (a.length === b.length && JSON.stringify(a) === JSON.stringify(b));
@@ -357,17 +387,23 @@ const Blog = () => {
 
   const setCategory = useCallback(
     (category: string) => {
-      updateParams((params) => {
-        if (category === 'All') {
-          params.delete('category');
-        } else {
-          params.set('category', category);
-        }
-        // Clear tag when changing category for cleaner UX
-        params.delete('tag');
-      });
+      updateParams((params) => applyCategory(params, category));
     },
     [updateParams],
+  );
+
+  // Each category is a link to the URL its click produces, so an agent or a
+  // reader without JavaScript can see and follow the filter, and a modified
+  // click opens that view in a new tab. A plain click stays in the page and
+  // goes through updateParams like every other control.
+  const categoryHref = useCallback(
+    (category: string) => {
+      const params = new URLSearchParams(searchParams);
+      applyCategory(params, category);
+      const query = params.toString();
+      return query ? `/blog?${query}` : '/blog';
+    },
+    [searchParams],
   );
 
   const clearFilters = useCallback(() => {
@@ -581,9 +617,21 @@ const Blog = () => {
                 role="search" form with a type="search" input so the search
                 affordance is semantically discoverable by crawlers and
                 assistive tech. */}
-            <form role="search" className="relative w-full lg:max-w-sm" onSubmit={(e) => e.preventDefault()}>
+            {/* A GET form to /blog?q=, the URL the SearchAction names, so it
+                works as a plain form too; with JavaScript the list filters as
+                the visitor types and submitting changes nothing more. The
+                filters already chosen ride along as hidden fields. */}
+            <form
+              role="search"
+              action="/blog"
+              method="get"
+              className="relative w-full lg:max-w-sm"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              <CarriedFilterFields category={activeCategory} tag={activeTag} series={activeSeries} />
               <input
                 type="search"
+                name="q"
                 aria-label="Search blog articles"
                 placeholder="Search articles..."
                 value={searchQuery}
@@ -608,16 +656,20 @@ const Blog = () => {
               )}
             </form>
 
-            {/* Category Buttons — aria-pressed carries the active state, which
-                was previously signalled by a class swap alone and so announced
-                all six categories identically. */}
-            <div className="flex flex-wrap gap-2">
+            {/* Category links — aria-current names the category on screen (a
+                class swap alone announced all six identically). Each href is
+                the URL its click produces. */}
+            <nav aria-label="Categories" className="flex flex-wrap gap-2">
               {categories.map((category) => (
-                <button
+                <a
                   key={category}
-                  type="button"
-                  onClick={() => setCategory(category)}
-                  aria-pressed={activeCategory === category}
+                  href={categoryHref(category)}
+                  onClick={(e) => {
+                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    setCategory(category);
+                  }}
+                  aria-current={activeCategory === category ? 'page' : undefined}
                   className={`label-mono inline-flex min-h-[44px] items-center border px-4 transition-colors duration-200 touch-manipulation ${
                     activeCategory === category
                       ? 'border-ink bg-ink text-canvas'
@@ -625,9 +677,9 @@ const Blog = () => {
                   }`}
                 >
                   {category}
-                </button>
+                </a>
               ))}
-            </div>
+            </nav>
           </div>
         </section>
 

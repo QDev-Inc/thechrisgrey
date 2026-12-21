@@ -47,15 +47,17 @@ describe('Blog Listing Page', () => {
     cy.contains('Featured').should('exist');
   });
 
-  it('should display category filter buttons', () => {
-    cy.contains('button', 'All').should('be.visible');
-    cy.contains('button', 'Leadership').should('be.visible');
-    cy.contains('button', 'Technology').should('be.visible');
-    cy.contains('button', 'Philosophy').should('be.visible');
+  it('should display category filter links', () => {
+    cy.get('nav[aria-label="Categories"]').within(() => {
+      cy.contains('a', 'All').should('be.visible').and('have.attr', 'href', '/blog');
+      cy.contains('a', 'Leadership').should('be.visible').and('have.attr', 'href', '/blog?category=Leadership');
+      cy.contains('a', 'Technology').should('be.visible');
+      cy.contains('a', 'Philosophy').should('be.visible');
+    });
   });
 
-  it('should filter posts by category when a category button is clicked', () => {
-    cy.contains('button', 'Technology').click();
+  it('should filter posts by category when a category link is clicked', () => {
+    cy.get('nav[aria-label="Categories"]').contains('a', 'Technology').click();
 
     // URL should update with category param
     cy.url().should('include', 'category=Technology');
@@ -69,14 +71,14 @@ describe('Blog Listing Page', () => {
   });
 
   it('should show active filter chips when filters are applied', () => {
-    cy.contains('button', 'Technology').click();
+    cy.get('nav[aria-label="Categories"]').contains('a', 'Technology').click();
 
     cy.contains('Active filters:').should('be.visible');
     cy.contains('Technology').should('be.visible');
   });
 
   it('should clear filters when clicking Clear all', () => {
-    cy.contains('button', 'Technology').click();
+    cy.get('nav[aria-label="Categories"]').contains('a', 'Technology').click();
     cy.contains('Clear all').click();
 
     cy.url().should('not.include', 'category=');
