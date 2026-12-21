@@ -26,13 +26,13 @@ import vectorPodcastCover from '../assets/vector-podcast-cover.jpg?responsive';
  * nowhere else (imagery.test.ts):
  *
  * - chair: seated in a leather armchair in a wood-panelled room (press-kit
- *   "Casual Headshot"; profile1.jpeg, portrait-casual-900.jpg).
+ *   casual-headshot.png; profile1.jpeg, portrait-casual-900.jpg).
  * - studio: blazer, hands clasped, plain studio backdrop (press-kit
- *   "Professional Headshot"; portrait-studio-4x5.jpg, portrait-studio.jpg, the
+ *   professional-headshot.png; portrait-studio-4x5.jpg, portrait-studio.jpg, the
  *   homepage hero's portrait-cutout-1200.webp, and the AWS Community Builder
  *   art, aws-community-builder-hero-4x3.webp).
  * - afghanistan: combat kit before snow-covered mountains (press-kit
- *   "Military Headshot"; afg.jpg, portrait-afghanistan-1x1.jpg).
+ *   military-headshot.png; afg.jpg, portrait-afghanistan-1x1.jpg).
  * - horseback: in uniform on horseback (portrait-horseback-4x5.jpg).
  * - reading: reading his book in an armchair (reading.jpeg).
  * - altivum-desk: laptop, pen and Altivum card on a dark desk (altivum.jpg).
