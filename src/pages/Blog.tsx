@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useSearchParams, type SetURLSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams, type SetURLSearchParams } from 'react-router-dom';
 import { SEO } from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterForm from '../components/NewsletterForm';
@@ -222,6 +222,28 @@ const sameListing = (a: readonly SanityPostPreview[], b: readonly SanityPostPrev
  */
 const initialPosts = (): readonly SanityPostPreview[] => getBlogListingCache()?.posts ?? BLOG_LISTING_SEED;
 
+/**
+ * The search box's text, which ?q= follows. Bound to the URL instead, the box
+ * dropped keys: React Router applies a search-param update in a transition, so
+ * until it committed the box re-rendered with the old value and the next key
+ * landed on that (an agent typing "quantum" key by key left "qm"). Every write
+ * to the URL takes q from this text (updateParams), and the text takes the
+ * URL's q back only when the URL changed by some other means: Back/Forward
+ * (POP) or a link (PUSH). The box's own writes are REPLACEs, which can commit
+ * after later keys, so they are never read back.
+ */
+function useSearchBoxText(urlQuery: string) {
+  const [text, setText] = useState(urlQuery);
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const [seenLocationKey, setSeenLocationKey] = useState(location.key);
+  if (location.key !== seenLocationKey) {
+    setSeenLocationKey(location.key);
+    if (navigationType !== 'REPLACE' && urlQuery !== text) setText(urlQuery);
+  }
+  return [text, setText] as const;
+}
+
 const Blog = () => {
   const [posts, setPosts] = useState<readonly SanityPostPreview[]>(initialPosts);
   // Only an index with nothing to show yet (no build-time cards) waits on Sanity behind the skeleton.
@@ -236,8 +258,8 @@ const Blog = () => {
   // Read filter values from URL
   const activeCategory = searchParams.get('category') || 'All';
   const activeTag = searchParams.get('tag') || null;
-  const searchQuery = searchParams.get('q') || '';
   const activeSeries = searchParams.get('series') || null;
+  const [searchQuery, setSearchText] = useSearchBoxText(searchParams.get('q') || '');
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -359,18 +381,22 @@ const Blog = () => {
   // control through here keeps the semantic in one place — `q` replaces (live
   // typing must not push an entry per keystroke, and clearing it is the tail of
   // that same interaction) while the discrete filter choices push, so Back undoes
-  // them one at a time.
+  // them one at a time. `q` is always the search box's text, which the URL can
+  // trail by a transition while someone types.
   const updateParams = useCallback(
     (mutate: (params: URLSearchParams) => void, options?: Parameters<SetURLSearchParams>[1]) => {
       const params = new URLSearchParams(searchParams);
+      if (searchQuery) params.set('q', searchQuery);
+      else params.delete('q');
       mutate(params);
       setSearchParams(params, options);
     },
-    [searchParams, setSearchParams],
+    [searchParams, searchQuery, setSearchParams],
   );
 
   const setSearchQuery = useCallback(
     (value: string) => {
+      setSearchText(value);
       updateParams(
         (params) => {
           if (value) {
@@ -382,7 +408,7 @@ const Blog = () => {
         { replace: true },
       );
     },
-    [updateParams],
+    [setSearchText, updateParams],
   );
 
   const setCategory = useCallback(
@@ -403,21 +429,22 @@ const Blog = () => {
     (category: string) => {
       const params = new URLSearchParams();
       for (const key of FILTER_PARAM_KEYS) {
-        const value = searchParams.get(key);
+        const value = key === 'q' ? searchQuery || null : searchParams.get(key);
         if (value !== null) params.set(key, value);
       }
       applyCategory(params, category);
       const query = params.toString();
       return query ? `/blog?${query}` : '/blog';
     },
-    [searchParams],
+    [searchParams, searchQuery],
   );
 
   const clearFilters = useCallback(() => {
+    setSearchText('');
     updateParams((params) => {
       for (const key of FILTER_PARAM_KEYS) params.delete(key);
     });
-  }, [updateParams]);
+  }, [setSearchText, updateParams]);
 
   // Client-side filtering logic
   const filteredPosts = useMemo(() => {
