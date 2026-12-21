@@ -119,6 +119,9 @@ describe('HomeHero', () => {
     const { container } = renderHero();
 
     expect(screen.getByRole('heading', { level: 1, name: /christian perez/i })).toBeInTheDocument();
+    // The name once: the artwork letters are outside the heading, so its text
+    // (what extraction and Markdown read) is not "Christian PerezChristianPerez".
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Christian Perez');
     expect(screen.getAllByText(/founder · green beret · builder/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
     expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact?intent=project');
@@ -249,6 +252,20 @@ describe('HomeHero', () => {
 
       unmount();
       expect(launcherClearanceRegions()).toEqual([]);
+    });
+  });
+
+  describe('consent strip clearance', () => {
+    it('grows the introduction block by the strip height, so the strip never covers the story link', () => {
+      renderHero();
+
+      const block = screen.getByRole('link', { name: /the story/i }).closest('.band-ink');
+      expect(block).not.toBeNull();
+      const classes = block!.className.split(/\s+/);
+      // Phones (in flow at the hero's foot) and desktop (pinned to the bottom edge).
+      expect(classes).toContain('pb-[calc(2rem+var(--consent-bottom,0px))]');
+      expect(classes).toContain('lg:pb-[calc(2.25rem+var(--consent-bottom,0px))]');
+      expect(classes.filter((name) => /^(lg:)?py-/.test(name))).toEqual([]);
     });
   });
 });

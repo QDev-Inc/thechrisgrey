@@ -1,5 +1,5 @@
 import { getOrCreateDeviceId } from './deviceId';
-import { getTurnstileToken } from './turnstile';
+import { getTurnstileToken, isVerificationError, type VerificationError } from './turnstile';
 import { withTraceId } from './traceId';
 import { createLogger } from './logger';
 import { CircuitBreaker, CircuitOpenError } from './resilience';
@@ -53,6 +53,9 @@ const REFRESH_MARGIN_SEC = 30;
 export function createSessionTokenManager(deps: SessionTokenDeps) {
   const cache: Partial<Record<SessionScope, CachedToken>> = {};
   let inflight: Promise<void> | null = null;
+  // The last issuance failed because this browser could not be verified. Kept so
+  // that once repeated failures open the circuit, callers still hear why.
+  let verificationFailure: VerificationError | null = null;
   const breaker = new CircuitBreaker('session-token-issuer', { threshold: 5, cooldown: 30_000 });
 
   function isValid(scope: SessionScope): boolean {
@@ -97,13 +100,25 @@ export function createSessionTokenManager(deps: SessionTokenDeps) {
         });
       }
       await inflight;
+      verificationFailure = null;
     } catch (err) {
-      // Graceful: request goes out unauthenticated → server rejects with a clear
-      // path. Surface the cause so a token-issuance failure (Turnstile, the issuer
-      // endpoint, CORS, circuit open) is diagnosable instead of a silent "Unable to process request".
+      // A browser that cannot be verified will be refused whatever it sends, so
+      // that failure is thrown for the caller to explain (email, or /llms.txt
+      // for an agent) instead of sending a request that ends in an opaque refusal.
+      if (isVerificationError(err)) {
+        verificationFailure = err;
+        log.warn('verification_failed', { reason: err.reason, code: err.code ?? '' });
+        throw err;
+      }
+      // Anything else is graceful: the request goes out unauthenticated and the
+      // server rejects it. Surface the cause so a token-issuance failure (the
+      // issuer endpoint, CORS, circuit open) is diagnosable instead of a silent
+      // "Unable to process request".
       if (err instanceof CircuitOpenError) {
         log.warn('circuit_open', { circuit: err.circuitName, remainingCooldown: err.remainingCooldown });
+        if (verificationFailure) throw verificationFailure;
       } else {
+        verificationFailure = null;
         log.warn('token_issuance_failed', { error: err instanceof Error ? err.message : String(err) });
       }
       return '';
@@ -114,6 +129,7 @@ export function createSessionTokenManager(deps: SessionTokenDeps) {
   return {
     getToken,
     reset() {
+      verificationFailure = null;
       delete cache.mcp;
       delete cache.chat;
       delete cache.blueprint;
@@ -132,5 +148,9 @@ export const sessionTokens = createSessionTokenManager({
   now: () => Date.now(),
 });
 
-/** Get a valid bearer token for the given scope ("" if tokens aren't configured). */
+/**
+ * Get a valid bearer token for the given scope ("" if tokens aren't configured
+ * or the issuer failed). Rejects with a VerificationError when Turnstile could
+ * not verify this browser.
+ */
 export const getSessionToken = (scope: SessionScope): Promise<string> => sessionTokens.getToken(scope);

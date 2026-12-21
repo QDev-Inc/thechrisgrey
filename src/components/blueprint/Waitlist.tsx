@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { typography } from '../../utils/typography';
 import { isValidEmail } from '../../utils/validators';
 import { withTraceId } from '../../utils/traceId';
-import { getTurnstileToken } from '../../utils/turnstile';
+import { getTurnstileToken, isVerificationError } from '../../utils/turnstile';
 import Icon from '../icons/Icon';
+import VerificationFailedMessage from '../VerificationFailedMessage';
+import { VERIFICATION_OUTCOMES } from '../../utils/verificationFallback';
 
 interface WaitlistProps {
   heading?: string;
@@ -11,7 +13,13 @@ interface WaitlistProps {
   compact?: boolean;
 }
 
-type Status = { kind: 'idle' } | { kind: 'loading' } | { kind: 'success' } | { kind: 'error'; message: string };
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'success' }
+  | { kind: 'error'; message: string }
+  // Turnstile could not verify this browser: the alert offers the email and /llms.txt instead.
+  | { kind: 'verification' };
 
 const NEWSLETTER_ENDPOINT = import.meta.env.VITE_NEWSLETTER_ENDPOINT || '';
 
@@ -81,7 +89,9 @@ export function Waitlist({
       }
       setStatus({ kind: 'error', message });
     } catch (error) {
-      if ((error as Error)?.name === 'AbortError') {
+      if (isVerificationError(error)) {
+        setStatus({ kind: 'verification' });
+      } else if ((error as Error)?.name === 'AbortError') {
         setStatus({ kind: 'error', message: 'Request timed out. Please try again.' });
       } else {
         setStatus({
@@ -136,17 +146,21 @@ export function Waitlist({
             <input
               id="blueprint-waitlist-email"
               type="email"
+              name="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (status.kind === 'error') setStatus({ kind: 'idle' });
+                if (status.kind === 'error' || status.kind === 'verification') setStatus({ kind: 'idle' });
               }}
               placeholder="you@example.com"
               disabled={isLoading}
               required
               className="min-h-12 min-w-0 flex-1 border border-ink/50 bg-transparent px-4 text-base text-ink placeholder:text-muted transition-colors focus:border-ink disabled:opacity-60"
               aria-invalid={status.kind === 'error'}
-              aria-describedby={status.kind === 'error' ? 'blueprint-waitlist-error' : undefined}
+              aria-describedby={
+                status.kind === 'error' || status.kind === 'verification' ? 'blueprint-waitlist-error' : undefined
+              }
             />
             <button
               type="submit"
@@ -168,14 +182,18 @@ export function Waitlist({
           </form>
         )}
 
-        {status.kind === 'error' && (
+        {(status.kind === 'error' || status.kind === 'verification') && (
           <p
             id="blueprint-waitlist-error"
             className="mt-3 border-l-2 border-ink pl-3 text-ink"
             style={typography.smallText}
             role="alert"
           >
-            {status.message}
+            {status.kind === 'verification' ? (
+              <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.waitlist} />
+            ) : (
+              status.message
+            )}
           </p>
         )}
       </div>

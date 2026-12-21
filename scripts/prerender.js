@@ -1,4 +1,4 @@
-/* global window, document -- swapInStaticMarkup and embedPostData run inside the crawled page (page.evaluate). */
+/* global window, document -- swapInStaticMarkup, embedPostData and the other in-page helpers run inside the crawled page (page.evaluate). */
 /**
  * Build-time prerender (Recommendation 3 Part B).
  *
@@ -28,6 +28,7 @@ import { resolve, dirname, join, extname, sep } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { STATIC_ROUTES, BLOG_SLUGS_QUERY } from './generate-sitemap.js';
 import { createBuildClient } from './lib/sanity-build-client.js';
+import { EMAIL_OFF_CLOSE, EMAIL_OFF_OPEN, fenceRootFromEmailObfuscation } from './lib/email-off-fence.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, '../dist');
@@ -371,6 +372,11 @@ async function swapInStaticMarkup({ route, maxMissingWordShare }) {
 // apply. Script text is serialized verbatim, so the JSON must arrive with every
 // `<`, `>` and `&` escaped; anything else is refused rather than written.
 //
+// The block's id: POST_DATA_ID in src/sanity/embeddedPost.ts (the page reports
+// it as data.id; email-off-fence.test.mjs holds the two together). The email_off
+// fence below takes the block in with #root.
+const POST_DATA_BLOCK_ID = '__post-data';
+
 // Runs INSIDE the page (page.evaluate), so it must stay self-contained.
 function embedPostData({ route }) {
   const data = window.__PRERENDER_POST_DATA__;
@@ -391,6 +397,37 @@ function embedPostData({ route }) {
   block.textContent = data.json;
   document.body.appendChild(block);
   return { embedded: true, bytes: data.json.length };
+}
+
+// --- Email addresses stay readable -------------------------------------------
+//
+// Cloudflare's Scrape Shield "Email Address Obfuscation" rewrites every address
+// it finds in served HTML into `[email protected]` and a /cdn-cgi/l/email-protection
+// link, decoded only by a script it injects. An agent that reads the HTML (curl,
+// a fetch tool, a crawler that runs no JavaScript) then never sees the addresses
+// a human reads on /contact, /links and /privacy. The zone setting should be off
+// (owner, Cloudflare dashboard); this keeps the addresses readable even if it is
+// switched back on. Cloudflare leaves alone anything between the comments
+//
+//   <!--email_off--> ... <!--/email_off-->
+//
+// so the crawl puts them around #root, as its siblings, with a blog post's
+// embedded data block (which repeats the article) moved in right after it,
+// inside the pair. They sit OUTSIDE #root, so neither hydrateRoot nor
+// createRoot ever meets them, and the edge rewrite no longer makes the served markup differ from what React renders. The deploy's
+// smoke test fails if a live page still carries the rewrite, and
+// validate-prerender-seo.mjs reports a saved page without the fence. The
+// helpers live in scripts/lib/email-off-fence.js.
+/** Fences #root (see above) and checks the result; warns rather than drop a page over it. */
+async function fenceEmailAddresses(page, label) {
+  const problem = await page.evaluate(fenceRootFromEmailObfuscation, {
+    open: EMAIL_OFF_OPEN,
+    close: EMAIL_OFF_CLOSE,
+    // The embedded post (see embedPostData) repeats the article's text, so it
+    // sits inside the fence too.
+    trailingIds: [POST_DATA_BLOCK_ID],
+  });
+  if (problem) console.warn(`  [prerender] WARN no email_off fence for ${label}: ${problem}`);
 }
 
 // --- The 404 page ------------------------------------------------------------
@@ -456,6 +493,7 @@ async function prerenderNotFound(browser, base) {
       attribute: NOT_FOUND_SNAPSHOT_ATTRIBUTE,
     });
     if (markProblem) throw new Error(markProblem);
+    await fenceEmailAddresses(page, NOT_FOUND_SENTINEL);
     const html = await page.content();
     const problem = notFoundSnapshotProblem(html);
     if (problem) throw new Error(problem);
@@ -579,6 +617,7 @@ async function crawl() {
                 `  [prerender] no embedded post for ${route} (first paint shows the skeleton): ${embed.reason}`,
               );
           }
+          await fenceEmailAddresses(page, route);
           const html = await page.content();
           // A blog slug is never legitimately noindex, so this snapshot is the
           // degraded "Article Not Found" shell rather than the post — the Sanity

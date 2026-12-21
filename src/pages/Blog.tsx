@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useSearchParams, type SetURLSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams, type SetURLSearchParams } from 'react-router-dom';
 import { SEO } from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
 import NewsletterForm from '../components/NewsletterForm';
@@ -180,6 +180,36 @@ function listingStatusMessage(state: {
   return `${state.filteredCount} ${state.filteredCount === 1 ? 'article' : 'articles'}`;
 }
 
+/** Choose a category in a copy of the query: 'All' drops it, and a new category clears the tag. */
+function applyCategory(params: URLSearchParams, category: string): void {
+  if (category === 'All') {
+    params.delete('category');
+  } else {
+    params.set('category', category);
+  }
+  // Clear tag when changing category for cleaner UX
+  params.delete('tag');
+}
+
+/** The filters already chosen, as hidden fields, so submitting the search form without JavaScript keeps them. */
+function CarriedFilterFields({
+  category,
+  tag,
+  series,
+}: {
+  category: string;
+  tag: string | null;
+  series: string | null;
+}) {
+  return (
+    <>
+      {category !== 'All' && <input type="hidden" name="category" value={category} />}
+      {tag && <input type="hidden" name="tag" value={tag} />}
+      {series && <input type="hidden" name="series" value={series} />}
+    </>
+  );
+}
+
 /** Same cards in the same order, so a revalidation that changed nothing keeps the list, and its layout, as it is. */
 const sameListing = (a: readonly SanityPostPreview[], b: readonly SanityPostPreview[]) =>
   a === b || (a.length === b.length && JSON.stringify(a) === JSON.stringify(b));
@@ -191,6 +221,28 @@ const sameListing = (a: readonly SanityPostPreview[], b: readonly SanityPostPrev
  * exactly what the server render did.
  */
 const initialPosts = (): readonly SanityPostPreview[] => getBlogListingCache()?.posts ?? BLOG_LISTING_SEED;
+
+/**
+ * The search box's text, which ?q= follows. Bound to the URL instead, the box
+ * dropped keys: React Router applies a search-param update in a transition, so
+ * until it committed the box re-rendered with the old value and the next key
+ * landed on that (an agent typing "quantum" key by key left "qm"). Every write
+ * to the URL takes q from this text (updateParams), and the text takes the
+ * URL's q back only when the URL changed by some other means: Back/Forward
+ * (POP) or a link (PUSH). The box's own writes are REPLACEs, which can commit
+ * after later keys, so they are never read back.
+ */
+function useSearchBoxText(urlQuery: string) {
+  const [text, setText] = useState(urlQuery);
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const [seenLocationKey, setSeenLocationKey] = useState(location.key);
+  if (location.key !== seenLocationKey) {
+    setSeenLocationKey(location.key);
+    if (navigationType !== 'REPLACE' && urlQuery !== text) setText(urlQuery);
+  }
+  return [text, setText] as const;
+}
 
 const Blog = () => {
   const [posts, setPosts] = useState<readonly SanityPostPreview[]>(initialPosts);
@@ -206,8 +258,8 @@ const Blog = () => {
   // Read filter values from URL
   const activeCategory = searchParams.get('category') || 'All';
   const activeTag = searchParams.get('tag') || null;
-  const searchQuery = searchParams.get('q') || '';
   const activeSeries = searchParams.get('series') || null;
+  const [searchQuery, setSearchText] = useSearchBoxText(searchParams.get('q') || '');
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -329,18 +381,22 @@ const Blog = () => {
   // control through here keeps the semantic in one place — `q` replaces (live
   // typing must not push an entry per keystroke, and clearing it is the tail of
   // that same interaction) while the discrete filter choices push, so Back undoes
-  // them one at a time.
+  // them one at a time. `q` is always the search box's text, which the URL can
+  // trail by a transition while someone types.
   const updateParams = useCallback(
     (mutate: (params: URLSearchParams) => void, options?: Parameters<SetURLSearchParams>[1]) => {
       const params = new URLSearchParams(searchParams);
+      if (searchQuery) params.set('q', searchQuery);
+      else params.delete('q');
       mutate(params);
       setSearchParams(params, options);
     },
-    [searchParams, setSearchParams],
+    [searchParams, searchQuery, setSearchParams],
   );
 
   const setSearchQuery = useCallback(
     (value: string) => {
+      setSearchText(value);
       updateParams(
         (params) => {
           if (value) {
@@ -352,29 +408,43 @@ const Blog = () => {
         { replace: true },
       );
     },
-    [updateParams],
+    [setSearchText, updateParams],
   );
 
   const setCategory = useCallback(
     (category: string) => {
-      updateParams((params) => {
-        if (category === 'All') {
-          params.delete('category');
-        } else {
-          params.set('category', category);
-        }
-        // Clear tag when changing category for cleaner UX
-        params.delete('tag');
-      });
+      updateParams((params) => applyCategory(params, category));
     },
     [updateParams],
   );
 
+  // Each category is a link to the URL its click produces, so an agent or a
+  // reader without JavaScript can see and follow the filter, and a modified
+  // click opens that view in a new tab. A plain click stays in the page and
+  // goes through updateParams like every other control. The href carries the
+  // filters only: a tracking parameter (?utm_source=) is not in the prerendered
+  // markup, so carrying it would change the attribute at hydration (main.tsx
+  // hydrates a URL whose query holds nothing else).
+  const categoryHref = useCallback(
+    (category: string) => {
+      const params = new URLSearchParams();
+      for (const key of FILTER_PARAM_KEYS) {
+        const value = key === 'q' ? searchQuery || null : searchParams.get(key);
+        if (value !== null) params.set(key, value);
+      }
+      applyCategory(params, category);
+      const query = params.toString();
+      return query ? `/blog?${query}` : '/blog';
+    },
+    [searchParams, searchQuery],
+  );
+
   const clearFilters = useCallback(() => {
+    setSearchText('');
     updateParams((params) => {
       for (const key of FILTER_PARAM_KEYS) params.delete(key);
     });
-  }, [updateParams]);
+  }, [setSearchText, updateParams]);
 
   // Client-side filtering logic
   const filteredPosts = useMemo(() => {
@@ -581,9 +651,21 @@ const Blog = () => {
                 role="search" form with a type="search" input so the search
                 affordance is semantically discoverable by crawlers and
                 assistive tech. */}
-            <form role="search" className="relative w-full lg:max-w-sm" onSubmit={(e) => e.preventDefault()}>
+            {/* A GET form to /blog?q=, the URL the SearchAction names, so it
+                works as a plain form too; with JavaScript the list filters as
+                the visitor types and submitting changes nothing more. The
+                filters already chosen ride along as hidden fields. */}
+            <form
+              role="search"
+              action="/blog"
+              method="get"
+              className="relative w-full lg:max-w-sm"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              <CarriedFilterFields category={activeCategory} tag={activeTag} series={activeSeries} />
               <input
                 type="search"
+                name="q"
                 aria-label="Search blog articles"
                 placeholder="Search articles..."
                 value={searchQuery}
@@ -608,16 +690,20 @@ const Blog = () => {
               )}
             </form>
 
-            {/* Category Buttons — aria-pressed carries the active state, which
-                was previously signalled by a class swap alone and so announced
-                all six categories identically. */}
-            <div className="flex flex-wrap gap-2">
+            {/* Category links — aria-current names the category on screen (a
+                class swap alone announced all six identically). Each href is
+                the URL its click produces. */}
+            <nav aria-label="Categories" className="flex flex-wrap gap-2">
               {categories.map((category) => (
-                <button
+                <a
                   key={category}
-                  type="button"
-                  onClick={() => setCategory(category)}
-                  aria-pressed={activeCategory === category}
+                  href={categoryHref(category)}
+                  onClick={(e) => {
+                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    setCategory(category);
+                  }}
+                  aria-current={activeCategory === category ? 'page' : undefined}
                   className={`label-mono inline-flex min-h-[44px] items-center border px-4 transition-colors duration-200 touch-manipulation ${
                     activeCategory === category
                       ? 'border-ink bg-ink text-canvas'
@@ -625,9 +711,9 @@ const Blog = () => {
                   }`}
                 >
                   {category}
-                </button>
+                </a>
               ))}
-            </div>
+            </nav>
           </div>
         </section>
 

@@ -295,6 +295,120 @@ describe('primitive scroll reveals', () => {
     });
   });
 
+  describe('Reveal', () => {
+    const renderRows = () =>
+      render(
+        <Reveal as="ol">
+          <li>
+            <div data-reveal>
+              One <a href="https://vetroi.altivum.ai">VetROI</a>
+            </div>
+          </li>
+          <li>
+            <div data-reveal>Two</div>
+          </li>
+          <li>
+            <div data-reveal>Three</div>
+          </li>
+        </Reveal>,
+      );
+    const row = (text: string) => screen.getByText(text, { exact: false }).closest<HTMLElement>('[data-reveal]')!;
+
+    it('watches each marked row on its own, not the block', () => {
+      renderRows();
+
+      expect(observer().observed.has(row('One'))).toBe(true);
+      expect(observer().observed.has(row('Three'))).toBe(true);
+      expect(observer().observed.has(screen.getByRole('list'))).toBe(false);
+    });
+
+    it('arms only the rows below the viewport, and shows rows that cross together in order', () => {
+      renderRows();
+      report(
+        { target: row('One'), top: 200, isIntersecting: true },
+        { target: row('Two'), top: window.innerHeight + 40 },
+        { target: row('Three'), top: window.innerHeight + 300 },
+      );
+
+      expect(row('One')).not.toHaveAttribute('data-enter');
+      expect(row('Two')).toHaveAttribute('data-enter', 'armed');
+
+      report(
+        { target: row('Three'), top: LINE() - 1, isIntersecting: true },
+        { target: row('Two'), top: LINE() - 200, isIntersecting: true },
+      );
+      expect(row('Two')).toHaveAttribute('data-enter', 'shown');
+      expect(row('Two').style.getPropertyValue('--enter-order')).toBe('0');
+      expect(row('Three').style.getPropertyValue('--enter-order')).toBe('1');
+    });
+
+    it('never sets visibility or display, so an armed row stays reachable to the keyboard and to agents', () => {
+      renderRows();
+      report({ target: row('One'), top: window.innerHeight + 40 });
+
+      expect(row('One')).toHaveAttribute('data-enter', 'armed');
+      for (const element of [screen.getByRole('list'), ...document.querySelectorAll<HTMLElement>('[data-reveal]')]) {
+        expect(element.style.visibility).toBe('');
+        expect(element.style.display).toBe('');
+      }
+      expect(screen.getByRole('link', { name: 'VetROI' })).toBeVisible();
+    });
+
+    it('reveals the block itself when no row is marked', () => {
+      render(
+        <Reveal>
+          <p>Statement</p>
+        </Reveal>,
+      );
+      const block = screen.getByText('Statement').parentElement!;
+
+      expect(block).toHaveAttribute('data-reveal-scope');
+      expect(observer().observed.has(block)).toBe(true);
+    });
+
+    it('leaves the rows of a Reveal nested inside it to that Reveal', () => {
+      render(
+        <Reveal>
+          <div data-reveal>Outer</div>
+          <Reveal>
+            <div data-reveal>Inner</div>
+          </Reveal>
+        </Reveal>,
+      );
+
+      expect(observer().observe.mock.calls.filter(([element]) => element === row('Inner'))).toHaveLength(1);
+    });
+
+    it('drops its state on unmount', () => {
+      const { unmount } = renderRows();
+      const first = row('One');
+      report({ target: first, top: window.innerHeight + 40 });
+
+      unmount();
+
+      expect(observer().unobserve).toHaveBeenCalledWith(first);
+      expect(first).not.toHaveAttribute('data-enter');
+    });
+
+    it('arms nothing during the prerender crawl', () => {
+      (window as unknown as { __PRERENDER__?: boolean }).__PRERENDER__ = true;
+      renderRows();
+
+      expect(observer().observe).not.toHaveBeenCalled();
+    });
+
+    it('server-renders every row finished', () => {
+      const html = renderToString(
+        <Reveal>
+          <div data-reveal>One</div>
+        </Reveal>,
+      );
+
+      expect(html).not.toContain('data-enter');
+      expect(html).not.toContain('style');
+    });
+  });
+
   describe('PageHero', () => {
     const renderHero = () =>
       render(

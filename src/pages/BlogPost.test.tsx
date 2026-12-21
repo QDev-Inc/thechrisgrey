@@ -149,6 +149,20 @@ describe('BlogPost failure branches', () => {
       expect(screen.queryByRole('status', { name: /loading article/i })).not.toBeInTheDocument();
     });
 
+    it("names the essay's Markdown copy in the head", async () => {
+      embedPost(buildCopy);
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      const { unmount } = renderBlogPost();
+
+      const alternate = () => document.head.querySelector('link[rel="alternate"][type="text/markdown"]');
+      await waitFor(() => {
+        expect(alternate()).toHaveAttribute('href', 'https://thechrisgrey.com/blog/a-real-post.md');
+      });
+      expect(document.head.querySelectorAll('link[rel="alternate"][type="text/markdown"]')).toHaveLength(1);
+      unmount();
+      await waitFor(() => expect(alternate()).toBeNull());
+    });
+
     it('revalidates in the background and swaps in the live post without a loading state', async () => {
       embedPost(buildCopy);
       const live = deferred<object>();
@@ -187,6 +201,23 @@ describe('BlogPost failure branches', () => {
       renderBlogPost();
 
       expect(await screen.findByRole('heading', { name: /article not found/i })).toBeInTheDocument();
+    });
+
+    it('reads its meta row with a space between each item, and the date as a <time>', () => {
+      embedPost({
+        ...buildCopy,
+        category: 'Artificial Intelligence',
+        publishedAt: '2026-03-27T15:00:00Z',
+        readingTime: 10,
+      });
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      renderBlogPost();
+
+      // Text and Markdown extraction read the row's text: never "202610 min read".
+      const date = screen.getByText('March 27, 2026');
+      expect(date.tagName).toBe('TIME');
+      expect(date).toHaveAttribute('datetime', '2026-03-27T15:00:00Z');
+      expect(date.parentElement?.textContent).toMatch(/Intelligence March 27, 2026 10 min read/);
     });
 
     it('ignores a block written for another post', () => {

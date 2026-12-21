@@ -576,5 +576,29 @@ describe('BlogPost Page Integration', () => {
         expect(screen.getByText('Copied!')).toBeInTheDocument();
       });
     });
+
+    it('shares to X and LinkedIn through real links that open in a new tab', async () => {
+      renderBlogPost();
+
+      const x = await screen.findByRole('link', { name: 'Share on X (Twitter)' });
+      const url = encodeURIComponent('https://thechrisgrey.com/blog/building-ai-systems');
+      expect(x.getAttribute('href')).toMatch(new RegExp(`^https://twitter\\.com/intent/tweet\\?url=${url}&text=`));
+      expect(x).toHaveAttribute('target', '_blank');
+      expect(x).toHaveAttribute('rel', 'noopener noreferrer');
+
+      const linkedIn = screen.getByRole('link', { name: 'Share on LinkedIn' });
+      expect(linkedIn).toHaveAttribute('href', `https://www.linkedin.com/sharing/share-offsite/?url=${url}`);
+      expect(linkedIn).toHaveAttribute('target', '_blank');
+      expect(linkedIn).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
+    it('shows the essay address as text beside Copy link', async () => {
+      renderBlogPost();
+
+      const address = await screen.findByText('https://thechrisgrey.com/blog/building-ai-systems');
+      // It wraps between segments and slug words in the narrow rail, never mid-word.
+      expect(address.innerHTML).toBe('https://thechrisgrey.com/<wbr>blog/<wbr>building-<wbr>ai-<wbr>systems');
+      expect(address.className).not.toContain('break-all');
+    });
   });
 });

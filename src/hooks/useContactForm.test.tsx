@@ -12,13 +12,20 @@ import {
   validateContactForm,
   type ContactEventDetails,
 } from './useContactForm';
+import { VerificationError } from '../utils/turnstile';
+import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verificationFallback';
 
 const { mockGetTurnstileToken, mockTrackEvent } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
   mockTrackEvent: vi.fn(),
 }));
 
-vi.mock('../utils/turnstile', () => ({ getTurnstileToken: mockGetTurnstileToken }));
+// The real module keeps VerificationError and isVerificationError; only the
+// token acquisition is replaced.
+vi.mock('../utils/turnstile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/turnstile')>()),
+  getTurnstileToken: mockGetTurnstileToken,
+}));
 vi.mock('../utils/analytics', () => ({ trackEvent: mockTrackEvent }));
 
 const NO_EVENT: ContactEventDetails = { organization: '', eventDate: '', audienceSize: '', eventFormat: '' };
@@ -258,6 +265,22 @@ describe('useContactForm', () => {
     await act(() => result.current.form.handleSubmit(submitEvent()));
 
     expect(result.current.form.formStatus.message).toMatch(/network error/i);
+  });
+
+  it('says the browser could not be verified, not that the network failed, and sends nothing', async () => {
+    mockGetTurnstileToken.mockRejectedValue(new VerificationError('timeout', 'turnstile token timeout'));
+    const { result } = renderContactForm();
+    fillValid(result);
+
+    await act(() => result.current.form.handleSubmit(submitEvent()));
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(result.current.form.formStatus).toEqual({
+      type: 'verification',
+      message: verificationFailedText(VERIFICATION_OUTCOMES.contact),
+    });
+    expect(result.current.form.formStatus.message).not.toMatch(/network error/i);
+    expect(result.current.form.formData.message).toBe(VALID.message);
   });
 
   it('gives up on a send that outlasts its timeout', async () => {

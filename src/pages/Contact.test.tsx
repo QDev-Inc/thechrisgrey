@@ -16,12 +16,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Contact from './Contact';
 import { LATEST_EPISODE, LATEST_ESSAY } from '../data/latestContent';
+import { VerificationError } from '../utils/turnstile';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
 }));
 
-vi.mock('../utils/turnstile', () => ({
+// The real module keeps VerificationError and isVerificationError; only the
+// token acquisition is replaced.
+vi.mock('../utils/turnstile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/turnstile')>()),
   getTurnstileToken: mockGetTurnstileToken,
 }));
 
@@ -341,5 +345,45 @@ describe('Contact success dialog', () => {
     );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('Contact when the browser cannot be verified', () => {
+  let fetchSpy: MockInstance<typeof fetch>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchSpy = vi.spyOn(globalThis, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  it('offers the email and /llms.txt in a verification alert and sends nothing', async () => {
+    mockGetTurnstileToken.mockRejectedValue(new VerificationError('challenge', 'turnstile error: 600010', '600010'));
+    const user = setupUser();
+    renderContactAt('/contact');
+    await user.type(screen.getByLabelText(/name \*/i), 'Taylor Jones');
+    await user.type(screen.getByLabelText(/email \*/i), 'taylor@example.com');
+    await user.type(screen.getByLabelText(/message \*/i), 'I would like to discuss a keynote.');
+    await user.click(screen.getByRole('button', { name: /send message/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('We could not verify this browser, so your message was not sent.');
+    expect(alert).not.toHaveTextContent(/network error/i);
+    expect(alert.querySelector('[data-error="verification"]')).not.toBeNull();
+    expect(within(alert).getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+      'href',
+      'mailto:christian.perez@altivum.ai',
+    );
+    expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('tells autofill which fields hold the name and the address', () => {
+    renderContactAt('/contact');
+    expect(screen.getByLabelText(/name \*/i)).toHaveAttribute('autocomplete', 'name');
+    expect(screen.getByLabelText(/email \*/i)).toHaveAttribute('autocomplete', 'email');
   });
 });

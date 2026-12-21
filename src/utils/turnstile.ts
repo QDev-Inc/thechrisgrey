@@ -57,6 +57,37 @@ import { createLogger } from './logger';
 
 const log = createLogger('Turnstile');
 
+/**
+ * Why no token could be obtained. 'unavailable': the script or its API never
+ * arrived (blocked or unreachable challenge host). 'challenge': Cloudflare's
+ * error callback fired (`code` holds its error code). 'timeout': the challenge
+ * expired, or no callback fired within TOKEN_TIMEOUT_MS.
+ */
+export type VerificationFailure = 'unavailable' | 'challenge' | 'timeout';
+
+/**
+ * Every way getTurnstileToken can fail rejects with this, so a caller can tell
+ * "this browser could not be verified" from a network failure and say what to
+ * do instead (email, or the agent routes in /llms.txt) rather than a generic
+ * "Network error" that invites a retry which will fail the same way.
+ */
+export class VerificationError extends Error {
+  readonly reason: VerificationFailure;
+  readonly code?: string;
+
+  constructor(reason: VerificationFailure, message: string, code?: string) {
+    super(message);
+    this.name = 'VerificationError';
+    this.reason = reason;
+    this.code = code;
+  }
+}
+
+/** True for a VerificationError, including one from another copy of this module. */
+export function isVerificationError(error: unknown): error is VerificationError {
+  return error instanceof VerificationError || (error instanceof Error && error.name === 'VerificationError');
+}
+
 function warnTurnstile(reason: string, detail?: unknown): void {
   log.warn('token_not_obtained', { reason, detail: detail ?? '' });
 }
@@ -75,7 +106,7 @@ function loadScript(): Promise<void> {
       s.onerror = () => {
         scriptPromise = null; // allow a later retry
         warnTurnstile('script failed to load', SCRIPT_URL);
-        reject(new Error('turnstile script failed to load'));
+        reject(new VerificationError('unavailable', 'turnstile script failed to load'));
       };
       document.head.appendChild(s);
     });
@@ -88,7 +119,7 @@ async function waitForApi(timeoutMs = 5000): Promise<TurnstileApi> {
   while (!window.turnstile) {
     if (Date.now() - start > timeoutMs) {
       warnTurnstile('api unavailable after script load');
-      throw new Error('turnstile api unavailable');
+      throw new VerificationError('unavailable', 'turnstile api unavailable');
     }
     await new Promise((r) => setTimeout(r, 50));
   }
@@ -97,7 +128,8 @@ async function waitForApi(timeoutMs = 5000): Promise<TurnstileApi> {
 
 /**
  * Resolve with a fresh, single-use Turnstile token. Returns "" if Turnstile is
- * not configured (no site key) so local/dev works without it.
+ * not configured (no site key) so local/dev works without it. Rejects with a
+ * VerificationError, never a bare Error.
  */
 export async function getTurnstileToken(action: 'session' | 'contact' | 'newsletter' = 'session'): Promise<string> {
   if (!SITE_KEY) return '';
@@ -133,7 +165,7 @@ export async function getTurnstileToken(action: 'session' | 'contact' | 'newslet
       teardown();
       resolve(token);
     };
-    const fail = (err: Error) => {
+    const fail = (err: VerificationError) => {
       if (ctl.settled) return;
       ctl.settled = true;
       teardown();
@@ -149,19 +181,19 @@ export async function getTurnstileToken(action: 'session' | 'contact' | 'newslet
       callback: (token: string) => succeed(token),
       'error-callback': (errorCode?: string) => {
         warnTurnstile('challenge error', errorCode);
-        fail(new Error(`turnstile error: ${errorCode ?? 'unknown'}`));
+        fail(new VerificationError('challenge', `turnstile error: ${errorCode ?? 'unknown'}`, errorCode));
       },
       'timeout-callback': () => {
         warnTurnstile('challenge timed out');
-        fail(new Error('turnstile timeout'));
+        fail(new VerificationError('timeout', 'turnstile timeout'));
       },
     });
 
     // Outer ceiling: if no callback ever fires, reject (and clean up) so callers
-    // don't hang. sessionToken.getToken catches this and returns "".
+    // don't hang.
     ctl.timer = setTimeout(() => {
       warnTurnstile(`no callback within ${TOKEN_TIMEOUT_MS}ms`);
-      fail(new Error('turnstile token timeout'));
+      fail(new VerificationError('timeout', 'turnstile token timeout'));
     }, TOKEN_TIMEOUT_MS);
 
     // Invisible widgets run the challenge on demand.

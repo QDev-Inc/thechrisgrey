@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { portableTextComponents } from './PortableTextComponents';
+import { PortableText } from '@portabletext/react';
+import { bodyHeadingLevels, portableTextComponents, portableTextComponentsFor } from './PortableTextComponents';
+import type { SanityBlock } from './types';
+import { axeViolations } from '../test/axe';
 
 vi.mock('../utils/routeManifest', () => ({
   prefetchRoute: vi.fn(),
@@ -218,5 +221,123 @@ describe('PortableText bookReference link', () => {
     renderBookReference({ title: 'A Book', author: 'An Author', link: 'javascript:alert(1)' });
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByText('A Book')).toBeTruthy();
+  });
+});
+
+/** A Portable Text block in the given style. */
+const block = (style: string, text: string): SanityBlock => ({
+  _type: 'block',
+  _key: `${style}-${text}`,
+  style,
+  markDefs: [],
+  children: [{ _type: 'span', _key: `${style}-${text}-span`, text, marks: [] }],
+});
+
+const renderBody = (body: SanityBlock[]) =>
+  render(
+    <MemoryRouter>
+      <article>
+        <h1>The essay</h1>
+        <PortableText value={body} components={portableTextComponentsFor(body)} />
+      </article>
+    </MemoryRouter>,
+  );
+
+const headingLevels = () =>
+  screen.getAllByRole('heading').map((heading) => [heading.tagName.toLowerCase(), heading.textContent]);
+
+describe('bodyHeadingLevels', () => {
+  it('renders the shallowest style used as h2 and closes up the levels below it', () => {
+    expect(bodyHeadingLevels([block('h2', 'a'), block('h3', 'b'), block('h4', 'c')])).toEqual(
+      new Map([
+        ['h2', 2],
+        ['h3', 3],
+        ['h4', 4],
+      ]),
+    );
+    // A post written in h3s (several real essays are).
+    expect(bodyHeadingLevels([block('h3', 'a'), block('normal', 'p'), block('h3', 'b')])).toEqual(new Map([['h3', 2]]));
+    // h2 straight to h4 (the tokenomics essay): no skipped level.
+    expect(bodyHeadingLevels([block('h2', 'a'), block('h4', 'b')])).toEqual(
+      new Map([
+        ['h2', 2],
+        ['h4', 3],
+      ]),
+    );
+    // An h1 in the body never becomes a second h1.
+    expect(bodyHeadingLevels([block('h1', 'a'), block('h3', 'b')])).toEqual(
+      new Map([
+        ['h1', 2],
+        ['h3', 3],
+      ]),
+    );
+  });
+
+  it('ignores paragraphs, quotes and custom blocks, and an empty or missing body', () => {
+    expect(
+      bodyHeadingLevels([block('normal', 'p'), block('blockquote', 'q'), { _type: 'callout', _key: 'c' }]),
+    ).toEqual(new Map());
+    expect(bodyHeadingLevels([])).toEqual(new Map());
+    expect(bodyHeadingLevels(undefined)).toEqual(new Map());
+  });
+
+  it('never goes below h6', () => {
+    const body = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((style) => block(style, style));
+    expect(bodyHeadingLevels(body).get('h6')).toBe(6);
+  });
+});
+
+describe('portableTextComponentsFor', () => {
+  it('returns the shared components when the levels need no change, and one object per mapping', () => {
+    expect(portableTextComponentsFor([block('h2', 'a'), block('h3', 'b')])).toBe(portableTextComponents);
+    expect(portableTextComponentsFor(undefined)).toBe(portableTextComponents);
+    const h3Only = portableTextComponentsFor([block('h3', 'a')]);
+    expect(h3Only).not.toBe(portableTextComponents);
+    // Same mapping, different post: the same renderers, so React keeps the article mounted.
+    expect(portableTextComponentsFor([block('h3', 'other'), block('normal', 'p')])).toBe(h3Only);
+  });
+
+  it('renders a post written in h3s as h2s, keeping the look and the fragment ids', async () => {
+    const { container } = renderBody([
+      block('h3', 'First point'),
+      block('normal', 'Text.'),
+      block('h3', 'Second point'),
+    ]);
+    expect(headingLevels()).toEqual([
+      ['h1', 'The essay'],
+      ['h2', 'First point'],
+      ['h2', 'Second point'],
+    ]);
+    const first = screen.getByRole('heading', { name: 'First point' });
+    expect(first).toHaveAttribute('id', 'first-point');
+    // Still the card-title voice the author picked, not the section-break one.
+    expect(first).toHaveClass('mt-10');
+    expect(first).not.toHaveClass('border-t');
+    expect(await axeViolations(container, { rules: { 'heading-order': { enabled: true } } })).toEqual([]);
+  });
+
+  it('closes an h2-to-h4 jump to h2 then h3', async () => {
+    const { container } = renderBody([block('h2', 'Section'), block('h4', 'Detail'), block('h4', 'More')]);
+    expect(headingLevels()).toEqual([
+      ['h1', 'The essay'],
+      ['h2', 'Section'],
+      ['h3', 'Detail'],
+      ['h3', 'More'],
+    ]);
+    expect(screen.getByRole('heading', { name: 'Section' })).toHaveAttribute('id', 'section');
+    // An h4 closed up to h3 is linkable like every other h3; a real h4 is not.
+    expect(screen.getByRole('heading', { name: 'Detail' })).toHaveAttribute('id', 'detail');
+    expect(await axeViolations(container, { rules: { 'heading-order': { enabled: true } } })).toEqual([]);
+  });
+
+  it('keeps an already ordered post exactly as written', () => {
+    renderBody([block('h2', 'Section'), block('h3', 'Sub'), block('h4', 'Minor')]);
+    expect(headingLevels()).toEqual([
+      ['h1', 'The essay'],
+      ['h2', 'Section'],
+      ['h3', 'Sub'],
+      ['h4', 'Minor'],
+    ]);
+    expect(screen.getByRole('heading', { name: 'Minor' })).not.toHaveAttribute('id');
   });
 });

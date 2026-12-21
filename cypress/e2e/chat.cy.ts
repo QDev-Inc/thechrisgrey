@@ -1,4 +1,5 @@
 import { BACKEND_POST_URL } from '../support/endpoints';
+import { stubTurnstile } from '../support/turnstile';
 
 describe('Alti Chat Page', () => {
   beforeEach(() => {
@@ -190,5 +191,28 @@ describe('Alti Chat Page - Error Handling', () => {
     cy.get('[role="log"]').within(() => {
       cy.contains(/error|try again/i, { timeout: 15000 }).should('be.visible');
     });
+  });
+
+  it('says the question was not sent, and where to go instead, when Turnstile cannot verify the browser', () => {
+    stubTurnstile('fail');
+    // Count chat requests (metrics posts share the CI placeholder URL): none may
+    // leave the browser once verification has failed.
+    let chatRequests = 0;
+    cy.intercept('POST', BACKEND_POST_URL, (request) => {
+      if (typeof request.body === 'object' && request.body && 'messages' in request.body) chatRequests += 1;
+      request.reply({ statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'unexpected' });
+    });
+
+    cy.visit('/chat');
+    cy.get('textarea[aria-label="Type a message"]').type('Hello{enter}');
+
+    cy.wait('@turnstileScript');
+    cy.get('[role="log"]').within(() => {
+      cy.contains('We could not verify this browser, so your question was not sent.', { timeout: 15000 }).should(
+        'be.visible',
+      );
+      cy.contains('a', '/llms.txt').should('have.attr', 'href', '/llms.txt');
+    });
+    cy.then(() => expect(chatRequests, 'chat requests sent').to.equal(0));
   });
 });
