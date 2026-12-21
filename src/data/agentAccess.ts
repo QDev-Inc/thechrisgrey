@@ -24,8 +24,8 @@
  */
 import { CONTACT_CHANNELS, type ContactChannel } from './contact';
 
-/** The MCP server's URL: the alti-mcp Function URL the deploy workflow builds with as VITE_MCP_ENDPOINT. */
-export const MCP_ENDPOINT = 'https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws/';
+/** The MCP server's URL (mcpEndpoint.ts, which the /claude install badge also reads). */
+export { MCP_ENDPOINT } from './mcpEndpoint';
 
 /** The MCP transport, as the server's registry entry (lambda/mcp-server/server.json) names it. */
 export const MCP_TRANSPORT = 'streamable-http';

@@ -7,8 +7,9 @@ import VerificationFailedMessage from './VerificationFailedMessage';
 import { VERIFICATION_OUTCOMES } from '../utils/verificationFallback';
 import { PAGE_CONTAINER } from './page/pageContainer';
 import { useScrollableRegion } from '../hooks/useScrollableRegion';
+import { MCP_ENDPOINT as LIVE_MCP_ENDPOINT } from '../data/mcpEndpoint';
 
-const MCP_ENDPOINT = import.meta.env.VITE_MCP_ENDPOINT || 'https://mcp.thechrisgrey.com';
+const MCP_ENDPOINT = import.meta.env.VITE_MCP_ENDPOINT || LIVE_MCP_ENDPOINT;
 
 const makeConfig = (token: string) => `{
   "mcpServers": {

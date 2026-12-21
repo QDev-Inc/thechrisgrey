@@ -16,6 +16,8 @@ import {
   readServerJson,
 } from './generate-agent-discovery.mjs';
 import { buildRules, renderHeaders } from './generate-cf-headers.mjs';
+import { MCP_ENDPOINT as AGENT_ACCESS_ENDPOINT } from '../src/data/agentAccess';
+import { MCP_ENDPOINT as BADGE_FALLBACK_ENDPOINT } from '../src/data/mcpEndpoint';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(resolve(ROOT, path), 'utf8');
@@ -32,6 +34,12 @@ describe('every copy of the MCP endpoint names the same live Function URL', () =
 
   it('server.json (the registry entry) matches the endpoint the site is built with', () => {
     expect(endpoint).toBe(normalizeUrl(deployedMcpEndpoint()));
+  });
+
+  it('llms.txt (agentAccess.ts) and the /claude install badge fallback match it', () => {
+    expect(normalizeUrl(AGENT_ACCESS_ENDPOINT)).toBe(endpoint);
+    expect(normalizeUrl(BADGE_FALLBACK_ENDPOINT)).toBe(endpoint);
+    expect(read('src/components/McpInstallBadge.tsx')).not.toContain('mcp.thechrisgrey.com');
   });
 
   it('openapi.yaml servers[0] matches it', () => {

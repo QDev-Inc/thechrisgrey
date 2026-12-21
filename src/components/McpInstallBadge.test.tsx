@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-const endpoint = import.meta.env.VITE_MCP_ENDPOINT || 'https://mcp.thechrisgrey.com';
+import { MCP_ENDPOINT } from '../data/mcpEndpoint';
+const endpoint = import.meta.env.VITE_MCP_ENDPOINT || MCP_ENDPOINT;
 import { McpInstallBadge } from './McpInstallBadge';
 import { axeViolations } from '../test/axe';
 import { getSessionToken } from '../utils/sessionToken';
