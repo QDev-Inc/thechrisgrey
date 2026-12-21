@@ -1,5 +1,5 @@
-import { PortableTextComponents } from '@portabletext/react';
-import type { CodeBlock, Callout, YouTube, Divider, PullQuote, BookReference } from './types';
+import type { PortableTextBlockComponent, PortableTextComponents } from '@portabletext/react';
+import type { CodeBlock, Callout, YouTube, Divider, PullQuote, BookReference, SanityBlock } from './types';
 import { isRenderableImageSource } from './guards';
 // Authored-href policy (scheme allowlist + internal-path resolution) now lives
 // in its own module so BlogPost's `pdfUrl` — the third CMS-supplied href — is
@@ -29,6 +29,86 @@ const FIGCAPTION = 'label-mono mt-3 border-t border-ink/20 pt-3 text-muted';
 
 /** In-article headings take the display voice without uppercase, like the article title. */
 const BODY_HEADING = { ...typography.sectionHeader, textTransform: 'none', lineHeight: 1 } as const;
+
+type HeadingStyle = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+type HeadingTag = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+const HEADING_STYLES: readonly HeadingStyle[] = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
+const styleLevel = (style: HeadingStyle) => Number(style.slice(1));
+
+/** Without a body to look at: never a second h1, never deeper than h6. */
+const clampedLevel = (style: HeadingStyle) => Math.min(Math.max(styleLevel(style), 2), 6);
+
+/**
+ * The level each heading style of a post renders at. The article title is the
+ * page's h1, so the shallowest style the author used becomes h2 and each deeper
+ * style the next level down, with no gaps: a post written in h3s gets h2s, and
+ * one that goes from h2 straight to h4 gets h2 and h3. The author's order is
+ * kept; only the levels are closed up, so the outline never skips a level.
+ */
+export function bodyHeadingLevels(body: readonly SanityBlock[] | null | undefined): Map<HeadingStyle, number> {
+  const used = new Set<HeadingStyle>();
+  for (const block of body ?? []) {
+    if (block?._type !== 'block') continue;
+    const style = block.style;
+    if (typeof style === 'string' && (HEADING_STYLES as readonly string[]).includes(style)) {
+      used.add(style as HeadingStyle);
+    }
+  }
+  const levels = new Map<HeadingStyle, number>();
+  HEADING_STYLES.filter((style) => used.has(style)).forEach((style, index) => {
+    levels.set(style, Math.min(2 + index, 6));
+  });
+  return levels;
+}
+
+/**
+ * Heading renderers that print each style at `levelFor(style)`. The look and the
+ * fragment id follow the style the author chose, so normalising the outline
+ * changes neither how an essay reads nor its anchor links.
+ */
+function headingRenderers(levelFor: (style: HeadingStyle) => number): Record<HeadingStyle, PortableTextBlockComponent> {
+  const tagFor = (style: HeadingStyle) => `h${levelFor(style)}` as HeadingTag;
+  const sectionHeading: (style: HeadingStyle) => PortableTextBlockComponent = (style) => {
+    const Tag = tagFor(style);
+    return ({ children }) => (
+      <Tag
+        id={slugify(textFromChildren(children))}
+        className="mt-14 mb-5 border-t border-ink/20 pt-8 text-balance text-ink"
+        style={{ ...BODY_HEADING, fontSize: 'clamp(1.875rem, 1.3rem + 1.9vw, 2.875rem)' }}
+      >
+        {children}
+      </Tag>
+    );
+  };
+  const minorHeading: (style: HeadingStyle) => PortableTextBlockComponent = (style) => {
+    const Tag = tagFor(style);
+    return ({ children }) => (
+      <Tag className="text-ink mt-8 mb-2" style={typography.cardTitleSmall}>
+        {children}
+      </Tag>
+    );
+  };
+  const SubHeading = tagFor('h3');
+  return {
+    // Display type under a hairline, like a section break in print.
+    h1: sectionHeading('h1'),
+    h2: sectionHeading('h2'),
+    // The card title styles for the levels below.
+    h3: ({ children }) => (
+      <SubHeading
+        id={slugify(textFromChildren(children))}
+        className="text-ink mt-10 mb-3"
+        style={typography.cardTitleLarge}
+      >
+        {children}
+      </SubHeading>
+    ),
+    h4: minorHeading('h4'),
+    h5: minorHeading('h5'),
+    h6: minorHeading('h6'),
+  };
+}
 
 export const portableTextComponents: PortableTextComponents = {
   types: {
@@ -177,33 +257,12 @@ export const portableTextComponents: PortableTextComponents = {
   },
 
   block: {
-    // Headings — each gets a stable slug-form id for fragment linking (VAL-AEO-005).
-    // The id is derived from the heading text via slugify, so it is stable across
-    // builds unless the heading text changes.
-    //
-    // Sizing/weight come from typography.ts, not ad-hoc Tailwind classes, so the
-    // article body speaks in the same voices as the rest of the site: display
-    // type for h2 (under a hairline, like a section break in print), the card
-    // title styles for h3/h4.
-    h2: ({ children }) => (
-      <h2
-        id={slugify(textFromChildren(children))}
-        className="mt-14 mb-5 border-t border-ink/20 pt-8 text-balance text-ink"
-        style={{ ...BODY_HEADING, fontSize: 'clamp(1.875rem, 1.3rem + 1.9vw, 2.875rem)' }}
-      >
-        {children}
-      </h2>
-    ),
-    h3: ({ children }) => (
-      <h3 id={slugify(textFromChildren(children))} className="text-ink mt-10 mb-3" style={typography.cardTitleLarge}>
-        {children}
-      </h3>
-    ),
-    h4: ({ children }) => (
-      <h4 className="text-ink mt-8 mb-2" style={typography.cardTitleSmall}>
-        {children}
-      </h4>
-    ),
+    // Headings: each h1-h3 gets a stable slug-form id for fragment linking
+    // (VAL-AEO-005), derived from the heading text, so it is stable across builds
+    // unless the text changes. Sizing comes from typography.ts, so the article
+    // body speaks in the same voices as the rest of the site. BlogPost renders
+    // through portableTextComponentsFor(body), which also closes up the levels.
+    ...headingRenderers(clampedLevel),
     // Normal paragraph. Article prose uses the shared long-form token
     // (`readingText`: 17px on phones, 19px on desktop, line-height 1.7), the same
     // one the biography paragraphs use, so prose reads the same on every page.
@@ -292,3 +351,27 @@ export const portableTextComponents: PortableTextComponents = {
     number: ({ children }) => <li className="pl-2">{children}</li>,
   },
 };
+
+const componentsBySignature = new Map<string, PortableTextComponents>();
+
+/**
+ * The components for one post's body, with its headings at the levels
+ * `bodyHeadingLevels` gives. Posts whose headings map the same way share one
+ * object, so the renderers keep their identity across renders and React never
+ * remounts the article.
+ */
+export function portableTextComponentsFor(body: readonly SanityBlock[] | null | undefined): PortableTextComponents {
+  const levels = bodyHeadingLevels(body);
+  const levelFor = (style: HeadingStyle) => levels.get(style) ?? clampedLevel(style);
+  const signature = HEADING_STYLES.map(levelFor).join('');
+  if (signature === HEADING_STYLES.map(clampedLevel).join('')) return portableTextComponents;
+  let components = componentsBySignature.get(signature);
+  if (!components) {
+    components = {
+      ...portableTextComponents,
+      block: { ...(portableTextComponents.block as object), ...headingRenderers(levelFor) },
+    };
+    componentsBySignature.set(signature, components);
+  }
+  return components;
+}

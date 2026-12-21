@@ -50,6 +50,11 @@ const Footer = () => {
 
   return (
     <footer data-vt-persist="footer" className="band-ink overflow-hidden border-t border-ink/15">
+      {/* Every page has one h1, and some pages (404, a confirmation) no h2, so the
+          footer opens its own section for its h3 and h4 to sit under. */}
+      <h2 id="site-footer" className="sr-only">
+        Site footer
+      </h2>
       <div className="grid gap-10 px-5 pt-14 sm:px-8 md:grid-cols-12 md:pt-20 lg:px-12">
         <div className="md:col-span-12 lg:col-span-4">
           <h3 id="footer-christian-perez" className={HEADING_CLASS}>
