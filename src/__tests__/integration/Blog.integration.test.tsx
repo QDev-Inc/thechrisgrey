@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
 // Mock Sanity client at the module boundary
@@ -131,6 +131,41 @@ const renderBlog = (route = '/blog') => {
       </MemoryRouter>
     </HelmetProvider>,
   );
+};
+
+/** The router's current search string, and a Back button, beside the page. */
+const RouterProbe = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="router-search">{location.search}</output>
+      <button type="button" onClick={() => navigate(-1)}>
+        Router back
+      </button>
+    </>
+  );
+};
+
+const renderBlogWithProbe = (entries: string[]) =>
+  render(
+    <HelmetProvider>
+      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+        <Blog />
+        <RouterProbe />
+      </MemoryRouter>
+    </HelmetProvider>,
+  );
+
+/**
+ * Types into a field one key at a time with nothing flushed between keys, as
+ * an agent driving the page (or a fast typist) does: each key sees the field's
+ * value as the previous key left it.
+ */
+const typeWithoutPause = (field: HTMLInputElement, text: string) => {
+  act(() => {
+    for (const char of text) fireEvent.change(field, { target: { value: field.value + char } });
+  });
 };
 
 /** The article element wrapping a card, addressed by its visible title. */
@@ -429,6 +464,79 @@ describe('Blog Page Integration', () => {
       });
 
       expect(screen.queryByText('Building AI Systems on AWS')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Search box typing', () => {
+    it('keeps every key typed without a pause, and writes the whole word to ?q=', async () => {
+      renderBlogWithProbe(['/blog']);
+      await waitFor(() => {
+        expect(screen.getByText('Building AI Systems on AWS')).toBeInTheDocument();
+      });
+      const field = screen.getByRole('searchbox', { name: 'Search blog articles' }) as HTMLInputElement;
+
+      typeWithoutPause(field, 'leadership');
+
+      expect(field).toHaveValue('leadership');
+      await waitFor(() => {
+        expect(screen.getByTestId('router-search')).toHaveTextContent('?q=leadership');
+      });
+      expect(field).toHaveValue('leadership');
+      expect(screen.getByText('Leadership Lessons from Special Operations')).toBeInTheDocument();
+      expect(screen.queryByText('Building AI Systems on AWS')).not.toBeInTheDocument();
+    });
+
+    it('keeps the typed search when a category is chosen right after typing', async () => {
+      renderBlogWithProbe(['/blog']);
+      await waitFor(() => {
+        expect(categoryLink('Leadership')).toBeInTheDocument();
+      });
+      const field = screen.getByRole('searchbox', { name: 'Search blog articles' }) as HTMLInputElement;
+
+      act(() => {
+        for (const char of 'special') fireEvent.change(field, { target: { value: field.value + char } });
+        fireEvent.click(categoryLink('Leadership'));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('router-search')).toHaveTextContent('?q=special&category=Leadership');
+      });
+      expect(field).toHaveValue('special');
+    });
+
+    it('shows the search of the entry Back returns to', async () => {
+      const user = userEvent.setup();
+      renderBlogWithProbe(['/blog?q=cloud', '/blog?q=leadership']);
+      const field = await screen.findByRole('searchbox', { name: 'Search blog articles' });
+      expect(field).toHaveValue('leadership');
+
+      await user.click(screen.getByRole('button', { name: 'Router back' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('router-search')).toHaveTextContent('?q=cloud');
+      });
+      expect(field).toHaveValue('cloud');
+      expect(screen.getByText('Cloud Architecture Part 1')).toBeInTheDocument();
+    });
+
+    it('empties the box from the search chip and from Clear filters', async () => {
+      const user = userEvent.setup();
+      renderBlogWithProbe(['/blog?q=zzz']);
+      const field = await screen.findByRole('searchbox', { name: 'Search blog articles' });
+      expect(field).toHaveValue('zzz');
+
+      await user.click(screen.getByRole('button', { name: 'Clear search: zzz' }));
+      expect(field).toHaveValue('');
+      await waitFor(() => {
+        expect(screen.getByTestId('router-search')).toBeEmptyDOMElement();
+      });
+
+      await user.type(field, 'nomatch');
+      await user.click(await screen.findByText('Clear filters'));
+      expect(field).toHaveValue('');
+      await waitFor(() => {
+        expect(screen.getByTestId('router-search')).toBeEmptyDOMElement();
+      });
     });
   });
 

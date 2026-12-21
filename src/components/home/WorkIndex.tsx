@@ -395,10 +395,23 @@ export default function WorkIndex() {
    */
   const revealFrame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(revealFrame.current), []);
+  // Where the page was before a focus moved it. The browser scrolls a focused
+  // element into view before the focus event, and reports that scroll a frame
+  // later, so at focus time this still holds the position the visitor left.
+  const lastScrollY = useRef(0);
+  useEffect(() => {
+    const note = () => {
+      lastScrollY.current = window.scrollY;
+    };
+    note();
+    window.addEventListener('scroll', note, { passive: true });
+    return () => window.removeEventListener('scroll', note);
+  }, []);
   const revealFocused = (event: FocusEvent<HTMLAnchorElement>) => {
     const link = event.currentTarget;
     // A click focuses a panel that is already under the pointer: leave it be.
     if (!link.matches(':focus-visible')) return;
+    const before = lastScrollY.current;
     cancelAnimationFrame(revealFrame.current);
     // After the browser's own scroll for this focus, which can move the page
     // into the hold (it centres the panel) and so move the track.
@@ -426,14 +439,29 @@ export default function WorkIndex() {
       }
       const run = trigger.end - trigger.start;
       if (!(run > 0)) return;
-      // From the scroll position itself: the trigger's own progress is a tick behind.
-      const progress = clamp((window.scrollY - trigger.start) / run, 0, 1);
-      const target = travelToReveal(place, progress * travel, viewport.clientWidth, travel, gutter);
-      // A panel that is already whole still wants the stage held around it:
-      // the browser's focus scroll can stop with the band only part of the way
-      // in, where the launcher's corner is over the row.
       const { top, length } = measureHold(band, stage, heading, row);
-      const to = target === null ? clamp(window.scrollY, top, top + length) : trigger.start + (target / travel) * run;
+      const pageAt = (shift: number) => trigger.start + (shift / travel) * run;
+      let to: number;
+      if (before < top - 1 || before > top + length + 1) {
+        // Focus came into the band from above or below. The browser's own
+        // focus scroll centres the title, which can carry the page part of the
+        // way into the travel and shift the panels before any is chosen: enter
+        // the hold at the end Tab came from instead, at rest there if the panel
+        // is whole at rest, else at the point of the travel that shows it.
+        const fromAbove = before < top;
+        const rest = fromAbove ? 0 : travel;
+        const shift = travelToReveal(place, rest, viewport.clientWidth, travel, gutter);
+        if (shift !== null) to = pageAt(shift);
+        else to = fromAbove ? top : top + length;
+      } else {
+        // From the scroll position itself: the trigger's own progress is a tick behind.
+        const progress = clamp((window.scrollY - trigger.start) / run, 0, 1);
+        const target = travelToReveal(place, progress * travel, viewport.clientWidth, travel, gutter);
+        // A panel that is already whole still wants the stage held around it:
+        // the browser's focus scroll can stop with the band only part of the
+        // way in, where the launcher's corner is over the row.
+        to = target === null ? clamp(window.scrollY, top, top + length) : pageAt(target);
+      }
       if (Math.abs(to - window.scrollY) < 1) return;
       scrollTo(Math.round(to), { immediate: true });
       // Draw the track there now, not on the next tick: the focus ring is

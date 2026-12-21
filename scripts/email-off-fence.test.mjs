@@ -35,6 +35,45 @@ describe('the email_off fence around #root', () => {
     expect(emailOffFenceProblem(page(document.body.innerHTML))).toBeNull();
   });
 
+  it("takes the embedded post's data block inside the fence, right after #root", () => {
+    // The block is written after #root and holds the article's text, which can
+    // carry an address (or a token shaped like one, e.g. a code sample's "n@qml.qnode").
+    document.body.innerHTML = `${ROOT}\n<p>between</p>\n<script type="application/json" id="__post-data">{"a":"n@qml.qnode"}</script>`;
+    expect(
+      fenceRootFromEmailObfuscation({ open: EMAIL_OFF_OPEN, close: EMAIL_OFF_CLOSE, trailingIds: ['__post-data'] }),
+    ).toBeNull();
+    const root = document.getElementById('root');
+    const block = document.getElementById('__post-data');
+    expect(root.nextSibling).toBe(block);
+    expect(block.nextSibling.data).toBe('/email_off');
+    expect(root.outerHTML).toBe(ROOT);
+    expect(emailOffFenceProblem(page(document.body.innerHTML))).toBeNull();
+    // Run twice: still one fence, still around both.
+    fenceRootFromEmailObfuscation({ open: EMAIL_OFF_OPEN, close: EMAIL_OFF_CLOSE, trailingIds: ['__post-data'] });
+    expect(block.nextSibling.data).toBe('/email_off');
+    expect(emailOffFenceProblem(page(document.body.innerHTML))).toBeNull();
+  });
+
+  it('refuses saved HTML with an address outside the fence', () => {
+    const block = '<script type="application/json" id="__post-data">{"a":"n@qml.qnode"}</script>';
+    expect(emailOffFenceProblem(page(`<!--email_off-->${ROOT}<!--/email_off-->${block}`))).toMatch(
+      /outside the fence: n@qml\.qnode/,
+    );
+    expect(emailOffFenceProblem(page(`<!--email_off-->${ROOT}${block}<!--/email_off-->`))).toBeNull();
+    const head = '<!DOCTYPE html><html><head><meta name="x" content="a@b.co"></head><body>';
+    expect(emailOffFenceProblem(`${head}<!--email_off-->${ROOT}<!--/email_off--></body></html>`)).toMatch(
+      /outside the fence: a@b\.co/,
+    );
+  });
+
+  it('fences the post block on every blog route the crawl saves', () => {
+    expect(prerenderSrc).toMatch(/trailingIds: \[POST_DATA_BLOCK_ID\]/);
+    const embeddedPostSrc = readFileSync(resolve(HERE, '../src/sanity/embeddedPost.ts'), 'utf8');
+    const pageId = embeddedPostSrc.match(/export const POST_DATA_ID = '([^']+)'/)?.[1];
+    expect(pageId).toBeTruthy();
+    expect(prerenderSrc).toContain(`const POST_DATA_BLOCK_ID = '${pageId}';`);
+  });
+
   it('is safe to run twice: one fence, never two', () => {
     document.body.innerHTML = ROOT;
     fenceRootFromEmailObfuscation({ open: EMAIL_OFF_OPEN, close: EMAIL_OFF_CLOSE });

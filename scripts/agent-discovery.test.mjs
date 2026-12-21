@@ -7,6 +7,7 @@ import {
   API_CATALOG_CONTENT_TYPE,
   API_CATALOG_PATH,
   CROSS_ORIGIN_PATHS,
+  LINK_HEADER,
   OPENAPI_PATH,
   SERVER_CARD_PATH,
   discoveryFiles,
@@ -138,6 +139,8 @@ describe('generated discovery documents', () => {
  * rule, top to bottom; within a rule, `! Name` removes the header first, then
  * the first rule to set a name replaces any default and later rules append to
  * it (comma-joined). The defaults stand in for what Pages sends unprompted.
+ * This is `attachHeaders` in @cloudflare/pages-shared's asset-server/handler.ts
+ * (the code Pages runs), as of 0.13.232.
  */
 function served(path, text) {
   const rules = [];
@@ -170,6 +173,22 @@ function served(path, text) {
   }
   return headers;
 }
+
+describe('the page shell for agents that read only HTML', () => {
+  const shell = read('index.html');
+  const head = shell.slice(0, shell.indexOf('</head>'));
+
+  it('links the guide and the API catalog from <head>, as the Link header does', () => {
+    // Every page is built from this shell, so an agent that reads the HTML and
+    // never sees a response header still finds them.
+    expect(head).toMatch(/<link\s+rel="describedby"\s+type="text\/plain"\s+href="\/llms\.txt"/);
+    expect(head).toMatch(
+      new RegExp(`<link\\s+rel="api-catalog"\\s+type="application/linkset\\+json"\\s+href="${API_CATALOG_PATH}"`),
+    );
+    expect(LINK_HEADER).toContain('</llms.txt>; rel="describedby"; type="text/plain"');
+    expect(LINK_HEADER).toContain(`<${API_CATALOG_PATH}>; rel="api-catalog"; type="application/linkset+json"`);
+  });
+});
 
 describe('dist/_headers for agents', () => {
   const text = renderHeaders(buildRules());

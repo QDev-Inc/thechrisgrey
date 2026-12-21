@@ -463,6 +463,7 @@ describe('WorkIndex scroll travel', () => {
 
     // Tab from above: the heading is still on screen, the row below its place.
     window.scrollY = holdTop - 150;
+    fireEvent.scroll(window);
     screen.getByRole('link', { name: /personal biography/i }).focus();
     expect(scrollTo).toHaveBeenLastCalledWith(holdTop, { immediate: true });
 
@@ -473,8 +474,57 @@ describe('WorkIndex scroll travel', () => {
 
     // Shift+Tab from below: the row has started to leave.
     window.scrollY = holdTop + 2400;
+    fireEvent.scroll(window);
     screen.getByRole('link', { name: /thechrisgrey blueprint/i }).focus();
     expect(scrollTo).toHaveBeenLastCalledWith(holdTop + 2200, { immediate: true });
+  });
+
+  it('enters the hold at the end Tab comes from, even when the browser’s focus scroll carried the page into the travel', () => {
+    focusFrom('keyboard');
+    const { container } = renderIndex();
+    const [vars] = scrub.created;
+    const travel = layOut(container);
+    placeBand(container, { top: 2000, hold: travel + 270 });
+    scrub.trigger.start = 2090;
+    scrub.trigger.end = 2090 + travel;
+
+    // Tab from the band above: the browser centres the focused title, which
+    // lands the page 35px into the travel. Panel 01 is still whole (13px in
+    // from the edge), but out of its gutter and with the travel begun.
+    window.scrollY = 1200;
+    fireEvent.scroll(window);
+    window.scrollY = 2125;
+    act(() => vars.onUpdate({ progress: 35 / travel }));
+    screen.getByRole('link', { name: /personal biography/i }).focus();
+    // The page goes back to the start of the hold, where the track is at rest.
+    expect(scrollTo).toHaveBeenLastCalledWith(2000, { immediate: true });
+
+    // Shift+Tab from the band below, landing short of the end of the travel
+    // with panel 08 already whole: the page goes to the end of the hold.
+    scrollTo.mockClear();
+    window.scrollY = 4500;
+    fireEvent.scroll(window);
+    window.scrollY = 2090 + travel - 20;
+    act(() => vars.onUpdate({ progress: (travel - 20) / travel }));
+    screen.getByRole('link', { name: /thechrisgrey blueprint/i }).focus();
+    expect(scrollTo).toHaveBeenLastCalledWith(2000 + travel + 270, { immediate: true });
+  });
+
+  it('leaves the page where it is for a whole panel focused while the stage is held', () => {
+    focusFrom('keyboard');
+    const { container } = renderIndex();
+    const [vars] = scrub.created;
+    const travel = layOut(container);
+    placeBand(container, { top: 2000, hold: travel + 270 });
+    scrub.trigger.start = 2090;
+    scrub.trigger.end = 2090 + travel;
+
+    window.scrollY = 2400;
+    fireEvent.scroll(window);
+    act(() => vars.onUpdate({ progress: 310 / travel }));
+    // Panel 02 starts 138px in and ends inside the screen.
+    screen.getByRole('link', { name: /the vector podcast/i }).focus();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('measures again when the layout no longer matches what the trigger measured', () => {
@@ -735,6 +785,7 @@ describe('WorkIndex scroll travel', () => {
 
     // Shift+Tab from below the band: the travel is at its end.
     window.scrollY = 5200;
+    fireEvent.scroll(window);
     screen.getByRole('link', { name: /personal biography/i }).focus();
     expect(scrollTo).toHaveBeenLastCalledWith(2000, { immediate: true });
   });
@@ -756,6 +807,7 @@ describe('WorkIndex scroll travel', () => {
     layOut(container);
     placeBand(container, { top: 1910 });
     window.scrollY = 1950;
+    fireEvent.scroll(window);
 
     screen.getByRole('link', { name: /the vector podcast/i }).focus();
 
@@ -771,11 +823,13 @@ describe('WorkIndex scroll travel', () => {
     // Tab from above: the band is only part of the way in, and the chat
     // launcher's corner is over the row.
     window.scrollY = 1600;
+    fireEvent.scroll(window);
     screen.getByRole('link', { name: /personal biography/i }).focus();
     expect(scrollTo).toHaveBeenLastCalledWith(1910, { immediate: true });
 
     // Shift+Tab from below: the stage has started to leave.
     window.scrollY = 4400;
+    fireEvent.scroll(window);
     scrub.trigger.end = 4000;
     screen.getByRole('link', { name: /thechrisgrey blueprint/i }).focus();
     expect(scrollTo).toHaveBeenLastCalledWith(1910 + 2270, { immediate: true });

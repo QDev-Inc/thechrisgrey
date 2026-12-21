@@ -595,7 +595,10 @@ describe('BlogPost Page Integration', () => {
     it('shows the essay address as text beside Copy link', async () => {
       renderBlogPost();
 
-      expect(await screen.findByText('https://thechrisgrey.com/blog/building-ai-systems')).toBeInTheDocument();
+      const address = await screen.findByText('https://thechrisgrey.com/blog/building-ai-systems');
+      // It wraps between segments and slug words in the narrow rail, never mid-word.
+      expect(address.innerHTML).toBe('https://thechrisgrey.com/<wbr>blog/<wbr>building-<wbr>ai-<wbr>systems');
+      expect(address.className).not.toContain('break-all');
     });
   });
 });

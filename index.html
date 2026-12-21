@@ -43,6 +43,12 @@
       href="https://thechrisgrey.com/rss.xml"
     />
 
+    <!-- For AI agents: the site's plain-text guide and its API catalog, the same
+         targets as the Link response header (scripts/generate-agent-discovery.mjs),
+         for an agent that reads the HTML and never sees the headers. -->
+    <link rel="describedby" type="text/plain" href="/llms.txt" title="Guide to this site for AI agents" />
+    <link rel="api-catalog" type="application/linkset+json" href="/.well-known/api-catalog" />
+
     <!-- Material Icons are now inline SVGs (src/components/icons/Icon.tsx) so
          no render-blocking Google Fonts stylesheet is fetched (VAL-PERF-006). -->
   </head>

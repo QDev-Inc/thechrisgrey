@@ -104,7 +104,7 @@ export function McpInstallBadge() {
     config,
   );
   return (
-    <section className="band-inverse py-14 md:py-24" aria-labelledby="mcp-install-heading">
+    <section id="mcp" className="band-inverse py-14 md:py-24" aria-labelledby="mcp-install-heading">
       <div className={`${PAGE_CONTAINER} grid gap-10 lg:grid-cols-12 lg:gap-14`}>
         <div className="min-w-0 lg:col-span-5">
           <p className="label-mono mb-5 flex items-center gap-3 text-accent">
