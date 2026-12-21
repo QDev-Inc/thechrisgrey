@@ -183,3 +183,33 @@ jobs:
             if echo "$headers" | grep -qi "^${h}:"; then echo "ok   header ${h}"; else echo "::error::Missing ${h} header"; fail=1; fi
           done
           exit "$fail"
+
+      # Cloudflare's Scrape Shield "Email Address Obfuscation" rewrites every
+      # address in served HTML to "[email protected]" and a
+      # /cdn-cgi/l/email-protection link that only its injected script decodes,
+      # so an agent that reads HTML never sees the addresses. The prerender
+      # fences #root in <!--email_off--> comments (scripts/lib/email-off-fence.js)
+      # and the zone setting should be off; this checks the custom domain (the
+      # zone that rewrites; the pages.dev URL is not on it) really serves them.
+      - name: Check agents can read the email addresses
+        run: |
+          set -u
+          fail=0
+          for path in /contact /links /privacy; do
+            body=$(curl -sS --retry 3 --retry-delay 5 --retry-all-errors --max-time 20 "${SITE_URL}${path}") || {
+              echo "::error::${SITE_URL}${path} could not be fetched"; fail=1; continue; }
+            if printf '%s' "$body" | grep -qE '__cf_email__|/cdn-cgi/l/email-protection'; then
+              echo "::error::${SITE_URL}${path} serves Cloudflare-obfuscated email addresses. Turn off Scrape Shield > Email Address Obfuscation for the zone, and check the <!--email_off--> fence around #root."
+              fail=1
+            else
+              echo "ok   ${path} carries no obfuscated addresses"
+            fi
+            if [ "$path" = /contact ]; then
+              if printf '%s' "$body" | grep -qF 'mailto:christian.perez@altivum.ai'; then
+                echo "ok   /contact links mailto:christian.perez@altivum.ai"
+              else
+                echo "::error::${SITE_URL}/contact has no mailto:christian.perez@altivum.ai link"; fail=1
+              fi
+            fi
+          done
+          exit "$fail"

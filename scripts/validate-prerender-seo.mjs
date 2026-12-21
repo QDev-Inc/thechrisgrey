@@ -11,7 +11,9 @@
  *   - exactly one <link rel="canonical"> equal to the route's own URL
  *     (trailing-slash-insensitive),
  *   - any same-origin og:image (a share card, /og/<name>.jpg) and any
- *     same-origin `image` in the JSON-LD resolve to a file in dist/.
+ *     same-origin `image` in the JSON-LD resolve to a file in dist/,
+ *   - #root sits inside an <!--email_off--> fence, so Cloudflare's email
+ *     obfuscation leaves the addresses readable (scripts/lib/email-off-fence.js).
  *
  * AEO assertions (VAL-AEO-001 through VAL-AEO-006, VAL-CROSS-009):
  *   - every content route has a [data-aio-summary] element with non-empty text
@@ -36,6 +38,7 @@ import { readFileSync, existsSync, readdirSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { STATIC_ROUTES } from './generate-sitemap.js';
+import { emailOffFenceProblem } from './lib/email-off-fence.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, '../dist');
@@ -687,6 +690,10 @@ function validateRoute(route) {
   // --- Schema assertions (VAL-SD-003..007, VAL-SD-009) ---
   violations.push(...schemaViolations(html, route));
 
+  // --- Email addresses readable to agents (see "Email addresses stay readable" in prerender.js) ---
+  const fence = emailOffFenceProblem(html);
+  if (fence) violations.push(`email_off fence: ${fence}`);
+
   return { route, degraded: false, violations };
 }
 
@@ -772,7 +779,11 @@ function validateNotFoundPage() {
   if (!existsSync(file)) return { degraded: true, violations: [] };
   const html = readFileSync(file, 'utf-8');
   if (isBareShell(html)) return { degraded: true, violations: [] };
-  return { degraded: false, violations: notFoundPageViolations(html) };
+  const fence = emailOffFenceProblem(html);
+  return {
+    degraded: false,
+    violations: [...notFoundPageViolations(html), ...(fence ? [`email_off fence: ${fence}`] : [])],
+  };
 }
 
 /**
