@@ -35,7 +35,8 @@
         "scripts/verify-lambda-package.mjs",
         "scripts/verify-site-browser.mjs",
         "scripts/scan-material-icons.mjs",
-        "scripts/build-material-icon-paths.mjs"
+        "scripts/build-material-icon-paths.mjs",
+        "scripts/build-press-kit-zip.mjs"
       ],
       "project": ["src/**/*.{ts,tsx}!", "!src/__tests__/**!", "scripts/**/*.{js,mjs}", "vite-plugins/**/*.ts"],
       "ignore": ["public/plausible-init.js"]

@@ -182,7 +182,7 @@ Architecture generator at `/blueprint`. Opus 4.6 generates blueprint from spec; 
 
 ### AWS page data
 
-`src/data/awsCertifications.ts` is the single list of AWS Certifications held (badge wall on `/aws`, per-certification JSON-LD). The count stated in the About credential, the `/aws` summary and the FAQ answer is asserted against it in `awsCertifications.test.ts`: add or remove a certification there and update that copy. Badge artwork lives in `src/assets/aws-certs/` (400px WebP, issuer colours). `src/data/talks.ts` lists decks shown in the Talks section (`src/assets/talks/`).
+`src/data/awsCertifications.ts` is the single list of AWS Certifications held (badge wall on `/aws`, per-certification JSON-LD). The count stated in the About credential, the `/aws` summary and the FAQ answer is asserted against it in `awsCertifications.test.ts`: add or remove a certification there and update that copy. The press kit's bios (`public/press-kit/bios/`) state the same count and lead with QDEV INC (`scripts/press-kit.test.mjs`); after changing any press kit file run `node scripts/build-press-kit-zip.mjs` and commit `public/press-kit.zip` with it (the test fails while the archive and the folder differ, and holds the README's file list and the files' plain lowercase names). The two PDFs are not checked: `christian-perez-fact-sheet.pdf` still says 7x AWS Certified and names only Altivum, until the owner replaces it. Badge artwork lives in `src/assets/aws-certs/` (400px WebP, issuer colours). `src/data/talks.ts` lists decks shown in the Talks section (`src/assets/talks/`).
 
 ### Page imagery
 

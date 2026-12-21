@@ -10,13 +10,14 @@ FOLDER STRUCTURE
 
 press-kit/
 ├── headshots/
-│   ├── christian-perez-formal.jpg      (Professional headshot)
-│   ├── christian-perez-casual.jpg      (Casual/lifestyle photo)
-│   └── christian-perez-speaking.jpg    (Speaking/event photo)
+│   ├── professional-headshot.png       (Professional headshot)
+│   ├── casual-headshot.png             (Casual/lifestyle photo)
+│   └── military-headshot.png           (Military service photo)
 ├── logos/
-│   ├── altivum-logo-dark.png           (For light backgrounds)
-│   ├── altivum-logo-light.png          (For dark backgrounds)
-│   └── tcg-logo.png                    (@thechrisgrey personal brand)
+│   ├── altivum-logo-black.png          (Altivum, for light backgrounds)
+│   ├── altivum-logo-white.png          (Altivum, for dark backgrounds)
+│   ├── thechrisgrey-logo.png           (@thechrisgrey personal brand)
+│   └── the-vector-podcast-logo.png     (The Vector Podcast)
 ├── bios/
 │   ├── bio-short.txt                   (3-4 sentences, for intros)
 │   └── bio-long.txt                    (Full bio, for event programs)
@@ -35,7 +36,7 @@ HEADSHOTS
 LOGOS
 - Do not alter colors, proportions, or add effects
 - Maintain clear space around logos
-- Use dark logo on light backgrounds, light logo on dark backgrounds
+- Use the black Altivum logo on light backgrounds, the white one on dark backgrounds
 
 BIOS
 - Use as provided; do not edit without approval
