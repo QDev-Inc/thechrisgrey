@@ -79,7 +79,8 @@ function makeEvent({ method = "POST", path = "/", body, ip = "9.9.9.9", headers 
       http: { method, sourceIp: ip, requestId: "test-req-1" },
     },
     rawPath: path,
-    headers,
+    // Every MCP client POSTs JSON; a test that needs another Content-Type passes its own.
+    headers: method === "POST" ? { "content-type": "application/json", ...headers } : headers,
     body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
   };
 }
@@ -230,18 +231,27 @@ test("null body returns -32600 invalid request", async () => {
   assert.equal(body.error.code, -32600);
 });
 
-test("rate-limited request returns 429 with retry info", async () => {
+test("rate-limited tools/call returns 429 with retry info; discovery is never limited", async () => {
   dynamoBehavior = async () => ({ Attributes: { requestCount: 999 } });
   try {
     const res = await handler(
       makeEvent({
-        body: { jsonrpc: "2.0", id: 1, method: "initialize", params: {} },
+        body: {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: "ask_alti", arguments: { question: "Who is Christian Perez?" } },
+        },
       }),
     );
     assert.equal(res.statusCode, 429);
     const body = parseBody(res);
     assert.equal(body.error.code, -32000);
     assert.ok(body.error.data?.retryAfterSeconds, "retryAfterSeconds present");
+    assert.equal(res.headers["Retry-After"], String(body.error.data.retryAfterSeconds));
+
+    const discovery = await handler(makeEvent({ body: { jsonrpc: "2.0", id: 2, method: "initialize", params: {} } }));
+    assert.equal(discovery.statusCode, 200);
   } finally {
     dynamoBehavior = null;
   }
@@ -255,4 +265,75 @@ test("notification (no id) returns 202 Accepted", async () => {
   );
   assert.equal(res.statusCode, 202);
   assert.equal(res.body, "");
+});
+
+// ── Cross-site requests, media type and batches ─────────────────────────────
+
+const LIST = { jsonrpc: "2.0", id: 7, method: "tools/list" };
+const ASK = {
+  jsonrpc: "2.0",
+  id: 8,
+  method: "tools/call",
+  params: { name: "ask_alti", arguments: { question: "Who is Christian Perez?" } },
+};
+
+test("a POST from a web page on another origin is refused before any tool or limit runs", async () => {
+  let dynamoCalls = 0;
+  let bedrockCalls = 0;
+  dynamoBehavior = async () => {
+    dynamoCalls += 1;
+    return { Attributes: { requestCount: 1 } };
+  };
+  bedrockBehavior = async () => {
+    bedrockCalls += 1;
+    return { output: { message: { content: [{ text: "x" }] } }, stopReason: "end_turn" };
+  };
+  try {
+    // A CORS "simple" request: text/plain skips the preflight, and the browser still sends it with its Origin.
+    for (const [origin, contentType] of [
+      ["https://attacker.example", "text/plain;charset=UTF-8"],
+      ["https://attacker.example", "application/json"],
+      ["null", "application/x-www-form-urlencoded"],
+    ]) {
+      const res = await handler(
+        makeEvent({ body: ASK, headers: { origin, "content-type": contentType }, ip: "198.51.100.77" }),
+      );
+      assert.equal(res.statusCode, 403, origin);
+      assert.equal(parseBody(res).error.code, -32000);
+      assert.match(parseBody(res).error.message, /other origins/);
+    }
+    assert.equal(dynamoCalls, 0, "no limiter row was spent");
+    assert.equal(bedrockCalls, 0, "the model never ran");
+  } finally {
+    dynamoBehavior = null;
+    bedrockBehavior = null;
+  }
+});
+
+test("the site's own origin and clients that send no Origin are served", async () => {
+  for (const headers of [{}, { origin: "https://thechrisgrey.com" }, { Origin: "https://thechrisgrey.com" }]) {
+    const res = await handler(makeEvent({ body: LIST, headers }));
+    assert.equal(res.statusCode, 200, JSON.stringify(headers));
+    assert.ok(Array.isArray(parseBody(res).result.tools));
+  }
+});
+
+test("a POST that is not application/json gets 415 and runs nothing", async () => {
+  for (const contentType of ["text/plain;charset=UTF-8", "application/x-www-form-urlencoded", ""]) {
+    const res = await handler(makeEvent({ body: LIST, headers: { "content-type": contentType } }));
+    assert.equal(res.statusCode, 415, contentType);
+    assert.match(parseBody(res).error.message, /Content-Type: application\/json/);
+  }
+  const withCharset = await handler(
+    makeEvent({ body: LIST, headers: { "Content-Type": "application/json; charset=utf-8" } }),
+  );
+  assert.equal(withCharset.statusCode, 200);
+});
+
+test("a JSON-RPC batch is refused with 400 -32600 instead of an empty 202", async () => {
+  const res = await handler(makeEvent({ body: [LIST] }));
+  assert.equal(res.statusCode, 400);
+  const body = parseBody(res);
+  assert.equal(body.error.code, -32600);
+  assert.match(body.error.message, /Batch requests are not supported/);
 });

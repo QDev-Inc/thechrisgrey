@@ -45,6 +45,18 @@
       "Effect": "Allow",
       "Action": ["dynamodb:UpdateItem", "dynamodb:GetItem"],
       "Resource": "arn:aws:dynamodb:*:*:table/thechrisgrey-chat-ratelimit"
+    },
+    {
+      "Sid": "DynamoDbPendingConfirmations",
+      "Effect": "Allow",
+      "Action": ["dynamodb:PutItem"],
+      "Resource": "arn:aws:dynamodb:us-east-1:${ACCOUNT_ID}:table/thechrisgrey-newsletter-confirmations"
+    },
+    {
+      "Sid": "ResendApiKey",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue"],
+      "Resource": "arn:aws:secretsmanager:us-east-1:${ACCOUNT_ID}:secret:thechrisgrey/resend-*"
     }
   ]
 }

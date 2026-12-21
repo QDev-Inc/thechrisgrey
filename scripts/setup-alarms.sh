@@ -473,6 +473,81 @@ aws cloudwatch put-metric-alarm \
   --comparison-operator "GreaterThanThreshold" \
   --treat-missing-data "notBreaching"
 
+# Anonymous ask_alti draws on its own global cost budget (service "mcp-anon",
+# MCP_ANON_BUDGET_HOURLY / MCP_ANON_BUDGET_DAILY). A refusal means anonymous
+# agents have used it up and are being told to come back later or bring a
+# session token, so the owner should hear about it the first time.
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-anon-budget-exhausted" \
+  --alarm-description "Anonymous MCP ask_alti calls were refused by the mcp-anon cost budget in the last hour" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --namespace "TheChrisGrey/McpServer" \
+  --metric-name "McpCostBudgetRejection_Anonymous" \
+  --statistic "Sum" \
+  --period 3600 \
+  --evaluation-periods 1 \
+  --threshold 0 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
+# The function's reserved concurrency (infra/personal-account-services.yaml)
+# caps an anonymous burst. Throttles mean that cap is being hit and callers
+# are getting 429s from the Function URL before the handler runs.
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-throttles" \
+  --alarm-description "MCP server invocations throttled by reserved concurrency exceed 20 in a 15-minute window" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --namespace "AWS/Lambda" \
+  --metric-name "Throttles" \
+  --dimensions "Name=FunctionName,Value=thechrisgrey-mcp-server" \
+  --statistic "Sum" \
+  --period 900 \
+  --evaluation-periods 1 \
+  --threshold 20 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
+# subscribe_newsletter and send_contact_message email a confirmation link to
+# whatever address they are given, and their own per-IP, per-address and daily
+# limits are what stop that becoming a confirmation-email flood. Many refusals
+# in an hour mean someone is pushing on those limits. (A failed send logs at
+# level error, so mcp-errors below covers failures.)
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-action-rejections" \
+  --alarm-description "MCP subscribe_newsletter and send_contact_message refusals by their own limits exceed 10 in a 1-hour window" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --metrics '[
+    {"Id":"newsletter","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SubscribeNewsletter"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"contact","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SendContactMessage"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"rejections","ReturnData":true,"Label":"Action tool refusals","Expression":"FILL(newsletter, 0) + FILL(contact, 0)"}
+  ]' \
+  --evaluation-periods 1 \
+  --threshold 10 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
+# The action tools' site-wide daily caps (50 newsletter, 20 contact
+# confirmations) are shared by every agent, so one actor can use them up and
+# lock everyone else out until 00:00 UTC. Any refusal by a daily cap is worth
+# a look: it means the cap was reached, by real demand or by someone spending it.
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-action-daily-cap" \
+  --alarm-description "MCP subscribe_newsletter or send_contact_message reached its site-wide daily cap (refusals by the daily limit in a 1-hour window)" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --metrics '[
+    {"Id":"newsletter","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SubscribeNewsletter_daily"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"contact","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SendContactMessage_daily"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"daily","ReturnData":true,"Label":"Daily cap refusals","Expression":"FILL(newsletter, 0) + FILL(contact, 0)"}
+  ]' \
+  --evaluation-periods 1 \
+  --threshold 0 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
 # MCP errors — log-based metric filter catches handler errors that don't have
 # a dedicated CloudWatch metric. The mcp-server logs structured JSON with
 # level:"error" for any handler or rate-limit error.
@@ -612,7 +687,8 @@ echo "  Blueprint:    opus-cost, errors, validation-failures, opus-timeout, gene
 echo "  KB-builder:   kb-builder-errors (log-based, namespace TheChrisGrey/KBBuilder)"
 echo "  KB-sync:      kb-sync-failure"
 echo "  Metrics:      metrics-errors (log-based, telemetry pipeline health)"
-echo "  MCP-server:   mcp-ratelimit-surge, mcp-errors (log-based)"
+echo "  MCP-server:   mcp-ratelimit-surge, mcp-anon-budget-exhausted, mcp-throttles, mcp-action-rejections,"
+echo "                mcp-errors (log-based)"
 echo "  Session-token: session-turnstile-failures (log-based), session-ratelimit-surge (log-based)"
 echo ""
 echo "To verify all alarms:"

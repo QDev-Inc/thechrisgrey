@@ -80,7 +80,7 @@ export const MCP_SESSION = {
   header: 'Authorization: Bearer <token>',
 } as const;
 
-/** Every request to the MCP server counts against this (MCP_RATE_LIMIT_MAX's default in lambda/mcp-server). */
+/** Token-holding tool calls count against this per IP (MCP_RATE_LIMIT_MAX's default, accessLimits in lambda/mcp-server/access.mjs). */
 export const MCP_REQUESTS_PER_HOUR_PER_IP = 60;
 
 /** The phone number and email addresses on /contact, which need no form and no verification. */

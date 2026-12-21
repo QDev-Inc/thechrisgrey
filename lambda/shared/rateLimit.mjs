@@ -23,6 +23,20 @@ export async function checkCostBudget(client, Command, { table, service, hourly,
 
 const fallbackLog = createLogger(null, { service: "rate-limit" });
 
+/** The row a key counts in: the prefix and the SHA-256 of the key, never the key. */
+function rateLimitKey(/** @type {string} */ prefix, /** @type {string} */ ip) {
+  const ipHash = createHash("sha256")
+    .update(ip || "unknown")
+    .digest("hex");
+  return prefix ? `${prefix}${ipHash}` : ipHash;
+}
+
+/** The start of the fixed, epoch-aligned window that holds now. */
+function currentWindowStart(/** @type {number} */ windowSeconds) {
+  const now = Math.floor(Date.now() / 1000);
+  return now - (now % windowSeconds);
+}
+
 /**
  * Atomic DynamoDB-based rate limiter with fixed windows.
  *
@@ -47,12 +61,8 @@ export async function checkRateLimit(
   UpdateCommand,
   { table, ip, prefix = "", maxRequests, windowSeconds, ttlBuffer = 300, requestId = null, failOpen = false },
 ) {
-  const ipHash = createHash("sha256")
-    .update(ip || "unknown")
-    .digest("hex");
-  const pk = prefix ? `${prefix}${ipHash}` : ipHash;
-  const now = Math.floor(Date.now() / 1000);
-  const windowStart = now - (now % windowSeconds);
+  const pk = rateLimitKey(prefix, ip);
+  const windowStart = currentWindowStart(windowSeconds);
 
   const increment = async () => {
     const result = await docClient.send(
@@ -117,5 +127,55 @@ export async function checkRateLimit(
       fallbackLog.error("rate_limit_error", { error: errName });
     }
     return unavailable();
+  }
+}
+
+/**
+ * Seconds until a fixed window (aligned to the epoch, as checkRateLimit aligns
+ * it) starts over: the Retry-After of a request refused in it.
+ * @param {number} windowSeconds @param {number} [nowMs]
+ * @returns {number}
+ */
+export function secondsUntilWindowEnds(windowSeconds, nowMs = Date.now()) {
+  const now = Math.floor(nowMs / 1000);
+  return Math.max(1, windowSeconds - (now % windowSeconds));
+}
+
+/**
+ * Give back one request that checkRateLimit counted and allowed, for work that
+ * then did nothing (a confirmation email that could not be sent), so the
+ * caller's retry is not refused for a request that never happened. It only
+ * decrements the current window's row, never below zero: once the window has
+ * moved on there is nothing to give back. It never throws; a release that
+ * fails leaves the request counted, which is the safe side.
+ *
+ * @param {any} docClient @param {any} UpdateCommand
+ * @param {{ table: string, ip: string, prefix?: string, windowSeconds: number, requestId?: string | null }} opts
+ * @returns {Promise<boolean>} whether a request was given back
+ */
+export async function releaseRateLimit(
+  docClient,
+  UpdateCommand,
+  { table, ip, prefix = "", windowSeconds, requestId = null },
+) {
+  try {
+    await docClient.send(
+      new UpdateCommand({
+        TableName: table,
+        Key: { pk: rateLimitKey(prefix, ip) },
+        UpdateExpression: "ADD requestCount :dec",
+        ConditionExpression: "windowStart = :ws AND requestCount > :zero",
+        ExpressionAttributeValues: { ":dec": -1, ":ws": currentWindowStart(windowSeconds), ":zero": 0 },
+      }),
+    );
+    return true;
+  } catch (error) {
+    const errName = error instanceof Error ? error.name : String(error);
+    if (errName !== "ConditionalCheckFailedException") {
+      (requestId ? createLogger(requestId, { service: "rate-limit" }) : fallbackLog).error("rate_limit_release_error", {
+        error: errName,
+      });
+    }
+    return false;
   }
 }

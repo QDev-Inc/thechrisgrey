@@ -131,21 +131,31 @@ succeeds. The marker records the service name, environment, and timestamp.
 
 ### mcp-server Lambda
 
-| What                  | Where                                                              | How to check                                                       |
-| --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Health                | `GET /health` (public)                                             | `curl https://thechrisgrey-mcp.lambda-url.us-east-1.on.aws/health` |
-| Rate limit rejections | CloudWatch `TheChrisGrey/McpServer` `McpRateLimitRejection`        | Alarm: `thechrisgrey-mcp-ratelimit-surge`                          |
-| Handler errors        | CloudWatch `TheChrisGrey/McpServer` `McpHandlerError` (log filter) | Alarm: `thechrisgrey-mcp-errors`                                   |
-| Request completions   | CloudWatch `TheChrisGrey/McpServer` `McpRequestComplete`           | Dashboard widget: mcp-server key metrics                           |
-| Lambda duration       | CloudWatch `/aws/lambda/thechrisgrey-mcp-server` `Duration`        | Dashboard widget: Lambda Duration (p95)                            |
-| Structured logs       | CloudWatch `/aws/lambda/thechrisgrey-mcp-server`                   | Filter: `{ $.level = "error" }`                                    |
+| What                  | Where                                                                                                            | How to check                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Health                | `GET /health` (public)                                                                                           | `curl https://thechrisgrey-mcp.lambda-url.us-east-1.on.aws/health` |
+| Rate limit rejections | CloudWatch `TheChrisGrey/McpServer` `McpRateLimitRejection`                                                      | Alarm: `thechrisgrey-mcp-ratelimit-surge`                          |
+| Rejections per bucket | `McpRateLimitRejection_Read`, `_AskAnonymous`, `_AskToken`                                                       | Which tier is being limited                                        |
+| Anonymous budget      | `McpCostBudgetRejection_Anonymous` (`mcp-anon` budget)                                                           | Alarm: `thechrisgrey-mcp-anon-budget-exhausted`                    |
+| Caller tiers          | `McpAnonymousCall`, `McpTokenCall`, `McpAuthRejection`                                                           | How much traffic comes without a session token                     |
+| Action tool limits    | `McpRejection_SubscribeNewsletter`, `McpRejection_SendContactMessage`                                            | Alarm: `thechrisgrey-mcp-action-rejections`                        |
+| Action tool daily cap | `McpRejection_SubscribeNewsletter_daily`, `McpRejection_SendContactMessage_daily` (also `_perIp`, `_perAddress`) | Alarm: `thechrisgrey-mcp-action-daily-cap`                         |
+| Action tool use       | `McpCall_` and `McpFailure_` `SubscribeNewsletter` / `SendContactMessage`                                        | Confirmations sent, and sends that failed (also `mcp-errors`)      |
+| Cross-site requests   | `McpOriginRejection`                                                                                             | POSTs refused for a foreign `Origin` (web pages, never agents)     |
+| Concurrency throttles | `AWS/Lambda` `Throttles` (reserved concurrency 20)                                                               | Alarm: `thechrisgrey-mcp-throttles`                                |
+| Handler errors        | CloudWatch `TheChrisGrey/McpServer` `McpHandlerError` (log filter)                                               | Alarm: `thechrisgrey-mcp-errors`                                   |
+| Request completions   | CloudWatch `TheChrisGrey/McpServer` `McpRequestComplete`                                                         | Dashboard widget: mcp-server key metrics                           |
+| Lambda duration       | CloudWatch `/aws/lambda/thechrisgrey-mcp-server` `Duration`                                                      | Dashboard widget: Lambda Duration (p95)                            |
+| Structured logs       | CloudWatch `/aws/lambda/thechrisgrey-mcp-server`                                                                 | Filter: `{ $.level = "error" }`                                    |
 
 **Post-deploy verification:**
 
 1. Check health: `curl -s https://thechrisgrey-mcp.lambda-url.us-east-1.on.aws/health`
 2. Send a test MCP `initialize` request and verify a valid JSON-RPC response
-3. Watch the dashboard for error spikes in the first 15 minutes
-4. Verify `McpRequestComplete` metric is increasing (requests are being processed)
+3. Call a read tool with no `Authorization` header (`tools/call` `get_contact_options`) and verify it returns a result, not a -32001 error
+4. `tools/list` includes `subscribe_newsletter` and `send_contact_message`. Call each once with an inbox the owner controls: the newsletter link completes through `/newsletter/confirm`, and the contact link opens the review page, whose Send delivers `[via AI agent] ...` to `CONTACT_RECIPIENT_EMAIL`
+5. Watch the dashboard for error spikes in the first 15 minutes
+6. Verify `McpRequestComplete` metric is increasing (requests are being processed)
 
 ### session-token Lambda
 

@@ -34,6 +34,14 @@
  * `/*`'s `! Access-Control-Allow-Origin` cannot strip the value a later rule
  * sets. scripts/agent-discovery.test.mjs replays the file with that algorithm,
  * and the deploy's smoke test still checks the live edge.
+ *
+ * ONE BLOCK PER PATTERN. Pages reads the file into rules keyed by pattern, so a
+ * second block with the same pattern replaces the first instead of adding to
+ * it. Seen live on 2026-12-21: /rss.xml, written as three blocks (cache,
+ * cross-origin, content type), was served with only the content type.
+ * buildRules() therefore merges the blocks that share a pattern into the first
+ * one's place, keeping their headers in order, and renderHeaders() refuses a
+ * file that still names a pattern twice.
  */
 import { readFileSync, writeFileSync, existsSync, copyFileSync, realpathSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -64,9 +72,23 @@ function readSecurityHeaders() {
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const WEEK = 'public, max-age=604800';
 
+/**
+ * Merge rules that share a pattern into one, at the first one's position, with
+ * their headers in order: Pages keeps only the last block it reads for a
+ * pattern (see ONE BLOCK PER PATTERN above).
+ *
+ * @param {Array<[string, string[]]>} rules
+ * @returns {Array<[string, string[]]>}
+ */
+export function mergeSamePattern(rules) {
+  const merged = new Map();
+  for (const [pattern, headers] of rules) merged.set(pattern, [...(merged.get(pattern) ?? []), ...headers]);
+  return [...merged];
+}
+
 /** The rules of dist/_headers, in order: Pages applies every rule a path matches, top to bottom. */
 export function buildRules(security = readSecurityHeaders()) {
-  return [
+  return mergeSamePattern([
     // Pages adds `Access-Control-Allow-Origin: *` to every asset by default.
     // Amplify does not, and it contradicts Cross-Origin-Resource-Policy:
     // same-origin, so detach it rather than silently loosening the origin policy.
@@ -88,7 +110,7 @@ export function buildRules(security = readSecurityHeaders()) {
     // other origins.
     [`${TRANSCRIPTS_PATH}/*`, ['Cache-Control: public, max-age=3600']],
     ...agentHeaderRules(),
-  ];
+  ]);
 }
 
 /** The text of dist/_headers; throws on a rule set Cloudflare would silently truncate. */
@@ -105,6 +127,14 @@ export function renderHeaders(rules) {
     );
   }
   if (rules.length > MAX_RULES) throw new Error(`_headers: ${rules.length} rules exceed ${MAX_RULES}`);
+  const patterns = rules.map(([pattern]) => pattern);
+  const repeated = [...new Set(patterns.filter((pattern, i) => patterns.indexOf(pattern) !== i))];
+  if (repeated.length) {
+    throw new Error(
+      `_headers: ${repeated.join(', ')} named by more than one block; Pages keeps only the last, ` +
+        'so merge them (mergeSamePattern).',
+    );
+  }
   return text;
 }
 

@@ -5,6 +5,10 @@ import { emitEvent, EVENT_KINDS } from "../events.mjs";
 import { retrievePodcastChunks } from "../podcastRetrieve.mjs";
 import { createLogger } from "lambda-shared/logger";
 import { recordToolFailure } from "./toolMetrics.mjs";
+import { formatTimestamp, selectDistinctEpisodes, trimQuote } from "lambda-shared/podcastSearch";
+
+// Re-exported for the tool's own tests and any caller that imported it from here.
+export { formatTimestamp };
 
 const _tool = /** @type {any} */ (tool);
 
@@ -18,65 +22,6 @@ const MAX_CITATIONS = 3;
  * Retrieve call.
  */
 const RETRIEVAL_RESULTS = 8;
-
-/**
- * Format a second-offset as a YouTube-style timestamp label (MM:SS or H:MM:SS).
- */
-/** @param {number} totalSeconds @returns {string} */
-export function formatTimestamp(totalSeconds) {
-  const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  /** @param {number} n */
-  const pad = (n) => String(n).padStart(2, "0");
-  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
-}
-
-/** @param {any} text @param {number} [max] @returns {string} */
-function trimQuote(text, max = 240) {
-  const clean = String(text).replace(/\s+/g, " ").trim();
-  if (clean.length <= max) return clean;
-  return `${clean.slice(0, max - 1).trimEnd()}…`;
-}
-
-/**
- * Pick up to MAX_CITATIONS chunks, preferring one per EPISODE.
- *
- * De-duping on `videoId-startSeconds` alone only removes the identical moment,
- * so a same-episode cluster (which is what the KB actually returns) would answer
- * "which episodes talk about X" with three cards carrying one episode title and
- * three timestamps. Chunks arrive in relevance order, so the first hit per
- * episode is also its best one. Extra moments from an already-shown episode fill
- * the remaining slots, which is all there is when the archive genuinely covers a
- * topic once.
- *
- * @param {Array<{ videoId: string, startSeconds: number }>} chunks
- * @returns {any[]}
- */
-function selectCitations(chunks) {
-  const seenMoments = new Set();
-  const seenEpisodes = new Set();
-  /** @type {any[]} */
-  const primary = [];
-  /** @type {any[]} */
-  const overflow = [];
-
-  for (const c of chunks) {
-    const moment = `${c.videoId}-${c.startSeconds}`;
-    if (seenMoments.has(moment)) continue;
-    seenMoments.add(moment);
-
-    if (seenEpisodes.has(c.videoId)) {
-      overflow.push(c);
-      continue;
-    }
-    seenEpisodes.add(c.videoId);
-    primary.push(c);
-  }
-
-  return [...primary, ...overflow].slice(0, MAX_CITATIONS);
-}
 
 /**
  * search_podcast — Strands tool that searches the Vector Podcast KB and emits one
@@ -154,7 +99,7 @@ export function buildSearchPodcastTool({
           return { ok: true, query: normalized, results: [] };
         }
 
-        const top = selectCitations(chunks);
+        const top = selectDistinctEpisodes(chunks, MAX_CITATIONS);
 
         for (const c of top) {
           emitEvent(responseStream, {

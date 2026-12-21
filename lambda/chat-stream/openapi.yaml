@@ -17,8 +17,14 @@ info:
     fails closed (rejects) rather than silently authenticating. See
     `lambda/shared/requestAuth.mjs` and `lambda/shared/sessionToken.mjs`.
 
-    Responses are NOT JSON: `POST /` streams raw assistant text interleaved with
-    framed control payloads. Events are framed as `\x00EVT\x00{json}\x00EVT\x00`
+    AI agents: this endpoint serves the site's chat widget and needs a session
+    token the site issues after a browser check. The public MCP server answers
+    the same questions through its `ask_alti` tool with no token; every 401 and
+    429 body below names it (`agents.mcp_endpoint`).
+
+    Refusals before streaming (401, 429) are JSON with a real status. An
+    admitted request's response is NOT JSON: `POST /` streams raw assistant text
+    interleaved with framed control payloads. Events are framed as `\x00EVT\x00{json}\x00EVT\x00`
     and fatal/system messages are prefixed with `\x00SYS\x00`. The client parser
     lives in `src/utils/chatEvents.ts`.
 servers:
@@ -49,8 +55,8 @@ paths:
         '200':
           description: |
             Streamed response. Raw assistant text plus framed events. May instead
-            carry a single `\x00SYS\x00`-prefixed system message on auth
-            rejection, validation, rate-limit, guardrail, or error conditions.
+            carry a single `\x00SYS\x00`-prefixed system message on validation,
+            guardrail, or error conditions.
           content:
             text/plain:
               schema:
@@ -58,8 +64,25 @@ paths:
         '401':
           description: |
             Auth rejection (missing/invalid session token, or legacy HMAC
-            supplied while `ALLOW_LEGACY_HMAC` is unset). Surfaced in-stream as
-            a `\x00SYS\x00` system message rather than an HTTP status.
+            supplied while `ALLOW_LEGACY_HMAC` is unset), sent before anything
+            streams. `code` is `session_token_required`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+        '429':
+          description: |
+            Over the hourly limit for this address, sent before anything
+            streams. `code` is `rate_limited`.
+          headers:
+            Retry-After:
+              description: Seconds until the window starts over.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
     options:
       tags: [chat]
       operationId: chatPreflight
@@ -88,6 +111,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ForgetResponse'
+        '401':
+          description: Auth rejection, as for `POST /` (`code` `session_token_required`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
 components:
   securitySchemes:
     sessionToken:
@@ -106,6 +135,39 @@ components:
         Only accepted when `ALLOW_LEGACY_HMAC=1` is set AND no bearer token is
         supplied. Defaults to OFF once session tokens are rolled out.
   schemas:
+    Refusal:
+      type: object
+      required: [ok, code, error, agents]
+      properties:
+        ok:
+          type: boolean
+          const: false
+        code:
+          type: string
+          enum: [session_token_required, rate_limited]
+        error:
+          type: string
+          description: Copy for the visitor; the site shows it as a notice.
+        retryAfterSeconds:
+          type: integer
+          description: Present on a 429; the same wait as `Retry-After`.
+        agents:
+          type: object
+          description: Where an AI agent should go instead of this endpoint.
+          required: [note, tool, docs]
+          properties:
+            note:
+              type: string
+            mcp_endpoint:
+              type: string
+              format: uri
+              description: The public MCP server (omitted when not configured).
+            tool:
+              type: string
+              const: ask_alti
+            docs:
+              type: string
+              format: uri
     ChatMessage:
       type: object
       required: [role, content]
