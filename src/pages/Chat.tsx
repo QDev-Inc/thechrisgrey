@@ -204,6 +204,7 @@ const ChatContent = () => {
                     content={message.content}
                     isStreaming={message.id === streamingMessageId}
                     isSystem={message.isSystem}
+                    notice={message.notice}
                     drafts={message.drafts}
                     uiBlocks={message.uiBlocks}
                     toolActivity={message.toolActivity}

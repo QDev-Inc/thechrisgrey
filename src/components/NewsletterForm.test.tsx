@@ -1,9 +1,10 @@
 import { trackEvent } from '../utils/analytics';
 vi.mock('../utils/analytics', () => ({ trackEvent: vi.fn() }));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import NewsletterForm from './NewsletterForm';
+import { VerificationError } from '../utils/turnstile';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -18,7 +19,10 @@ vi.mock('../hooks', () => ({
   }),
 }));
 
-vi.mock('../utils/turnstile', () => ({
+// The real module keeps VerificationError and isVerificationError; only the
+// token acquisition is replaced.
+vi.mock('../utils/turnstile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/turnstile')>()),
   getTurnstileToken: mockGetTurnstileToken,
 }));
 
@@ -204,6 +208,29 @@ describe('NewsletterForm', () => {
       render(<NewsletterForm variant="compact" />);
       expect(screen.queryByRole('heading', { name: 'Stay Informed' })).not.toBeInTheDocument();
       expect(screen.getByPlaceholderText('Enter your email address')).toBeInTheDocument();
+    });
+  });
+
+  describe.each(['full', 'compact'] as const)('the %s form', (variant) => {
+    it('says the browser could not be verified, with the email and /llms.txt, and sends nothing', async () => {
+      const user = userEvent.setup();
+      mockGetTurnstileToken.mockRejectedValueOnce(new VerificationError('unavailable', 'turnstile api unavailable'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      render(<NewsletterForm variant={variant} />);
+      await user.type(screen.getByPlaceholderText('Enter your email address'), 'test@example.com');
+      await user.click(screen.getByRole('button', { name: /subscribe/i }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('We could not verify this browser, so your subscription request was not sent.');
+      expect(alert).not.toHaveTextContent(/network error/i);
+      expect(alert.querySelector('[data-error="verification"]')).not.toBeNull();
+      expect(within(alert).getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+        'href',
+        'mailto:christian.perez@altivum.ai',
+      );
+      expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 

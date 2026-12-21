@@ -7,6 +7,8 @@ import ToolDraftCard from '../chat/ToolDraftCard';
 import { slugify } from '../../utils/slugify';
 import Icon from '../icons/Icon';
 import { PAGE_CONTAINER } from '../page/pageContainer';
+import VerificationFailedMessage from '../VerificationFailedMessage';
+import { VERIFICATION_OUTCOMES } from '../../utils/verificationFallback';
 
 const PODCAST_ASK_STORAGE_KEY = 'podcast-ask-messages';
 
@@ -265,7 +267,11 @@ const AskTheVector = () => {
             {notice && (
               <p className="text-muted flex items-start gap-2" style={typography.smallText}>
                 <Icon name="info" className="text-muted/60 text-base mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{notice.content}</span>
+                {notice.notice === 'verification' ? (
+                  <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.chat} className="text-ink" />
+                ) : (
+                  <span>{notice.content}</span>
+                )}
               </p>
             )}
           </div>

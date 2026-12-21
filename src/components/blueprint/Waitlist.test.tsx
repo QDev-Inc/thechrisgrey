@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { VerificationError } from '../../utils/turnstile';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
 }));
 
-vi.mock('../../utils/turnstile', () => ({
+// The real module keeps VerificationError and isVerificationError; only the
+// token acquisition is replaced.
+vi.mock('../../utils/turnstile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/turnstile')>()),
   getTurnstileToken: mockGetTurnstileToken,
 }));
 
@@ -208,6 +212,27 @@ describe('Waitlist', () => {
 
       const alert = await findByRole('alert');
       expect(alert).toHaveTextContent(/network error/i);
+    });
+
+    it('says the browser could not be verified, with the email and /llms.txt, and sends nothing', async () => {
+      const user = userEvent.setup();
+      mockGetTurnstileToken.mockRejectedValueOnce(new VerificationError('timeout', 'turnstile token timeout'));
+
+      const { getByPlaceholderText, getByRole, findByRole } = await renderWaitlist();
+
+      await user.type(getByPlaceholderText('you@example.com'), 'visitor@example.com');
+      await user.click(getByRole('button', { name: /join waitlist/i }));
+
+      const alert = await findByRole('alert');
+      expect(alert).toHaveTextContent('We could not verify this browser, so your waitlist request was not sent.');
+      expect(alert).not.toHaveTextContent(/network error/i);
+      expect(alert.querySelector('[data-error="verification"]')).not.toBeNull();
+      expect(within(alert).getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+        'href',
+        'mailto:christian.perez@altivum.ai',
+      );
+      expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 

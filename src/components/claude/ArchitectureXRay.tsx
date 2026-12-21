@@ -5,6 +5,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useLenisContext } from '../../hooks/useLenis';
 import { isMotionDisabled } from '../../utils/motion';
 import { getSessionToken } from '../../utils/sessionToken';
+import { isVerificationError } from '../../utils/turnstile';
 import { PipelineNode } from './PipelineNode';
 import { PipelineEdge } from './PipelineEdge';
 import { PipelineList } from './PipelineList';
@@ -54,6 +55,7 @@ export function ArchitectureXRay() {
   const [traceState, setTraceState] = useState<'idle' | 'tracing' | 'complete' | 'error'>('idle');
   const [responseContent, setResponseContent] = useState('');
   const [isSystemMessage, setIsSystemMessage] = useState(false);
+  const [verificationFailed, setVerificationFailed] = useState(false);
   const [question, setQuestion] = useState('');
   // True once the stage-by-stage animation has played to its end (or was cut short).
   const [pipelineSettled, setPipelineSettled] = useState(true);
@@ -234,6 +236,7 @@ export function ArchitectureXRay() {
       setTraceState('tracing');
       setResponseContent('');
       setIsSystemMessage(false);
+      setVerificationFailed(false);
       setExpandedNodeId(null);
       setNodeStates(allDim());
       setQuestion(message);
@@ -341,7 +344,9 @@ export function ArchitectureXRay() {
         setPipelineSettled(true);
         clearTimeout(timeoutId);
 
-        if (error instanceof Error && error.name === 'AbortError') {
+        if (isVerificationError(error)) {
+          setVerificationFailed(true);
+        } else if (error instanceof Error && error.name === 'AbortError') {
           setResponseContent('The request timed out. Please try again.');
         } else {
           setResponseContent('Something went wrong. Please try again.');
@@ -458,6 +463,7 @@ export function ArchitectureXRay() {
               isStreaming={traceState === 'tracing'}
               isSystemMessage={isSystemMessage}
               question={question}
+              verificationFailed={verificationFailed}
             />
           </div>
         )}

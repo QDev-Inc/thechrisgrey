@@ -48,4 +48,17 @@ describe('TraceResponseBubble', () => {
     rerender(<TraceResponseBubble content="Partial no more" isStreaming={false} isSystemMessage={false} />);
     expect(screen.getByText('Answer received')).toBeInTheDocument();
   });
+
+  it('says the trace was not sent, with the email and /llms.txt, when the browser could not be verified', () => {
+    render(<TraceResponseBubble content="" isStreaming={false} isSystemMessage={false} verificationFailed />);
+    expect(screen.getByText('Not sent')).toBeInTheDocument();
+    expect(document.querySelector('[data-error="verification"]')).toHaveTextContent(
+      'We could not verify this browser, so the trace did not run.',
+    );
+    expect(screen.getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+      'href',
+      'mailto:christian.perez@altivum.ai',
+    );
+    expect(screen.getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+  });
 });

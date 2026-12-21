@@ -176,6 +176,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
                   content={message.content}
                   isStreaming={message.id === streamingMessageId}
                   isSystem={message.isSystem}
+                  notice={message.notice}
                   drafts={message.drafts}
                   toolActivity={message.toolActivity}
                   memoryEvents={message.memoryEvents}

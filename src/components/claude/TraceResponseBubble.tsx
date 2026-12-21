@@ -1,4 +1,6 @@
 import Icon from '../icons/Icon';
+import VerificationFailedMessage from '../VerificationFailedMessage';
+import { VERIFICATION_OUTCOMES } from '../../utils/verificationFallback';
 
 interface TraceResponseBubbleProps {
   content: string;
@@ -6,11 +8,25 @@ interface TraceResponseBubbleProps {
   isSystemMessage: boolean;
   /** The question this answers. The input clears on submit, so the bubble keeps it on screen. */
   question?: string;
+  /** Turnstile could not verify the browser: say so, with the email and /llms.txt, in place of an answer. */
+  verificationFailed?: boolean;
 }
 
-export function TraceResponseBubble({ content, isStreaming, isSystemMessage, question }: TraceResponseBubbleProps) {
+export function TraceResponseBubble({
+  content,
+  isStreaming,
+  isSystemMessage,
+  question,
+  verificationFailed = false,
+}: TraceResponseBubbleProps) {
   const waiting = isStreaming && content.length === 0;
-  const status = waiting ? 'Waiting for Alti' : isStreaming ? 'Alti is answering' : 'Answer received';
+  const status = verificationFailed
+    ? 'Not sent'
+    : waiting
+      ? 'Waiting for Alti'
+      : isStreaming
+        ? 'Alti is answering'
+        : 'Answer received';
 
   return (
     <div
@@ -38,7 +54,7 @@ export function TraceResponseBubble({ content, isStreaming, isSystemMessage, que
         </span>
       )}
       <p className="text-base leading-relaxed text-ink">
-        {content}
+        {verificationFailed ? <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.trace} /> : content}
         {isStreaming && (
           <span className="inline-block w-0.5 h-4 bg-accent ml-0.5 align-middle animate-pulse" aria-hidden="true" />
         )}
