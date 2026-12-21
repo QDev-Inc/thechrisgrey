@@ -27,7 +27,10 @@ import { Children, cloneElement, isValidElement, type ReactElement, type ReactNo
  *    untitled and never holds two of a tag across a paint.
  *  - dropSavedPageHead(): they describe another page (the 404 snapshot served
  *    for a path the app routes), so they go at once, before the page's chunk
- *    has loaded: no "Page Not Found" title on a page that exists.
+ *    has loaded: no "Page Not Found" title on a page that exists. On that
+ *    visit public/theme-init.js has normally removed them already, as the
+ *    parser added them (the entry script can take a while to arrive); this is
+ *    the fallback for a theme-init.js cached from an older build.
  */
 export const PAGE_HEAD_ATTRIBUTE = 'data-page-head';
 

@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isPrerender } from './prerender';
 import { appRoutePatternSource } from '../routes';
+import { PAGE_HEAD_ATTRIBUTE } from './pageHead';
 
 /**
  * public/theme-init.js is a classic script that runs before first paint, so it
@@ -80,6 +81,51 @@ describe('public/theme-init.js', () => {
       window.history.replaceState(null, '', '/admin');
       runThemeInit();
       expect(document.documentElement).not.toHaveClass('app-route');
+    });
+
+    describe("the poster's head tags", () => {
+      // What the parser adds to <head> after theme-init.js: the 404's page
+      // tags (marked by PageHead) and a tag of the shell's.
+      const parseHead = () => {
+        document.head.insertAdjacentHTML(
+          'beforeend',
+          `<title ${PAGE_HEAD_ATTRIBUTE}="">Page Not Found</title>` +
+            `<meta name="robots" content="noindex, nofollow" ${PAGE_HEAD_ATTRIBUTE}="">` +
+            '<meta name="twitter:site" content="@thechrisgrey">',
+        );
+        // MutationObserver callbacks run in a microtask.
+        return Promise.resolve();
+      };
+      const robots = () => document.head.querySelector('meta[name="robots"]');
+
+      afterEach(() => {
+        document.head
+          .querySelectorAll(`[${PAGE_HEAD_ATTRIBUTE}], meta[name="twitter:site"]`)
+          .forEach((tag) => tag.remove());
+      });
+
+      it('are removed as they are parsed on a path the app routes, so the tab never reads "Page Not Found"', async () => {
+        serve404At('/admin');
+        await parseHead();
+        expect(document.title).toBe('');
+        expect(robots()).toBeNull();
+        expect(document.head.querySelector('meta[name="twitter:site"]')).not.toBeNull();
+      });
+
+      it('stop being removed once <body> is open: the tags React adds later stay', async () => {
+        serve404At('/admin');
+        await parseHead();
+        document.head.insertAdjacentHTML('beforeend', `<title ${PAGE_HEAD_ATTRIBUTE}="">Admin</title>`);
+        await Promise.resolve();
+        expect(document.title).toBe('Admin');
+      });
+
+      it('stay on a dead link, which is the 404 page', async () => {
+        serve404At('/no-such-page');
+        await parseHead();
+        expect(document.title).toBe('Page Not Found');
+        expect(robots()).not.toBeNull();
+      });
     });
 
     it('hides only the snapshot, never what React renders in its place', () => {

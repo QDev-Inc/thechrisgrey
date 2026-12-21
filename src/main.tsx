@@ -71,6 +71,7 @@ async function mount(container: HTMLElement) {
   // dist/404.html served for a page the app routes (/admin, a post newer than
   // the build): its head tags are the 404's ("Page Not Found", noindex), so
   // they go before the chunk loads, as the poster is hidden before first paint.
+  // theme-init.js has normally removed them already, while the head was parsed.
   const wrongPage = holdsNotFoundSnapshot(container) && importer !== NOT_FOUND_ROUTE.importer;
   if (wrongPage) dropSavedPageHead();
   if (importer) {
