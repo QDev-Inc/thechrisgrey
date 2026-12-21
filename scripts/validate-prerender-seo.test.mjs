@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   aeoViolations,
   blogListingLinkViolations,
+  diagramTextViolations,
   episodeRowId,
   isBareShell,
   mainContent,
@@ -746,6 +747,31 @@ describe('podcastEpisodeViolations', () => {
   it('flags a page without a <main> landmark, and asserts nothing without episodes', () => {
     expect(podcastEpisodeViolations('<html></html>', [episode(1)])).toEqual(['no <main> landmark, so no episode rows']);
     expect(podcastEpisodeViolations('<html></html>', [])).toEqual([]);
+  });
+});
+
+describe('diagramTextViolations', () => {
+  const page = (main) => `<html><body><main id="main-content">${main}</main></body></html>`;
+  const texts = ['Serves the prerendered site & its assets.', "Edge-caches what's built."];
+
+  it('passes when <main> carries every description, as React escapes it', () => {
+    const html = page(
+      '<details data-diagram-text="true"><summary>Read</summary><ul><li><span>Pages</span> (Hosting, Global): Serves the prerendered site &amp; its assets.</li>' +
+        '<li><span>CDN</span><!-- --> (CDN, Global): Edge-caches what&#x27;s built.</li></ul></details>',
+    );
+    expect(diagramTextViolations(html, texts)).toEqual([]);
+  });
+
+  it('flags descriptions that are only in a script or not on the page at all', () => {
+    const html = page(`<script type="application/json">${JSON.stringify(texts)}</script><p>Diagram</p>`);
+    expect(diagramTextViolations(html, texts)).toEqual([
+      expect.stringMatching(/^2 of 2 diagram descriptions are not in <main>: "Serves the prerendered/),
+    ]);
+  });
+
+  it('flags a page without a <main> landmark, and asserts nothing without texts', () => {
+    expect(diagramTextViolations('<html></html>', texts)).toEqual(['no <main> landmark, so no diagram text']);
+    expect(diagramTextViolations('<html></html>', [])).toEqual([]);
   });
 });
 

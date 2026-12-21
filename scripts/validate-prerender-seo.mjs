@@ -22,10 +22,11 @@
  *
  * Every HTML file in dist/ is also checked for a reference to the
  * prerender-only react-dom/server chunk, a prerendered /blog for a card link
- * to every post of the build-time listing, and a prerendered /podcast for every
- * episode's row, notes and YouTube link. Those checks are always fatal (see
- * prerenderChunkViolations, blogListingLinkViolations and
- * podcastEpisodeViolations).
+ * to every post of the build-time listing, a prerendered /podcast for every
+ * episode's row, notes and YouTube link, and the prerendered /aws and /claude
+ * for the text version of their diagram. Those checks are always fatal (see
+ * prerenderChunkViolations, blogListingLinkViolations, podcastEpisodeViolations
+ * and diagramTextViolations).
  *
  * #1 SAFETY CONSTRAINT (mirrors prerender.js): the SEO checks are NON-FATAL by
  * default. A route that degraded to a CSR shell (no prerendered file) is
@@ -1024,7 +1025,70 @@ function checkPodcastEpisodesPrerendered() {
   process.exit(1);
 }
 
-function main() {
+// --- Diagrams as text in the prerendered /aws and /claude (always fatal) -----
+//
+// The /aws topology and the /claude pipeline show one part's details at a time,
+// after a click. Under each diagram a text version (src/components/diagram/
+// DiagramAsText.tsx) holds every part's description, from the same data, in the
+// server render, so a reader or agent that never clicks still gets them. A
+// prerendered page without one of those descriptions inside <main> is a defect
+// in what ships, so it fails the build whatever STRICT_* says.
+
+/**
+ * Violations for a prerendered page whose <main> lacks any of the given texts.
+ *
+ * @param {string} html the prerendered page
+ * @param {string[]} texts every description the page's text version must carry
+ * @returns {string[]}
+ */
+export function diagramTextViolations(html, texts) {
+  if (texts.length === 0) return [];
+  const main = mainContent(html);
+  if (main === null) return ['no <main> landmark, so no diagram text'];
+  const squash = (text) => text.replace(/\s+/g, ' ').trim();
+  const text = squash(decodeHtml(main.replace(/<script\b[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ')));
+  const missing = texts.filter((entry) => !text.includes(squash(entry)));
+  if (missing.length === 0) return [];
+  const shown = missing
+    .slice(0, 3)
+    .map((entry) => `"${entry.slice(0, 50)}..."`)
+    .join(', ');
+  return [`${missing.length} of ${texts.length} diagram descriptions are not in <main>: ${shown}`];
+}
+
+/** Each diagram page and the descriptions its text version carries, from the TypeScript data. */
+async function diagramDescriptions() {
+  // The data is TypeScript, so it is loaded through Vite's module runner, as
+  // scripts/generate-llms.js loads the route table.
+  const { runnerImport } = await import('vite');
+  const options = { configFile: false, logLevel: 'error' };
+  const [{ module: topology }, { module: pipeline }] = await Promise.all([
+    runnerImport(resolve(__dirname, '../src/data/infrastructureTopology.ts'), options),
+    runnerImport(resolve(__dirname, '../src/data/architectureNodes.ts'), options),
+  ]);
+  return [
+    { route: '/aws', texts: topology.clusters.flatMap((cluster) => cluster.services.map((s) => s.description)) },
+    { route: '/claude', texts: pipeline.pipelineNodes.map((node) => node.description) },
+  ];
+}
+
+async function checkDiagramTextPrerendered() {
+  const violations = [];
+  for (const { route, texts } of await diagramDescriptions()) {
+    const file = fileForRoute(route);
+    if (!existsSync(file)) continue; // a degraded crawl, reported by validateRoute
+    for (const v of diagramTextViolations(readFileSync(file, 'utf-8'), texts)) violations.push(`${route}: ${v}`);
+  }
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] each interactive diagram must carry its text version in the prerendered HTML: exiting 1. ' +
+      'Check TopologyText (src/components/aws) and PipelineText (src/components/claude).',
+  );
+  process.exit(1);
+}
+
+async function main() {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.warn('[seo-gate] dist/index.html not found — skipping (run the build first). Non-fatal.');
     process.exit(0);
@@ -1033,6 +1097,7 @@ function main() {
   checkPrerenderChunkNotShipped();
   checkBlogListingPrerendered();
   checkPodcastEpisodesPrerendered();
+  await checkDiagramTextPrerendered();
   checkNotFoundShippable();
 
   const blogRoutes = prerenderedBlogRoutes();
@@ -1123,5 +1188,8 @@ function main() {
 // The test suite imports `aeoViolations` and should not trigger the dist scan.
 const isDirectInvocation = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectInvocation) {
-  main();
+  main().catch((err) => {
+    console.error('[seo-gate] failed:', err);
+    process.exit(1);
+  });
 }

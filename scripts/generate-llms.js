@@ -20,6 +20,8 @@
  *     page shows ahead of its first heading
  *   - the essays are BLOG_POSTS_FILTER, the post set the sitemap, the crawl
  *     and the RSS feed share
+ *   - the /aws topology and /claude pipeline in llms-full.txt are the text
+ *     versions printed under those diagrams, from the same TypeScript data
  *   - the FAQ answers in llms-full.txt are read from each prerendered page's
  *     FAQPage JSON-LD, which scripts/validate-prerender-seo.mjs holds to the
  *     FAQ the page shows. A page that was not prerendered (a degraded crawl)
@@ -135,20 +137,67 @@ export function buildLlmsTxt({ pages, posts }) {
 }
 
 /**
- * dist/llms-full.txt: one section per page with its summary and FAQ answers,
- * then the essays.
+ * The /aws infrastructure topology as Markdown lines: each cluster, what it
+ * connects to, and each service with its type, region and description, as the
+ * text version under the diagram prints them (src/components/aws/TopologyText.tsx).
+ *
+ * @param {{ id: string, label: string, connections: string[], services: { name: string, type: string, region: string, description: string }[] }[]} clusters
+ */
+export function topologyLines(clusters) {
+  const labelOf = (id) => clusters.find((cluster) => cluster.id === id)?.label ?? id;
+  return clusters.flatMap((cluster) => [
+    `- **${oneLine(cluster.label)}** (connects to ${cluster.connections.map(labelOf).join(', ')})`,
+    ...cluster.services.map(
+      (service) =>
+        `  - ${oneLine(service.name)} (${oneLine(service.type)}, ${oneLine(service.region)}): ${oneLine(service.description)}`,
+    ),
+  ]);
+}
+
+/**
+ * The /claude chat pipeline as Markdown lines: each stage in order with its
+ * service, description, reasoning, configuration and the time to the next
+ * stage, as src/components/claude/PipelineText.tsx prints them.
+ *
+ * @param {{ id: string, label: string, sublabel: string, service: string, description: string, reasoning: string, config: Record<string, string> }[]} nodes
+ * @param {{ from: string, to: string, estimatedLatencyMs: string }[]} edges
+ */
+export function pipelineLines(nodes, edges) {
+  return nodes.map((node, index) => {
+    const next = edges.find((edge) => edge.from === node.id);
+    const nextNode = next && nodes.find((candidate) => candidate.id === next.to);
+    const config = Object.entries(node.config)
+      .map(([key, value]) => `${oneLine(key)}: ${oneLine(value)}`)
+      .join('; ');
+    return [
+      `${index + 1}. **${oneLine(`${node.label} ${node.sublabel}`)}** (${oneLine(node.service)}): ${oneLine(node.description)}`,
+      oneLine(node.reasoning),
+      config ? `Configuration: ${config}.` : '',
+      nextNode ? `Next: ${oneLine(`${nextNode.label} ${nextNode.sublabel}`)}, ${next.estimatedLatencyMs}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+}
+
+/**
+ * dist/llms-full.txt: one section per page with its summary, the text version
+ * of its diagram (if it has one) and its FAQ answers, then the essays.
  *
  * @param {{
  *   pages: ReturnType<typeof describePages>,
  *   posts: ReturnType<typeof describePosts>,
  *   faqs: Map<string, { question: string, answer: string }[]>,
+ *   diagrams?: Map<string, { heading: string, lines: string[] }>,
  * }} content
  */
-export function buildLlmsFullTxt({ pages, posts, faqs }) {
+export function buildLlmsFullTxt({ pages, posts, faqs, diagrams = new Map() }) {
   const lines = [...heading(pages)];
   for (const page of pages) {
     lines.push(`## ${page.title}`, '', `URL: ${page.url}`, '');
     if (page.summary) lines.push(page.summary, '');
+    const diagram = diagrams.get(page.path);
+    if (diagram && diagram.lines.length > 0) lines.push(`### ${diagram.heading}`, '', ...diagram.lines, '');
     const entries = faqs.get(page.path) ?? [];
     if (entries.length > 0) {
       lines.push('### Frequently asked questions', '');
@@ -195,25 +244,40 @@ function prerenderedFile(path) {
   return path === '/' ? join(DIST, 'index.html') : join(DIST, `${path.replace(/^\//, '')}.html`);
 }
 
-/** Page titles (ROUTES and HOME_CONTEXT, keyed by path) and the AEO summaries. */
+/**
+ * Page titles (ROUTES and HOME_CONTEXT, keyed by path), the AEO summaries, and
+ * the text versions of the /aws and /claude diagrams.
+ */
 async function loadPageData() {
   // Vite is imported here, not at the top, so the test suite can import the
   // builders above without loading it.
   const { runnerImport } = await import('vite');
   const options = { configFile: false, logLevel: 'error' };
-  const [{ module: routes }, { module: aeo }] = await Promise.all([
+  const [{ module: routes }, { module: aeo }, { module: topology }, { module: pipeline }] = await Promise.all([
     runnerImport(join(REPO_ROOT, 'src/routes.ts'), options),
     runnerImport(join(REPO_ROOT, 'src/data/aeoSummaries.ts'), options),
+    runnerImport(join(REPO_ROOT, 'src/data/infrastructureTopology.ts'), options),
+    runnerImport(join(REPO_ROOT, 'src/data/architectureNodes.ts'), options),
   ]);
   const titles = new Map([[routes.HOME_CONTEXT.path, routes.HOME_CONTEXT.context.pageTitle]]);
   for (const route of routes.ROUTES) titles.set(route.path, route.context.pageTitle);
-  return { titles, summaries: aeo.AEO_SUMMARIES };
+  const diagrams = new Map([
+    ['/aws', { heading: 'Infrastructure topology', lines: topologyLines(topology.clusters) }],
+    [
+      '/claude',
+      { heading: 'Alti chat pipeline', lines: pipelineLines(pipeline.pipelineNodes, pipeline.pipelineEdges) },
+    ],
+  ]);
+  return { titles, summaries: aeo.AEO_SUMMARIES, diagrams };
 }
 
 async function generate() {
   if (!existsSync(DIST)) throw new Error('dist/ not found: run the build first');
   const client = createBuildClient();
-  const [{ titles, summaries }, rawPosts] = await Promise.all([loadPageData(), client.fetch(LLMS_POSTS_QUERY)]);
+  const [{ titles, summaries, diagrams }, rawPosts] = await Promise.all([
+    loadPageData(),
+    client.fetch(LLMS_POSTS_QUERY),
+  ]);
 
   const pages = describePages(STATIC_ROUTES, titles, summaries);
   const posts = describePosts(rawPosts);
@@ -224,7 +288,7 @@ async function generate() {
   }
 
   writeFileSync(join(DIST, 'llms.txt'), buildLlmsTxt({ pages, posts }), 'utf-8');
-  writeFileSync(join(DIST, 'llms-full.txt'), buildLlmsFullTxt({ pages, posts, faqs }), 'utf-8');
+  writeFileSync(join(DIST, 'llms-full.txt'), buildLlmsFullTxt({ pages, posts, faqs, diagrams }), 'utf-8');
   const faqCount = [...faqs.values()].reduce((n, entries) => n + entries.length, 0);
   console.log(
     `[llms] dist/llms.txt and dist/llms-full.txt: ${pages.length} pages, ${posts.length} essays, ` +

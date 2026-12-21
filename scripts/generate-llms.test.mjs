@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildLlmsFullTxt,
+  pipelineLines,
+  topologyLines,
   buildLlmsTxt,
   describePages,
   describePosts,
@@ -114,6 +116,62 @@ describe('buildLlmsFullTxt', () => {
         '### Frequently asked questions\n\n**Where did he serve?**\n\n1st Special Forces Group.\n',
     );
     expect(text).not.toContain('## Essays');
+  });
+
+  it("puts a page's diagram as text between its summary and its FAQ", () => {
+    const pages = describePages(['/', '/about'], titles, summaries);
+    const faqs = new Map([['/about', [{ question: 'Where did he serve?', answer: '1st Special Forces Group.' }]]]);
+    const diagrams = new Map([['/about', { heading: 'Infrastructure topology', lines: ['- **Edge**'] }]]);
+    const text = buildLlmsFullTxt({ pages, posts: [], faqs, diagrams });
+    expect(text).toContain(
+      'A former Green Beret. Now a founder.\n\n### Infrastructure topology\n\n- **Edge**\n\n### Frequently asked questions',
+    );
+  });
+});
+
+describe('diagram text', () => {
+  it('lists each cluster, what it connects to and each service with its description', () => {
+    const clusters = [
+      {
+        id: 'edge',
+        label: 'CDN / Edge',
+        connections: ['compute'],
+        services: [{ name: 'Cloudflare Pages', type: 'Hosting', region: 'Global', description: 'Serves the site.' }],
+      },
+      { id: 'compute', label: 'Compute', connections: ['edge'], services: [] },
+    ];
+    expect(topologyLines(clusters)).toEqual([
+      '- **CDN / Edge** (connects to Compute)',
+      '  - Cloudflare Pages (Hosting, Global): Serves the site.',
+      '- **Compute** (connects to CDN / Edge)',
+    ]);
+  });
+
+  it('numbers each stage with its service, description, reasoning, configuration and next stage', () => {
+    const nodes = [
+      {
+        id: 'a',
+        label: 'User',
+        sublabel: 'Input',
+        service: 'React',
+        description: 'Types a message.',
+        reasoning: 'Validates early.',
+        config: { 'Max Length': '4,000 characters' },
+      },
+      {
+        id: 'b',
+        label: 'Lambda',
+        sublabel: 'Handler',
+        service: 'AWS Lambda',
+        description: 'Runs.',
+        reasoning: 'Fast.',
+        config: {},
+      },
+    ];
+    expect(pipelineLines(nodes, [{ from: 'a', to: 'b', estimatedLatencyMs: '~1ms' }])).toEqual([
+      '1. **User Input** (React): Types a message. Validates early. Configuration: Max Length: 4,000 characters. Next: Lambda Handler, ~1ms.',
+      '2. **Lambda Handler** (AWS Lambda): Runs. Fast.',
+    ]);
   });
 });
 

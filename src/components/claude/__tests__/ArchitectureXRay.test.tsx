@@ -5,6 +5,9 @@ import { ArchitectureXRay } from '../ArchitectureXRay';
 import { pipelineNodes } from '../../../data/architectureNodes';
 import { axeViolations } from '../../../test/axe';
 
+/** The detail panel's heading: the text version under the diagram names every service too. */
+const panelHeading = (service: string) => screen.getByRole('heading', { level: 3, name: service });
+
 // Mock GSAP -- gsap.to must invoke onComplete synchronously so close animations complete
 vi.mock('gsap', () => ({
   default: {
@@ -85,7 +88,7 @@ describe('ArchitectureXRay', () => {
     const nodeButton = screen.getByRole('button', { name: `${firstNode.label} ${firstNode.sublabel}` });
     await user.click(nodeButton);
 
-    expect(screen.getByText(firstNode.service)).toBeInTheDocument();
+    expect(panelHeading(firstNode.service)).toBeInTheDocument();
   });
 
   it('clicking another node swaps the detail panel content', async () => {
@@ -97,12 +100,12 @@ describe('ArchitectureXRay', () => {
 
     // Click first node
     await user.click(screen.getByRole('button', { name: `${firstNode.label} ${firstNode.sublabel}` }));
-    expect(screen.getByText(firstNode.service)).toBeInTheDocument();
+    expect(panelHeading(firstNode.service)).toBeInTheDocument();
 
     // Click second node
     await user.click(screen.getByRole('button', { name: `${secondNode.label} ${secondNode.sublabel}` }));
-    expect(screen.getByText(secondNode.service)).toBeInTheDocument();
-    expect(screen.queryByText(firstNode.service)).not.toBeInTheDocument();
+    expect(panelHeading(secondNode.service)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3, name: firstNode.service })).not.toBeInTheDocument();
   });
 
   it('pressing Escape closes the detail panel', async () => {
@@ -111,9 +114,9 @@ describe('ArchitectureXRay', () => {
 
     const firstNode = pipelineNodes[0];
     await user.click(screen.getByRole('button', { name: `${firstNode.label} ${firstNode.sublabel}` }));
-    expect(screen.getByText(firstNode.service)).toBeInTheDocument();
+    expect(panelHeading(firstNode.service)).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByText(firstNode.service)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3, name: firstNode.service })).not.toBeInTheDocument();
   });
 });
