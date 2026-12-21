@@ -38,17 +38,16 @@ export function PipelineList({ nodes, edges, nodeStates, expandedNodeId, onNodeC
               type="button"
               onClick={() => onNodeClick(node.id)}
               aria-expanded={expandedNodeId === node.id}
-              aria-label={node.label}
               data-state={state}
               className={`grid min-h-14 w-full touch-manipulation grid-cols-[2rem_1fr_auto] items-center gap-3 px-3 py-2.5 text-left transition-colors duration-300 ${ROW_TONE[state]}`}
             >
               <span aria-hidden="true" className={`label-mono ${reached ? '' : 'text-accent'}`}>
                 {String(index + 1).padStart(2, '0')}
-              </span>
+              </span>{' '}
               <span className="min-w-0">
-                <span className="type-display block text-[1.375rem] leading-none">{node.label}</span>
+                <span className="type-display block text-[1.375rem] leading-none">{node.label}</span>{' '}
                 <span className={`label-mono mt-1.5 block ${reached ? '' : 'text-muted'}`}>{node.sublabel}</span>
-              </span>
+              </span>{' '}
               {/* Time to reach this stage from the one before; shown once the trace gets here. */}
               <span className={`label-mono tabular-nums ${reached ? '' : 'invisible'}`}>
                 {latency ? `+${latency.replace(/^~/, '')}` : 'Start'}

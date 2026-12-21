@@ -106,5 +106,8 @@ export const CONTACT_REPLY_WINDOW = '24-48 hours';
 /** A page with the newsletter sign-up form (NewsletterForm, double opt-in). */
 export const NEWSLETTER_PATH = '/blog';
 
+/** The Blueprint waitlist (the page is in development; only the waitlist is open). */
+export const BLUEPRINT_PATH = '/blueprint';
+
 /** The full-page chat with Alti. */
 export const CHAT_PATH = '/chat';

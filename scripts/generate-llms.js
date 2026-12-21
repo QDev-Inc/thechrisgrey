@@ -288,7 +288,7 @@ export function agentAccessSection(access) {
  *   intents: readonly { value: string, label: string }[],
  *   prefillUrl: string,
  *   limits: { subject: { max: number }, message: { min: number, max: number } },
- *   replyWindow: string, newsletterUrl: string, chatUrl: string,
+ *   replyWindow: string, newsletterUrl: string, chatUrl: string, blueprintUrl: string,
  * }} contact
  */
 export function contactSection(contact) {
@@ -320,6 +320,8 @@ export function contactSection(contact) {
     '',
     `- Newsletter: the sign-up form (for example on ${contact.newsletterUrl}) takes an email address after the same browser check. ` +
       "Nothing is subscribed until the address's owner follows the link in the confirmation email.",
+    `- Blueprint waitlist: ${contact.blueprintUrl} is an architecture generator still in development. ` +
+      'Its waitlist form takes an email address after the same browser check.',
     `- Chat with Alti, Christian's AI agent: ${contact.chatUrl}, in a browser after the same check. ` +
       'Agents can ask Alti through the MCP server\'s `ask_alti` tool (see "Agent access").',
     '',
@@ -726,6 +728,7 @@ export function assembleManual({ agent, intents, episodes, episodeHref, links, b
       limits: agent.CONTACT_PREFILL.limits,
       replyWindow: agent.CONTACT_REPLY_WINDOW,
       newsletterUrl: pageUrl(agent.NEWSLETTER_PATH),
+      blueprintUrl: pageUrl(agent.BLUEPRINT_PATH),
       chatUrl: pageUrl(agent.CHAT_PATH),
     },
     podcast: {
