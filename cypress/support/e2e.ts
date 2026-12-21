@@ -7,3 +7,11 @@
 // ***********************************************************
 
 import './commands';
+import { stubTurnstile } from './turnstile';
+
+// The mocked suite never reaches Cloudflare: every spec starts with a Turnstile
+// that verifies the browser. A spec that tests a failed verification calls
+// stubTurnstile('fail'), whose later intercept takes precedence.
+beforeEach(() => {
+  stubTurnstile('pass');
+});
