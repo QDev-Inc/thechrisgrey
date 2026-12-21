@@ -25,8 +25,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const MANIFEST_FILE = 'package-assets.json';
-export const BUNDLED_DIR = 'bundled';
+const MANIFEST_FILE = 'package-assets.json';
+const BUNDLED_DIR = 'bundled';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** A relative path that stays inside its base once normalized. */

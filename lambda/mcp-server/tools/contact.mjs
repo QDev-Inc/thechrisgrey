@@ -13,11 +13,11 @@ import { SITE_ORIGIN } from "lambda-shared/sanityQueries";
  * (CONTACT_FIELD_LIMITS) and the prefill parameters readContactPrefill reads.
  */
 
-export const CONTACT_PAGE_URL = `${SITE_ORIGIN}/contact`;
+const CONTACT_PAGE_URL = `${SITE_ORIGIN}/contact`;
 export const DIRECT_EMAIL = "christian.perez@altivum.ai";
 export const PHONE_DISPLAY = "(615) 219-9425";
 export const PHONE_E164 = "+16152199425";
-export const REPLY_WINDOW = "24-48 hours";
+const REPLY_WINDOW = "24-48 hours";
 
 /** Every direct channel the /contact page lists. */
 export const CONTACT_CHANNELS = /** @type {const} */ ([

@@ -20,10 +20,10 @@ import { createLogger } from "lambda-shared/logger";
  * deploy of this function.
  */
 
-export const PODCAST_NAME = "The Vector Podcast";
-export const PODCAST_PAGE_URL = `${SITE_ORIGIN}/podcast`;
+const PODCAST_NAME = "The Vector Podcast";
+const PODCAST_PAGE_URL = `${SITE_ORIGIN}/podcast`;
 /** The show's RSS feed (SOCIAL_LINKS.podcastRSS in src/constants/links.ts). */
-export const PODCAST_RSS_URL = "https://api.riverside.fm/hosting/heA0qRHh.rss";
+const PODCAST_RSS_URL = "https://api.riverside.fm/hosting/heA0qRHh.rss";
 
 const MAX_LIST = 50;
 const MAX_SEARCH_RESULTS = 5;

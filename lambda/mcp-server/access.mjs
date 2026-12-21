@@ -26,7 +26,7 @@ function positiveInteger(raw, fallback) {
 }
 
 /** The tool with a per-call model cost. Everything else only reads public data. */
-export const MODEL_TOOLS = new Set(["ask_alti"]);
+const MODEL_TOOLS = new Set(["ask_alti"]);
 
 /**
  * @typedef {{ name: string, prefix: string, maxRequests: number, windowSeconds: number }} RateBucket
