@@ -372,6 +372,11 @@ async function swapInStaticMarkup({ route, maxMissingWordShare }) {
 // apply. Script text is serialized verbatim, so the JSON must arrive with every
 // `<`, `>` and `&` escaped; anything else is refused rather than written.
 //
+// The block's id: POST_DATA_ID in src/sanity/embeddedPost.ts (the page reports
+// it as data.id; email-off-fence.test.mjs holds the two together). The email_off
+// fence below takes the block in with #root.
+const POST_DATA_BLOCK_ID = '__post-data';
+
 // Runs INSIDE the page (page.evaluate), so it must stay self-contained.
 function embedPostData({ route }) {
   const data = window.__PRERENDER_POST_DATA__;
@@ -406,15 +411,22 @@ function embedPostData({ route }) {
 //
 //   <!--email_off--> ... <!--/email_off-->
 //
-// so the crawl puts them around #root, as its siblings. They sit OUTSIDE #root,
-// so neither hydrateRoot nor createRoot ever meets them, and the edge rewrite no
-// longer makes the served markup differ from what React renders. The deploy's
+// so the crawl puts them around #root, as its siblings, with a blog post's
+// embedded data block (which repeats the article) moved in right after it,
+// inside the pair. They sit OUTSIDE #root, so neither hydrateRoot nor
+// createRoot ever meets them, and the edge rewrite no longer makes the served markup differ from what React renders. The deploy's
 // smoke test fails if a live page still carries the rewrite, and
 // validate-prerender-seo.mjs reports a saved page without the fence. The
 // helpers live in scripts/lib/email-off-fence.js.
 /** Fences #root (see above) and checks the result; warns rather than drop a page over it. */
 async function fenceEmailAddresses(page, label) {
-  const problem = await page.evaluate(fenceRootFromEmailObfuscation, { open: EMAIL_OFF_OPEN, close: EMAIL_OFF_CLOSE });
+  const problem = await page.evaluate(fenceRootFromEmailObfuscation, {
+    open: EMAIL_OFF_OPEN,
+    close: EMAIL_OFF_CLOSE,
+    // The embedded post (see embedPostData) repeats the article's text, so it
+    // sits inside the fence too.
+    trailingIds: [POST_DATA_BLOCK_ID],
+  });
   if (problem) console.warn(`  [prerender] WARN no email_off fence for ${label}: ${problem}`);
 }
 

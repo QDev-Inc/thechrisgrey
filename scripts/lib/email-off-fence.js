@@ -10,23 +10,39 @@ export const EMAIL_OFF_OPEN = 'email_off';
 export const EMAIL_OFF_CLOSE = '/email_off';
 
 // Runs INSIDE the page (page.evaluate), so it must stay self-contained. Safe to
-// run twice: it replaces a fence it finds around #root.
-export function fenceRootFromEmailObfuscation({ open, close }) {
+// run twice: it removes any fence it finds beside #root first.
+//
+// `trailingIds` names elements the crawl writes after #root that carry page
+// text (the embedded post's JSON block, which holds the whole article): each
+// one found beside #root is moved to follow it, in order, and the fence closes
+// after the last, so their text is fenced like the markup it repeats.
+export function fenceRootFromEmailObfuscation({ open, close, trailingIds = [] }) {
   const root = document.getElementById('root');
   if (!root) return 'the page has no #root';
-  const isFence = (node, text) => node && node.nodeType === 8 && node.data === text;
-  if (isFence(root.previousSibling, open)) root.previousSibling.remove();
-  if (isFence(root.nextSibling, close)) root.nextSibling.remove();
+  const parent = root.parentNode;
+  const isFence = (node) => node.nodeType === 8 && (node.data === open || node.data === close);
+  for (const node of [...parent.childNodes]) if (isFence(node)) node.remove();
+  let last = root;
+  for (const id of trailingIds) {
+    const element = document.getElementById(id);
+    if (!element || element.parentNode !== parent) continue;
+    last.after(element);
+    last = element;
+  }
   root.before(document.createComment(open));
-  root.after(document.createComment(close));
+  last.after(document.createComment(close));
   return null;
 }
+
+/** An email-shaped token, as an edge obfuscator would match one. */
+const EMAIL_SHAPED = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
 
 /**
  * Why the saved HTML does not fence #root from Cloudflare's email obfuscation,
  * or null when it does: one `<!--email_off-->` right before `<div id="root"`,
  * and one `<!--/email_off-->` after the element closes (the `<div>` tags between
- * the two comments balance once script and style bodies are set aside).
+ * the two comments balance once script and style bodies are set aside), with
+ * no email-shaped text anywhere outside the pair.
  */
 export function emailOffFenceProblem(html) {
   const openTag = `<!--${EMAIL_OFF_OPEN}-->`;
@@ -44,5 +60,8 @@ export function emailOffFenceProblem(html) {
   const opened = (fenced.match(/<div\b/gi) || []).length;
   const closed = (fenced.match(/<\/div>/gi) || []).length;
   if (opened !== closed) return `${closeTag} must come after #root closes, not inside it`;
+  const outside = html.slice(0, start) + html.slice(end + closeTag.length);
+  const exposed = outside.match(EMAIL_SHAPED);
+  if (exposed) return `an email-shaped string sits outside the fence: ${exposed[0]}`;
   return null;
 }
