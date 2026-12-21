@@ -32,8 +32,15 @@ info:
 
     The last two are listed only when the deployment has its email
     configuration, carry `readOnlyHint: false` and `openWorldHint: true`, and
-    apply their own lower limits per IP, per address and per day on top of the
-    read-tool limit below.
+    apply their own lower limits per IP, per inbox (addresses that differ only
+    by a `+tag`, or for Gmail by dots, count as one inbox) and site-wide per
+    UTC day, on top of the read-tool limit below. Those limits do not answer
+    with HTTP 429: the call returns 200 with a tool result whose `isError` is
+    true and whose `structuredContent` is `{status: "rate_limited", limit,
+    retryAfterSeconds}`, `limit` being `perIp`, `perAddress` or `daily` and
+    `retryAfterSeconds` the time left in that fixed window (a day ends at
+    00:00 UTC). A confirmation email that could not be sent returns
+    `{status: "delivery_failed"}` and is not counted against the address.
 
     No authentication is required for any method or tool. A session token
     (`Authorization: Bearer <token>`, scope `mcp`, minted on
@@ -53,7 +60,12 @@ info:
     an `id`) return `202 Accepted` with an empty body per MCP guidance.
 
     CORS is configured on the Function URL for the site's own origins only;
-    server-side MCP clients need none.
+    server-side MCP clients need none. A POST must be `Content-Type:
+    application/json` (415 otherwise), and one that carries an `Origin`
+    header from any other origin is refused with 403: agents and MCP clients
+    send no `Origin`, so this only stops web pages from calling the tools
+    through their visitors' browsers. JSON-RPC batches are not supported
+    (removed in protocol 2025-06-18) and return 400 (code -32600).
 servers:
   - url: https://mcp-server.lambda-url.us-east-1.on.aws
     description: Lambda Function URL (region us-east-1)
@@ -108,7 +120,7 @@ paths:
         '202':
           description: Notification accepted (no response body)
         '400':
-          description: Parse error (-32700) or invalid request (-32600)
+          description: Parse error (-32700), or an invalid request or a batch (-32600)
           content:
             application/json:
               schema:
@@ -116,7 +128,9 @@ paths:
         '403':
           description: |
             The supplied session token was rejected (code -32001; `data.reason`
-            says why). Remove the header to continue anonymously.
+            says why; remove the header to continue anonymously), or the request
+            carries an `Origin` header that is not one of the site's own origins
+            (code -32000; send no `Origin`, as MCP clients do).
           content:
             application/json:
               schema:
@@ -127,11 +141,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonRpcResponse'
+        '415':
+          description: 'The POST is not `Content-Type: application/json` (-32600)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcResponse'
         '429':
           description: |
-            A `tools/call` over its hourly limit or over the shared `ask_alti`
-            allowance (code -32000). `data` carries `retryAfterSeconds`, and
-            for a per-address limit `limit`, `windowSeconds` and `tier`.
+            A `tools/call` over its per-IP hourly limit or over the shared
+            `ask_alti` allowance (code -32000). `data` carries
+            `retryAfterSeconds`, and for a per-IP limit `limit`,
+            `windowSeconds` and `tier`. The own limits of
+            `subscribe_newsletter` and `send_contact_message` never answer
+            429: they arrive as a 200 tool result with `isError: true` and
+            `structuredContent.status` `"rate_limited"` (with `limit` and
+            `retryAfterSeconds`).
           headers:
             Retry-After:
               description: Seconds until the window starts over.
@@ -237,5 +262,8 @@ components:
         message:
           type: string
         data:
-          type: object
+          description: |
+            Extra detail: an object for a rate limit or a rejected token, a
+            string (such as the unknown tool or method) for a protocol error.
+          type: [object, string]
           additionalProperties: true
