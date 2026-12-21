@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from './PageHead';
 import Icon from './icons/Icon';
 
 interface YouTubeFacadeProps {
@@ -74,9 +74,9 @@ const YouTubeFacade = ({ videoId, title, embedParams = '', startSeconds, priorit
   // one page collapse to a single preconnect. The hint is emitted in both the
   // facade and iframe states so it persists after the user clicks play.
   const preconnect = (
-    <Helmet>
+    <PageHead>
       <link rel="preconnect" href="https://i.ytimg.com" crossOrigin="anonymous" />
-    </Helmet>
+    </PageHead>
   );
 
   if (isLoaded) {

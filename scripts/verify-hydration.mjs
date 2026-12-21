@@ -16,7 +16,7 @@
  * desktop, dark and light theme, analytics consent given or not, reduced
  * motion on or off), and fails if React reports a hydration error or replaces
  * the server markup under #root. Pages kept as client snapshots (no
- * data-ssr="hydrate") are listed and skipped. Each page is also opened once
+ * data-ssr="hydrate") are not hydrated. Each hydratable page is also opened once
  * with a trailing slash and once with a tracking parameter, the two URL
  * variants main.tsx still hydrates.
  *
@@ -25,6 +25,15 @@
  * every visitor. Blog posts are client snapshots by design (their body is
  * fetched after the first render). Requests to any other host are blocked so
  * the result does not depend on outside services.
+ *
+ * Head tags: every visit also fails if the document ends up with two of a head
+ * tag (two titles, two canonicals, two robots metas). hydrateRoot adopts the
+ * page head tags the crawl saved; createRoot does not, so the app removes the
+ * saved copy itself (src/utils/pageHead.ts). The visits that boot with
+ * createRoot are opened for this check alone: each hydratable page with a
+ * query string, each client snapshot, a dead link and /admin (both served
+ * 404.html, whose "Page Not Found" tags must not outlive the first commit of a
+ * page the app routes).
  *
  * Production React reports only structural and text mismatches. A differing
  * attribute (a class, an aria-* value) is reported by the development build
@@ -134,9 +143,37 @@ function prerenderedPages() {
 // build of React prints.
 const VERBOSE = process.argv.includes('--verbose');
 
+// Both are served dist/404.html: a path no route matches, and a page the app
+// routes that is never prerendered. Only the first is the "Page Not Found" page.
+const DEAD_LINK = '/no-such-page';
+const APP_ROUTE_WITHOUT_FILE = '/admin';
+const PAGE_NOT_FOUND_TITLE = /^Page Not Found\b/;
+
 const HYDRATION_ERROR = /Minified React error #(418|419|421|422|423|425)\b|hydrat/i;
 
-async function visit(browser, base, route, profile) {
+// Head tags the document holds more than once after boot, as "meta robots x2".
+// Runs INSIDE the page.
+function repeatedHeadTags() {
+  const counts = new Map();
+  for (const tag of document.head.querySelectorAll('title, base, meta, link[rel="canonical"], link[data-page-head]')) {
+    const name = tag.tagName.toLowerCase();
+    const key =
+      name === 'meta'
+        ? ['name', 'property', 'http-equiv', 'charset'].map((a) => tag.getAttribute(a) && `${a}=${tag.getAttribute(a)}`)
+        : name === 'link'
+          ? [tag.getAttribute('rel'), tag.getAttribute('rel') === 'canonical' ? '' : tag.getAttribute('href')]
+          : [];
+    const id = [name, ...key.filter(Boolean)].join(' ');
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  const repeated = [...counts].filter(([, n]) => n > 1).map(([id, n]) => `${id} x${n}`);
+  if (!counts.has('title')) repeated.push('no <title>');
+  return repeated;
+}
+
+// `hydrates: false` for a visit main.tsx boots with createRoot: React replaces
+// the saved markup there by design, so only the head tags are checked.
+async function visit(browser, base, route, profile, { hydrates = true } = {}) {
   const page = await browser.newPage();
   const problems = [];
   try {
@@ -188,7 +225,14 @@ async function visit(browser, base, route, profile) {
     await new Promise((r) => setTimeout(r, 750));
 
     const removed = await page.evaluate(() => window.__ROOT_CHILDREN_REMOVED__);
-    if (removed > 0) problems.push(`React replaced ${removed} server-rendered node(s) under #root`);
+    if (hydrates && removed > 0) problems.push(`React replaced ${removed} server-rendered node(s) under #root`);
+    const repeated = await page.evaluate(repeatedHeadTags);
+    if (repeated.length) problems.push(`duplicate head tags: ${repeated.join(', ')}`);
+    if (!hydrates) {
+      const title = await page.title();
+      const stale = PAGE_NOT_FOUND_TITLE.test(title) !== (route === DEAD_LINK);
+      if (stale) problems.push(`the tab title is "${title}"`);
+    }
   } catch (err) {
     problems.push(`could not verify: ${err.message.split('\n')[0]}`);
   } finally {
@@ -217,7 +261,7 @@ async function main() {
 
   console.log(
     `[verify-hydration] ${hydratable.length} hydratable page(s), ${profiles.length} visitor profile(s) each; ` +
-      `${snapshots.length} client snapshot(s) skipped${snapshots.length ? `: ${snapshots.map((p) => p.route).join(', ')}` : ''}`,
+      `${snapshots.length} client snapshot(s) checked for their head tags only`,
   );
   if (!hydratable.length) {
     console.error('[verify-hydration] No hydratable pages found. The prerender did not save any server markup.');
@@ -235,13 +279,21 @@ async function main() {
       // tracking parameters; main.tsx hydrates both.
       if (route !== '/') visits.push({ url: `${route}/`, profile: profiles[0] });
       visits.push({ url: `${route}?utm_source=verify-hydration`, profile: profiles[0] });
-      for (const { url, profile } of visits) {
-        const problems = await visit(browser, `http://127.0.0.1:${port}`, url, profile);
+      // A query the page may read is not hydrated: createRoot, head tags only.
+      visits.push({ url: `${route}?v=1`, profile: profiles[0], hydrates: false });
+      for (const { url, profile, hydrates } of visits) {
+        const problems = await visit(browser, `http://127.0.0.1:${port}`, url, profile, { hydrates });
         const label = url === route ? describe(profile) : `${describe(profile)} at ${url}`;
         if (problems.length) failures.push({ route, profile: label, problems });
       }
       const failed = failures.filter((f) => f.route === route).length;
       console.log(`  ${failed ? 'FAIL' : 'ok  '} ${route}${failed ? ` (${failed} profile(s))` : ''}`);
+    }
+    // The pages that always boot with createRoot: head tags only.
+    for (const route of [...snapshots.map((p) => p.route), DEAD_LINK, APP_ROUTE_WITHOUT_FILE]) {
+      const problems = await visit(browser, `http://127.0.0.1:${port}`, route, profiles[0], { hydrates: false });
+      if (problems.length) failures.push({ route, profile: `${describe(profiles[0])}, createRoot`, problems });
+      console.log(`  ${problems.length ? 'FAIL' : 'ok  '} ${route} (createRoot: head tags)`);
     }
   } finally {
     await browser.close();
@@ -249,16 +301,18 @@ async function main() {
   }
 
   if (failures.length) {
-    console.error(`\n[verify-hydration] ${failures.length} hydration failure(s):`);
+    console.error(`\n[verify-hydration] ${failures.length} failure(s):`);
     for (const f of failures) console.error(`  ${f.route} [${f.profile}]\n    ${f.problems.join('\n    ')}`);
     console.error(
       '\nA component renders something on the visitor first render that differs from the prerendered markup.' +
         ' Read browser-only state (matchMedia, storage, theme, WebGL, viewport) in an effect or through' +
-        ' useSyncExternalStore with a getServerSnapshot. Build with NODE_ENV=development for the full diff.',
+        ' useSyncExternalStore with a getServerSnapshot. Build with NODE_ENV=development for the full diff.' +
+        '\nDuplicate head tags: a component put a tag in <head> without PageHead, or the saved copy was not' +
+        ' removed on a createRoot boot (src/utils/pageHead.ts).',
     );
     process.exit(1);
   }
-  console.log('[verify-hydration] Every hydratable page kept its server markup.');
+  console.log('[verify-hydration] Every hydratable page kept its server markup, and no page repeats a head tag.');
 }
 
 main().catch((err) => {

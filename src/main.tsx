@@ -2,8 +2,9 @@ import ReactDOM from 'react-dom/client';
 import AppTree from './AppTree.tsx';
 import { isPrerender } from './utils/prerender';
 import { preloadPage } from './utils/lazyPage';
-import { appRoutePatternSource, pageImporterForPath } from './routes';
+import { appRoutePatternSource, NOT_FOUND_ROUTE, pageImporterForPath } from './routes';
 import { continueBootAnimations } from './utils/continueBootAnimations';
+import { dropSavedPageHead, holdsNotFoundSnapshot, supersedeSavedPageHead } from './utils/pageHead';
 import './index.css';
 import { initWebVitals } from './utils/webVitals';
 import './utils/rum';
@@ -67,6 +68,12 @@ async function mount(container: HTMLElement) {
   // prerendered 404 a dead link is served) with the full-page spinner until the
   // chunk arrives. The markup stays on screen while the chunk loads.
   const importer = pageImporterForPath(window.location.pathname);
+  // dist/404.html served for a page the app routes (/admin, a post newer than
+  // the build): its head tags are the 404's ("Page Not Found", noindex), so
+  // they go before the chunk loads, as the poster is hidden before first paint.
+  // theme-init.js has normally removed them already, while the head was parsed.
+  const wrongPage = holdsNotFoundSnapshot(container) && importer !== NOT_FOUND_ROUTE.importer;
+  if (wrongPage) dropSavedPageHead();
   if (importer) {
     try {
       await preloadPage(importer);
@@ -80,6 +87,9 @@ async function mount(container: HTMLElement) {
     // replaces it. Its running CSS entrances carry over to the new nodes
     // instead of starting again (see continueBootAnimations).
     continueBootAnimations(container);
+    // createRoot does not adopt the head tags the crawl saved either: the
+    // page's first commit removes them as it inserts its own (see pageHead).
+    supersedeSavedPageHead();
     ReactDOM.createRoot(container).render(<AppTree />);
     return;
   }
