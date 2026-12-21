@@ -1,13 +1,15 @@
-import { useState, useEffect, useRef, FormEvent } from 'react';
+import { useState, useEffect, useId, useRef, FormEvent } from 'react';
 import { typography } from '../utils/typography';
 import { isValidEmail } from '../utils/validators';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { trackEvent } from '../utils/analytics';
 import { createLogger } from '../utils/logger';
 import { withTraceId } from '../utils/traceId';
-import { getTurnstileToken } from '../utils/turnstile';
+import { getTurnstileToken, isVerificationError } from '../utils/turnstile';
+import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verificationFallback';
 import { slugify } from '../utils/slugify';
 import Icon from './icons/Icon';
+import VerificationFailedMessage from './VerificationFailedMessage';
 
 const log = createLogger('NewsletterForm');
 
@@ -48,11 +50,16 @@ const NewsletterForm = ({
   initialEmail = '',
   confirmation = 'modal',
 }: NewsletterFormProps) => {
+  // Unique per instance: a page can hold two compact forms (a chapter ending and
+  // Alti's newsletter draft card), and each label must name its own field.
+  const inputId = `newsletter-email-${variant}-${useId()}`;
   const [subscribeEmail, setSubscribeEmail] = useState(initialEmail);
   const [confirmedInline, setConfirmedInline] = useState(false);
   const inlineConfirmationRef = useRef<HTMLParagraphElement>(null);
   const [subscribeStatus, setSubscribeStatus] = useState<{
-    type: 'idle' | 'loading' | 'success' | 'error';
+    // 'verification': Turnstile could not verify this browser; the alert shows
+    // the email and /llms.txt as links (message holds the same words as text).
+    type: 'idle' | 'loading' | 'success' | 'error' | 'verification';
     message: string;
   }>({ type: 'idle', message: '' });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -128,7 +135,9 @@ const NewsletterForm = ({
       }
     } catch (error) {
       log.error('subscribe_failed', { error: error instanceof Error ? error.message : String(error) });
-      if (error instanceof Error && error.name === 'AbortError') {
+      if (isVerificationError(error)) {
+        setSubscribeStatus({ type: 'verification', message: verificationFailedText(VERIFICATION_OUTCOMES.newsletter) });
+      } else if (error instanceof Error && error.name === 'AbortError') {
         setSubscribeStatus({
           type: 'error',
           message: 'Request timed out. Please try again.',
@@ -143,8 +152,6 @@ const NewsletterForm = ({
       if (timeoutId) clearTimeout(timeoutId);
     }
   };
-
-  const inputId = variant === 'full' ? 'newsletter-email-full' : 'newsletter-email-compact';
 
   return (
     <>
@@ -172,14 +179,19 @@ const NewsletterForm = ({
 
               <form className="mb-6 flex flex-col gap-3 sm:flex-row" onSubmit={handleSubscribe}>
                 <div className="flex-1 relative group">
+                  <label htmlFor={inputId} className="sr-only">
+                    Email address
+                  </label>
                   <input
                     id={inputId}
                     type="email"
+                    name="email"
+                    autoComplete="email"
                     placeholder="Enter your email address"
                     value={subscribeEmail}
                     onChange={(e) => {
                       setSubscribeEmail(e.target.value);
-                      if (subscribeStatus.type === 'error') {
+                      if (subscribeStatus.type === 'error' || subscribeStatus.type === 'verification') {
                         setSubscribeStatus({ type: 'idle', message: '' });
                       }
                     }}
@@ -217,7 +229,11 @@ const NewsletterForm = ({
                   }`}
                   role="alert"
                 >
-                  {subscribeStatus.message}
+                  {subscribeStatus.type === 'verification' ? (
+                    <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.newsletter} />
+                  ) : (
+                    subscribeStatus.message
+                  )}
                 </div>
               )}
 
@@ -240,14 +256,19 @@ const NewsletterForm = ({
         <div>
           <form className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto" onSubmit={handleSubscribe}>
             <div className="flex-1">
+              <label htmlFor={inputId} className="sr-only">
+                Email address
+              </label>
               <input
                 id={inputId}
                 type="email"
+                name="email"
+                autoComplete="email"
                 placeholder="Enter your email address"
                 value={subscribeEmail}
                 onChange={(e) => {
                   setSubscribeEmail(e.target.value);
-                  if (subscribeStatus.type === 'error') {
+                  if (subscribeStatus.type === 'error' || subscribeStatus.type === 'verification') {
                     setSubscribeStatus({ type: 'idle', message: '' });
                   }
                 }}
@@ -278,7 +299,11 @@ const NewsletterForm = ({
               }`}
               role="alert"
             >
-              {subscribeStatus.message}
+              {subscribeStatus.type === 'verification' ? (
+                <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.newsletter} />
+              ) : (
+                subscribeStatus.message
+              )}
             </div>
           )}
         </div>

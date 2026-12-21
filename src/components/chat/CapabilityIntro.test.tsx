@@ -111,7 +111,7 @@ describe('CapabilityIntro', () => {
       // When collapsed, the content region has aria-hidden=true so tiles are excluded
       // from the accessible tree — pass { hidden: true } to query them anyway.
       const tile = screen.getByRole('button', {
-        name: /drop into message: take me to his book/i,
+        name: /take me to his book.*drops this example into your message/i,
         hidden: true,
       });
       expect(tile).toHaveAttribute('tabIndex', '-1');
@@ -120,7 +120,7 @@ describe('CapabilityIntro', () => {
     it('marks tile buttons tabIndex=0 when expanded', () => {
       renderIntro({ initiallyExpanded: true });
       const tile = screen.getByRole('button', {
-        name: /drop into message: take me to his book/i,
+        name: /take me to his book.*drops this example into your message/i,
       });
       expect(tile).toHaveAttribute('tabIndex', '0');
     });
@@ -130,7 +130,7 @@ describe('CapabilityIntro', () => {
     it('calls onUseExample with the tile’s example when clicked', () => {
       const { onUseExample } = renderIntro({ initiallyExpanded: true });
       const tile = screen.getByRole('button', {
-        name: /drop into message: what did guests say about ai in defense\?/i,
+        name: /what did guests say about ai in defense\?.*drops this example into your message/i,
       });
       fireEvent.click(tile);
       expect(onUseExample).toHaveBeenCalledTimes(1);
@@ -140,18 +140,25 @@ describe('CapabilityIntro', () => {
     it('does not auto-send — onUseExample receives the raw example only', () => {
       const onUseExample = vi.fn<UseExample>();
       renderIntro({ initiallyExpanded: true, onUseExample });
-      // Tiles have explicit aria-labels of the form `Drop into message: <example>` so
-      // screen readers hear the action + payload together; match by the aria-label.
+      // Tiles are named by what they show, title first (WCAG 2.5.3), then the
+      // example and the action, so match on the example and the action.
       const podcastTile = screen.getByRole('button', {
-        name: /drop into message: what did guests say about ai in defense\?/i,
+        name: /what did guests say about ai in defense\?.*drops this example into your message/i,
       });
       const draftTile = screen.getByRole('button', {
-        name: /drop into message: i'd like to invite christian on my podcast/i,
+        name: /i'd like to invite christian on my podcast.*drops this example into your message/i,
       });
       fireEvent.click(podcastTile);
       fireEvent.click(draftTile);
       expect(onUseExample).toHaveBeenNthCalledWith(1, 'What did guests say about AI in defense?');
       expect(onUseExample).toHaveBeenNthCalledWith(2, "I'd like to invite Christian on my podcast.");
     });
+  });
+
+  it('names every card by its visible title first, so "click <title>" finds it', () => {
+    renderIntro({ initiallyExpanded: true });
+    for (const title of ['Search the blog', 'Search the podcast']) {
+      expect(screen.getByRole('button', { name: new RegExp(`^${title}`) })).toBeInTheDocument();
+    }
   });
 });

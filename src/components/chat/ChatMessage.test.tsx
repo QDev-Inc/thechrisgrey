@@ -255,6 +255,19 @@ describe('ChatMessage', () => {
       expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
     });
 
+    it('draws a verification notice with the email and /llms.txt as links', () => {
+      render(
+        <ChatMessage role="assistant" content="We could not verify this browser." isSystem notice="verification" />,
+      );
+      const notice = document.querySelector('[data-error="verification"]')!;
+      expect(notice).toHaveTextContent('We could not verify this browser, so your question was not sent.');
+      expect(screen.getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+        'href',
+        'mailto:christian.perez@altivum.ai',
+      );
+      expect(screen.getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+    });
+
     it('does NOT show a copy button on system messages', () => {
       render(<ChatMessage role="assistant" content="A system notice." isSystem />);
       expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();

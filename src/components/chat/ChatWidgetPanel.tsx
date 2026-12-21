@@ -128,8 +128,8 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
               onClick={onForgetMe}
               disabled={isForgetting}
               className="p-1.5 text-muted hover:text-ink transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-muted"
-              aria-label="Forget me"
-              title="Forget me — delete everything Alti has saved about you"
+              aria-label="Forget me (erase what Alti remembers)"
+              title="Forget me (erase what Alti remembers)"
             >
               <Icon name="delete_sweep" className="text-lg" />
             </button>
@@ -176,6 +176,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
                   content={message.content}
                   isStreaming={message.id === streamingMessageId}
                   isSystem={message.isSystem}
+                  notice={message.notice}
                   drafts={message.drafts}
                   toolActivity={message.toolActivity}
                   memoryEvents={message.memoryEvents}

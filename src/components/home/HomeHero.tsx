@@ -206,8 +206,10 @@ export default function HomeHero() {
         </p>
       </div>
 
-      {/* Introduction: a black block on the bottom-right corner (full width on phones). */}
-      <div className="band-ink relative z-40 px-5 py-8 sm:px-8 lg:absolute lg:bottom-0 lg:right-0 lg:w-[27rem] lg:px-9 lg:py-9 xl:w-[30rem]">
+      {/* Introduction: a black block on the bottom-right corner (full width on phones).
+          Its bottom padding grows by the consent strip's height while the strip is
+          up, so the strip never covers "The story" or the CTAs above it. */}
+      <div className="band-ink relative z-40 px-5 pb-[calc(2rem+var(--consent-bottom,0px))] pt-8 sm:px-8 lg:absolute lg:bottom-0 lg:right-0 lg:w-[27rem] lg:px-9 lg:pb-[calc(2.25rem+var(--consent-bottom,0px))] lg:pt-9 xl:w-[30rem]">
         <p
           data-hero-fade
           style={staggerStyle(3)}

@@ -208,6 +208,19 @@ const ARTICLE_TITLE = { textTransform: 'none', lineHeight: 0.92 } as const;
 const SHARE_BUTTON =
   'inline-flex min-h-11 items-center justify-center gap-2 border border-ink/25 text-muted transition-colors hover:border-ink hover:text-ink touch-manipulation';
 
+/**
+ * Where each share action goes. They are real links, not window.open buttons,
+ * so an agent (or a reader) can see where each one leads and follow it, and a
+ * middle click works.
+ */
+function shareLinks(url: string, title: string): { x: string; linkedIn: string } {
+  const encodedUrl = encodeURIComponent(url);
+  return {
+    x: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodeURIComponent(title)}`,
+    linkedIn: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+  };
+}
+
 /** Dead-end states (fetch failure, missing post) share one left-aligned layout. */
 function ArticleNotice({
   icon,
@@ -253,23 +266,6 @@ const BlogPost = () => {
     } catch (err) {
       log.error('clipboard_failed', { error: err instanceof Error ? err.message : String(err) });
     }
-  };
-
-  const shareToTwitter = () => {
-    const text = post?.title || 'Check out this article';
-    window.open(
-      `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`,
-      '_blank',
-      'noopener,noreferrer',
-    );
-  };
-
-  const shareToLinkedIn = () => {
-    window.open(
-      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
-      '_blank',
-      'noopener,noreferrer',
-    );
   };
 
   // Loading state
@@ -344,6 +340,8 @@ const BlogPost = () => {
       </div>
     );
   }
+
+  const share = shareLinks(shareUrl, post.title);
 
   const breadcrumbs = [
     { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -511,23 +509,33 @@ const BlogPost = () => {
                 {copied ? 'Copied!' : 'Copy link'}
               </button>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={shareToTwitter}
+                <a
+                  href={share.x}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`size-11 ${SHARE_BUTTON}`}
+                  aria-label="Share on X (Twitter)"
                   title="Share on X (Twitter)"
                 >
                   <SocialIcon platform="twitter" className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={shareToLinkedIn}
+                </a>
+                <a
+                  href={share.linkedIn}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`size-11 ${SHARE_BUTTON}`}
+                  aria-label="Share on LinkedIn"
                   title="Share on LinkedIn"
                 >
                   <SocialIcon platform="linkedin" className="w-4 h-4" />
-                </button>
+                </a>
               </div>
+              {/* The address itself, as text to select: Copy link needs a
+                  clipboard permission that agents and some browsers lack. */}
+              <p className="w-full min-w-0 text-muted lg:mt-2" style={typography.smallText}>
+                <span className="sr-only">Link to this essay: </span>
+                <span className="select-all break-all font-mono text-xs">{shareUrl}</span>
+              </p>
             </div>
           </div>
 

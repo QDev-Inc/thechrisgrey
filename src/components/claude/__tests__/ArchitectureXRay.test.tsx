@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { ArchitectureXRay } from '../ArchitectureXRay';
 import { pipelineNodes } from '../../../data/architectureNodes';
 import { axeViolations } from '../../../test/axe';
+import { getSessionToken } from '../../../utils/sessionToken';
+import { VerificationError } from '../../../utils/turnstile';
 
 /** The detail panel's heading: the text version under the diagram names every service too. */
 const panelHeading = (service: string) => screen.getByRole('heading', { level: 3, name: service });
@@ -40,14 +42,22 @@ vi.mock('../../../utils/sessionToken', () => ({
   getSessionToken: vi.fn().mockResolvedValue(''),
 }));
 
-// Mock TraceInput (not needed for these tests, simplifies render)
+// Mock TraceInput: one button sends a fixed question, which is all the trace tests need
 vi.mock('../TraceInput', () => ({
-  TraceInput: () => <div data-testid="trace-input" />,
+  TraceInput: ({ onTrace }: { onTrace: (message: string) => void }) => (
+    <button type="button" data-testid="trace-input" onClick={() => onTrace('How does retrieval work?')}>
+      Trace
+    </button>
+  ),
 }));
 
-// Mock TraceResponseBubble
+// Mock TraceResponseBubble: expose the props the trace hands it
 vi.mock('../TraceResponseBubble', () => ({
-  TraceResponseBubble: () => null,
+  TraceResponseBubble: ({ content, verificationFailed }: { content: string; verificationFailed?: boolean }) => (
+    <div data-testid="trace-bubble" data-verification-failed={String(Boolean(verificationFailed))}>
+      {content}
+    </div>
+  ),
 }));
 
 describe('ArchitectureXRay', () => {
@@ -118,5 +128,36 @@ describe('ArchitectureXRay', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('heading', { level: 3, name: firstNode.service })).not.toBeInTheDocument();
+  });
+
+  it('tells the bubble the browser could not be verified, and sends nothing', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.mocked(getSessionToken).mockRejectedValueOnce(new VerificationError('timeout', 'turnstile token timeout'));
+    try {
+      render(<ArchitectureXRay />);
+      fireEvent.click(screen.getByTestId('trace-input'));
+
+      const bubble = await screen.findByTestId('trace-bubble');
+      await vi.waitFor(() => expect(bubble).toHaveAttribute('data-verification-failed', 'true'));
+      expect(bubble).not.toHaveTextContent(/something went wrong/i);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the generic failure for a network error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    try {
+      render(<ArchitectureXRay />);
+      fireEvent.click(screen.getByTestId('trace-input'));
+
+      const bubble = await screen.findByTestId('trace-bubble');
+      await vi.waitFor(() => expect(bubble).toHaveTextContent('Something went wrong. Please try again.'));
+      expect(bubble).toHaveAttribute('data-verification-failed', 'false');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

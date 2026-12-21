@@ -12,7 +12,10 @@ const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
 }));
 
-vi.mock('../../utils/turnstile', () => ({
+// The real module keeps VerificationError and isVerificationError; only the
+// token acquisition is replaced.
+vi.mock('../../utils/turnstile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/turnstile')>()),
   getTurnstileToken: mockGetTurnstileToken,
 }));
 

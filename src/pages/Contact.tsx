@@ -24,6 +24,8 @@ import {
   SPEAKING_TOPICS,
 } from '../data/contact';
 import { CONTACT_FIELD_LIMITS, useContactForm } from '../hooks/useContactForm';
+import { VERIFICATION_OUTCOMES } from '../utils/verificationFallback';
+import VerificationFailedMessage from '../components/VerificationFailedMessage';
 import ContactSuccessDialog from '../components/contact/ContactSuccessDialog';
 
 const breadcrumbs = [
@@ -236,6 +238,7 @@ const Contact = () => {
                     type="text"
                     id="name"
                     name="name"
+                    autoComplete="name"
                     value={formData.name}
                     onChange={handleChange}
                     required
@@ -261,6 +264,7 @@ const Contact = () => {
                     type="email"
                     id="email"
                     name="email"
+                    autoComplete="email"
                     value={formData.email}
                     onChange={handleChange}
                     required
@@ -340,12 +344,16 @@ const Contact = () => {
               {formStatus.message && (
                 <div
                   className={`border-l-4 border-accent bg-surface p-5 ${
-                    formStatus.type === 'error' ? 'text-ink' : 'text-muted'
+                    formStatus.type === 'error' || formStatus.type === 'verification' ? 'text-ink' : 'text-muted'
                   }`}
                   style={typography.bodyText}
                   role="alert"
                 >
-                  {formStatus.message}
+                  {formStatus.type === 'verification' ? (
+                    <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.contact} />
+                  ) : (
+                    formStatus.message
+                  )}
                 </div>
               )}
 

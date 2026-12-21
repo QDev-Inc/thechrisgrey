@@ -254,4 +254,18 @@ describe('HomeHero', () => {
       expect(launcherClearanceRegions()).toEqual([]);
     });
   });
+
+  describe('consent strip clearance', () => {
+    it('grows the introduction block by the strip height, so the strip never covers the story link', () => {
+      renderHero();
+
+      const block = screen.getByRole('link', { name: /the story/i }).closest('.band-ink');
+      expect(block).not.toBeNull();
+      const classes = block!.className.split(/\s+/);
+      // Phones (in flow at the hero's foot) and desktop (pinned to the bottom edge).
+      expect(classes).toContain('pb-[calc(2rem+var(--consent-bottom,0px))]');
+      expect(classes).toContain('lg:pb-[calc(2.25rem+var(--consent-bottom,0px))]');
+      expect(classes.filter((name) => /^(lg:)?py-/.test(name))).toEqual([]);
+    });
+  });
 });
