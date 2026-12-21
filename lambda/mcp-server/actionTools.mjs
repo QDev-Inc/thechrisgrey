@@ -1,6 +1,6 @@
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { checkRateLimit } from "lambda-shared/rateLimit";
+import { checkRateLimit, releaseRateLimit } from "lambda-shared/rateLimit";
 import { readSecretString } from "lambda-shared/secrets";
 import { extractResendApiKey } from "lambda-shared/resend";
 import { SITE_ORIGIN } from "lambda-shared/sanityQueries";
@@ -66,13 +66,22 @@ export function buildActionMcpTools({
   const getApiKey = async () =>
     extractResendApiKey(await readSecretString(secrets, GetSecretValueCommand, config.resendSecretArn));
 
-  /** @type {import("./tools/subscribeNewsletter.mjs").CheckLimit} */
+  /** @type {import("./tools/actionLimits.mjs").CheckLimit} */
   const checkLimit = ({ key, prefix, maxRequests, windowSeconds }) =>
     checkRateLimit(docClient, UpdateCommand, {
       table: config.rateLimitTable,
       ip: key,
       prefix,
       maxRequests,
+      windowSeconds,
+      requestId,
+    });
+  /** @type {import("./tools/actionLimits.mjs").ReleaseLimit} */
+  const releaseLimit = ({ key, prefix, windowSeconds }) =>
+    releaseRateLimit(docClient, UpdateCommand, {
+      table: config.rateLimitTable,
+      ip: key,
+      prefix,
       windowSeconds,
       requestId,
     });
@@ -90,6 +99,7 @@ export function buildActionMcpTools({
     tools.push(
       buildSubscribeNewsletterMcpTool({
         checkLimit,
+        releaseLimit,
         requestConfirmation: async ({ email, list }) => {
           const segmentId = config.segments[list];
           if (!segmentId) throw new Error(`segment_unconfigured_${list}`);
@@ -117,6 +127,7 @@ export function buildActionMcpTools({
     tools.push(
       buildSendContactMessageMcpTool({
         checkLimit,
+        releaseLimit,
         requestConfirmation: async ({ contact, topic }) => {
           const apiKey = await getApiKey();
           const token = await contacts.create(contact);

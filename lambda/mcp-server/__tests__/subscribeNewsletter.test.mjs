@@ -1,17 +1,16 @@
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
+import { secondsUntilWindowEnds } from "lambda-shared/rateLimit";
 import { buildSubscribeNewsletterMcpTool, SUBSCRIBE_NEWSLETTER_LIMITS } from "../tools/subscribeNewsletter.mjs";
+import { createMemoryLimiter } from "./memoryLimiter.mjs";
 
 function makeTool({ deny = null, unavailable = false, requestConfirmation } = {}) {
-  const limitCalls = [];
+  const limiter = createMemoryLimiter({ deny, unavailable });
   const confirmations = [];
   const metrics = [];
   const tool = buildSubscribeNewsletterMcpTool({
-    checkLimit: async (request) => {
-      limitCalls.push(request);
-      if (unavailable) return { allowed: false, remaining: -1 };
-      return request.prefix === deny ? { allowed: false, remaining: 0 } : { allowed: true, remaining: 1 };
-    },
+    checkLimit: limiter.checkLimit,
+    releaseLimit: limiter.releaseLimit,
     requestConfirmation:
       requestConfirmation ??
       (async (input) => {
@@ -20,7 +19,7 @@ function makeTool({ deny = null, unavailable = false, requestConfirmation } = {}
     metrics: { record: (name) => metrics.push(name) },
     requestId: "req-1",
   });
-  return { tool, limitCalls, confirmations, metrics };
+  return { tool, limiter, limitCalls: limiter.calls, confirmations, metrics };
 }
 
 const call = (tool, args, sourceIp = "203.0.113.7") => tool.handler({ arguments: args, context: { sourceIp } });
@@ -87,21 +86,57 @@ describe("subscribe_newsletter — limits", () => {
   });
 
   for (const [name, pattern] of [
-    ["perIp", /Too many/],
-    ["perAddress", /already sent to this address/],
-    ["daily", /Too many/],
+    ["perIp", /Too many subscription requests from this client/],
+    ["perAddress", /already sent to this address today \(UTC\)/],
+    ["daily", /site-wide daily limit/],
   ]) {
-    it(`a ${name} refusal sends nothing and says why`, async () => {
+    it(`a ${name} refusal sends nothing, says why and when the window resets`, async () => {
       const { tool, confirmations, metrics } = makeTool({ deny: SUBSCRIBE_NEWSLETTER_LIMITS[name].prefix });
+      const windowSeconds = SUBSCRIBE_NEWSLETTER_LIMITS[name].windowSeconds;
+      const before = secondsUntilWindowEnds(windowSeconds);
       const res = await call(tool, { email: "person@example.com" });
+      const after = secondsUntilWindowEnds(windowSeconds);
       assert.equal(res.isError, true);
       assert.match(res.content[0].text, pattern);
       assert.equal(res.structuredContent.status, "rate_limited");
       assert.equal(res.structuredContent.limit, name);
+      // The time left in the fixed window, not the window's whole length.
+      const { retryAfterSeconds } = res.structuredContent;
+      assert.ok(retryAfterSeconds === before || retryAfterSeconds === after, `${retryAfterSeconds} is not ${before}`);
       assert.equal(confirmations.length, 0);
-      assert.deepEqual(metrics, ["McpRejection_SubscribeNewsletter"]);
+      assert.deepEqual(metrics, ["McpRejection_SubscribeNewsletter", `McpRejection_SubscribeNewsletter_${name}`]);
     });
   }
+
+  it("counts the spellings of one inbox as one address, whatever IP each call comes from", async () => {
+    const { tool, confirmations } = makeTool();
+    const results = [];
+    for (let i = 0; i < 10; i += 1) {
+      results.push(await call(tool, { email: `victim+${i}@gmail.com` }, `198.51.100.${i}`));
+    }
+    results.push(await call(tool, { email: "V.I.C.T.I.M@googlemail.com" }, "198.51.100.99"));
+    assert.equal(confirmations.length, 1, "one inbox received more than one confirmation in a day");
+    // Mail still goes to the address the person gave, never to the key.
+    assert.deepEqual(confirmations[0], { email: "victim+0@gmail.com", list: "newsletter" });
+    for (const res of results.slice(1)) assert.equal(res.structuredContent.limit, "perAddress");
+  });
+
+  it("refuses a display name or a second recipient before touching any limit", async () => {
+    for (const email of ['"x"<victim@example.com>', "Name <victim@example.com>", "a@example.com,b@example.com"]) {
+      const { tool, limitCalls, confirmations } = makeTool();
+      const res = await call(tool, { email });
+      assert.equal(res.isError, true, email);
+      assert.equal(limitCalls.length, 0, email);
+      assert.equal(confirmations.length, 0, email);
+    }
+  });
+
+  it("gives back the address's request when the daily cap refuses the call", async () => {
+    const { tool, limiter } = makeTool({ deny: SUBSCRIBE_NEWSLETTER_LIMITS.daily.prefix });
+    await call(tool, { email: "person@example.com" });
+    assert.equal(limiter.count(SUBSCRIBE_NEWSLETTER_LIMITS.perAddress, "person@example.com"), 0);
+    assert.equal(limiter.count(SUBSCRIBE_NEWSLETTER_LIMITS.perIp, "203.0.113.7"), 1);
+  });
 
   it("fails closed when the limiter is unavailable", async () => {
     const { tool, confirmations } = makeTool({ unavailable: true });
@@ -122,6 +157,27 @@ describe("subscribe_newsletter — failures", () => {
     const res = await call(tool, { email: "person@example.com" });
     assert.equal(res.isError, true);
     assert.match(res.content[0].text, /could not be sent/);
+    assert.match(res.content[0].text, /not counted against the address/);
+    assert.equal(res.structuredContent.status, "delivery_failed");
     assert.deepEqual(metrics, ["McpFailure_SubscribeNewsletter"]);
+  });
+
+  it("does not spend the address on an email that was not sent, so the retry goes through", async () => {
+    let failures = 1;
+    const sent = [];
+    const { tool, limiter } = makeTool({
+      requestConfirmation: async (input) => {
+        if (failures-- > 0) throw new Error("confirmation_delivery_failed");
+        sent.push(input);
+      },
+    });
+    const first = await call(tool, { email: "retry@example.com" });
+    assert.equal(first.isError, true);
+    assert.equal(limiter.count(SUBSCRIBE_NEWSLETTER_LIMITS.perAddress, "retry@example.com"), 0);
+    assert.equal(limiter.count(SUBSCRIBE_NEWSLETTER_LIMITS.daily, "global"), 0);
+    const retry = await call(tool, { email: "retry@example.com" });
+    assert.equal(retry.isError, undefined, retry.content[0].text);
+    assert.equal(retry.structuredContent.status, "confirmation_sent");
+    assert.deepEqual(sent, [{ email: "retry@example.com", list: "newsletter" }]);
   });
 });

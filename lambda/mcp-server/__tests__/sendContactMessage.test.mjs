@@ -5,17 +5,15 @@ import {
   contactDetails,
   SEND_CONTACT_MESSAGE_LIMITS,
 } from "../tools/sendContactMessage.mjs";
+import { createMemoryLimiter } from "./memoryLimiter.mjs";
 
 function makeTool({ deny = null, unavailable = false, requestConfirmation } = {}) {
-  const limitCalls = [];
+  const limiter = createMemoryLimiter({ deny, unavailable });
   const confirmations = [];
   const metrics = [];
   const tool = buildSendContactMessageMcpTool({
-    checkLimit: async (request) => {
-      limitCalls.push(request);
-      if (unavailable) return { allowed: false, remaining: -1 };
-      return request.prefix === deny ? { allowed: false, remaining: 0 } : { allowed: true, remaining: 1 };
-    },
+    checkLimit: limiter.checkLimit,
+    releaseLimit: limiter.releaseLimit,
     requestConfirmation:
       requestConfirmation ??
       (async (input) => {
@@ -24,7 +22,7 @@ function makeTool({ deny = null, unavailable = false, requestConfirmation } = {}
     metrics: { record: (name) => metrics.push(name) },
     requestId: "req-1",
   });
-  return { tool, limitCalls, confirmations, metrics };
+  return { tool, limiter, limitCalls: limiter.calls, confirmations, metrics };
 }
 
 const call = (tool, args, sourceIp = "203.0.113.7") => tool.handler({ arguments: args, context: { sourceIp } });
@@ -146,9 +144,22 @@ describe("send_contact_message — limits", () => {
       assert.equal(res.isError, true);
       assert.equal(res.structuredContent.limit, name);
       assert.equal(confirmations.length, 0);
-      assert.deepEqual(metrics, ["McpRejection_SendContactMessage"]);
+      assert.ok(res.structuredContent.retryAfterSeconds <= SEND_CONTACT_MESSAGE_LIMITS[name].windowSeconds);
+      assert.deepEqual(metrics, ["McpRejection_SendContactMessage", `McpRejection_SendContactMessage_${name}`]);
     });
   }
+
+  it("counts the spellings of one sender inbox as one address, whatever IP each call comes from", async () => {
+    const { tool, confirmations } = makeTool();
+    for (let i = 0; i < 10; i += 1) {
+      await call(tool, { ...valid, email: `v.i.c.t.i.m+${i}@gmail.com` }, `198.51.100.${i}`);
+    }
+    assert.equal(confirmations.length, SEND_CONTACT_MESSAGE_LIMITS.perAddress.maxRequests);
+    assert.deepEqual(
+      confirmations.map(({ contact }) => contact.email),
+      ["v.i.c.t.i.m+0@gmail.com", "v.i.c.t.i.m+1@gmail.com"],
+    );
+  });
 
   it("fails closed when the limiter is unavailable", async () => {
     const { tool, confirmations } = makeTool({ unavailable: true });
@@ -167,5 +178,24 @@ describe("send_contact_message — limits", () => {
     const res = await call(tool, valid);
     assert.equal(res.isError, true);
     assert.match(res.content[0].text, /could not be sent/);
+    assert.equal(res.structuredContent.status, "delivery_failed");
+  });
+
+  it("does not spend the sender's allowance on messages whose email was not sent", async () => {
+    let failures = 2;
+    const sent = [];
+    const { tool, limiter } = makeTool({
+      requestConfirmation: async (input) => {
+        if (failures-- > 0) throw new Error("resend_email_500");
+        sent.push(input);
+      },
+    });
+    for (const sourceIp of ["198.51.100.1", "198.51.100.2"]) {
+      assert.equal((await call(tool, { ...valid, email: "ada2@example.com" }, sourceIp)).isError, true);
+    }
+    assert.equal(limiter.count(SEND_CONTACT_MESSAGE_LIMITS.perAddress, "ada2@example.com"), 0);
+    const retry = await call(tool, { ...valid, email: "ada2@example.com" }, "198.51.100.3");
+    assert.equal(retry.isError, undefined, retry.content[0].text);
+    assert.equal(sent.length, 1);
   });
 });

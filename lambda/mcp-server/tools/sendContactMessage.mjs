@@ -1,10 +1,11 @@
 import { createLogger } from "lambda-shared/logger";
-import { EMAIL_MAX_LENGTH } from "lambda-shared/emailAddress";
+import { EMAIL_MAX_LENGTH, mailboxKey } from "lambda-shared/emailAddress";
 import { CONTACT_LIMITS, validateContactBody } from "lambda-shared/contactMessage";
 // The contact form's intents, the same list get_contact_options and
 // draft_contact_message offer; __tests__/contact-options-drift.test.mjs holds
 // this tool's choices to src/data/contactIntents.ts.
 import { CONTACT_INTENTS } from "./contact.mjs";
+import { spendActionLimits } from "./actionLimits.mjs";
 
 /**
  * MCP `send_contact_message`: send Christian a message, as the /contact form
@@ -16,7 +17,7 @@ import { CONTACT_INTENTS } from "./contact.mjs";
  * subject. So an agent cannot send under someone else's address, and since the
  * confirmation email holds no text from the request, the tool cannot carry
  * content to a stranger's inbox either. It applies the form's validation, and
- * limits per client IP, per sender address and per day.
+ * limits per client IP, per sender inbox and per day (actionLimits.mjs).
  */
 
 /** Mirror `AUDIENCE_SIZES` and `EVENT_FORMATS` in src/data/contact.ts (drift-tested). */
@@ -109,6 +110,17 @@ export function contactDetails(args) {
   return { details: lines.filter(Boolean).join("\n"), intent: intent.value, topic: intent.label };
 }
 
+/** What a refusal by each limit tells the agent. */
+const REFUSALS = Object.freeze({
+  perIp: "Too many messages from this client. Try again after retryAfterSeconds.",
+  perAddress:
+    "This sender already has the day's messages (UTC) waiting for confirmation. Ask them to check their " +
+    "inbox (and spam folder); more can be sent after 00:00 UTC.",
+  daily:
+    "The site-wide daily limit on messages through agents is used up. Try again after 00:00 UTC, or use " +
+    "the email address on https://thechrisgrey.com/contact.",
+});
+
 /** @param {string} message @param {Record<string, unknown>} [structuredContent] */
 const failure = (message, structuredContent) => ({
   isError: true,
@@ -118,7 +130,8 @@ const failure = (message, structuredContent) => ({
 
 /**
  * @param {{
- *   checkLimit: import("./subscribeNewsletter.mjs").CheckLimit,
+ *   checkLimit: import("./actionLimits.mjs").CheckLimit,
+ *   releaseLimit: import("./actionLimits.mjs").ReleaseLimit,
  *   requestConfirmation: (input: { contact: import("lambda-shared/contactMessage").ContactMessage, topic: string }) => Promise<void>,
  *   limits?: typeof SEND_CONTACT_MESSAGE_LIMITS,
  *   metrics?: { record: (name: string, value?: number, unit?: string) => void },
@@ -127,6 +140,7 @@ const failure = (message, structuredContent) => ({
  */
 export function buildSendContactMessageMcpTool({
   checkLimit,
+  releaseLimit,
   requestConfirmation,
   limits = SEND_CONTACT_MESSAGE_LIMITS,
   metrics,
@@ -143,8 +157,10 @@ export function buildSendContactMessageMcpTool({
       "an AI agent), who replies to that address. Use the person's own name and address, and their own words. " +
       "Set intent to what the message is about; for a speaking request add organization, eventDate, " +
       "audienceSize and eventFormat when known. Limits: name 2-100 characters, message 10-5000, subject 200; " +
-      "3 messages per hour per client, 2 per sender address per day. The link expires in 24 hours. " +
-      "No authentication required.",
+      "3 messages per hour per client, 2 per sender inbox per UTC day (addresses that differ only by a +tag, " +
+      "or for Gmail by dots, are one inbox), and a site-wide daily cap. A refusal names the limit " +
+      "(structuredContent.limit: perIp, perAddress or daily) and the seconds until it resets " +
+      "(retryAfterSeconds). The link expires in 24 hours. No authentication required.",
     // It emails the sender, an inbox outside this server, and each call stores
     // a new pending message.
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -170,34 +186,37 @@ export function buildSendContactMessageMcpTool({
         );
       }
 
-      for (const [name, key] of /** @type {const} */ ([
-        ["perIp", context?.sourceIp || "unknown"],
-        ["perAddress", contact.email],
-        ["daily", "global"],
-      ])) {
-        const result = await checkLimit({ key, ...limits[name] });
-        if (result.allowed) continue;
+      const spend = await spendActionLimits({
+        checkLimit,
+        releaseLimit,
+        limits,
+        sourceIp: context?.sourceIp,
+        mailbox: mailboxKey(contact.email),
+      });
+      if (spend.refusal) {
+        const { limit, unavailable, retryAfterSeconds } = spend.refusal;
         metrics?.record("McpRejection_SendContactMessage");
-        if (result.remaining === -1) return failure("Sending is unavailable right now. Try again later.");
-        log.info("mcp_contact_limited", { limit: name });
-        return failure(
-          name === "perAddress"
-            ? "This sender already has messages waiting for confirmation. Ask them to check their inbox (and spam folder)."
-            : "Too many messages right now. Try again later, or use the email address on thechrisgrey.com/contact.",
-          { status: "rate_limited", limit: name, retryAfterSeconds: limits[name].windowSeconds },
-        );
+        if (unavailable) return failure("Sending is unavailable right now. Try again later.");
+        metrics?.record(`McpRejection_SendContactMessage_${limit}`);
+        log.info("mcp_contact_limited", { limit });
+        return failure(REFUSALS[limit], { status: "rate_limited", limit, retryAfterSeconds });
       }
 
       try {
         await requestConfirmation({ contact, topic: extra.topic });
       } catch (error) {
+        await spend.giveBack();
         metrics?.record("McpFailure_SendContactMessage");
         log.error("mcp_tool_error", {
           tool: "send_contact_message",
           error: error instanceof Error ? error.name : String(error),
           message: error instanceof Error ? error.message : "",
         });
-        return failure("The confirmation email could not be sent. Try again later.");
+        return failure(
+          "The confirmation email could not be sent, so this request was not counted against the sender. " +
+            "Try again in a few minutes.",
+          { status: "delivery_failed" },
+        );
       }
 
       metrics?.record("McpCall_SendContactMessage");

@@ -12,7 +12,7 @@ const FULL_ENV = {
   CONTACT_CONFIRM_URL: "https://contact.lambda-url.us-east-1.on.aws/confirm",
 };
 
-function harness(env = FULL_ENV) {
+function harness(env = FULL_ENV, { emailFails = false } = {}) {
   const commands = [];
   const emails = [];
   const docClient = {
@@ -30,7 +30,7 @@ function harness(env = FULL_ENV) {
   };
   const fetchImpl = async (url, init) => {
     emails.push({ url, headers: init.headers, body: JSON.parse(init.body) });
-    return { ok: true };
+    return { ok: !emailFails };
   };
   const tools = buildActionMcpTools({ docClient, requestId: "req-1", env, secretsClient, fetchImpl });
   return { tools, commands, emails, byName: (name) => tools.find((tool) => tool.name === name) };
@@ -121,6 +121,35 @@ describe("action tools — wiring", () => {
       /https:\/\/contact\.lambda-url\.us-east-1\.on\.aws\/confirm\?token=[A-Za-z0-9_-]{43}/,
     );
     assert.equal(emails[0].body.text.includes("keynote"), false, "the email carries no text from the request");
+  });
+
+  it("a confirmation email that is not sent gives back the address's and the day's requests in DynamoDB", async () => {
+    const { byName, commands } = harness(FULL_ENV, { emailFails: true });
+    const res = await byName("subscribe_newsletter").handler({
+      arguments: { email: "Person+news@Example.com" },
+      context: { sourceIp: "203.0.113.9" },
+    });
+    assert.equal(res.structuredContent.status, "delivery_failed");
+    const updates = commands.filter((c) => c.type === "UpdateCommand");
+    const checks = updates.filter((c) => c.input.ExpressionAttributeValues[":inc"] === 1);
+    const releases = updates.filter((c) => c.input.ExpressionAttributeValues[":dec"] === -1);
+    assert.deepEqual(
+      releases.map((c) => c.input.Key.pk),
+      checks.slice(1).map((c) => c.input.Key.pk),
+      "every request but the per-IP one is given back, in the rows that counted it",
+    );
+    assert.ok(releases.every((c) => c.input.TableName === "ratelimit"));
+  });
+
+  it("counts an address's spellings in one row, and emails the address as given", async () => {
+    const pks = [];
+    for (const email of ["person+a@example.com", "Person+b@Example.com"]) {
+      const { byName, commands, emails } = harness();
+      await byName("subscribe_newsletter").handler({ arguments: { email }, context: { sourceIp: "203.0.113.9" } });
+      pks.push(commands.find((c) => c.input.Key?.pk?.startsWith("mcp-newsletter-addr-")).input.Key.pk);
+      assert.deepEqual(emails[0].body.to, [email.toLowerCase()]);
+    }
+    assert.equal(pks[0], pks[1]);
   });
 
   it("asking for a list without a segment fails without sending", async () => {
