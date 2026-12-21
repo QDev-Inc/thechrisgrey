@@ -24,6 +24,9 @@
  *     FAQPage JSON-LD, which scripts/validate-prerender-seo.mjs holds to the
  *     FAQ the page shows. A page that was not prerendered (a degraded crawl)
  *     is listed without them.
+ *   - the podcast transcripts are src/data/generatedPodcastTranscripts.json,
+ *     the list the /podcast episode rows link from; each file must already be
+ *     in dist/ (scripts/generate-podcast-transcripts.js --dist writes them).
  *
  * Runs after generate-sitemap in the build. Like the sitemap and the feed it is
  * fail-fast: an unreachable Sanity, or a route with no page title, exits 1.
@@ -38,6 +41,7 @@ import { BLOG_POSTS_FILTER, STATIC_ROUTES } from './generate-sitemap.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
 const DIST = join(REPO_ROOT, 'dist');
+const TRANSCRIPTS_MANIFEST = join(REPO_ROOT, 'src/data/generatedPodcastTranscripts.json');
 
 export const SITE_NAME = 'Christian Perez';
 
@@ -97,6 +101,40 @@ export function describePosts(posts) {
 
 const listItem = (title, url, notes) => `- [${linkLabel(title)}](${url})${notes ? `: ${notes}` : ''}`;
 
+/**
+ * The published podcast transcripts, as Markdown-ready records.
+ *
+ * @param {{ episodeNumber: number, seasonNumber: number | null, title: string, path: string }[]} entries
+ *   src/data/generatedPodcastTranscripts.json
+ */
+export function describeTranscripts(entries) {
+  return (entries ?? []).map((entry) => ({
+    url: `${SITE_URL}${entry.path}`,
+    title:
+      (entry.seasonNumber && entry.seasonNumber > 1
+        ? `Season ${entry.seasonNumber}, Episode ${entry.episodeNumber}`
+        : `Episode ${entry.episodeNumber}`) + `: ${oneLine(entry.title)}`,
+  }));
+}
+
+const TRANSCRIPTS_INTRO =
+  'Plain-text transcripts of The Vector Podcast episodes, each passage timestamped, with ' +
+  'the YouTube URL and the episode page. They are generated automatically from the recordings and not proofread, ' +
+  'so names can be misspelled; check a quotation against the recording.';
+
+/** The transcript list both guides carry. */
+function transcriptSection(transcripts) {
+  if (transcripts.length === 0) return [];
+  return [
+    '## Podcast transcripts',
+    '',
+    TRANSCRIPTS_INTRO,
+    '',
+    ...transcripts.map((transcript) => listItem(transcript.title, transcript.url, null)),
+    '',
+  ];
+}
+
 /** The opening every guide shares: name, the home summary as its blockquote. */
 function heading(pages) {
   const home = pages.find((page) => page.path === '/');
@@ -107,9 +145,13 @@ function heading(pages) {
 /**
  * dist/llms.txt.
  *
- * @param {{ pages: ReturnType<typeof describePages>, posts: ReturnType<typeof describePosts> }} content
+ * @param {{
+ *   pages: ReturnType<typeof describePages>,
+ *   posts: ReturnType<typeof describePosts>,
+ *   transcripts?: ReturnType<typeof describeTranscripts>,
+ * }} content
  */
-export function buildLlmsTxt({ pages, posts }) {
+export function buildLlmsTxt({ pages, posts, transcripts = [] }) {
   const lines = [
     ...heading(pages),
     `This is the personal site of ${SITE_NAME} (@thechrisgrey). Each page below is listed with the summary it opens with. ` +
@@ -123,6 +165,7 @@ export function buildLlmsTxt({ pages, posts }) {
   if (posts.length > 0) {
     lines.push('## Essays', '', ...posts.map((post) => listItem(post.title, post.url, post.excerpt)), '');
   }
+  lines.push(...transcriptSection(transcripts));
   lines.push(
     '## Optional',
     '',
@@ -142,9 +185,10 @@ export function buildLlmsTxt({ pages, posts }) {
  *   pages: ReturnType<typeof describePages>,
  *   posts: ReturnType<typeof describePosts>,
  *   faqs: Map<string, { question: string, answer: string }[]>,
+ *   transcripts?: ReturnType<typeof describeTranscripts>,
  * }} content
  */
-export function buildLlmsFullTxt({ pages, posts, faqs }) {
+export function buildLlmsFullTxt({ pages, posts, faqs, transcripts = [] }) {
   const lines = [...heading(pages)];
   for (const page of pages) {
     lines.push(`## ${page.title}`, '', `URL: ${page.url}`, '');
@@ -162,6 +206,7 @@ export function buildLlmsFullTxt({ pages, posts, faqs }) {
       if (post.excerpt) lines.push(post.excerpt, '');
     }
   }
+  lines.push(...transcriptSection(transcripts));
   return lines.join('\n');
 }
 
@@ -195,6 +240,18 @@ function prerenderedFile(path) {
   return path === '/' ? join(DIST, 'index.html') : join(DIST, `${path.replace(/^\//, '')}.html`);
 }
 
+/** The transcripts the build published; a listed file missing from dist/ is fatal, as a dead link would be. */
+function loadTranscripts() {
+  if (!existsSync(TRANSCRIPTS_MANIFEST)) return [];
+  const entries = JSON.parse(readFileSync(TRANSCRIPTS_MANIFEST, 'utf-8'));
+  for (const { path } of entries) {
+    if (!existsSync(join(DIST, ...path.split('/').filter(Boolean)))) {
+      throw new Error(`${path} is listed but not in dist/: run node scripts/generate-podcast-transcripts.js --dist`);
+    }
+  }
+  return describeTranscripts(entries);
+}
+
 /** Page titles (ROUTES and HOME_CONTEXT, keyed by path) and the AEO summaries. */
 async function loadPageData() {
   // Vite is imported here, not at the top, so the test suite can import the
@@ -217,18 +274,19 @@ async function generate() {
 
   const pages = describePages(STATIC_ROUTES, titles, summaries);
   const posts = describePosts(rawPosts);
+  const transcripts = loadTranscripts();
   const faqs = new Map();
   for (const page of pages) {
     const file = prerenderedFile(page.path);
     if (existsSync(file)) faqs.set(page.path, faqFromHtml(readFileSync(file, 'utf-8')));
   }
 
-  writeFileSync(join(DIST, 'llms.txt'), buildLlmsTxt({ pages, posts }), 'utf-8');
-  writeFileSync(join(DIST, 'llms-full.txt'), buildLlmsFullTxt({ pages, posts, faqs }), 'utf-8');
+  writeFileSync(join(DIST, 'llms.txt'), buildLlmsTxt({ pages, posts, transcripts }), 'utf-8');
+  writeFileSync(join(DIST, 'llms-full.txt'), buildLlmsFullTxt({ pages, posts, faqs, transcripts }), 'utf-8');
   const faqCount = [...faqs.values()].reduce((n, entries) => n + entries.length, 0);
   console.log(
     `[llms] dist/llms.txt and dist/llms-full.txt: ${pages.length} pages, ${posts.length} essays, ` +
-      `${faqCount} FAQ answers from ${faqs.size} prerendered pages`,
+      `${faqCount} FAQ answers from ${faqs.size} prerendered pages, ${transcripts.length} podcast transcripts`,
   );
 }
 

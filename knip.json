@@ -13,6 +13,7 @@
         "scripts/generate-blog-previews.js",
         "scripts/generate-podcast-guests.js",
         "scripts/generate-home-latest.js",
+        "scripts/generate-podcast-transcripts.js",
         "scripts/prerender.js",
         "scripts/validate-prerender-seo.mjs",
         "scripts/deploy-lambda.sh",

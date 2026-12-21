@@ -17,6 +17,13 @@ afterAll(() => {
   process.env.TZ = ORIGINAL_TZ;
 });
 
+// The build-time transcript list, pinned so the tests do not follow the real episodes.
+const TRANSCRIBED_ID = 'yt-transcribed';
+vi.mock('../data/podcastTranscripts', () => ({
+  transcriptPathFor: ({ id }: { id: string }) =>
+    id === 'yt-transcribed' ? '/podcast/transcripts/episode-1.txt' : undefined,
+}));
+
 const baseEpisode: PodcastEpisode = {
   id: 'ep-1',
   title: 'Test Episode',
@@ -229,6 +236,35 @@ describe('EpisodeCard', () => {
     it('starts open when it is landed on from the first render', () => {
       render(<EpisodeCard episode={baseEpisode} variant="compact" landed />);
       expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    describe('transcript link', () => {
+      const transcribed: PodcastEpisode = { ...baseEpisode, id: TRANSCRIBED_ID };
+
+      it('links the transcript from the closed row, named by the episode, above the row button', async () => {
+        const { container } = render(<EpisodeCard episode={transcribed} variant="compact" />);
+        expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+
+        const link = screen.getByRole('link', { name: 'Transcript of Test Episode' });
+        expect(link).toHaveAttribute('href', '/podcast/transcripts/episode-1.txt');
+        // Its visible word (from sm) starts its name (WCAG 2.5.3); a phone shows the icon alone.
+        expect(link).toHaveTextContent(/^Transcript$/);
+        // A text file, not a route: no new tab, no router.
+        expect(link).not.toHaveAttribute('target');
+        expect(link).toHaveClass('relative', 'z-10', 'min-h-11', 'min-w-11');
+        // Its ring stays visible on the accent flood its own focus raises.
+        expect(link).toHaveStyle({ outlineColor: 'var(--color-on-accent)' });
+        // The button stays last, the layer over the row, and the heading stays out of the link.
+        const button = screen.getByRole('button', { name: 'Test Episode' });
+        expect(button.parentElement!.lastElementChild).toBe(button);
+        expect(link.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+        expect(await axeViolations(container)).toEqual([]);
+      });
+
+      it('shows no transcript link for an episode without one', () => {
+        render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        expect(screen.queryByRole('link', { name: /^Transcript/ })).not.toBeInTheDocument();
+      });
     });
 
     describe('scroll reveal', () => {
