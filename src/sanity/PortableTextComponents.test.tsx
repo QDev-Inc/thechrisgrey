@@ -325,7 +325,8 @@ describe('portableTextComponentsFor', () => {
       ['h3', 'More'],
     ]);
     expect(screen.getByRole('heading', { name: 'Section' })).toHaveAttribute('id', 'section');
-    expect(screen.getByRole('heading', { name: 'Detail' })).not.toHaveAttribute('id');
+    // An h4 closed up to h3 is linkable like every other h3; a real h4 is not.
+    expect(screen.getByRole('heading', { name: 'Detail' })).toHaveAttribute('id', 'detail');
     expect(await axeViolations(container, { rules: { 'heading-order': { enabled: true } } })).toEqual([]);
   });
 
@@ -337,5 +338,6 @@ describe('portableTextComponentsFor', () => {
       ['h3', 'Sub'],
       ['h4', 'Minor'],
     ]);
+    expect(screen.getByRole('heading', { name: 'Minor' })).not.toHaveAttribute('id');
   });
 });

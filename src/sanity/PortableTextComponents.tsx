@@ -63,9 +63,10 @@ export function bodyHeadingLevels(body: readonly SanityBlock[] | null | undefine
 }
 
 /**
- * Heading renderers that print each style at `levelFor(style)`. The look and the
- * fragment id follow the style the author chose, so normalising the outline
- * changes neither how an essay reads nor its anchor links.
+ * Heading renderers that print each style at `levelFor(style)`. The look follows
+ * the style the author chose, and every id an essay had stays as it was, so
+ * normalising the outline changes neither how an essay reads nor its anchor
+ * links; a heading closed up to h3 gains an id like any other h3.
  */
 function headingRenderers(levelFor: (style: HeadingStyle) => number): Record<HeadingStyle, PortableTextBlockComponent> {
   const tagFor = (style: HeadingStyle) => `h${levelFor(style)}` as HeadingTag;
@@ -83,8 +84,14 @@ function headingRenderers(levelFor: (style: HeadingStyle) => number): Record<Hea
   };
   const minorHeading: (style: HeadingStyle) => PortableTextBlockComponent = (style) => {
     const Tag = tagFor(style);
+    // Every h2 and h3 carries an id (VAL-AEO-005), including an h4 closed up to h3.
+    const linkable = levelFor(style) <= 3;
     return ({ children }) => (
-      <Tag className="text-ink mt-8 mb-2" style={typography.cardTitleSmall}>
+      <Tag
+        id={linkable ? slugify(textFromChildren(children)) : undefined}
+        className="text-ink mt-8 mb-2"
+        style={typography.cardTitleSmall}
+      >
         {children}
       </Tag>
     );
