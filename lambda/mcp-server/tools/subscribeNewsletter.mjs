@@ -71,13 +71,17 @@ export function buildSubscribeNewsletterMcpTool({
   const log = createLogger(requestId, { service: "mcp-server" });
   return {
     name: "subscribe_newsletter",
+    title: "Subscribe to the newsletter",
     description:
       "Start a subscription to Christian Perez's newsletter (list 'newsletter') or the Blueprint waitlist " +
       "(list 'blueprint') for an email address. This is double opt-in: the address is sent a confirmation " +
       "email that says the request came through an AI agent, and nothing is subscribed until the owner of " +
       "that inbox opens the link and confirms within 24 hours. Call it only when the person asks to " +
       "subscribe, with their own address. Limits: 3 requests per hour per client, and one request per " +
-      "address per 24 hours.",
+      "address per 24 hours. No authentication required.",
+    // It sends an email to an inbox outside this server, and a repeat within
+    // the address's 24 hours is refused rather than repeated.
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: INPUT_SCHEMA,
     handler: async (/** @type {{ arguments: any, context?: any }} */ { arguments: args, context }) => {
       const email = normalizeEmailAddress(args?.email);

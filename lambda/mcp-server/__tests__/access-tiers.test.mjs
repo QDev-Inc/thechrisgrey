@@ -226,3 +226,76 @@ test("initialize states the access terms", async () => {
   assert.match(instructions, /10 ask_alti calls per hour \(60 with a session token/);
   assert.equal(serverInfo.version, "1.1.0");
 });
+
+// subscribe_newsletter and send_contact_message are listed only when their
+// configuration is present (actionTools.mjs reads it per request).
+const ACTION_ENV = {
+  RESEND_API_KEY_SECRET_ARN: "arn:aws:secretsmanager:us-east-1:111111111111:secret:thechrisgrey/resend-abc",
+  RESEND_FROM_EMAIL: "Christian <hello@thechrisgrey.com>",
+  NEWSLETTER_CONFIRMATION_TABLE: "confirmations",
+  RESEND_NEWSLETTER_SEGMENT_ID: "seg_news",
+  CONTACT_CONFIRM_URL: "https://contact.lambda-url.us-east-1.on.aws/confirm",
+};
+
+async function withActionTools(run) {
+  const saved = Object.fromEntries(Object.keys(ACTION_ENV).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, ACTION_ENV);
+  try {
+    await run();
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+test("configured action tools are listed as open, not read-only, and named in the instructions", async () => {
+  await withActionTools(async () => {
+    const list = await handler(makeEvent({ body: { jsonrpc: "2.0", id: 1, method: "tools/list" } }));
+    const tools = JSON.parse(list.body).result.tools;
+    for (const name of ["subscribe_newsletter", "send_contact_message"]) {
+      const tool = tools.find((candidate) => candidate.name === name);
+      assert.ok(tool, `${name} is listed`);
+      assert.ok(tool.title, `${name} has a title`);
+      assert.equal(tool.annotations?.readOnlyHint, false, `${name} is not read-only`);
+      assert.equal(tool.annotations?.openWorldHint, true, `${name} reaches an outside inbox`);
+      assert.match(tool.description, /No authentication required/);
+    }
+    const init = await handler(makeEvent({ body: { jsonrpc: "2.0", id: 2, method: "initialize", params: {} } }));
+    const { instructions } = JSON.parse(init.body).result;
+    assert.match(instructions, /subscribe_newsletter starts/);
+    assert.match(instructions, /send_contact_message sends/);
+    assert.match(instructions, /until that person confirms/);
+  });
+  assert.deepEqual(dynamoKeys, []);
+});
+
+test("without their configuration the instructions do not mention the action tools", async () => {
+  const init = await handler(makeEvent({ body: { jsonrpc: "2.0", id: 1, method: "initialize", params: {} } }));
+  const { instructions } = JSON.parse(init.body).result;
+  assert.doesNotMatch(instructions, /subscribe_newsletter|send_contact_message/);
+});
+
+test("an action tool draws on the read bucket before its own limits", async () => {
+  await withActionTools(async () => {
+    // The read bucket is full: the call is refused before the tool runs.
+    dynamoCounts = (pk) => (pk.startsWith("mcp-read-") ? 121 : 1);
+    const refused = await handler(makeEvent({ body: call("subscribe_newsletter", { email: "reader@example.com" }) }));
+    assert.equal(refused.statusCode, 429);
+    assert.ok(refused.headers["Retry-After"]);
+    assert.match(JSON.parse(refused.body).error.message, /120 read-tool calls per hour/);
+    assert.deepEqual(dynamoKeys, [`mcp-read-${ipKey}`]);
+
+    // The read bucket has room but the tool's own per-IP limit is spent: the
+    // tool refuses without storing or emailing anything.
+    dynamoKeys = [];
+    dynamoCounts = (pk) => (pk.startsWith("mcp-newsletter-ip-") ? 4 : 1);
+    const limited = await handler(makeEvent({ body: call("subscribe_newsletter", { email: "reader@example.com" }) }));
+    assert.equal(limited.statusCode, 200);
+    assert.equal(JSON.parse(limited.body).result.isError, true);
+    assert.equal(dynamoKeys[0], `mcp-read-${ipKey}`);
+    assert.ok(dynamoKeys[1].startsWith("mcp-newsletter-ip-"), `then the tool's own bucket, got ${dynamoKeys[1]}`);
+    assert.equal(dynamoKeys.length, 2);
+  });
+});

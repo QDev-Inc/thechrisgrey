@@ -22,6 +22,31 @@ export const SERVER_INSTRUCTIONS =
   "as a prefilled form link and a mailto link without sending anything. " +
   "ask_alti answers one question about Christian in Alti's voice, grounded in his published material.";
 
+/**
+ * What initialize adds for each action tool a deployment lists. They are
+ * listed only when configured (actionTools.mjs), so the instructions name
+ * only the ones a client can call.
+ */
+const ACTION_TOOL_INSTRUCTIONS = /** @type {Record<string, string>} */ ({
+  subscribe_newsletter:
+    "subscribe_newsletter starts a newsletter or Blueprint waitlist signup that the subscriber confirms from their own inbox.",
+  send_contact_message:
+    "send_contact_message sends Christian a message once its sender confirms it from their own inbox.",
+});
+
+/**
+ * The sentences for the action tools among `toolNames`, or "" when none is listed.
+ * @param {readonly string[]} toolNames
+ */
+export function describeActionTools(toolNames) {
+  const sentences = toolNames.flatMap((name) => ACTION_TOOL_INSTRUCTIONS[name] ?? []);
+  if (sentences.length === 0) return "";
+  return (
+    `${sentences.join(" ")} Nothing is done until that person confirms, and these tools count as read-tool ` +
+    "calls with their own lower limits on top."
+  );
+}
+
 const JSONRPC_ERRORS = {
   PARSE_ERROR: { code: -32700, message: "Parse error" },
   INVALID_REQUEST: { code: -32600, message: "Invalid request" },

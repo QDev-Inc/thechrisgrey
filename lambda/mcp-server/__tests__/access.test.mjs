@@ -31,6 +31,18 @@ test("only ask_alti has a cost budget; unknown tools count as reads", () => {
   assert.equal(accessFor("ask_alti", "token", limits).bucket.prefix, "mcp-");
 });
 
+test("the action tools share the read bucket and carry no cost budget", () => {
+  const limits = accessLimits({});
+  for (const name of ["subscribe_newsletter", "send_contact_message"]) {
+    for (const tier of /** @type {const} */ (["anonymous", "token"])) {
+      const access = accessFor(name, tier, limits);
+      assert.equal(access.kind, "action");
+      assert.equal(access.bucket.prefix, "mcp-read-");
+      assert.equal(access.budget, null);
+    }
+  }
+});
+
 test("Retry-After counts to the end of the epoch-aligned window", () => {
   assert.equal(secondsUntilWindowEnds(3600, 3600 * 1000 * 5), 3600);
   assert.equal(secondsUntilWindowEnds(3600, (3600 * 5 + 3599) * 1000), 1);

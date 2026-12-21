@@ -13,7 +13,7 @@ import { MetricsCollector } from "lambda-shared/metrics";
 import { setRequestContext, captureError, addBreadcrumb, flushSentry } from "lambda-shared/errorTracking";
 import { captureProductEvent, flushProductAnalytics } from "lambda-shared/productAnalytics";
 import { CloudWatchClient } from "@aws-sdk/client-cloudwatch";
-import { SERVER_INSTRUCTIONS, buildMcpServer } from "./server.mjs";
+import { SERVER_INSTRUCTIONS, buildMcpServer, describeActionTools } from "./server.mjs";
 import { buildSearchBlogMcpTool } from "./tools/searchBlog.mjs";
 import { buildGetBlogPostMcpTool } from "./tools/getBlogPost.mjs";
 import { buildAskAltiMcpTool } from "./tools/askAlti.mjs";
@@ -39,7 +39,17 @@ const SESSION_TOKEN_SCOPE = "mcp";
 const SERVER_INFO = { name: "alti-mcp", version: "1.1.0" };
 /** Where a person mints a session token (the higher ask_alti allowance). */
 const SESSION_TOKEN_PAGE = "https://thechrisgrey.com/claude";
-const INSTRUCTIONS = `${SERVER_INSTRUCTIONS} ${describeAccess(LIMITS, SESSION_TOKEN_PAGE)}`;
+const ACCESS_TERMS = describeAccess(LIMITS, SESSION_TOKEN_PAGE);
+
+/**
+ * What initialize tells a client: the server, the action tools this
+ * deployment lists, and the access terms.
+ * @param {readonly { name: string }[]} tools
+ */
+function instructionsFor(tools) {
+  const actions = describeActionTools(tools.map((tool) => tool.name));
+  return [SERVER_INSTRUCTIONS, actions, ACCESS_TERMS].filter(Boolean).join(" ");
+}
 
 // Long-lived clients (reused across invocations within a warm Lambda container).
 const ddbBase = new DynamoDBClient({ region: REGION });
@@ -226,7 +236,7 @@ async function enforceCallLimits(body, tier, sourceIp, requestOrigin, log, metri
           : "";
       return tooManyRequests(
         body.id,
-        `Rate limit exceeded: ${bucket.maxRequests} ${kind === "model" ? "ask_alti" : "read tool"} calls per hour ` +
+        `Rate limit exceeded: ${bucket.maxRequests} ${kind === "model" ? "ask_alti" : "read-tool"} calls per hour ` +
           `from one address. Retry after ${wait} seconds.${advice}`,
         wait,
         { limit: bucket.maxRequests, windowSeconds: bucket.windowSeconds, tier },
@@ -363,7 +373,7 @@ export const handler = async (event) => {
 
   try {
     const tools = buildTools(metrics, requestId);
-    const server = buildMcpServer({ tools, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
+    const server = buildMcpServer({ tools, serverInfo: SERVER_INFO, instructions: instructionsFor(tools) });
 
     const rpcResponse = await server.handle(body, { requestId, sourceIp });
 

@@ -135,6 +135,7 @@ export function buildSendContactMessageMcpTool({
   const log = createLogger(requestId, { service: "mcp-server" });
   return {
     name: "send_contact_message",
+    title: "Send Christian a message",
     description:
       "Send Christian Perez a message, as the contact form on thechrisgrey.com does, on behalf of the person " +
       "you are helping. Nothing is delivered when you call it: the sender's email address receives a link to " +
@@ -142,7 +143,11 @@ export function buildSendContactMessageMcpTool({
       "an AI agent), who replies to that address. Use the person's own name and address, and their own words. " +
       "Set intent to what the message is about; for a speaking request add organization, eventDate, " +
       "audienceSize and eventFormat when known. Limits: name 2-100 characters, message 10-5000, subject 200; " +
-      "3 messages per hour per client, 2 per sender address per day. The link expires in 24 hours.",
+      "3 messages per hour per client, 2 per sender address per day. The link expires in 24 hours. " +
+      "No authentication required.",
+    // It emails the sender, an inbox outside this server, and each call stores
+    // a new pending message.
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: INPUT_SCHEMA,
     handler: async (/** @type {{ arguments: any, context?: any }} */ { arguments: args, context }) => {
       const extra = contactDetails(args);
