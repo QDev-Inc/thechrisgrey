@@ -139,11 +139,12 @@ describe('Podcast Page Integration', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Featured veterans' })).not.toBeInTheDocument());
   });
 
-  it('keeps the FAQ on the page, folded closed', () => {
+  it('keeps the FAQ on the page, every answer shown', () => {
     const { container } = renderPodcast();
-    const items = container.querySelectorAll('[data-aio-faq] details');
-    expect(items.length).toBeGreaterThan(0);
-    items.forEach((d) => expect(d).not.toHaveAttribute('open'));
+    const answers = container.querySelectorAll('[data-aio-faq] [data-aio-answer]');
+    expect(answers.length).toBeGreaterThan(0);
+    expect(container.querySelector('[data-aio-faq] details')).toBeNull();
+    answers.forEach((answer) => expect(answer).toBeVisible());
   });
   describe('All episodes', () => {
     const list = () => screen.getByRole('heading', { level: 2, name: 'All episodes' }).closest('section')!;

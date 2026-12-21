@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import DirectAnswerSummary from './DirectAnswerSummary';
 import FAQSection from './FAQSection';
+import { axeViolations } from '../../test/axe';
 import { AEO_SUMMARIES, HOME_SUMMARY_LEAD } from '../../data/aeoSummaries';
 // @ts-expect-error -- the build-time gate is plain ESM JavaScript without types
 import { aeoViolations } from '../../../scripts/validate-prerender-seo.mjs';
@@ -101,6 +102,22 @@ describe('FAQSection', () => {
   it('section h2 has the id "frequently-asked-questions"', () => {
     const { container } = render(<FAQSection faqs={faqs} />);
     expect(container.querySelector('h2')?.id).toBe('frequently-asked-questions');
+  });
+
+  it('shows every answer with no disclosure to open, so no reader or agent has to click', () => {
+    const { container } = render(<FAQSection faqs={faqs} />);
+    expect(container.querySelector('details, summary, button, [aria-expanded], [hidden]')).toBeNull();
+    for (const faq of faqs) expect(screen.getByText(faq.answer)).toBeVisible();
+  });
+
+  it('server-renders every answer', () => {
+    const html = renderToStaticMarkup(<FAQSection faqs={faqs} />);
+    for (const faq of faqs) expect(html).toContain(faq.answer);
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<FAQSection faqs={faqs} />);
+    expect(await axeViolations(container)).toEqual([]);
   });
 });
 

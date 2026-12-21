@@ -94,14 +94,16 @@ describe('About Page Integration', () => {
   });
 
   describe('FAQ', () => {
-    it('folds each answer closed while keeping it in the DOM', () => {
+    it('shows every answer under its question, with nothing to open', () => {
       const { container } = renderAbout();
-      const items = container.querySelectorAll('[data-aio-faq] details');
+      const items = container.querySelectorAll('[data-aio-faq] li');
       expect(items.length).toBeGreaterThan(0);
-      items.forEach((d) => {
-        expect(d).not.toHaveAttribute('open');
-        expect(d.querySelector('summary h3')?.id).toMatch(/^faq-/);
-        expect(d.querySelector('[data-aio-answer]')?.textContent?.length).toBeGreaterThan(20);
+      expect(container.querySelector('[data-aio-faq] details')).toBeNull();
+      items.forEach((item) => {
+        expect(item.querySelector('h3')?.id).toMatch(/^faq-/);
+        const answer = item.querySelector('[data-aio-answer]');
+        expect(answer?.textContent?.length).toBeGreaterThan(20);
+        expect(answer).toBeVisible();
       });
     });
   });
