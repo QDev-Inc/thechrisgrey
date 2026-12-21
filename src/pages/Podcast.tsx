@@ -155,14 +155,14 @@ const Podcast = () => {
         breadcrumbs={breadcrumbs}
         structuredData={[
           buildPodcastSeriesSchema(),
-          // PodcastEpisode nodes for each episode (VAL-SD-005). Google's
-          // podcast carousel keys off these; partOfSeries references the
-          // canonical PodcastSeries node above.
+          // PodcastEpisode nodes for each episode (VAL-SD-005), each named
+          // by its row's anchor on this page with its YouTube recording
+          // attached; partOfSeries references the PodcastSeries node above.
           ...PODCAST_EPISODES.map((ep) =>
             buildPodcastEpisodeSchema({
               name: ep.title,
               description: ep.description,
-              url: ep.links.youtube || ep.links.spotify || 'https://thechrisgrey.com/podcast',
+              youtubeUrl: ep.links.youtube,
               datePublished: ep.publishedAt,
               duration: ep.duration,
               episodeNumber: ep.episodeNumber,

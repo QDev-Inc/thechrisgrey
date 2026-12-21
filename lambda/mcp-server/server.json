@@ -11,7 +11,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.thechrisgrey.com"
+      "url": "https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws"
     }
   ]
 }

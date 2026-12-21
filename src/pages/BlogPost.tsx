@@ -27,7 +27,7 @@ import Breadcrumbs from '../components/Breadcrumbs';
 import SanityResponsiveImage from '../components/SanityResponsiveImage';
 import BlogPostCard from '../components/BlogPostCard';
 import { getYouTubeId } from '../utils/youtube';
-import { buildVideoObjectSchema, buildArticleSchema } from '../utils/schemas';
+import { buildVideoObjectSchema, buildBlogPostingSchema } from '../utils/schemas';
 import { OG_FALLBACK_IMAGE } from '../utils/ogCards';
 import { createLogger } from '../utils/logger';
 import { isPrerender } from '../utils/prerender';
@@ -379,7 +379,7 @@ const BlogPost = () => {
         dateModified={post._updatedAt || post.publishedAt}
         breadcrumbs={breadcrumbs}
         structuredData={[
-          buildArticleSchema({
+          buildBlogPostingSchema({
             headline: post.title,
             description: post.excerpt,
             url: shareUrl,

@@ -18,7 +18,8 @@ import {
   buildVideoObjectSchema,
   buildItemListSchema,
   buildFoundationOrganizationSchema,
-  buildArticleSchema,
+  buildBlogPostingSchema,
+  CHRISTIAN_CONTACT_POINT,
   buildPodcastEpisodeSchema,
   buildCredentialSchema,
   buildBlogCollectionPageSchema,
@@ -187,12 +188,8 @@ describe('schemas', () => {
       expect(schema.publisher['@id']).toBe('https://thechrisgrey.com/#person');
     });
 
-    it('declares a SearchAction targeting the visible /blog search box (VAL-SD-009)', () => {
-      const schema = buildWebSiteSchema();
-      expect(schema.potentialAction['@type']).toBe('SearchAction');
-      expect(schema.potentialAction.target['@type']).toBe('EntryPoint');
-      expect(schema.potentialAction.target.urlTemplate).toBe('https://thechrisgrey.com/blog?q={search_term_string}');
-      expect(schema.potentialAction['query-input']).toBe('required name=search_term_string');
+    it('declares no SearchAction: the /blog search filters only in the browser (VAL-SD-009)', () => {
+      expect(buildWebSiteSchema()).not.toHaveProperty('potentialAction');
     });
   });
 
@@ -362,6 +359,16 @@ describe('schemas', () => {
       expect(schema.url).toBe('https://thechrisgrey.com/contact');
       expect(schema.mainEntity['@id']).toBe('https://thechrisgrey.com/#person');
     });
+
+    it("reaches Christian's contact point, the address and number /contact lists, through the Person", () => {
+      expect(buildPersonSchema().contactPoint).toBe(CHRISTIAN_CONTACT_POINT);
+      expect(CHRISTIAN_CONTACT_POINT).toMatchObject({
+        '@type': 'ContactPoint',
+        email: 'christian.perez@altivum.ai',
+        telephone: '+16152199425',
+        url: 'https://thechrisgrey.com/contact',
+      });
+    });
   });
 
   describe('buildVideoObjectSchema', () => {
@@ -425,9 +432,9 @@ describe('schemas', () => {
     });
   });
 
-  describe('buildArticleSchema (VAL-SD-003)', () => {
-    it('emits an Article node (not BlogPosting) with the Google-required fields', () => {
-      const schema = buildArticleSchema({
+  describe('buildBlogPostingSchema (VAL-SD-003)', () => {
+    it('emits a BlogPosting node with the Google-required fields', () => {
+      const schema = buildBlogPostingSchema({
         headline: 'Test Headline',
         description: 'desc',
         url: 'https://thechrisgrey.com/blog/test',
@@ -438,8 +445,8 @@ describe('schemas', () => {
         keywords: 'ai, cloud',
         wordCount: 100,
       });
-      expect(schema['@type']).toBe('Article');
-      expect(schema['@type']).not.toBe('BlogPosting');
+      expect(schema['@type']).toBe('BlogPosting');
+      expect(schema['@id']).toBe('https://thechrisgrey.com/blog/test/#article');
       expect(schema.headline).toBe('Test Headline');
       expect(schema.datePublished).toBe('2026-01-01');
       expect(schema.dateModified).toBe('2026-01-02');
@@ -451,7 +458,7 @@ describe('schemas', () => {
     });
 
     it('omits dateModified/articleSection/keywords/wordCount when not provided', () => {
-      const schema = buildArticleSchema({
+      const schema = buildBlogPostingSchema({
         headline: 'H',
         description: 'd',
         url: 'https://thechrisgrey.com/blog/x',
@@ -470,7 +477,6 @@ describe('schemas', () => {
       const schema = buildPodcastEpisodeSchema({
         name: 'Episode 1',
         description: 'desc',
-        url: 'https://thechrisgrey.com/podcast',
         datePublished: '2026-01-01',
         duration: '40:21',
         episodeNumber: 1,
@@ -485,11 +491,46 @@ describe('schemas', () => {
       expect(schema.partOfSeason?.seasonNumber).toBe(1);
     });
 
+    it("is identified by its row's anchor on /podcast, the episode's own on-site URL", () => {
+      const schema = buildPodcastEpisodeSchema({
+        name: 'Episode 9',
+        description: 'desc',
+        datePublished: '2026-02-20',
+        duration: '40:12',
+        episodeNumber: 9,
+        seasonNumber: 1,
+      });
+      expect(schema['@id']).toBe('https://thechrisgrey.com/podcast#episode-9');
+      expect(schema.url).toBe(schema['@id']);
+      expect(schema).not.toHaveProperty('sameAs');
+      expect(schema).not.toHaveProperty('associatedMedia');
+    });
+
+    it('attaches the YouTube recording as sameAs and an associated VideoObject', () => {
+      const schema = buildPodcastEpisodeSchema({
+        name: 'Episode 9',
+        description: 'desc',
+        datePublished: '2026-02-20',
+        duration: '40:12',
+        episodeNumber: 9,
+        youtubeUrl: 'https://www.youtube.com/watch?v=ndX9SkIY7Mc',
+      });
+      expect(schema['@id']).toBe('https://thechrisgrey.com/podcast#episode-9');
+      expect(schema.sameAs).toEqual(['https://www.youtube.com/watch?v=ndX9SkIY7Mc']);
+      expect(schema.associatedMedia).toMatchObject({
+        '@type': 'VideoObject',
+        name: 'Episode 9',
+        uploadDate: '2026-02-20',
+        duration: 'PT40M12S',
+        contentUrl: 'https://www.youtube.com/watch?v=ndX9SkIY7Mc',
+        embedUrl: 'https://www.youtube.com/embed/ndX9SkIY7Mc',
+      });
+    });
+
     it('converts HH:MM:SS durations to ISO 8601', () => {
       const schema = buildPodcastEpisodeSchema({
         name: 'e',
         description: 'd',
-        url: 'https://x',
         datePublished: '2026-01-01',
         duration: '1:02:03',
       });
@@ -538,7 +579,7 @@ describe('schemas', () => {
         ],
       });
       expect(schema.hasPart).toHaveLength(2);
-      expect(schema.hasPart?.[0]['@type']).toBe('Article');
+      expect(schema.hasPart?.[0]['@type']).toBe('BlogPosting');
       expect(schema.hasPart?.[0].headline).toBe('Post A');
       expect(schema.hasPart?.[0]['@id']).toBe('https://thechrisgrey.com/blog/a/#article');
     });
@@ -550,6 +591,47 @@ describe('schemas', () => {
         description: 'd',
       });
       expect((schema as Record<string, unknown>).hasPart).toBeUndefined();
+    });
+  });
+
+  describe('@id values', () => {
+    const ids = (node: unknown): string[] => {
+      if (Array.isArray(node)) return node.flatMap(ids);
+      if (!node || typeof node !== 'object') return [];
+      return Object.entries(node).flatMap(([key, value]) =>
+        key === '@id' && typeof value === 'string' ? [value] : ids(value),
+      );
+    };
+
+    it('are absolute https URLs, never a query string with a path glued onto it', () => {
+      const nodes = [
+        buildPersonSchema(),
+        buildOrganizationSchema(),
+        buildWebSiteSchema(),
+        buildContactPageSchema(),
+        buildPodcastSeriesSchema(),
+        buildBlogPostingSchema({
+          headline: 'h',
+          description: 'd',
+          url: 'https://thechrisgrey.com/blog/x',
+          datePublished: '2026-01-01',
+          image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
+        }),
+        buildPodcastEpisodeSchema({
+          name: 'Episode 9',
+          description: 'd',
+          datePublished: '2026-02-20',
+          duration: '40:12',
+          episodeNumber: 9,
+          youtubeUrl: 'https://www.youtube.com/watch?v=ndX9SkIY7Mc',
+        }),
+      ];
+      const all = ids(nodes);
+      expect(all.length).toBeGreaterThan(5);
+      for (const id of all) {
+        expect(new URL(id).protocol, id).toBe('https:');
+        expect(id, id).not.toMatch(/\?[^#]*\/#/);
+      }
     });
   });
 
@@ -573,7 +655,7 @@ describe('schemas', () => {
       NonprofitOrganization: ['@type', '@id', 'name', 'url'],
       Service: ['@type', 'name', 'provider'],
       ContactPage: ['@type', '@id', 'name', 'url'],
-      Article: ['@type', 'headline', 'datePublished', 'author', 'image', 'publisher', 'mainEntityOfPage'],
+      BlogPosting: ['@type', 'headline', 'datePublished', 'author', 'image', 'publisher', 'mainEntityOfPage'],
       PodcastEpisode: ['@type', 'name', 'datePublished', 'duration', 'partOfSeries'],
       EducationalOccupationalCredential: ['@type', 'name', 'credentialCategory', 'recognizedBy'],
       CollectionPage: ['@type', '@id', 'url', 'name'],
@@ -605,7 +687,7 @@ describe('schemas', () => {
       assertRequiredFields(buildBreadcrumbSchema([{ name: 'Home', url: 'https://thechrisgrey.com' }]));
       assertRequiredFields(buildItemListSchema({ name: 'l', items: [{ name: 'a', url: 'https://x' }] }));
       assertRequiredFields(
-        buildArticleSchema({
+        buildBlogPostingSchema({
           headline: 'h',
           description: 'd',
           url: 'https://thechrisgrey.com/blog/x',
@@ -617,7 +699,6 @@ describe('schemas', () => {
         buildPodcastEpisodeSchema({
           name: 'e',
           description: 'd',
-          url: 'https://x',
           datePublished: '2026-01-01',
           duration: '40:21',
         }),

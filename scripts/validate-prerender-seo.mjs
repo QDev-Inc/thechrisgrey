@@ -11,7 +11,9 @@
  *   - exactly one <link rel="canonical"> equal to the route's own URL
  *     (trailing-slash-insensitive),
  *   - any same-origin og:image (a share card, /og/<name>.jpg) and any
- *     same-origin `image` in the JSON-LD resolve to a file in dist/.
+ *     same-origin `image` in the JSON-LD resolve to a file in dist/,
+ *   - #root sits inside an <!--email_off--> fence, so Cloudflare's email
+ *     obfuscation leaves the addresses readable (scripts/lib/email-off-fence.js).
  *
  * AEO assertions (VAL-AEO-001 through VAL-AEO-006, VAL-CROSS-009):
  *   - every content route has a [data-aio-summary] element with non-empty text
@@ -40,6 +42,7 @@ import { readFileSync, existsSync, readdirSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { STATIC_ROUTES } from './generate-sitemap.js';
+import { emailOffFenceProblem } from './lib/email-off-fence.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, '../dist');
@@ -112,6 +115,24 @@ function graphFromHtml(html) {
   }
 }
 
+/** An absolute https URL with no path glued onto a query string (`?v=abc/#x`). */
+function isCleanAbsoluteUrl(id) {
+  try {
+    return new URL(id).protocol === 'https:' && !/\?[^#]*\/#/.test(id);
+  } catch {
+    return false;
+  }
+}
+
+/** Every @id string anywhere in a JSON-LD graph, nested nodes included. */
+function jsonLdIds(node) {
+  if (Array.isArray(node)) return node.flatMap(jsonLdIds);
+  if (!node || typeof node !== 'object') return [];
+  return Object.entries(node).flatMap(([key, value]) =>
+    key === '@id' && typeof value === 'string' ? [value] : jsonLdIds(value),
+  );
+}
+
 /**
  * Schema-specific violations for a single prerendered HTML string
  * (VAL-SD-003..VAL-SD-007, VAL-SD-009). Exported so the test suite can
@@ -134,25 +155,35 @@ export function schemaViolations(html, route) {
     }
   }
 
-  // VAL-SD-009: WebSite node must declare a SearchAction targeting the visible
-  // /blog search box (or omit it). The site renders a search input on /blog, so
-  // the SearchAction must be present on every route that emits the WebSite node.
+  // VAL-SD-009: the WebSite node declares no SearchAction. The /blog search
+  // filters only in the browser (the prerendered /blog ignores ?q=), so an
+  // advertised search URL would hand a fetch-only agent the whole listing.
   const website = graph.find((n) => n['@type'] === 'WebSite');
   if (website) {
-    const action = website.potentialAction;
-    const isSearchAction =
-      action &&
-      action['@type'] === 'SearchAction' &&
-      action.target &&
-      typeof action.target.urlTemplate === 'string' &&
-      action.target.urlTemplate.includes('/blog?q=');
-    if (!isSearchAction) {
-      violations.push('WebSite node missing valid SearchAction targeting /blog?q= (VAL-SD-009)');
+    const actions = [website.potentialAction].flat().filter(Boolean);
+    if (actions.some((action) => action['@type'] === 'SearchAction')) {
+      violations.push(
+        'WebSite node declares a SearchAction, but the site has no search that works without JavaScript (VAL-SD-009)',
+      );
+    }
+  }
+
+  // Every @id is an absolute https URL, never a query string with a path glued
+  // onto it (`watch?v=abc/#episode` once named every podcast episode).
+  for (const id of jsonLdIds(graph)) {
+    if (!isCleanAbsoluteUrl(id)) violations.push(`JSON-LD @id "${id}" is not a clean absolute https URL`);
+  }
+
+  // A PodcastEpisode is named by its row on /podcast (episodeHref), the
+  // episode's own URL on this site; the YouTube recording is its sameAs.
+  for (const episode of graph.filter((n) => n['@type'] === 'PodcastEpisode')) {
+    if (typeof episode['@id'] !== 'string' || !episode['@id'].startsWith(`${SITE_URL}/podcast#`)) {
+      violations.push(`PodcastEpisode "${episode.name || '(unnamed)'}" @id must be its /podcast# anchor (VAL-SD-005)`);
     }
   }
 
   // VAL-SD-004: CollectionPage on /blog must include hasPart references to the
-  // visible post collection (at least one Article reference). Without hasPart
+  // visible post collection (at least one BlogPosting reference). Without hasPart
   // the collection node does not describe its members.
   if (HASPART_ROUTES.has(route)) {
     const collection = graph.find((n) => n['@type'] === 'CollectionPage');
@@ -691,6 +722,10 @@ function validateRoute(route) {
   // --- Schema assertions (VAL-SD-003..007, VAL-SD-009) ---
   violations.push(...schemaViolations(html, route));
 
+  // --- Email addresses readable to agents (see "Email addresses stay readable" in prerender.js) ---
+  const fence = emailOffFenceProblem(html);
+  if (fence) violations.push(`email_off fence: ${fence}`);
+
   return { route, degraded: false, violations };
 }
 
@@ -776,7 +811,11 @@ function validateNotFoundPage() {
   if (!existsSync(file)) return { degraded: true, violations: [] };
   const html = readFileSync(file, 'utf-8');
   if (isBareShell(html)) return { degraded: true, violations: [] };
-  return { degraded: false, violations: notFoundPageViolations(html) };
+  const fence = emailOffFenceProblem(html);
+  return {
+    degraded: false,
+    violations: [...notFoundPageViolations(html), ...(fence ? [`email_off fence: ${fence}`] : [])],
+  };
 }
 
 /**

@@ -140,16 +140,20 @@ function graphFixture(graph) {
   return `<html><head><script type="application/ld+json">${JSON.stringify(fullGraph)}</script></head><body></body></html>`;
 }
 
-const websiteWithSearchAction = {
+const website = {
   '@type': 'WebSite',
   '@id': 'https://thechrisgrey.com/#website',
   url: 'https://thechrisgrey.com',
   name: 'Christian Perez - thechrisgrey',
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: { '@type': 'EntryPoint', urlTemplate: 'https://thechrisgrey.com/blog?q={search_term_string}' },
-    'query-input': 'required name=search_term_string',
-  },
+};
+
+const episodeNode = {
+  '@type': 'PodcastEpisode',
+  '@id': 'https://thechrisgrey.com/podcast#episode-1',
+  name: 'Ep 1',
+  datePublished: '2026-01-01',
+  duration: 'PT40M',
+  partOfSeries: { '@id': 'https://thechrisgrey.com/podcast#podcast' },
 };
 
 describe('schemaViolations', () => {
@@ -157,7 +161,7 @@ describe('schemaViolations', () => {
     const html = graphFixture([
       { '@type': 'Person', '@id': 'https://thechrisgrey.com/#person', name: 'Christian Perez' },
       { '@type': 'Corporation', '@id': 'https://altivum.ai/#organization', name: 'Altivum Inc.' },
-      websiteWithSearchAction,
+      website,
       {
         '@type': 'CollectionPage',
         '@id': 'https://thechrisgrey.com/blog/#collectionpage',
@@ -165,7 +169,7 @@ describe('schemaViolations', () => {
         name: 'Blog',
         hasPart: [
           {
-            '@type': 'Article',
+            '@type': 'BlogPosting',
             '@id': 'https://thechrisgrey.com/blog/foo/#article',
             headline: 'Foo',
             url: 'https://thechrisgrey.com/blog/foo',
@@ -177,14 +181,14 @@ describe('schemaViolations', () => {
   });
 
   it('flags a missing CollectionPage on /blog (VAL-SD-004)', () => {
-    const html = graphFixture([websiteWithSearchAction]);
+    const html = graphFixture([website]);
     const v = schemaViolations(html, '/blog');
     expect(v.some((x) => x.includes('"CollectionPage" missing'))).toBe(true);
   });
 
   it('flags a CollectionPage on /blog with no hasPart references (VAL-SD-004)', () => {
     const html = graphFixture([
-      websiteWithSearchAction,
+      website,
       {
         '@type': 'CollectionPage',
         '@id': 'https://thechrisgrey.com/blog/#collectionpage',
@@ -198,7 +202,7 @@ describe('schemaViolations', () => {
 
   it('flags a missing PodcastEpisode on /podcast (VAL-SD-005)', () => {
     const html = graphFixture([
-      websiteWithSearchAction,
+      website,
       { '@type': 'PodcastSeries', name: 'The Vector Podcast', url: 'https://thechrisgrey.com/podcast' },
     ]);
     const v = schemaViolations(html, '/podcast');
@@ -207,15 +211,32 @@ describe('schemaViolations', () => {
 
   it('passes /podcast when both PodcastSeries and PodcastEpisode are present', () => {
     const html = graphFixture([
-      websiteWithSearchAction,
+      website,
       { '@type': 'PodcastSeries', name: 'The Vector Podcast', url: 'https://thechrisgrey.com/podcast' },
-      { '@type': 'PodcastEpisode', name: 'Ep 1', datePublished: '2026-01-01', duration: 'PT40M', partOfSeries: {} },
+      episodeNode,
     ]);
     expect(schemaViolations(html, '/podcast')).toEqual([]);
   });
 
+  it('flags a PodcastEpisode named by its YouTube URL instead of its /podcast anchor (VAL-SD-005)', () => {
+    const html = graphFixture([
+      website,
+      { '@type': 'PodcastSeries', name: 'The Vector Podcast', url: 'https://thechrisgrey.com/podcast' },
+      { ...episodeNode, '@id': 'https://www.youtube.com/watch?v=ndX9SkIY7Mc/#episode' },
+    ]);
+    const v = schemaViolations(html, '/podcast');
+    expect(v.some((x) => x.includes('/podcast# anchor'))).toBe(true);
+    expect(v.some((x) => x.includes('not a clean absolute https URL'))).toBe(true);
+  });
+
+  it('flags a relative or malformed @id anywhere in the graph', () => {
+    const html = graphFixture([website, { '@type': 'Person', '@id': '/#person', worksFor: [{ '@id': 'not a url' }] }]);
+    const v = schemaViolations(html, '/about');
+    expect(v.filter((x) => x.includes('not a clean absolute https URL'))).toHaveLength(2);
+  });
+
   it('flags missing EducationalOccupationalCredential and FAQPage on /aws (VAL-SD-006, VAL-SD-007)', () => {
-    const html = graphFixture([websiteWithSearchAction]);
+    const html = graphFixture([website]);
     const v = schemaViolations(html, '/aws');
     expect(v.some((x) => x.includes('"EducationalOccupationalCredential" missing'))).toBe(true);
     expect(v.some((x) => x.includes('"FAQPage" missing'))).toBe(true);
@@ -223,7 +244,7 @@ describe('schemaViolations', () => {
 
   it('flags an EducationalOccupationalCredential on /aws missing the url field (VAL-SD-006)', () => {
     const html = graphFixture([
-      websiteWithSearchAction,
+      website,
       {
         '@type': 'EducationalOccupationalCredential',
         name: 'AWS Community Builder',
@@ -238,7 +259,7 @@ describe('schemaViolations', () => {
 
   it('passes /aws when the EducationalOccupationalCredential has a url (VAL-SD-006)', () => {
     const html = graphFixture([
-      websiteWithSearchAction,
+      website,
       {
         '@type': 'EducationalOccupationalCredential',
         name: 'AWS Community Builder',
@@ -252,26 +273,18 @@ describe('schemaViolations', () => {
   });
 
   it('flags a missing FAQPage on /links (VAL-SD-007)', () => {
-    const html = graphFixture([websiteWithSearchAction]);
+    const html = graphFixture([website]);
     const v = schemaViolations(html, '/links');
     expect(v.some((x) => x.includes('"FAQPage" missing'))).toBe(true);
   });
 
-  it('flags a WebSite node with no SearchAction (VAL-SD-009)', () => {
-    const websiteNoSearch = { ...websiteWithSearchAction };
-    delete websiteNoSearch.potentialAction;
-    const html = graphFixture([websiteNoSearch]);
-    const v = schemaViolations(html, '/');
-    expect(v.some((x) => x.includes('SearchAction'))).toBe(true);
-  });
-
-  it('flags a SearchAction whose target does not point at /blog?q= (VAL-SD-009)', () => {
+  it('flags a WebSite node that declares a SearchAction (VAL-SD-009)', () => {
     const html = graphFixture([
       {
-        ...websiteWithSearchAction,
+        ...website,
         potentialAction: {
           '@type': 'SearchAction',
-          target: { '@type': 'EntryPoint', urlTemplate: 'https://thechrisgrey.com/search?q={search_term_string}' },
+          target: { '@type': 'EntryPoint', urlTemplate: 'https://thechrisgrey.com/blog?q={search_term_string}' },
           'query-input': 'required name=search_term_string',
         },
       },
@@ -281,7 +294,7 @@ describe('schemaViolations', () => {
   });
 
   it('returns no violations for routes with no per-route schema requirements', () => {
-    const html = graphFixture([websiteWithSearchAction]);
+    const html = graphFixture([website]);
     expect(schemaViolations(html, '/about')).toEqual([]);
   });
 

@@ -5,12 +5,30 @@
 
 import { SOCIAL_LINKS } from '../constants/links';
 import { CREDENTIALS } from '../data/credentials';
+import { episodeHref } from './episodeAnchor';
 import { OG_FALLBACK_IMAGE, ogImageForUrl } from './ogCards';
+import { getYouTubeId } from './youtube';
 
 // Base URLs
 const SITE_URL = 'https://thechrisgrey.com';
 const ALTIVUM_URL = 'https://altivum.ai';
 const QDEV_URL = 'https://quantumdev.io';
+
+/**
+ * How to reach Christian himself, as /contact lists it (the "Direct Email" and
+ * "Phone" channels). Read from the same links the page renders, so the JSON-LD
+ * can never give an agent a different address or number than the page does.
+ * schema.org puts contactPoint on a Person, not a page, so the ContactPage
+ * reaches it through its mainEntity, the Person node in the same graph.
+ */
+export const CHRISTIAN_CONTACT_POINT = {
+  '@type': 'ContactPoint',
+  '@id': `${SITE_URL}/contact#contact-point`,
+  contactType: 'speaking, podcast, media and consulting inquiries',
+  email: SOCIAL_LINKS.email.replace(/^mailto:/, ''),
+  telephone: SOCIAL_LINKS.phone.replace(/^tel:/, ''),
+  url: `${SITE_URL}/contact`,
+} as const;
 
 // Common Types
 interface FAQItem {
@@ -36,7 +54,7 @@ interface ServiceData {
  * @param options.image - Optional image URL override for the Person's `image`
  *   field. Defaults to the site card (`OG_FALLBACK_IMAGE`). Pass the per-route og:image so the
  *   JSON-LD primary image and the og:image meta tag resolve to the same asset
- *   (VAL-SD-010). For routes with a page-specific schema image (Article,
+ *   (VAL-SD-010). For routes with a page-specific schema image (BlogPosting,
  *   PodcastSeries), that image is primary and already matches og:image.
  */
 export const buildPersonSchema = (options?: { image?: string }) => ({
@@ -49,6 +67,7 @@ export const buildPersonSchema = (options?: { image?: string }) => ({
   description:
     'Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret (18D), Bronze Star Recipient, Host of The Vector Podcast, and Author of Beyond the Assessment.',
   jobTitle: 'Founder & CEO',
+  contactPoint: CHRISTIAN_CONTACT_POINT,
   // QDEV INC first: it is the primary company. Altivum Inc. stays listed.
   worksFor: [
     {
@@ -181,13 +200,13 @@ export const buildOrganizationSchema = () => ({
 });
 
 /**
- * WebSite schema with a SearchAction.
+ * WebSite schema.
  *
- * The site renders a visible search input on /blog (`?q=` query param) that
- * filters the post listing, so the WebSite node declares a SearchAction whose
- * target points at that endpoint. VAL-SD-009 requires that any declared
- * SearchAction target a working search endpoint or a visible search box; the
- * /blog search input satisfies both.
+ * It declares no SearchAction. The /blog search (`?q=`) filters the listing in
+ * the browser only: the prerendered /blog ignores the query, so an agent that
+ * fetches the advertised URL gets every post, not results. Google has retired
+ * the sitelinks search box it was for. The MCP server's search_blog tool is the
+ * site's real search for agents (see /.well-known/api-catalog).
  */
 export const buildWebSiteSchema = () => ({
   '@type': 'WebSite',
@@ -200,14 +219,6 @@ export const buildWebSiteSchema = () => ({
     '@id': `${SITE_URL}/#person`,
   },
   inLanguage: 'en-US',
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: {
-      '@type': 'EntryPoint',
-      urlTemplate: `${SITE_URL}/blog?q={search_term_string}`,
-    },
-    'query-input': 'required name=search_term_string',
-  },
 });
 
 /**
@@ -403,6 +414,7 @@ export const buildContactPageSchema = () => ({
   description:
     'Get in touch with Christian Perez for speaking engagements, business inquiries, or collaboration opportunities.',
   url: `${SITE_URL}/contact`,
+  // The Person, which carries CHRISTIAN_CONTACT_POINT: the address and number this page lists.
   mainEntity: {
     '@id': `${SITE_URL}/#person`,
   },
@@ -713,7 +725,7 @@ export const linksFAQs: FAQItem[] = [
 // New schema builders (VAL-SD-003, VAL-SD-004, VAL-SD-005, VAL-SD-006)
 // ============================================
 
-interface ArticleSchemaOptions {
+interface BlogPostingSchemaOptions {
   headline: string;
   description: string;
   url: string;
@@ -726,17 +738,17 @@ interface ArticleSchemaOptions {
 }
 
 /**
- * Article schema for blog posts (VAL-SD-003).
+ * BlogPosting schema for an essay (VAL-SD-003).
  *
- * Replaces the prior `BlogPosting` node. Google's rich-result eligibility for
- * articles is keyed on the `Article` type, and the required fields mirror what
- * Google's documentation asks for: headline, datePublished, dateModified,
- * author (referencing the canonical Person), image, publisher (referencing the
- * canonical Organization), mainEntityOfPage matching the canonical URL, and
- * articleSection.
+ * BlogPosting is the specific type for a blog essay, and an Article subtype, so
+ * Google's article rich results read it the same way (its documentation lists
+ * Article, NewsArticle and BlogPosting alike). Fields: headline,
+ * datePublished, dateModified, author (the canonical Person), image, publisher
+ * (the canonical Organization), mainEntityOfPage matching the canonical URL,
+ * and articleSection. The `#article` @id is kept so references stay stable.
  */
-export const buildArticleSchema = (options: ArticleSchemaOptions) => ({
-  '@type': 'Article',
+export const buildBlogPostingSchema = (options: BlogPostingSchemaOptions) => ({
+  '@type': 'BlogPosting',
   '@id': `${options.url}/#article`,
   headline: options.headline,
   description: options.description,
@@ -762,34 +774,61 @@ export const buildArticleSchema = (options: ArticleSchemaOptions) => ({
 /**
  * PodcastEpisode schema (VAL-SD-005).
  *
- * Each episode emits a PodcastEpisode node with name, datePublished, duration
- * (ISO 8601 format), and partOfSeries referencing the canonical PodcastSeries.
+ * Each episode is identified by its row in the /podcast episode list
+ * (`https://thechrisgrey.com/podcast#episode-9`, the same anchor every link to
+ * an episode uses, from episodeHref), which is also its `url`. The recording
+ * lives on YouTube: its watch URL is the episode's `sameAs` and a VideoObject
+ * its `associatedMedia`. Name, datePublished, ISO 8601 duration and
+ * partOfSeries (the canonical PodcastSeries) complete it.
  */
 export const buildPodcastEpisodeSchema = (options: {
   name: string;
   description: string;
-  url: string;
   datePublished: string;
   duration: string; // "HH:MM:SS" or "MM:SS"
   episodeNumber?: number;
   seasonNumber?: number;
+  /** The YouTube watch URL the episode was released as, when there is one. */
+  youtubeUrl?: string;
   partOfSeriesId?: string;
-}) => ({
-  '@type': 'PodcastEpisode',
-  '@id': `${options.url}/#episode`,
-  name: options.name,
-  description: options.description,
-  url: options.url,
-  datePublished: options.datePublished,
-  // Google expects ISO 8601 duration (e.g. "PT40M21S"). Convert "MM:SS" or
-  // "HH:MM:SS" into that form so the value is schema-valid.
-  duration: iso8601Duration(options.duration),
-  ...(options.episodeNumber ? { episodeNumber: options.episodeNumber } : {}),
-  ...(options.seasonNumber ? { partOfSeason: { '@type': 'PodcastSeason', seasonNumber: options.seasonNumber } } : {}),
-  partOfSeries: {
-    '@id': options.partOfSeriesId ?? `${SITE_URL}/podcast#podcast`,
-  },
-});
+}) => {
+  const videoId = options.youtubeUrl ? getYouTubeId(options.youtubeUrl) : null;
+  const url = `${SITE_URL}${episodeHref({
+    title: options.name,
+    episodeNumber: options.episodeNumber,
+    seasonNumber: options.seasonNumber,
+  })}`;
+  return {
+    '@type': 'PodcastEpisode',
+    '@id': url,
+    name: options.name,
+    description: options.description,
+    url,
+    datePublished: options.datePublished,
+    // Google expects ISO 8601 duration (e.g. "PT40M21S"). Convert "MM:SS" or
+    // "HH:MM:SS" into that form so the value is schema-valid.
+    duration: iso8601Duration(options.duration),
+    ...(options.episodeNumber ? { episodeNumber: options.episodeNumber } : {}),
+    ...(options.seasonNumber ? { partOfSeason: { '@type': 'PodcastSeason', seasonNumber: options.seasonNumber } } : {}),
+    ...(videoId
+      ? {
+          sameAs: [`https://www.youtube.com/watch?v=${videoId}`],
+          associatedMedia: {
+            ...buildVideoObjectSchema({
+              videoId,
+              title: options.name,
+              description: options.description,
+              uploadDate: options.datePublished,
+            }),
+            duration: iso8601Duration(options.duration),
+          },
+        }
+      : {}),
+    partOfSeries: {
+      '@id': options.partOfSeriesId ?? `${SITE_URL}/podcast#podcast`,
+    },
+  };
+};
 
 /**
  * Convert a "HH:MM:SS" or "MM:SS" duration string into an ISO 8601 duration
@@ -849,7 +888,7 @@ export const buildCredentialSchema = (options: {
  *
  * Describes the page as a collection of blog posts. When the post list is
  * available (client-side after the Sanity fetch), pass it via `posts` so the
- * schema references each post's Article URL via `hasPart`. The prerendered
+ * schema references each post's BlogPosting via `hasPart`. The prerendered
  * HTML emits the base CollectionPage without post references (posts are
  * dynamic); the client-rendered page enriches it once posts load.
  */
@@ -876,7 +915,7 @@ export const buildBlogCollectionPageSchema = (options: {
   ...(options.posts && options.posts.length > 0
     ? {
         hasPart: options.posts.map((p) => ({
-          '@type': 'Article',
+          '@type': 'BlogPosting',
           '@id': `${p.url}/#article`,
           headline: p.title,
           url: p.url,
