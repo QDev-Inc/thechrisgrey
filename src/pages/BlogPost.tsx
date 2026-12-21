@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { PortableText } from '@portabletext/react';
 import { SEO } from '../components/SEO';
+import { PageHead } from '../components/PageHead';
 import NewsletterForm from '../components/NewsletterForm';
 import { typography } from '../utils/typography';
 import { formatPublishedDate } from '../utils/dateFormatter';
@@ -405,6 +406,17 @@ const BlogPost = () => {
           ),
         ]}
       />
+      {/* The essay as Markdown, written by scripts/generate-llms.js for every
+          published post (dist/blog/<slug>.md), so agents can read it without
+          parsing the page. The build fails if a prerendered post lacks this link. */}
+      <PageHead>
+        <link
+          rel="alternate"
+          type="text/markdown"
+          href={`https://thechrisgrey.com/blog/${post.slug.current}.md`}
+          title={`${post.title} (Markdown)`}
+        />
+      </PageHead>
 
       {/* Hero: caption row, the title as the graphic, then summary and tags under a rule. */}
       <section className="relative overflow-hidden pt-24 md:pt-28">

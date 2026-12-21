@@ -149,6 +149,20 @@ describe('BlogPost failure branches', () => {
       expect(screen.queryByRole('status', { name: /loading article/i })).not.toBeInTheDocument();
     });
 
+    it("names the essay's Markdown copy in the head", async () => {
+      embedPost(buildCopy);
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      const { unmount } = renderBlogPost();
+
+      const alternate = () => document.head.querySelector('link[rel="alternate"][type="text/markdown"]');
+      await waitFor(() => {
+        expect(alternate()).toHaveAttribute('href', 'https://thechrisgrey.com/blog/a-real-post.md');
+      });
+      expect(document.head.querySelectorAll('link[rel="alternate"][type="text/markdown"]')).toHaveLength(1);
+      unmount();
+      await waitFor(() => expect(alternate()).toBeNull());
+    });
+
     it('revalidates in the background and swaps in the live post without a loading state', async () => {
       embedPost(buildCopy);
       const live = deferred<object>();
