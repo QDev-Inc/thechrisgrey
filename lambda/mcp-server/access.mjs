@@ -85,15 +85,7 @@ export function accessFor(toolName, tier, limits) {
     : { kind: "model", bucket: limits.askAnonymous, budget: limits.budgets.anonymous };
 }
 
-/**
- * Seconds until a fixed window (aligned to the epoch, as checkRateLimit aligns
- * it) starts over: the Retry-After of a request refused in it.
- * @param {number} windowSeconds @param {number} [nowMs]
- */
-export function secondsUntilWindowEnds(windowSeconds, nowMs = Date.now()) {
-  const now = Math.floor(nowMs / 1000);
-  return Math.max(1, windowSeconds - (now % windowSeconds));
-}
+export { secondsUntilWindowEnds } from "lambda-shared/rateLimit";
 
 /**
  * The access terms as one sentence for clients (initialize instructions).

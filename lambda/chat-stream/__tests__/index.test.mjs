@@ -16,8 +16,10 @@ process.env.AWS_CONFIG_FILE = "/dev/null";
 process.env.AWS_EC2_METADATA_DISABLED = "true";
 process.env.AWS_REGION = "us-east-1";
 const { DynamoDBDocumentClient, UpdateCommand } = await import("@aws-sdk/lib-dynamodb");
+// The count the rate limiter sees; a test raises it past the limit.
+let rateLimitCount = 1;
 DynamoDBDocumentClient.prototype.send = async function (command) {
-  if (command instanceof UpdateCommand) return { Attributes: { requestCount: 1 } };
+  if (command instanceof UpdateCommand) return { Attributes: { requestCount: rateLimitCount } };
   throw new Error("memory unavailable in this test");
 };
 
@@ -27,12 +29,21 @@ const KEY = "test-secret-key";
 process.env.CHAT_SIGNING_KEY = KEY;
 const SESSION_KEY = "test-session-key";
 process.env.SESSION_TOKEN_KEY = SESSION_KEY;
+const MCP_URL = "https://mcp-endpoint.example.com/";
+process.env.MCP_ENDPOINT = MCP_URL;
 
 // Stub the Lambda streaming runtime global so `awslambda.streamifyResponse`
 // (evaluated at module load, line ~128) returns the bare handler function.
 globalThis.awslambda = {
   streamifyResponse: (fn) => fn,
-  HttpResponseStream: { from: (s) => s },
+  // Record the status and headers a refusal commits, as the real runtime would
+  // send them ahead of the body.
+  HttpResponseStream: {
+    from: (s, meta) => {
+      s.meta = meta;
+      return s;
+    },
+  },
 };
 
 const { handler, classifyError } = await import("../index.mjs");
@@ -53,6 +64,7 @@ function chatToken(deviceId) {
 
 function makeStream() {
   return {
+    meta: null,
     chunks: [],
     ended: false,
     write(c) {
@@ -65,6 +77,21 @@ function makeStream() {
       return this.chunks.join("");
     },
   };
+}
+
+// An auth refusal is a real 401 with a JSON body, never a 200 carrying a
+// system message: the site shows `error`, an agent reads the status and is
+// pointed at the MCP server.
+function assertAuthRefusal(stream) {
+  assert.equal(stream.meta?.statusCode, 401);
+  assert.equal(stream.meta?.headers["Content-Type"], "application/json");
+  const body = JSON.parse(stream.output);
+  assert.equal(body.ok, false);
+  assert.equal(body.code, "session_token_required");
+  assert.equal(body.error, "Unable to process request.");
+  assert.equal(body.agents.mcp_endpoint, MCP_URL);
+  assert.equal(body.agents.tool, "ask_alti");
+  assert.equal(stream.ended, true);
 }
 
 function makeEvent({ method = "POST", headers = {}, body = "{}", path = "/" } = {}) {
@@ -95,9 +122,9 @@ test(
   async () => {
     const stream = makeStream();
     await handler(makeEvent({ headers: {} }), stream, {});
-    // The ONLY output is the signature-rejection system message — proving the
-    // request never advanced to the rate-limit / processing stage that follows it.
-    assert.equal(stream.output, SYS + "Unable to process request.");
+    // The ONLY output is the auth refusal — proving the request never advanced
+    // to the rate-limit / processing stage that follows it.
+    assertAuthRefusal(stream);
     assert.equal(stream.ended, true);
   },
 );
@@ -109,7 +136,7 @@ test("rejects a request with an INVALID signature", { timeout: 10000 }, async ()
     "x-chat-signature": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
   };
   await handler(makeEvent({ headers }), stream, {});
-  assert.equal(stream.output, SYS + "Unable to process request.");
+  assertAuthRefusal(stream);
   assert.equal(stream.ended, true);
 });
 
@@ -118,7 +145,7 @@ test("rejects an EXPIRED signature timestamp", { timeout: 10000 }, async () => {
   const body = "{}";
   const headers = signHeaders(body, KEY, { offsetSeconds: -600 });
   await handler(makeEvent({ headers, body }), stream, {});
-  assert.equal(stream.output, SYS + "Unable to process request.");
+  assertAuthRefusal(stream);
 });
 
 test("a VALID signature passes verification and reaches input validation", { timeout: 10000 }, async () => {
@@ -151,7 +178,7 @@ test(
     const body = '{"messages":[{"role":"user","content":"hi"}]}';
     const headers = signHeaders(body, KEY);
     await handler(makeEvent({ headers, body }), stream, {});
-    assert.equal(stream.output, SYS + "Unable to process request.");
+    assertAuthRefusal(stream);
   },
 );
 
@@ -173,9 +200,41 @@ test(
     const body = '{"messages":[{"role":"user","content":"hi"}]}';
     const token = issueSessionToken({ deviceHash: "a".repeat(64), scope: "blueprint" }, SESSION_KEY, 300);
     await handler(makeEvent({ headers: { authorization: `Bearer ${token}` }, body }), stream, {});
-    assert.equal(stream.output, SYS + "Unable to process request.");
+    assertAuthRefusal(stream);
   },
 );
+
+test(
+  "a request over the hourly limit gets a 429 with Retry-After before anything streams",
+  { timeout: 10000 },
+  async () => {
+    rateLimitCount = 21;
+    try {
+      const stream = makeStream();
+      const body = '{"messages":[{"role":"user","content":"hi"}]}';
+      await handler(makeEvent({ headers: { authorization: `Bearer ${chatToken(DEVICE_A)}` }, body }), stream, {});
+      assert.equal(stream.meta?.statusCode, 429);
+      const retryAfter = Number(stream.meta?.headers["Retry-After"]);
+      assert.ok(retryAfter >= 1 && retryAfter <= 3600, `Retry-After ${retryAfter}`);
+      const parsed = JSON.parse(stream.output);
+      assert.equal(parsed.code, "rate_limited");
+      assert.equal(parsed.error, "You've reached the message limit. Please try again in about an hour.");
+      assert.equal(parsed.retryAfterSeconds, retryAfter);
+      assert.equal(parsed.agents.mcp_endpoint, MCP_URL);
+      assert.ok(!stream.output.includes(SYS), "no system-message framing in a refusal");
+    } finally {
+      rateLimitCount = 1;
+    }
+  },
+);
+
+test("an admitted request still streams with no refusal status committed", { timeout: 10000 }, async () => {
+  const stream = makeStream();
+  const body = '{"messages":[]}';
+  await handler(makeEvent({ headers: { authorization: `Bearer ${chatToken(DEVICE_A)}` }, body }), stream, {});
+  assert.equal(stream.meta, null);
+  assert.equal(stream.output, SYS + "Please send a message to start our conversation.");
+});
 
 // ---------------------------------------------------------------------------
 // Post-auth branches. Every assertion below drives the REAL exported handler;

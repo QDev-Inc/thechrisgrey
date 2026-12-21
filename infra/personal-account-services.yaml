@@ -406,6 +406,9 @@ Resources:
           SANITY_PROJECT_ID: k5950b3w
           SANITY_DATASET: production
           SANITY_READ_TOKEN: !Ref SanityReadToken
+          # Named in the chat endpoint's 401/429 bodies, so an agent that finds
+          # it is sent to the MCP server, where every tool runs without a token.
+          MCP_ENDPOINT: !GetAtt McpServerUrl.FunctionUrl
 
   BlueprintFunction:
     Type: AWS::Lambda::Function
