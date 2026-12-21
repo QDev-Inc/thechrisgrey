@@ -360,6 +360,85 @@ describe('useChatEngine', () => {
       errorSpy.mockRestore();
     });
 
+    it("shows the endpoint's rate-limit copy as a notice on a 429", async () => {
+      const limitCopy = "You've reached the message limit. Please try again in about an hour.";
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 429,
+          json: async () => ({ ok: false, code: 'rate_limited', error: limitCopy, retryAfterSeconds: 120 }),
+        }),
+      );
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const { result } = renderHook(() => useChatEngine());
+
+      await act(async () => {
+        await result.current.handleSend('Hello');
+      });
+
+      const replies = result.current.messages.filter((m: Message) => m.role === 'assistant' && m.id !== 'welcome');
+      expect(replies).toHaveLength(1);
+      expect(replies[0].content).toBe(limitCopy);
+      expect(replies[0].isSystem).toBe(true);
+      expect(mocks.resetSessionTokens).not.toHaveBeenCalled();
+      expect(result.current.isTyping).toBe(false);
+
+      errorSpy.mockRestore();
+    });
+
+    it('drops the cached session token on a 401 so the next send mints a new one', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 401,
+          json: async () => ({ ok: false, code: 'session_token_required', error: 'Unable to process request.' }),
+        }),
+      );
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const { result } = renderHook(() => useChatEngine());
+
+      await act(async () => {
+        await result.current.handleSend('Hello');
+      });
+
+      expect(mocks.resetSessionTokens).toHaveBeenCalledTimes(1);
+      const replies = result.current.messages.filter((m: Message) => m.role === 'assistant' && m.id !== 'welcome');
+      expect(replies).toHaveLength(1);
+      expect(replies[0].content).toBe('Unable to process request.');
+
+      errorSpy.mockRestore();
+    });
+
+    it("keeps the generic error for a refusal whose body is not the endpoint's JSON", async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 429,
+          json: async () => {
+            throw new SyntaxError('Unexpected token');
+          },
+        }),
+      );
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const { result } = renderHook(() => useChatEngine());
+
+      await act(async () => {
+        await result.current.handleSend('Hello');
+      });
+
+      const replies = result.current.messages.filter((m: Message) => m.role === 'assistant' && m.id !== 'welcome');
+      expect(replies).toHaveLength(1);
+      expect(replies[0].content).toContain('error');
+
+      errorSpy.mockRestore();
+    });
+
     it('should handle streaming response chunks', async () => {
       const encoder = new TextEncoder();
       let callCount = 0;

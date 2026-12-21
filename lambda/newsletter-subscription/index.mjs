@@ -1,15 +1,14 @@
 import { randomUUID } from "crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { checkRateLimit } from "lambda-shared/rateLimit";
 import { createLogger } from "lambda-shared/logger";
 import { readSecretString } from "lambda-shared/secrets";
 import { verifyTurnstile, isTurnstileConfigured } from "lambda-shared/turnstile";
-import { createConfirmationService } from "./confirmation.mjs";
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RESEND_API_URL = "https://api.resend.com";
+import { normalizeEmailAddress } from "lambda-shared/emailAddress";
+import { RESEND_API_URL, extractResendApiKey } from "lambda-shared/resend";
+import { createNewsletterConfirmationService } from "lambda-shared/newsletterConfirmation";
 
 function reply(statusCode, body) {
   return {
@@ -30,14 +29,22 @@ function parseOrigins(value) {
     .filter(Boolean);
 }
 
-function extractApiKey(secret) {
-  try {
-    const parsed = JSON.parse(secret);
-    if (typeof parsed.RESEND_API_KEY === "string" && parsed.RESEND_API_KEY) return parsed.RESEND_API_KEY;
-  } catch {
-    // Plaintext API keys are supported for a minimal Secrets Manager setup.
-  }
-  return secret;
+/**
+ * A body that holds a confirmation token and nothing else. The token from the
+ * subscriber's inbox is the proof of consent, so such a body is confirmed
+ * whatever its Origin: a mail client, a fetch-only agent or the site's
+ * /newsletter/confirm page can all complete it. Subscribe requests keep the
+ * Origin allowlist and Turnstile.
+ * @param {unknown} body
+ */
+function isConfirmationOnly(body) {
+  return (
+    Boolean(body) &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    Object.keys(body).length === 1 &&
+    Object.hasOwn(body, "confirmationToken")
+  );
 }
 
 async function resendRequest(fetchImpl, apiKey, path, init) {
@@ -122,24 +129,27 @@ export function createNewsletterHandler({
 
     const requestId = getHeader(event, "x-request-id") || randomUUID();
     const log = createLogger(requestId, { service: "newsletter-subscription" });
+    let body;
+    let bodyError = "";
+    try {
+      body = JSON.parse(event.body || "{}");
+    } catch {
+      bodyError = "invalid_json";
+    }
+    if (!bodyError && isConfirmationOnly(body)) return handleConfirmation(body.confirmationToken, event, requestId);
+
     const origin = getHeader(event, "origin");
     if (config.allowedOrigins.length && !config.allowedOrigins.includes(origin)) {
       log.info("origin_rejected", { origin });
       return reply(403, { error: "forbidden_origin" });
     }
-
-    let body;
-    try {
-      body = JSON.parse(event.body || "{}");
-    } catch {
-      return reply(400, { error: "invalid_json" });
-    }
+    if (bodyError) return reply(400, { error: bodyError });
     if (!body || typeof body !== "object" || Array.isArray(body)) return reply(400, { error: "invalid_request" });
     if (body.confirmationToken !== undefined) {
       return handleConfirmation(body.confirmationToken, event, requestId);
     }
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (!EMAIL_PATTERN.test(email) || email.length > 254) return reply(400, { error: "invalid_email" });
+    const email = normalizeEmailAddress(body.email);
+    if (!email) return reply(400, { error: "invalid_email" });
     const source = body.source ?? "newsletter";
     if (source !== "newsletter" && source !== "blueprint") return reply(400, { error: "invalid_source" });
     const segmentId = source === "blueprint" ? config.blueprintSegmentId : config.segmentId;
@@ -176,8 +186,9 @@ const rateLimitClient = DynamoDBDocumentClient.from(new DynamoDBClient({ region:
 const secretsClient = new SecretsManagerClient({ region: REGION });
 const RATE_LIMIT_TABLE = process.env.NEWSLETTER_RATE_LIMIT_TABLE || "thechrisgrey-chat-ratelimit";
 const RESEND_SECRET_ARN = process.env.RESEND_API_KEY_SECRET_ARN || "";
-const confirmation = createConfirmationService({
+const confirmation = createNewsletterConfirmationService({
   client: rateLimitClient,
+  commands: { PutCommand, UpdateCommand },
   table: process.env.NEWSLETTER_CONFIRMATION_TABLE || "",
   from: process.env.RESEND_FROM_EMAIL || "",
   subscribe: subscribeContact,
@@ -194,7 +205,8 @@ export const handler = createNewsletterHandler({
       requestId,
     }),
   verifyTurnstileImpl: (token, secret, ip) => verifyTurnstile(token, secret, ip, fetch, { action: "newsletter" }),
-  getApiKey: async () => extractApiKey(await readSecretString(secretsClient, GetSecretValueCommand, RESEND_SECRET_ARN)),
+  getApiKey: async () =>
+    extractResendApiKey(await readSecretString(secretsClient, GetSecretValueCommand, RESEND_SECRET_ARN)),
   requestConfirmation: confirmation.request,
   confirmSubscription: confirmation.confirm,
   config: {

@@ -8,6 +8,45 @@
 
 export const PROTOCOL_VERSION = "2025-06-18";
 
+/**
+ * What a client is told on initialize: what the server covers and which tool
+ * to reach for. The handler appends the access terms (access.mjs).
+ */
+export const SERVER_INSTRUCTIONS =
+  "Alti gives AI agents Christian Perez's site, thechrisgrey.com: his essays, The Vector Podcast, " +
+  "the site's pages, how to contact him, and Alti, his AI agent. " +
+  "search_blog finds essays and get_blog_post reads one in full. " +
+  "list_podcast_episodes lists every episode and search_podcast finds what was said in them, with timestamped links. " +
+  "get_page reads a page of the site (its summary and FAQ). " +
+  "get_contact_options gives his email, phone and contact reasons; draft_contact_message prepares a message " +
+  "as a prefilled form link and a mailto link without sending anything. " +
+  "ask_alti answers one question about Christian in Alti's voice, grounded in his published material.";
+
+/**
+ * What initialize adds for each action tool a deployment lists. They are
+ * listed only when configured (actionTools.mjs), so the instructions name
+ * only the ones a client can call.
+ */
+const ACTION_TOOL_INSTRUCTIONS = /** @type {Record<string, string>} */ ({
+  subscribe_newsletter:
+    "subscribe_newsletter starts a newsletter or Blueprint waitlist signup that the subscriber confirms from their own inbox.",
+  send_contact_message:
+    "send_contact_message sends Christian a message once its sender confirms it from their own inbox.",
+});
+
+/**
+ * The sentences for the action tools among `toolNames`, or "" when none is listed.
+ * @param {readonly string[]} toolNames
+ */
+export function describeActionTools(toolNames) {
+  const sentences = toolNames.flatMap((name) => ACTION_TOOL_INSTRUCTIONS[name] ?? []);
+  if (sentences.length === 0) return "";
+  return (
+    `${sentences.join(" ")} Nothing is done until that person confirms, and these tools count as read-tool ` +
+    "calls with their own lower limits on top."
+  );
+}
+
 const JSONRPC_ERRORS = {
   PARSE_ERROR: { code: -32700, message: "Parse error" },
   INVALID_REQUEST: { code: -32600, message: "Invalid request" },
@@ -48,9 +87,9 @@ function toJsonSchema(zodShape) {
  * A tool definition is: { name, description, inputSchema, handler }
  * - inputSchema is a plain JSON Schema object (MCP-native), NOT a Zod schema.
  * - handler({ arguments, context }) returns { content: [{ type, text }], isError?: boolean }.
- * @param {{ tools: any[], serverInfo: any }} opts
+ * @param {{ tools: any[], serverInfo: any, instructions?: string }} opts
  */
-export function buildMcpServer({ tools, serverInfo }) {
+export function buildMcpServer({ tools, serverInfo, instructions }) {
   const toolsByName = new Map(tools.map((/** @type {any} */ t) => [t.name, t]));
 
   /** @param {any} request @param {any} [context] */
@@ -74,18 +113,17 @@ export function buildMcpServer({ tools, serverInfo }) {
             protocolVersion: PROTOCOL_VERSION,
             capabilities: { tools: {} },
             serverInfo: serverInfo ?? { name: "alti-mcp", version: "1.0.0" },
-            instructions:
-              "Alti gives external AI clients access to Christian Perez's blog and the Alti agent. " +
-              "Use search_blog to discover posts, get_blog_post to read full content, " +
-              "and ask_alti to have a conversational exchange with the agent.",
+            instructions: instructions ?? SERVER_INSTRUCTIONS,
           });
 
         case "tools/list":
           return rpcResult(id, {
             tools: tools.map((/** @type {any} */ t) => ({
               name: t.name,
+              ...(t.title ? { title: t.title } : {}),
               description: t.description,
               inputSchema: toJsonSchema(t.inputSchema),
+              ...(t.annotations ? { annotations: t.annotations } : {}),
             })),
           });
 

@@ -1,14 +1,15 @@
 import { randomUUID } from "crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { checkRateLimit } from "lambda-shared/rateLimit";
 import { createLogger } from "lambda-shared/logger";
 import { readSecretString } from "lambda-shared/secrets";
 import { verifyTurnstile, isTurnstileConfigured } from "lambda-shared/turnstile";
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RESEND_API_URL = "https://api.resend.com/emails";
+import { extractResendApiKey } from "lambda-shared/resend";
+import { validateContactBody, sendContactEmail } from "lambda-shared/contactMessage";
+import { createContactConfirmationStore } from "lambda-shared/contactConfirmation";
+import { createConfirmRoute } from "./confirmRoute.mjs";
 
 function reply(statusCode, body) {
   return {
@@ -16,20 +17,6 @@ function reply(statusCode, body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   };
-}
-
-function escapeHtml(value) {
-  return value.replace(
-    /[&<>'"]/g,
-    (char) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        "'": "&#39;",
-        '"': "&quot;",
-      })[char],
-  );
 }
 
 function getHeader(event, name) {
@@ -43,57 +30,28 @@ function parseOrigins(value) {
     .filter(Boolean);
 }
 
-function extractApiKey(secret) {
-  try {
-    const parsed = JSON.parse(secret);
-    if (typeof parsed.RESEND_API_KEY === "string" && parsed.RESEND_API_KEY) return parsed.RESEND_API_KEY;
-  } catch {
-    // Plaintext API keys are supported for a minimal Secrets Manager setup.
-  }
-  return secret;
-}
-
-function validateBody(body) {
-  const name = typeof body.name === "string" ? body.name.trim() : "";
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  const message = typeof body.message === "string" ? body.message.trim() : "";
-  if (name.length < 2 || name.length > 100) return null;
-  if (!EMAIL_PATTERN.test(email) || email.length > 254) return null;
-  if (message.length < 10 || message.length > 5000) return null;
-  const subject = typeof body.subject === "string" ? body.subject.trim().replace(/[\r\n]/g, " ") : "";
-  const details = typeof body.details === "string" ? body.details.trim() : "";
-  if (subject.length > 200 || details.length > 1000) return null;
-  return { name, email, message, ...(subject ? { subject } : {}), ...(details ? { details } : {}) };
-}
-
-export async function sendContactEmail({ apiKey, from, recipient, contact, requestId, fetchImpl = fetch }) {
-  const response = await fetchImpl(RESEND_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": `contact-${requestId}`,
-    },
-    body: JSON.stringify({
-      from,
-      to: [recipient],
-      reply_to: contact.email,
-      subject: contact.subject || `Website inquiry from ${contact.name}`,
-      text: `Name: ${contact.name}\nEmail: ${contact.email}\n${contact.details || ""}\n\n${contact.message}`,
-      html: `<p><strong>Name:</strong> ${escapeHtml(contact.name)}</p><p><strong>Email:</strong> ${escapeHtml(contact.email)}</p><hr><pre style="white-space:pre-wrap;font:inherit">${escapeHtml(contact.details || "")}\n\n${escapeHtml(contact.message)}</pre>`,
-      tags: [{ name: "source", value: "thechrisgrey-contact" }],
-    }),
-  });
-  if (!response.ok) throw new Error(`resend_email_${response.status}`);
-}
-
 /**
  * Create the contact-form handler with injectable integrations for testing.
+ * `/confirm` is the sender-confirmation step for messages an AI agent sent
+ * through the MCP server (confirmRoute.mjs); every other path is the form.
  */
-export function createContactEmailHandler({ checkRateLimitImpl, verifyTurnstileImpl, getApiKey, sendEmail, config }) {
+export function createContactEmailHandler({
+  checkRateLimitImpl,
+  checkConfirmRateLimitImpl = checkRateLimitImpl,
+  verifyTurnstileImpl,
+  getApiKey,
+  sendEmail,
+  confirmations = null,
+  config,
+}) {
+  const confirmRoute = createConfirmRoute({ confirmations, checkConfirmRateLimitImpl, getApiKey, sendEmail, config });
   return async function contactEmailHandler(event) {
     const method = event.requestContext?.http?.method;
     if (method === "OPTIONS") return { statusCode: 204, body: "" };
+    if (event.rawPath === "/confirm") {
+      const requestId = getHeader(event, "x-request-id") || randomUUID();
+      return confirmRoute(event, { requestId, log: createLogger(requestId, { service: "contact-email" }) });
+    }
     if (!isTurnstileConfigured(config.turnstileSecret)) return reply(503, { error: "service_unavailable" });
     if (method === "GET") return reply(200, { ok: true, service: "contact-email", version: "1.0.0" });
     if (method !== "POST") return reply(405, { error: "method_not_allowed" });
@@ -117,7 +75,7 @@ export function createContactEmailHandler({ checkRateLimitImpl, verifyTurnstileI
 
     if (typeof body.website === "string" && body.website.trim()) return reply(202, { ok: true });
 
-    const contact = validateBody(body);
+    const contact = validateContactBody(body);
     if (!contact) return reply(400, { error: "invalid_request" });
 
     const clientIp = event.requestContext?.http?.sourceIp || "unknown";
@@ -157,6 +115,7 @@ const rateLimitClient = DynamoDBDocumentClient.from(new DynamoDBClient({ region:
 const secretsClient = new SecretsManagerClient({ region: REGION });
 const RATE_LIMIT_TABLE = process.env.CONTACT_RATE_LIMIT_TABLE || "thechrisgrey-chat-ratelimit";
 const RESEND_SECRET_ARN = process.env.RESEND_API_KEY_SECRET_ARN || "";
+const CONFIRMATION_TABLE = process.env.CONTACT_CONFIRMATION_TABLE || "";
 
 export const handler = createContactEmailHandler({
   checkRateLimitImpl: (ip, requestId) =>
@@ -168,9 +127,26 @@ export const handler = createContactEmailHandler({
       windowSeconds: 3600,
       requestId,
     }),
+  checkConfirmRateLimitImpl: (ip, requestId) =>
+    checkRateLimit(rateLimitClient, UpdateCommand, {
+      table: RATE_LIMIT_TABLE,
+      ip,
+      prefix: "contact-confirm-",
+      maxRequests: Number(process.env.CONTACT_CONFIRM_RATE_LIMIT_MAX || 20),
+      windowSeconds: 3600,
+      requestId,
+    }),
   verifyTurnstileImpl: (token, secret, ip) => verifyTurnstile(token, secret, ip, fetch, { action: "contact" }),
-  getApiKey: async () => extractApiKey(await readSecretString(secretsClient, GetSecretValueCommand, RESEND_SECRET_ARN)),
+  getApiKey: async () =>
+    extractResendApiKey(await readSecretString(secretsClient, GetSecretValueCommand, RESEND_SECRET_ARN)),
   sendEmail: sendContactEmail,
+  confirmations: CONFIRMATION_TABLE
+    ? createContactConfirmationStore({
+        client: rateLimitClient,
+        commands: { GetCommand, UpdateCommand },
+        table: CONFIRMATION_TABLE,
+      })
+    : null,
   config: {
     allowedOrigins: parseOrigins(process.env.CORS_ORIGIN || "https://thechrisgrey.com"),
     turnstileSecret: process.env.TURNSTILE_SECRET || "",

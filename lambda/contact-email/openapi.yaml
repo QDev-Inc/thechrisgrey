@@ -2,7 +2,11 @@ openapi: 3.1.0
 info:
   title: thechrisgrey Contact Email API
   version: 1.0.0
-  description: Turnstile-protected contact form delivery through Resend.
+  description: >-
+    Turnstile-protected contact form delivery through Resend, plus `/confirm`, where the sender of a message an AI
+    agent wrote through the MCP server's send_contact_message tool reviews it and sends it. The confirmation link
+    emailed to that sender carries a single-use token; only the sender's POST delivers the message, tagged
+    "[via AI agent]".
 paths:
   /:
     get:
@@ -39,8 +43,111 @@ paths:
           $ref: '#/components/responses/DeliveryUnavailable'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /confirm:
+    get:
+      summary: Review a message an AI agent wrote for you
+      description: >-
+        Opened from the confirmation email. Shows the pending message and a Send button (HTML), or the pending
+        message as JSON when the request asks for `application/json` only. It never sends, so a mail scanner that
+        follows the link changes nothing. No Origin header or Turnstile is needed; a per-IP limit applies.
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ConfirmationToken'
+      responses:
+        '200':
+          description: The pending message, as a review page or JSON.
+          content:
+            text/html:
+              schema:
+                type: string
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingMessageResponse'
+        '410':
+          $ref: '#/components/responses/ConfirmationGone'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      summary: Send a message an AI agent wrote for you
+      description: >-
+        Delivers the pending message to Christian once, with "[via AI agent]" in the subject and the sender as
+        Reply-To. The review page posts `token` as a form; a JSON body takes `confirmationToken`. A delivery the
+        email service refuses leaves the link usable for another try.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  $ref: '#/components/schemas/ConfirmationToken'
+          application/json:
+            schema:
+              type: object
+              required: [confirmationToken]
+              properties:
+                confirmationToken:
+                  $ref: '#/components/schemas/ConfirmationToken'
+      responses:
+        '200':
+          description: Delivered. An HTML page for a form post, a JSON status for a JSON body.
+          content:
+            text/html:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+                required: [ok, status]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  status:
+                    type: string
+                    const: sent
+        '410':
+          $ref: '#/components/responses/ConfirmationGone'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/DeliveryUnavailable'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   schemas:
+    ConfirmationToken:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: Single-use 256-bit token from the confirmation email, valid for 24 hours.
+    PendingMessageResponse:
+      type: object
+      required: [ok, pending]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        pending:
+          type: object
+          required: [name, email, message]
+          properties:
+            name:
+              type: string
+            email:
+              type: string
+            message:
+              type: string
+            subject:
+              type: string
+            details:
+              type: string
     HealthResponse:
       type: object
       required: [ok, service, version]
@@ -96,6 +203,15 @@ components:
         error:
           type: string
   responses:
+    ConfirmationGone:
+      description: The token is unknown, expired or already used.
+      content:
+        text/html:
+          schema:
+            type: string
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     InvalidRequest:
       description: The body was malformed or did not meet validation rules.
       content:

@@ -138,3 +138,61 @@ test("missing Turnstile configuration rejects requests", async () => {
   );
   assert.equal(response.statusCode, 503);
 });
+
+function confirmHandler({ allowed = true, onConfirm = async () => ({ ok: true, source: "newsletter" }) } = {}) {
+  return createNewsletterHandler({
+    checkRateLimitImpl: async () => ({ allowed }),
+    verifyTurnstileImpl: async () => assert.fail("confirmation never asks for Turnstile"),
+    getApiKey: async () => "re_test_key",
+    requestConfirmation: async () => assert.fail("confirmation must not start a signup"),
+    confirmSubscription: onConfirm,
+    config: baseConfig(),
+  });
+}
+
+test("a body holding only a confirmation token is confirmed without the site Origin", async () => {
+  let confirmed;
+  const handler = confirmHandler({
+    onConfirm: async (input) => {
+      confirmed = input;
+      return { ok: true, source: "blueprint" };
+    },
+  });
+  for (const origin of [null, "", "https://mail.example"]) {
+    const response = await handler(makeEvent({ origin, body: { confirmationToken: "a".repeat(43) } }));
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(JSON.parse(response.body), { ok: true, source: "blueprint" });
+  }
+  assert.deepEqual(confirmed, { apiKey: "re_test_key", token: "a".repeat(43) });
+});
+
+test("an Origin-less confirmation stays rate limited and refuses a bad token", async () => {
+  const limited = await confirmHandler({ allowed: false })(
+    makeEvent({ origin: null, body: { confirmationToken: "a".repeat(43) } }),
+  );
+  assert.equal(limited.statusCode, 429);
+  const invalid = await confirmHandler({ onConfirm: async () => ({ ok: false }) })(
+    makeEvent({ origin: null, body: { confirmationToken: "nope" } }),
+  );
+  assert.equal(invalid.statusCode, 400);
+  assert.equal(JSON.parse(invalid.body).error, "confirmation_invalid");
+});
+
+test("a token with any other field still needs the site Origin", async () => {
+  const response = await confirmHandler()(
+    makeEvent({ origin: "https://evil.example", body: { confirmationToken: "a".repeat(43), email: "x@example.com" } }),
+  );
+  assert.equal(response.statusCode, 403);
+  assert.equal(JSON.parse(response.body).error, "forbidden_origin");
+});
+
+test("a subscribe request without the site Origin is still refused, and malformed JSON from one is a 403", async () => {
+  const subscribe = await confirmHandler()(makeEvent({ origin: null, body: { email: "person@example.com" } }));
+  assert.equal(subscribe.statusCode, 403);
+  const malformed = await confirmHandler()({
+    requestContext: { http: { method: "POST", sourceIp: "9.9.9.9" } },
+    headers: { origin: "https://evil.example" },
+    body: "{not json",
+  });
+  assert.equal(malformed.statusCode, 403);
+});

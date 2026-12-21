@@ -49,10 +49,12 @@ export function buildGetBlogPostMcpTool({ sanityClient, metrics, requestId }) {
   const log = createLogger(requestId, { service: "mcp-server" });
   return {
     name: "get_blog_post",
+    title: "Read a blog post",
     description:
       "Retrieve the full text of a single Christian Perez blog post by slug. " +
       "Returns title, publication date, tags, series, excerpt, and the full post body as plain text. " +
-      "Use search_blog first if you don't already know the slug.",
+      "Use search_blog first if you don't already know the slug. No authentication required.",
+    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     inputSchema: INPUT_SCHEMA,
     handler: async (/** @type {{ arguments: any }} */ { arguments: args }) => {
       const slug = typeof args?.slug === "string" ? args.slug.trim() : "";

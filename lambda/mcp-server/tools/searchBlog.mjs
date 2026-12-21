@@ -49,10 +49,12 @@ export function buildSearchBlogMcpTool({ sanityClient, metrics, requestId }) {
   const log = createLogger(requestId, { service: "mcp-server" });
   return {
     name: "search_blog",
+    title: "Search the blog",
     description:
       "Search Christian Perez's blog on thechrisgrey.com for posts matching a keyword or short phrase. " +
       "Returns up to 5 matching posts ordered by relevance with title, excerpt, and URL. " +
-      "Use get_blog_post afterward to fetch the full body of a specific post by slug.",
+      "Use get_blog_post afterward to fetch the full body of a specific post by slug. No authentication required.",
+    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     inputSchema: INPUT_SCHEMA,
     handler: async (/** @type {{ arguments: any }} */ { arguments: args }) => {
       const rawQuery = typeof args?.query === "string" ? args.query : "";

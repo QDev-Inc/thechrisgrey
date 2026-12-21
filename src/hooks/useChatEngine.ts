@@ -6,6 +6,7 @@ import { isVerificationError } from '../utils/turnstile';
 import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verificationFallback';
 import { getOrCreateDeviceId, clearDeviceId } from '../utils/deviceId';
 import { createChatStreamParser, type DraftAction, type ChatEvent, type ParsedChunk } from '../utils/chatEvents';
+import { ChatRefusalError, chatRefusalFrom } from '../utils/chatRefusal';
 import { withTraceId } from '../utils/traceId';
 import { createLogger } from '../utils/logger';
 import { joinEndpoint } from '../utils/endpoint';
@@ -414,7 +415,12 @@ export function useChatEngine(pageContext?: PageContext, options?: ChatEngineOpt
           }),
         );
 
-        if (!response.ok) throw new Error('Failed to get response');
+        if (!response.ok) {
+          // A rejected token stays cached for its whole TTL unless dropped here,
+          // and every retry would present it again.
+          if (response.status === 401) sessionTokens.reset();
+          throw await chatRefusalFrom(response);
+        }
 
         const reader = response.body?.getReader();
         const decoder = new TextDecoder();
@@ -538,6 +544,11 @@ export function useChatEngine(pageContext?: PageContext, options?: ChatEngineOpt
             // feedback.
             return superseded ? marked : appendSystemMessage(marked, TRUNCATED_NOTICE);
           });
+        } else if (error instanceof ChatRefusalError && error.notice) {
+          // The endpoint's own copy for the refusal (the hourly limit, a
+          // rejected session), shown as a notice rather than an answer.
+          const notice = error.notice;
+          setMessages((prev) => appendSystemMessage(prev, notice));
         } else {
           setMessages((prev) => [
             ...prev,

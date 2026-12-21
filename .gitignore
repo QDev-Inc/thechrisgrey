@@ -105,3 +105,6 @@ jscpd-report/
 
 # Generated API documentation (run: npm run docs:gen)
 docs/api/
+
+# Repository files a Lambda bundles at deploy time (scripts/lib/package-assets.mjs).
+lambda/*/bundled/

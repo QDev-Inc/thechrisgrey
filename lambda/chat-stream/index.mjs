@@ -11,7 +11,7 @@ import {
 import { CloudWatchClient } from "@aws-sdk/client-cloudwatch";
 import { createClient as createSanityClient } from "@sanity/client";
 import { randomUUID, timingSafeEqual } from "crypto";
-import { checkRateLimit, checkCostBudget } from "lambda-shared/rateLimit";
+import { checkRateLimit, checkCostBudget, secondsUntilWindowEnds } from "lambda-shared/rateLimit";
 import { createInferenceClient } from "lambda-shared/inference";
 import { createKnowledgeClient } from "lambda-shared/knowledge";
 import { validateDeviceId, hashDeviceId } from "lambda-shared/deviceId";
@@ -31,6 +31,7 @@ import { buildTools } from "./tools/index.mjs";
 import { getFacts, forgetDevice } from "./memory.mjs";
 import { emitEvent, EVENT_KINDS } from "./events.mjs";
 import { detectGenUiIntent, renderGenUi } from "./genUi.mjs";
+import { resolveMcpEndpoint, writeRefusal } from "./refusal.mjs";
 
 // Region and model id are env-first with the live values as defaults, matching
 // the resource ids below and the rest of the fleet (mcp-server, blueprint,
@@ -66,6 +67,9 @@ const GUARDRAIL_VERSION = process.env.GUARDRAIL_VERSION || "5";
 const SYSTEM_MESSAGE_PREFIX = "\x00SYS\x00";
 const SIGNING_KEY = process.env.CHAT_SIGNING_KEY || "";
 const SESSION_TOKEN_KEY = process.env.SESSION_TOKEN_KEY || "";
+// Named in 401/429 bodies so an agent that finds this endpoint is sent to the
+// public MCP server (set by the stack from the MCP Function URL).
+const MCP_ENDPOINT = resolveMcpEndpoint(process.env.MCP_ENDPOINT);
 const BEDROCK_MAX_MESSAGES = 20;
 
 const RATE_LIMIT_TABLE = "thechrisgrey-chat-ratelimit";
@@ -279,7 +283,12 @@ export const handler = awslambda.streamifyResponse(async (event, responseStream,
     metrics.record("AuthRejection");
     log.info("auth_rejected", { method: auth.method, reason: auth.error });
     addBreadcrumb("auth", "request_rejected", { method: auth.method, reason: auth.error });
-    writeSystemMessage(responseStream, "Unable to process request.");
+    writeRefusal(responseStream, {
+      statusCode: 401,
+      code: "session_token_required",
+      error: "Unable to process request.",
+      mcpEndpoint: MCP_ENDPOINT,
+    });
     await metrics.flush();
     await flushSentry();
     return;
@@ -323,7 +332,13 @@ export const handler = awslambda.streamifyResponse(async (event, responseStream,
     if (!rateLimit.allowed) {
       metrics.record("RateLimitRejection");
       outcome = "rate_limited";
-      writeSystemMessage(responseStream, "You've reached the message limit. Please try again in about an hour.");
+      writeRefusal(responseStream, {
+        statusCode: 429,
+        code: "rate_limited",
+        error: "You've reached the message limit. Please try again in about an hour.",
+        retryAfterSeconds: secondsUntilWindowEnds(RATE_LIMIT_WINDOW_SECONDS),
+        mcpEndpoint: MCP_ENDPOINT,
+      });
       return;
     }
 
