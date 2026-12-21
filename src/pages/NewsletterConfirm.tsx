@@ -6,6 +6,8 @@ import { withTraceId } from '../utils/traceId';
 import Icon from '../components/icons/Icon';
 import { BUTTON_OUTLINE, BUTTON_SOLID } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
+import { SOCIAL_LINKS } from '../constants/links';
+import { VERIFICATION_FALLBACK_EMAIL } from '../utils/verificationFallback';
 
 export default function NewsletterConfirm() {
   // Empty for the first render: the prerendered page has no token, and the
@@ -75,6 +77,21 @@ export default function NewsletterConfirm() {
           <p className="mt-8 max-w-xl text-muted" style={typography.leadText} role="status">
             {token ? message : 'Open the confirmation link from your email to finish subscribing.'}
           </p>
+          {/* Read only where scripts do not run (a fetch-based agent, a mail
+              client's preview). Confirming is a POST of the token in the link's
+              fragment, made by this page's script on a press, so that mail
+              scanners which follow every link cannot subscribe anyone. */}
+          <noscript>
+            <p className="mt-6 max-w-xl text-ink" style={typography.bodyText}>
+              Confirming needs a web browser with JavaScript turned on: open the link from your email there and press
+              Confirm subscription. Following the link alone does not confirm, so mail scanners cannot subscribe you. If
+              you cannot use a browser, email{' '}
+              <a href={SOCIAL_LINKS.email} className="underline underline-offset-4">
+                {VERIFICATION_FALLBACK_EMAIL}
+              </a>{' '}
+              and ask to be added.
+            </p>
+          </noscript>
           <div className="mt-8 flex flex-wrap items-center gap-2.5">
             {token && (status === 'idle' || status === 'loading') && (
               <button

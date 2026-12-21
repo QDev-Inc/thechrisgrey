@@ -30,14 +30,22 @@ interface SocialLink {
 
 const number = (index: number) => String(index + 1).padStart(2, '0');
 
-/** Shared hover flood: the row fills with the accent colour from the bottom edge. */
+/**
+ * Shared hover flood: the row fills with the accent colour from the bottom
+ * edge, on hover and while the row's link has keyboard focus. It sits under
+ * the row's content (-z-10 in the row's isolated stacking context), so the
+ * content needs no positioning to paint above it: a positioned box between the
+ * title's stretched link and the row would become the box the link covers.
+ */
 const ROW_FLOOD =
-  'absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100';
-const ROW_TEXT_FLIP = 'transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent';
+  'absolute inset-0 -z-10 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-has-focus-visible:scale-y-100';
+const ROW_TEXT_FLIP =
+  'transition-colors duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent';
 
 /**
  * A numbered list of social/contact rows. Shared by the Personal and Company
- * sections.
+ * sections. Each row's link is its name, inside the h3 and stretched over the
+ * row, so the link is named by the profile and the heading is not inside it.
  *
  * `idPrefix` namespaces each row's h3 id so the Personal and Company lists —
  * which share profile names like "Facebook", "X (Twitter)", "LinkedIn", and
@@ -48,36 +56,38 @@ const SocialRows = ({ socials, idPrefix }: { socials: SocialLink[]; idPrefix: st
   <ol className="grid border-b border-ink/20 md:grid-cols-2 md:gap-x-10 lg:gap-x-16">
     {socials.map((social, index) => (
       <li key={social.name + social.handle} className="border-t border-ink/20">
-        <a
-          href={social.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group relative grid min-h-[4.5rem] grid-cols-[1.75rem_2rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-4 touch-manipulation sm:gap-x-4 sm:px-3"
-        >
+        <div className="group relative isolate grid min-h-[4.5rem] grid-cols-[1.75rem_2rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-4 sm:gap-x-4 sm:px-3">
           <span aria-hidden="true" className={ROW_FLOOD} />
-          <span aria-hidden="true" className={`label-mono relative text-accent ${ROW_TEXT_FLIP}`}>
+          <span aria-hidden="true" className={`label-mono text-accent ${ROW_TEXT_FLIP}`}>
             {number(index)}
           </span>
-          <span className={`relative flex size-8 items-center justify-center text-ink [&_svg]:size-6 ${ROW_TEXT_FLIP}`}>
+          <span className={`flex size-8 items-center justify-center text-ink [&_svg]:size-6 ${ROW_TEXT_FLIP}`}>
             {social.icon}
           </span>
-          <span className="relative min-w-0">
+          <div className="min-w-0">
             <h3
               id={`${idPrefix}${slugify(social.name)}`}
               className={`type-display text-[clamp(1.5rem,1rem+1.6vw,2.5rem)] text-ink ${ROW_TEXT_FLIP}`}
               style={{ lineHeight: 0.95 }}
             >
-              {social.name}
+              <a
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="stretched-link touch-manipulation"
+              >
+                {social.name}
+              </a>
             </h3>
             <p className={`label-mono mt-1.5 truncate normal-case tracking-[0.04em] text-muted ${ROW_TEXT_FLIP}`}>
               {social.handle}
             </p>
-          </span>
+          </div>
           <Icon
             name="north_east"
-            className={`relative text-xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent`}
+            className="text-xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-has-focus-visible:text-on-accent"
           />
-        </a>
+        </div>
       </li>
     ))}
   </ol>
@@ -131,7 +141,7 @@ const StartHere = () => {
                   style={{ lineHeight: 0.95 }}
                 >
                   {entry.label}
-                </span>
+                </span>{' '}
                 <span className="label-mono mt-1 block text-muted">{entry.note}</span>
               </span>
               {'href' in entry && NEW_TAB_NOTICE}
@@ -362,15 +372,11 @@ const Links = () => {
         <ol className="border-t border-ink/20">
           {websites.map((site, index) => (
             <li key={site.name} className="border-b border-ink/20">
-              <a
-                href={site.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative block touch-manipulation"
-              >
+              {/* The row's link is the site's name, inside the h3 and stretched over the row. */}
+              <div className="group relative isolate">
                 <span aria-hidden="true" className={ROW_FLOOD} />
-                <span
-                  className={`${PAGE_CONTAINER} relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-5 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,19rem)_auto] md:gap-x-8 md:py-7`}
+                <div
+                  className={`${PAGE_CONTAINER} grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-5 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,19rem)_auto] md:gap-x-8 md:py-7`}
                 >
                   <span
                     aria-hidden="true"
@@ -380,10 +386,21 @@ const Links = () => {
                   </span>
                   <h3
                     id={slugify(site.name)}
-                    className="type-display text-[clamp(2.25rem,1rem+6vw,6rem)] text-ink transition-[color,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:text-on-accent group-focus-visible:text-on-accent md:group-hover:translate-x-4"
+                    className={`type-display text-[clamp(2.25rem,1rem+6vw,6rem)] text-ink ${ROW_TEXT_FLIP}`}
                     style={{ lineHeight: 0.9 }}
                   >
-                    {site.name}
+                    <a
+                      href={site.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="stretched-link block touch-manipulation"
+                    >
+                      {/* The nudge moves the text, never the link: a transform on
+                          the link or the heading would shrink the stretched link to it. */}
+                      <span className="block transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] md:group-hover:translate-x-4">
+                        {site.name}
+                      </span>
+                    </a>
                   </h3>
                   <span className="col-start-2 row-start-2 mt-3 block min-w-0 md:col-start-3 md:row-start-1 md:mt-0">
                     <span className={`label-mono block text-accent ${ROW_TEXT_FLIP}`}>{site.category}</span>
@@ -398,10 +415,10 @@ const Links = () => {
                   </span>
                   <Icon
                     name="north_east"
-                    className="col-start-3 row-start-1 text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-focus-visible:text-on-accent md:col-start-4 md:text-3xl"
+                    className="col-start-3 row-start-1 text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 group-hover:text-on-accent group-has-focus-visible:text-on-accent md:col-start-4 md:text-3xl"
                   />
-                </span>
-              </a>
+                </div>
+              </div>
             </li>
           ))}
         </ol>

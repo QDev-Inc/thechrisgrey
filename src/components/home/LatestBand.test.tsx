@@ -59,6 +59,14 @@ describe('LatestBand', () => {
     expect(within(band).getByRole('link', { name: /all essays/i })).toHaveAttribute('href', '/blog');
   });
 
+  it('reads each caption row with a space between its items', () => {
+    renderBand(LATEST);
+
+    // Extraction reads the row's text: never "June 20, 20266 min read".
+    const essayRow = screen.getByText('6 min read').parentElement!;
+    expect(essayRow.textContent).toBe('Essay Leadership June 20, 2026 6 min read');
+  });
+
   it('captions each entry: category, date and reading time; episode number, show, date and length', () => {
     renderBand(LATEST);
     expect(screen.getByText('Essay')).toBeInTheDocument();

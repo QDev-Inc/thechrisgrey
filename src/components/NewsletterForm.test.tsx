@@ -1,9 +1,11 @@
 import { trackEvent } from '../utils/analytics';
 vi.mock('../utils/analytics', () => ({ trackEvent: vi.fn() }));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import NewsletterForm from './NewsletterForm';
+import { VerificationError } from '../utils/turnstile';
+import { axeViolations } from '../test/axe';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -18,7 +20,10 @@ vi.mock('../hooks', () => ({
   }),
 }));
 
-vi.mock('../utils/turnstile', () => ({
+// The real module keeps VerificationError and isVerificationError; only the
+// token acquisition is replaced.
+vi.mock('../utils/turnstile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/turnstile')>()),
   getTurnstileToken: mockGetTurnstileToken,
 }));
 
@@ -204,6 +209,50 @@ describe('NewsletterForm', () => {
       render(<NewsletterForm variant="compact" />);
       expect(screen.queryByRole('heading', { name: 'Stay Informed' })).not.toBeInTheDocument();
       expect(screen.getByPlaceholderText('Enter your email address')).toBeInTheDocument();
+    });
+  });
+
+  describe.each(['full', 'compact'] as const)('the %s address field', (variant) => {
+    it('is named by a label, not the placeholder, and tells autofill it holds an email', async () => {
+      const { container } = render(<NewsletterForm variant={variant} />);
+      const input = screen.getByLabelText('Email address');
+      expect(input).toBe(screen.getByPlaceholderText('Enter your email address'));
+      expect(input).toHaveAttribute('name', 'email');
+      expect(input).toHaveAttribute('autocomplete', 'email');
+      expect(await axeViolations(container)).toEqual([]);
+    });
+
+    it('labels each of two forms on one page with its own field', () => {
+      render(
+        <>
+          <NewsletterForm variant={variant} />
+          <NewsletterForm variant={variant} />
+        </>,
+      );
+      const [first, second] = screen.getAllByLabelText('Email address');
+      expect(first).not.toBe(second);
+      expect(first.id).not.toBe(second.id);
+    });
+
+    it('says the browser could not be verified, with the email and /llms.txt, and sends nothing', async () => {
+      const user = userEvent.setup();
+      mockGetTurnstileToken.mockRejectedValueOnce(new VerificationError('unavailable', 'turnstile api unavailable'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      render(<NewsletterForm variant={variant} />);
+      await user.type(screen.getByLabelText('Email address'), 'test@example.com');
+      await user.click(screen.getByRole('button', { name: /subscribe/i }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('We could not verify this browser, so your subscription request was not sent.');
+      expect(alert).not.toHaveTextContent(/network error/i);
+      expect(alert.querySelector('[data-error="verification"]')).not.toBeNull();
+      expect(within(alert).getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+        'href',
+        'mailto:christian.perez@altivum.ai',
+      );
+      expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 

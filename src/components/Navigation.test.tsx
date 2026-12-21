@@ -116,7 +116,7 @@ describe('Navigation: mobile sheet', () => {
     openMenu();
     const links = within(sheet()!).getAllByRole('link');
     const last = links[links.length - 1];
-    const wordmark = screen.getByRole('link', { name: 'Christian Perez, home' });
+    const wordmark = screen.getByRole('link', { name: 'Christian Perez thechrisgrey, home' });
 
     last.focus();
     fireEvent.keyDown(last, { key: 'Tab' });
@@ -128,7 +128,7 @@ describe('Navigation: mobile sheet', () => {
 
   it('does not trap Tab while the sheet is closed', () => {
     renderNav();
-    const wordmark = screen.getByRole('link', { name: 'Christian Perez, home' });
+    const wordmark = screen.getByRole('link', { name: 'Christian Perez thechrisgrey, home' });
     wordmark.focus();
     const event = fireEvent.keyDown(wordmark, { key: 'Tab', shiftKey: true });
     // Not prevented: the browser moves focus out of the nav as usual.

@@ -8,6 +8,7 @@ import type { TopologyControlHandle } from './TopologyScene';
 import { TopologyFallback2D } from './TopologyFallback2D';
 import { TopologyControls } from './TopologyControls';
 import { FallbackDetail } from './FallbackDetail';
+import { TopologyText } from './TopologyText';
 import { slugify } from '../../utils/slugify';
 import { PAGE_CONTAINER } from '../page/pageContainer';
 
@@ -77,7 +78,7 @@ export function InfraTopology() {
       {use3D ? (
         <ErrorBoundary
           fallback={
-            <div className={`${PAGE_CONTAINER} pb-14 md:pb-24`}>
+            <div className={PAGE_CONTAINER}>
               <TopologyFallback2D />
             </div>
           }
@@ -155,13 +156,17 @@ export function InfraTopology() {
               />
             </div>
           )}
-          <div className="h-14 md:h-24" />
         </ErrorBoundary>
       ) : (
-        <div className={`${PAGE_CONTAINER} pb-14 md:pb-24`}>
+        <div className={PAGE_CONTAINER}>
           <TopologyFallback2D />
         </div>
       )}
+
+      {/* Every cluster's services, readable without a click, in either branch. */}
+      <div className={`${PAGE_CONTAINER} pb-14 pt-8 md:pb-24 md:pt-10`}>
+        <TopologyText />
+      </div>
     </section>
   );
 }

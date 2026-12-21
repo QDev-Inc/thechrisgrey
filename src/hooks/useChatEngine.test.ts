@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useChatEngine, CHAT_STORAGE_KEY, initialWelcomeMessage } from './useChatEngine';
 import type { Message } from './useChatEngine';
+import { getSessionToken } from '../utils/sessionToken';
+import { VerificationError } from '../utils/turnstile';
+import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verificationFallback';
 
 // Mock import.meta.env
 vi.stubEnv('VITE_CHAT_ENDPOINT', 'https://test-chat-endpoint.example.com');
@@ -312,6 +315,30 @@ describe('useChatEngine', () => {
       expect(result.current.isStreaming).toBe(false);
 
       errorSpy.mockRestore();
+    });
+
+    it('says the browser could not be verified, sends nothing, and keeps the notice out of history', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, body: null });
+      vi.stubGlobal('fetch', fetchMock);
+      vi.mocked(getSessionToken).mockRejectedValueOnce(new VerificationError('timeout', 'turnstile token timeout'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const { result } = renderHook(() => useChatEngine());
+      await act(async () => {
+        await result.current.handleSend('Hello');
+      });
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      const notice = result.current.messages.at(-1)!;
+      expect(notice).toMatchObject({
+        role: 'assistant',
+        isSystem: true,
+        notice: 'verification',
+        content: verificationFailedText(VERIFICATION_OUTCOMES.chat),
+      });
+      expect(notice.content).not.toMatch(/encountered an error/i);
+      expect(result.current.isTyping).toBe(false);
+      expect(result.current.isStreaming).toBe(false);
     });
 
     it('should handle non-ok response', async () => {
@@ -1327,6 +1354,22 @@ describe('useChatEngine', () => {
       expect(outcome).toEqual({ ok: false, error: 'Network down' });
       expect(mocks.clearDeviceId).not.toHaveBeenCalled();
       expect(mocks.resetSessionTokens).not.toHaveBeenCalled();
+    });
+
+    it('says the browser could not be verified when the forget request cannot get a token', async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      vi.mocked(getSessionToken).mockRejectedValueOnce(new VerificationError('challenge', 'turnstile error: 600010'));
+      const { result } = renderHook(() => useChatEngine());
+
+      let outcome: Outcome | undefined;
+      await act(async () => {
+        outcome = await result.current.handleForgetMemory();
+      });
+
+      expect(outcome).toEqual({ ok: false, error: verificationFailedText(VERIFICATION_OUTCOMES.chatForget) });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mocks.clearDeviceId).not.toHaveBeenCalled();
     });
 
     it('surfaces an ok:false body without clearing the device id', async () => {

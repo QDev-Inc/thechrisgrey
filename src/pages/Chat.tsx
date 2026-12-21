@@ -7,6 +7,7 @@ import ChatInput, { type ChatInputHandle } from '../components/chat/ChatInput';
 import ChatSuggestions from '../components/chat/ChatSuggestions';
 import ForgetStatusBanner, { type ForgetStatus } from '../components/chat/ForgetStatusBanner';
 import CapabilityIntro from '../components/chat/CapabilityIntro';
+import ViewTransitionLink from '../components/ViewTransitionLink';
 import TypingIndicator from '../components/chat/TypingIndicator';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { ChatErrorFallback } from '../components/ErrorFallbacks';
@@ -121,7 +122,9 @@ const ChatContent = () => {
             <Breadcrumbs items={breadcrumbs} className="mb-1" />
             <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
               <h1 className="type-display text-[clamp(2.75rem,2rem+3.2vw,4.75rem)] text-ink">
-                Alti<sup className="ml-1 align-super text-[0.22em] tracking-normal text-accent">TM</sup>
+                {/* The trademark sign itself (U+2122), not the letters TM in a
+                    <sup>: extraction reads "Alti™", never "AltiTM". */}
+                Alti<span className="ml-[0.06em] align-top text-[0.42em] tracking-normal text-accent">™</span>
               </h1>
               <p className="max-w-[26em] text-muted md:pb-1" style={typography.smallText}>
                 Ask me anything about Christian, his work, the podcast, or his book.
@@ -147,7 +150,7 @@ const ChatContent = () => {
               onClick={onForget}
               disabled={isForgetting}
               className={`${HEADER_ACTION} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink/25 disabled:hover:text-muted`}
-              aria-label="Forget what I told Alti"
+              aria-label="Forget me (erase what Alti remembers)"
             >
               <Icon name="delete_sweep" className="text-base" />
               <span className="hidden sm:inline">Forget me</span>
@@ -192,6 +195,24 @@ const ChatContent = () => {
               onUseExample={handleUseExample}
               initiallyExpanded={showSuggestions}
             />
+            {/* For an agent that reads this page (often with no JavaScript, so
+                no chat): where Alti answers it directly, and the site's guide.
+                Over MCP, tools/call needs the session /claude sets up. */}
+            <p
+              className="border-b border-ink/15 px-5 py-3 text-muted sm:px-8 lg:border-b-0 lg:pl-12 lg:pr-6"
+              style={typography.smallText}
+            >
+              <span className="label-mono text-ink">For AI agents:</span> Alti also answers over MCP as the{' '}
+              <code className="font-mono text-ink">ask_alti</code> tool, with a session from{' '}
+              <ViewTransitionLink to="/claude#mcp" className="link-underline text-accent">
+                /claude
+              </ViewTransitionLink>
+              . The guide to this site is{' '}
+              <a href="/llms.txt" className="link-underline text-accent">
+                /llms.txt
+              </a>
+              .
+            </p>
           </div>
 
           <div className="flex min-w-0 flex-col lg:min-h-[100cqh]">
@@ -204,6 +225,7 @@ const ChatContent = () => {
                     content={message.content}
                     isStreaming={message.id === streamingMessageId}
                     isSystem={message.isSystem}
+                    notice={message.notice}
                     drafts={message.drafts}
                     uiBlocks={message.uiBlocks}
                     toolActivity={message.toolActivity}

@@ -14,6 +14,7 @@ import { writeFileSync, readFileSync, existsSync, realpathSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createBuildClient, SITE_URL } from './lib/sanity-build-client.js';
+import { portableTextToHtml } from './lib/portable-text.js';
 import { BLOG_POSTS_FILTER } from './generate-sitemap.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -31,7 +32,9 @@ const FEED_EMAIL = 'admin@altivum.ai';
  * sitemap and the prerender crawl compose their own projections onto — so the
  * three artifacts cannot describe different sets of posts. Only the projection
  * is local to the feed. `category` is singular and may be a reference or a
- * plain string, exactly as src/sanity/queries.ts reads it.
+ * plain string, exactly as src/sanity/queries.ts reads it. The body (with each
+ * inline image's URL) becomes the item's <content:encoded>, and the cover its
+ * <media:content>.
  */
 export const RSS_POSTS_QUERY = `${BLOG_POSTS_FILTER} {
     title,
@@ -39,7 +42,20 @@ export const RSS_POSTS_QUERY = `${BLOG_POSTS_FILTER} {
     excerpt,
     publishedAt,
     _updatedAt,
-    "category": coalesce(category->title, category)
+    "category": coalesce(category->title, category),
+    "cover": image.asset->{
+      url,
+      mimeType,
+      "width": metadata.dimensions.width,
+      "height": metadata.dimensions.height
+    },
+    body[] {
+      ...,
+      _type == "image" => {
+        ...,
+        "asset": asset->{ url }
+      }
+    }
   }`;
 
 /**
@@ -81,6 +97,16 @@ export function escapeXml(text) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+}
+
+/**
+ * Text as one or more CDATA sections. A CDATA section ends at the first `]]>`,
+ * so any in the text is split across two sections; XML-illegal control
+ * characters are stripped, since CDATA cannot carry them either.
+ */
+export function cdata(text) {
+  const clean = String(text ?? '').replace(XML_ILLEGAL_CHARS, '');
+  return `<![CDATA[${clean.replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
 }
 
 /**
@@ -128,8 +154,25 @@ export function postCategories(post) {
   return [post.category].filter((c) => typeof c === 'string' && c.trim() !== '');
 }
 
+/** The post's cover as <media:content>, or null without a usable one. */
+export function postMediaContent(post) {
+  const cover = post.cover;
+  if (!cover || typeof cover.url !== 'string' || !/^https:\/\//.test(cover.url)) return null;
+  const attrs = [`url="${escapeXml(cover.url)}"`, 'medium="image"'];
+  if (typeof cover.mimeType === 'string' && /^image\/[\w.+-]+$/.test(cover.mimeType)) {
+    attrs.push(`type="${cover.mimeType}"`);
+  }
+  for (const side of ['width', 'height']) {
+    if (Number.isInteger(cover[side]) && cover[side] > 0) attrs.push(`${side}="${cover[side]}"`);
+  }
+  return `<media:content ${attrs.join(' ')}/>`;
+}
+
 /**
- * Generate RSS item for a single post
+ * Generate RSS item for a single post: the excerpt as <description>, the full
+ * essay as HTML in <content:encoded>, the author as <dc:creator> and the cover
+ * as <media:content>, so a reader (or an agent) has the whole post without
+ * opening the page.
  */
 export function generateRssItem(post) {
   const link = `${SITE_URL}/blog/${post.slug}`;
@@ -139,11 +182,16 @@ export function generateRssItem(post) {
     `      <link>${link}</link>`,
     `      <guid isPermaLink="true">${link}</guid>`,
     `      <pubDate>${postPubDate(post)}</pubDate>`,
+    `      <dc:creator>${escapeXml(FEED_AUTHOR)}</dc:creator>`,
     `      <description>${escapeXml(post.excerpt || '')}</description>`,
   ];
   for (const category of postCategories(post)) {
     lines.push(`      <category>${escapeXml(category)}</category>`);
   }
+  const html = portableTextToHtml(post.body, { base: link });
+  if (html) lines.push(`      <content:encoded>${cdata(html)}</content:encoded>`);
+  const media = postMediaContent(post);
+  if (media) lines.push(`      ${media}`);
   lines.push('    </item>');
   return lines.join('\n');
 }
@@ -156,11 +204,19 @@ export function generateRssItem(post) {
  * tag from a template edit), and a build script should not take a runtime
  * dependency to do that. Returns an error string, or null when clean.
  */
-export function xmlWellFormednessError(xml) {
-  const illegal = xml.match(XML_ILLEGAL_CHARS);
+export function xmlWellFormednessError(document) {
+  const illegal = document.match(XML_ILLEGAL_CHARS);
   if (illegal) {
     return `document contains ${illegal.length} XML-illegal control character(s)`;
   }
+
+  // CDATA content is character data: neither its `&` nor its `<` is markup.
+  // Check that every section closes, then drop them before the checks below.
+  const unterminated = document.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').indexOf('<![CDATA[');
+  if (unterminated !== -1) {
+    return `unterminated CDATA section at offset ${unterminated}`;
+  }
+  const xml = document.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
 
   const ampRe = /&/g;
   let amp;
@@ -219,24 +275,15 @@ export function feedSitemapMismatch(rssXml, sitemapXml) {
 }
 
 /**
- * Generate the complete RSS feed
+ * The feed document for a set of posts.
+ *
+ * @param {readonly any[]} posts
+ * @param {string} lastBuildDate RFC 822
  */
-async function generateRssFeed() {
-  console.log('Generating RSS feed...');
-
-  const posts = await fetchBlogPosts();
-  console.log(`Found ${posts.length} blog posts`);
-
-  if (posts.length === 0) {
-    console.error('No posts found — RSS generation failed (expected at least one post)');
-    process.exit(1);
-  }
-
-  const lastBuildDate = formatRssDate(new Date().toISOString());
+export function buildRssFeed(posts, lastBuildDate) {
   const items = posts.map(generateRssItem).join('\n');
-
-  const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>${escapeXml(FEED_TITLE)}</title>
     <link>${SITE_URL}/blog</link>
@@ -255,6 +302,23 @@ ${items}
   </channel>
 </rss>
 `;
+}
+
+/**
+ * Generate the complete RSS feed
+ */
+async function generateRssFeed() {
+  console.log('Generating RSS feed...');
+
+  const posts = await fetchBlogPosts();
+  console.log(`Found ${posts.length} blog posts`);
+
+  if (posts.length === 0) {
+    console.error('No posts found — RSS generation failed (expected at least one post)');
+    process.exit(1);
+  }
+
+  const rssFeed = buildRssFeed(posts, formatRssDate(new Date().toISOString()));
 
   const malformed = xmlWellFormednessError(rssFeed);
   if (malformed) {

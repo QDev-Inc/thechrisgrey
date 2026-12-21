@@ -48,12 +48,31 @@ describe('/links page order', () => {
     const websites = document.getElementById('websites-projects')!.closest('section')!;
     const firstListed = websites.querySelector('a[target="_blank"]');
     expect(firstListed).toHaveAttribute('href', SOCIAL_LINKS.qdev);
-    expect(within(firstListed as HTMLElement).getByRole('heading', { level: 3 })).toHaveTextContent('QDEV INC');
+    expect(firstListed).toHaveAccessibleName('QDEV INC');
+    expect(firstListed!.closest('h3')).toHaveTextContent('QDEV INC');
+  });
+
+  it('makes each row’s name its link, inside its heading, never a heading inside a link', () => {
+    const { container } = renderLinks();
+
+    container.querySelectorAll('a').forEach((anchor) => {
+      expect(anchor.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+    });
+    // Every listed row: the h3 holds one link, named by the h3's own text.
+    const rows = [...container.querySelectorAll('h3')].filter((heading) => heading.querySelector('a'));
+    expect(rows.length).toBeGreaterThanOrEqual(15);
+    rows.forEach((heading) => {
+      const link = within(heading as HTMLElement).getByRole('link');
+      expect(link).toHaveAccessibleName(heading.textContent!);
+      expect(link).toHaveClass('stretched-link');
+    });
   });
 
   it('puts the priority destinations under the summary, ahead of the jump links and the first H2', () => {
     const { container } = renderLinks();
     const startHere = screen.getByRole('list', { name: 'Start here' });
+    // Each row's label and note are separate words in its text, not "LinkedInChristian Perez".
+    expect(within(startHere).getAllByRole('listitem')[1].textContent).toMatch(/^LinkedIn Christian Perez/);
     const rows = within(startHere).getAllByRole('link');
     expect(rows.map((row) => row.getAttribute('href'))).toEqual([
       SOCIAL_LINKS.qdev,

@@ -119,6 +119,29 @@ describe('AskTheVector', () => {
     expect(screen.getByText(/reached the message limit/i)).toBeInTheDocument();
   });
 
+  it('shows a verification notice with the email and /llms.txt as links', () => {
+    mocks.state.messages = [
+      { id: 'u1', role: 'user', content: 'Who talked about AI?', timestamp: new Date() },
+      {
+        id: 's1',
+        role: 'assistant',
+        content: 'We could not verify this browser, so your question was not sent.',
+        timestamp: new Date(),
+        isSystem: true,
+        notice: 'verification',
+      },
+    ];
+    setup();
+    expect(document.querySelector('[data-error="verification"]')).toHaveTextContent(
+      'We could not verify this browser, so your question was not sent.',
+    );
+    expect(screen.getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+      'href',
+      'mailto:christian.perez@altivum.ai',
+    );
+    expect(screen.getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+  });
+
   it('drops the previous answer and its citation card while a follow-up is in flight', () => {
     // The engine appends the user message immediately but only creates the assistant
     // bubble on the first streamed chunk, so this is the real state during a search.

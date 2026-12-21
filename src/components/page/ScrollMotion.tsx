@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { isMotionDisabled } from '../../utils/motion';
-import { MotionScopeContext, useMotionScope, useScrollReveal } from './scrollReveal';
+import { MotionScopeContext, useMotionScope, useScrollReveal, useScrollRevealTargets } from './scrollReveal';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -13,7 +13,9 @@ gsap.registerPlugin(ScrollTrigger);
  * afterwards, so the prerendered HTML, reduced-motion visitors and jsdom all
  * get the finished page. Nothing is hidden by a class or an inline style in
  * the markup; the only start state script applies is useScrollReveal's, and
- * only to an element that is still below the viewport (RuleDraw).
+ * only to an element that is still below the viewport (Reveal, RuleDraw).
+ * Nothing here ever sets `visibility`: a hidden element leaves the
+ * accessibility tree, the Tab order and an automated agent's reach.
  */
 
 interface HeroIntroProps {
@@ -42,42 +44,40 @@ interface RevealProps {
   children: ReactNode;
   className?: string;
   as?: 'div' | 'ul' | 'ol';
-  /** Seconds between each `data-reveal` child. */
-  stagger?: number;
 }
 
 /**
- * Plays once when the block scrolls into view: each descendant marked
- * `data-reveal` rises into place in order (the block itself when none is
- * marked). Used for numbered rows, so a list assembles line by line. The
- * primitives inside (PhotoFrame, RuleDraw) leave their own reveal out.
+ * The elements a Reveal plays: its own `data-reveal` descendants (not those of
+ * a Reveal nested inside it), or the block itself when none is marked.
  */
-export const Reveal = ({ children, className, as: Tag = 'div', stagger = 0.09 }: RevealProps) => {
+const revealTargets = (root: HTMLElement): HTMLElement[] => {
+  const marked = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]')).filter(
+    (element) => element.closest('[data-reveal-scope]') === root,
+  );
+  return marked.length ? marked : [root];
+};
+
+/**
+ * Plays once as the block is scrolled to: each descendant marked `data-reveal`
+ * rises into place (the block itself when none is marked). Used for numbered
+ * rows, so a list assembles line by line. The primitives inside (PhotoFrame,
+ * RuleDraw) leave their own reveal out.
+ *
+ * A CSS reveal on the page primitives' contract (useScrollRevealTargets, the
+ * `[data-reveal-scope]` rules in src/index.css): only opacity and translate
+ * move, so every row stays in the accessibility tree, in the Tab order and
+ * clickable before it has played (an automated agent or a screen reader finds
+ * it where it is), and a row the keyboard reaches early shows at once. A row
+ * on screen at load is never hidden.
+ */
+export const Reveal = ({ children, className, as: Tag = 'div' }: RevealProps) => {
   const ref = useRef<HTMLElement>(null);
   const parentScope = useMotionScope();
   const scope = useMemo(() => ({ ...parentScope, entrance: true }), [parentScope]);
-
-  useEffect(() => {
-    const root = ref.current;
-    if (!root || isMotionDisabled()) return;
-
-    const context = gsap.context(() => {
-      const marked = gsap.utils.toArray<HTMLElement>('[data-reveal]');
-      gsap.from(marked.length ? marked : root, {
-        y: 36,
-        autoAlpha: 0,
-        duration: 0.9,
-        ease: 'power3.out',
-        stagger,
-        scrollTrigger: { trigger: root, start: 'top 86%', once: true },
-      });
-    }, root);
-
-    return () => context.revert();
-  }, [stagger]);
+  useScrollRevealTargets(ref, revealTargets);
 
   return (
-    <Tag ref={ref as never} className={className}>
+    <Tag ref={ref as never} data-reveal-scope className={className}>
       <MotionScopeContext.Provider value={scope}>{children}</MotionScopeContext.Provider>
     </Tag>
   );

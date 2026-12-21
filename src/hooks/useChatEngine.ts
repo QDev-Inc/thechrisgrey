@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useSessionStorage } from './useSessionStorage';
 import type { PageContext } from '../utils/pageContext';
 import { getSessionToken, sessionTokens } from '../utils/sessionToken';
+import { isVerificationError } from '../utils/turnstile';
+import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verificationFallback';
 import { getOrCreateDeviceId, clearDeviceId } from '../utils/deviceId';
 import { createChatStreamParser, type DraftAction, type ChatEvent, type ParsedChunk } from '../utils/chatEvents';
 import { ChatRefusalError, chatRefusalFrom } from '../utils/chatRefusal';
@@ -71,6 +73,13 @@ export interface Message {
   content: string;
   timestamp: Date;
   isSystem?: boolean;
+  /**
+   * A system notice the surfaces render with links instead of its plain text:
+   * 'verification' is Turnstile failing to verify the browser, shown with the
+   * email and /llms.txt (VerificationFailedMessage). `content` keeps the same
+   * words as text.
+   */
+  notice?: 'verification';
   /**
    * The stream died after this bubble had already rendered part of an answer.
    * The half-sentence stays visible (deleting it mid-read would be worse), but
@@ -163,10 +172,17 @@ export function appendAssistantText(messages: Message[], id: string, text: strin
  * Append a standalone system notice. Ids are random rather than time-based: two
  * notices in the same millisecond would otherwise collide on their React key.
  */
-export function appendSystemMessage(messages: Message[], text: string): Message[] {
+export function appendSystemMessage(messages: Message[], text: string, notice?: Message['notice']): Message[] {
   return [
     ...messages,
-    { id: `system-${crypto.randomUUID()}`, role: 'assistant', content: text, timestamp: new Date(), isSystem: true },
+    {
+      id: `system-${crypto.randomUUID()}`,
+      role: 'assistant',
+      content: text,
+      timestamp: new Date(),
+      isSystem: true,
+      ...(notice && { notice }),
+    },
   ];
 }
 
@@ -505,7 +521,14 @@ export function useChatEngine(pageContext?: PageContext, options?: ChatEngineOpt
           log.error('chat_error', { error: error instanceof Error ? error.message : String(error) });
         }
 
-        if (producedOutput) {
+        if (isVerificationError(error)) {
+          // Turnstile could not verify this browser, so nothing was sent: say so,
+          // with the email and /llms.txt, instead of a generic error that invites
+          // a retry which would fail the same way.
+          setMessages((prev) =>
+            appendSystemMessage(prev, verificationFailedText(VERIFICATION_OUTCOMES.chat), 'verification'),
+          );
+        } else if (producedOutput) {
           // Text was already on screen when the stream died (the 45s cap, a
           // dropped connection, or the unmount-abort that fires when the visitor
           // closes the widget or clicks "Open full chat"). The `finally` below
@@ -612,6 +635,9 @@ export function useChatEngine(pageContext?: PageContext, options?: ChatEngineOpt
         // Deliberately NOT clearing the device id here: the delete may still be
         // in flight server-side, and a retry has to target the same partition.
         return { ok: false, error: 'That took too long. Please try again.' };
+      }
+      if (isVerificationError(err)) {
+        return { ok: false, error: verificationFailedText(VERIFICATION_OUTCOMES.chatForget) };
       }
       return { ok: false, error: err instanceof Error ? err.message : 'Network error.' };
     } finally {

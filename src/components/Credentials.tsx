@@ -44,23 +44,16 @@ const Credentials = ({
         {/* A ruled ledger, two columns on wide screens, instead of a grid of cards. */}
         <ul className="grid border-t border-ink/20 md:grid-cols-2 md:gap-x-12">
           {items.map((credential, index) => {
+            // A credential with a reference links its title, inside the h3 and
+            // stretched over the row (stretched-link): the link is named by the
+            // credential, and the heading is not inside a link.
             const isLink = Boolean(credential.url);
-            const Wrapper = isLink ? 'a' : 'div';
-            const wrapperProps = isLink
-              ? {
-                  href: credential.url,
-                  target: '_blank',
-                  rel: 'noopener noreferrer',
-                  'aria-label': `${credential.label} — open reference`,
-                }
-              : {};
 
             return (
               <li key={credential.id} className="border-b border-ink/20">
-                <Wrapper
-                  {...wrapperProps}
+                <div
                   className={`flex h-full items-start gap-4 py-6 transition-colors duration-300 ${
-                    isLink ? 'group cursor-pointer' : ''
+                    isLink ? 'group relative' : ''
                   }`}
                 >
                   <span aria-hidden="true" className="label-mono w-7 shrink-0 pt-1 text-accent">
@@ -73,7 +66,18 @@ const Credentials = ({
                       className="mb-2 text-ink transition-colors duration-300 group-hover:text-accent"
                       style={typography.cardTitleLarge}
                     >
-                      {credential.label}
+                      {isLink ? (
+                        <a
+                          href={credential.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="stretched-link touch-manipulation"
+                        >
+                          {credential.label}
+                        </a>
+                      ) : (
+                        credential.label
+                      )}
                     </h3>
                     <p className="text-muted" style={typography.smallText}>
                       {credential.description}
@@ -96,7 +100,7 @@ const Credentials = ({
                     className="shrink-0 text-2xl text-ink/40 transition-colors duration-300 group-hover:text-accent"
                     aria-hidden="true"
                   />
-                </Wrapper>
+                </div>
               </li>
             );
           })}

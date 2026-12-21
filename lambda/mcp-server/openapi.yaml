@@ -67,7 +67,7 @@ info:
     through their visitors' browsers. JSON-RPC batches are not supported
     (removed in protocol 2025-06-18) and return 400 (code -32600).
 servers:
-  - url: https://mcp-server.lambda-url.us-east-1.on.aws
+  - url: https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws
     description: Lambda Function URL (region us-east-1)
 tags:
   - name: mcp

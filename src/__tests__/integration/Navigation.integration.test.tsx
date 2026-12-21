@@ -24,7 +24,7 @@ describe('Navigation Integration', () => {
     it('renders the wordmark as a link home', () => {
       renderNavigation();
 
-      expect(screen.getByRole('link', { name: /christian perez, home/i })).toHaveAttribute('href', '/');
+      expect(screen.getByRole('link', { name: /^christian perez thechrisgrey, home$/i })).toHaveAttribute('href', '/');
       expect(screen.getByText('CHRISTIAN')).toBeInTheDocument();
       expect(screen.getByText('PEREZ')).toBeInTheDocument();
       expect(screen.getByText('thechrisgrey')).toBeInTheDocument();

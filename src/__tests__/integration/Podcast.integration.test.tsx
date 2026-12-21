@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -139,11 +138,12 @@ describe('Podcast Page Integration', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Featured veterans' })).not.toBeInTheDocument());
   });
 
-  it('keeps the FAQ on the page, folded closed', () => {
+  it('keeps the FAQ on the page, every answer shown', () => {
     const { container } = renderPodcast();
-    const items = container.querySelectorAll('[data-aio-faq] details');
-    expect(items.length).toBeGreaterThan(0);
-    items.forEach((d) => expect(d).not.toHaveAttribute('open'));
+    const answers = container.querySelectorAll('[data-aio-faq] [data-aio-answer]');
+    expect(answers.length).toBeGreaterThan(0);
+    expect(container.querySelector('[data-aio-faq] details')).toBeNull();
+    answers.forEach((answer) => expect(answer).toBeVisible());
   });
   describe('All episodes', () => {
     const list = () => screen.getByRole('heading', { level: 2, name: 'All episodes' }).closest('section')!;
@@ -152,20 +152,31 @@ describe('Podcast Page Integration', () => {
     it('lists every episode, the latest first, each row anchored by its number', () => {
       renderPodcast();
       const shown = rows();
-      expect(shown).toHaveLength(Math.min(PODCAST_EPISODES.length, 5));
+      expect(shown).toHaveLength(PODCAST_EPISODES.length);
       expect(shown[0]).toHaveAttribute('id', `episode-${PODCAST_EPISODES[0].episodeNumber}`);
       expect(shown[0]).toHaveTextContent(PODCAST_EPISODES[0].title);
       // The hero names the latest episode by its title slug; the row never takes that id.
       expect(list().querySelector(`#${slugify(PODCAST_EPISODES[0].title)}`)).toBeNull();
       shown.forEach((row) => expect(row).toHaveAttribute('data-row-reveal'));
+      expect(screen.queryByRole('button', { name: /show all/i })).not.toBeInTheDocument();
     });
 
-    it('shows the rest of the list on request', async () => {
-      const user = userEvent.setup();
+    it("carries every episode's notes and listen links in the markup, with no click", () => {
       renderPodcast();
-      await user.click(screen.getByRole('button', { name: `Show All ${PODCAST_EPISODES.length} Episodes` }));
-      expect(rows()).toHaveLength(PODCAST_EPISODES.length);
-      expect(screen.queryByRole('button', { name: /show all/i })).not.toBeInTheDocument();
+      PODCAST_EPISODES.forEach((episode, index) => {
+        const row = rows()[index];
+        expect(row).toHaveTextContent(episode.description);
+        for (const href of Object.values(episode.links).filter(Boolean)) {
+          expect(row.querySelector(`a[href="${href}"]`)).toBeInTheDocument();
+        }
+      });
+    });
+
+    it('points every toggle at a panel that exists', () => {
+      renderPodcast();
+      for (const button of list().querySelectorAll('button[aria-controls]')) {
+        expect(document.getElementById(button.getAttribute('aria-controls')!)).toBeInTheDocument();
+      }
     });
 
     it('opens the row a link to the latest episode lands on', () => {
@@ -179,18 +190,16 @@ describe('Podcast Page Integration', () => {
         .forEach((r) => expect(within(r).getByRole('button')).toHaveAttribute('aria-expanded', 'false'));
     });
 
-    it('brings in the whole list, and opens the row, for an older episode', () => {
+    it('opens the row of an older episode a link lands on', () => {
       const oldest = PODCAST_EPISODES[PODCAST_EPISODES.length - 1];
       renderPodcast(`/podcast#episode-${oldest.episodeNumber}`);
-      expect(rows()).toHaveLength(PODCAST_EPISODES.length);
       const row = document.getElementById(`episode-${oldest.episodeNumber}`)!;
       expect(within(row).getByRole('button')).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.queryByRole('button', { name: /show all/i })).not.toBeInTheDocument();
     });
 
     it('ignores a fragment that names no episode', () => {
       renderPodcast('/podcast#%E0%A4%A');
-      expect(rows()).toHaveLength(Math.min(PODCAST_EPISODES.length, 5));
+      expect(rows()).toHaveLength(PODCAST_EPISODES.length);
       rows().forEach((r) => expect(within(r).getByRole('button')).toHaveAttribute('aria-expanded', 'false'));
     });
   });

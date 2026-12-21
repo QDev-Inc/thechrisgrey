@@ -46,9 +46,15 @@ const TITLE_VOICE = { textTransform: 'none', lineHeight: 0.98 } as const;
 const ROW_GRID =
   'grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 px-5 sm:px-8 md:grid-cols-[3.5rem_9.5rem_minmax(0,1fr)_10rem] md:gap-x-8 lg:px-12 xl:grid-cols-[3.5rem_11rem_minmax(0,1fr)_13rem]';
 
-/** Bottom-up accent flood behind a row, the same hover the homepage index uses. */
+/**
+ * Bottom-up accent flood behind a row, the same hover the homepage index uses.
+ * It sits under the row's content (-z-10 in the row's isolated stacking
+ * context), so the content needs no positioning of its own to paint above it:
+ * a positioned box between the title's link and the row would become the box
+ * the stretched link covers.
+ */
 const FLOOD =
-  'pointer-events-none absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-within:scale-y-100';
+  'pointer-events-none absolute inset-0 -z-10 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-within:scale-y-100';
 
 /** Text on a row flips to the on-accent colour while the flood is up. */
 const ON_FLOOD = 'transition-colors duration-300 group-hover:text-on-accent group-focus-within:text-on-accent';
@@ -114,11 +120,18 @@ function CardCover({
  * phones, so most of the index read as if those posts had none.
  */
 function PostMeta({ post }: { post: SanityPostPreview }) {
+  // The spaces between the items are not drawn (a flex row drops them), but
+  // text and Markdown extraction keep them: "Category March 27, 2026 10 min
+  // read", never "...202610 min read".
   return (
     <>
-      <span>{post.category}</span>
-      <span>{formatPublishedDate(post.publishedAt)}</span>
-      {post.readingTime && <span>{post.readingTime} min read</span>}
+      <span>{post.category}</span> <time dateTime={post.publishedAt}>{formatPublishedDate(post.publishedAt)}</time>
+      {post.readingTime && (
+        <>
+          {' '}
+          <span>{post.readingTime} min read</span>
+        </>
+      )}
     </>
   );
 }
@@ -129,6 +142,12 @@ function PostMeta({ post }: { post: SanityPostPreview }) {
  * The index and the related-posts list share the cover (image guard, grade and
  * placeholder) and the title voice, so a fix to one cannot leave the other
  * exposed. Each variant keeps its own layout around those parts.
+ *
+ * In every variant the entry's link is the title, inside its heading, and
+ * stretched over the entry (stretched-link): the link is named by the title,
+ * the heading is never inside a link, and the cover, meta and excerpt are part
+ * of the same target. The tags under an entry sit outside the stretched box,
+ * so each stays its own link.
  */
 const BlogPostCard = ({
   post,
@@ -143,22 +162,21 @@ const BlogPostCard = ({
 
   if (variant === 'related') {
     return (
-      <ViewTransitionLink
-        to={href}
-        className="group relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-ink/20 px-5 py-5 sm:px-8 md:grid-cols-[3.5rem_minmax(0,1fr)_9rem_auto] md:gap-x-8 md:py-6 lg:px-12 touch-manipulation"
-      >
+      <article className="group relative isolate grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-ink/20 px-5 py-5 sm:px-8 md:grid-cols-[3.5rem_minmax(0,1fr)_9rem_auto] md:gap-x-8 md:py-6 lg:px-12">
         <span aria-hidden="true" className={FLOOD} />
-        <span aria-hidden="true" className={`label-mono relative self-start pt-1 text-accent ${ON_FLOOD}`}>
+        <span aria-hidden="true" className={`label-mono self-start pt-1 text-accent ${ON_FLOOD}`}>
           {number(index)}
         </span>
-        <div className="relative min-w-0">
-          <div className={`label-mono mb-2 text-muted ${ON_FLOOD}`}>{post.category}</div>
+        <div className="min-w-0">
+          <p className={`label-mono mb-2 text-muted ${ON_FLOOD}`}>{post.category}</p>
           <h3
             id={slugify(post.title)}
             className={`type-display text-balance text-[clamp(1.5rem,1rem+1.9vw,2.75rem)] text-ink ${ON_FLOOD}`}
             style={TITLE_VOICE}
           >
-            {post.title}
+            <ViewTransitionLink to={href} className="stretched-link touch-manipulation">
+              {post.title}
+            </ViewTransitionLink>
           </h3>
         </div>
         <div className="relative hidden aspect-video overflow-hidden bg-surface md:block">
@@ -172,9 +190,9 @@ const BlogPostCard = ({
         </div>
         <Icon
           name="north_east"
-          className={`relative text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 ${ON_FLOOD}`}
+          className={`text-2xl text-ink transition-[color,transform] duration-500 group-hover:rotate-45 ${ON_FLOOD}`}
         />
-      </ViewTransitionLink>
+      </article>
     );
   }
 
@@ -203,14 +221,8 @@ const BlogPostCard = ({
   if (lead) {
     return (
       <article className="group relative border-b border-ink/20" {...hover}>
-        {/* aria-label pins the accessible name to the title. Without it the name is
-            the concatenation of everything this link wraps — meta row, heading and
-            excerpt — roughly sixty words per entry in a screen reader's link list. */}
-        <ViewTransitionLink
-          to={href}
-          aria-label={post.title}
-          className="grid gap-8 px-5 pb-6 pt-10 sm:px-8 lg:grid-cols-12 lg:items-end lg:gap-12 lg:px-12 lg:pt-14 touch-manipulation"
-        >
+        {/* The box the title's stretched link covers: cover, meta, title and excerpt. */}
+        <div className="relative grid gap-8 px-5 pb-6 pt-10 sm:px-8 lg:grid-cols-12 lg:items-end lg:gap-12 lg:px-12 lg:pt-14">
           <div className="relative lg:col-span-7">
             {/* Red corner block behind the cover, as on the homepage portrait. */}
             <div
@@ -231,24 +243,26 @@ const BlogPostCard = ({
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
-            <div className="label-mono flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <p className="label-mono flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
               <span aria-hidden="true" className="text-accent">
                 {number(index)}
-              </span>
+              </span>{' '}
               <PostMeta post={post} />
-            </div>
+            </p>
             <h3
               id={slugify(post.title)}
               className="type-display text-balance text-[clamp(2.125rem,1.2rem+3.4vw,4.5rem)] text-ink transition-colors duration-300 group-hover:text-accent"
               style={{ ...TITLE_VOICE, lineHeight: 0.94 }}
             >
-              {post.title}
+              <ViewTransitionLink to={href} className="stretched-link touch-manipulation">
+                {post.title}
+              </ViewTransitionLink>
             </h3>
             <p className="max-w-[34em] text-muted line-clamp-4" style={typography.leadText}>
               {post.excerpt}
             </p>
           </div>
-        </ViewTransitionLink>
+        </div>
         <div className="grid gap-x-12 px-5 pb-10 sm:px-8 lg:grid-cols-12 lg:px-12 lg:pb-14">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:col-span-5 lg:col-start-8">
             {tags}
@@ -272,29 +286,35 @@ const BlogPostCard = ({
   }
 
   return (
-    <article className="group relative border-b border-ink/20" data-compact={compact ? '' : undefined} {...hover}>
+    <article
+      className="group relative isolate border-b border-ink/20"
+      data-compact={compact ? '' : undefined}
+      {...hover}
+    >
       <span aria-hidden="true" className={FLOOD} />
-      {/* aria-label pins the accessible name to the title (see the lead entry). */}
-      <ViewTransitionLink
-        to={href}
-        aria-label={post.title}
-        className={`relative ${ROW_GRID} pb-3 pt-6 md:pt-8 touch-manipulation`}
-      >
+      {/* The box the title's stretched link covers: number, meta, title, excerpt and cover. */}
+      <div className={`relative ${ROW_GRID} pb-3 pt-6 md:pt-8`}>
         <span aria-hidden="true" className={`label-mono pt-0.5 text-accent ${ON_FLOOD}`}>
           {number(index)}
         </span>
-        <div
+        <p
           className={`label-mono flex flex-wrap gap-x-3 gap-y-0.5 text-muted max-md:mb-2 md:flex-col md:gap-y-1.5 md:pt-0.5 ${ON_FLOOD}`}
         >
           <PostMeta post={post} />
-        </div>
+        </p>
         <div className="min-w-0 max-md:col-start-2">
           <h3
             id={slugify(post.title)}
-            className={`type-display text-balance text-[clamp(1.625rem,1rem+2.3vw,3.25rem)] text-ink md:transition-transform md:duration-500 md:ease-[cubic-bezier(0.19,1,0.22,1)] md:group-hover:translate-x-2 ${ON_FLOOD}`}
+            className={`type-display text-balance text-[clamp(1.625rem,1rem+2.3vw,3.25rem)] text-ink ${ON_FLOOD}`}
             style={TITLE_VOICE}
           >
-            {post.title}
+            <ViewTransitionLink to={href} className="stretched-link block touch-manipulation">
+              {/* The nudge moves the text, never the link: a transform on the
+                  link or the heading would shrink the stretched link to it. */}
+              <span className="block md:transition-transform md:duration-500 md:ease-[cubic-bezier(0.19,1,0.22,1)] md:group-hover:translate-x-2">
+                {post.title}
+              </span>
+            </ViewTransitionLink>
           </h3>
           <p
             className={`mt-3 max-w-[40em] text-muted line-clamp-2 ${ON_FLOOD}${compact ? ' max-md:hidden' : ''}`}
@@ -311,7 +331,7 @@ const BlogPostCard = ({
             iconClassName="text-3xl text-muted"
           />
         </div>
-      </ViewTransitionLink>
+      </div>
       <div className={`relative ${ROW_GRID} items-center pb-6 md:pb-8`}>
         <div className="col-start-2 flex flex-wrap items-center gap-x-6 gap-y-2 md:col-span-2 md:col-start-3 md:justify-between">
           {tags ?? <span aria-hidden="true" className="max-md:hidden" />}

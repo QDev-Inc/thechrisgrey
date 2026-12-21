@@ -408,40 +408,49 @@ const Claude = () => {
                 <ul className="list-none border-t border-ink/20">
                   {group.certs.map((cert, index) => (
                     <li key={cert.name} className="border-b border-ink/20">
-                      <a
-                        href={cert.verifyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Verify ${cert.name} certification`}
-                        className="group relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-4 touch-manipulation sm:px-8 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,12rem)_auto] md:gap-x-6 md:py-5 lg:px-12"
-                      >
+                      {/* The row's link is the certificate's name, inside the h4 and
+                          stretched over the row (stretched-link), so it is named by
+                          the certificate. The flood sits under the content (-z-10 in
+                          the row's isolated stacking context). */}
+                      <div className="group relative isolate grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-4 sm:px-8 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,12rem)_auto] md:gap-x-6 md:py-5 lg:px-12">
                         <span
                           aria-hidden="true"
-                          className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
+                          className="absolute inset-0 -z-10 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100 group-has-focus-visible:scale-y-100"
                         />
                         <span
                           aria-hidden="true"
-                          className="label-mono relative text-accent transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                          className="label-mono text-accent transition-colors duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent"
                         >
                           {pad(offset + index + 1)}
                         </span>
                         <h4
-                          className="type-display relative text-[clamp(1.375rem,1rem+1.9vw,2.75rem)] text-ink transition-[color,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-2 group-hover:text-on-accent group-focus-visible:text-on-accent"
+                          className="type-display text-[clamp(1.375rem,1rem+1.9vw,2.75rem)] text-ink transition-colors duration-500 group-hover:text-on-accent group-has-focus-visible:text-on-accent"
                           style={{ lineHeight: 0.95 }}
                         >
-                          {cert.name}
+                          <a
+                            href={cert.verifyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="stretched-link block touch-manipulation"
+                          >
+                            {/* The nudge moves the text, never the link: a transform on
+                                the link or the heading would shrink the stretched link to it. */}
+                            <span className="block transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-2">
+                              {cert.name}
+                            </span>
+                          </a>
                         </h4>
-                        <span className="label-mono relative col-start-2 row-start-2 text-muted transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent md:col-start-3 md:row-start-1 md:text-right">
+                        <span className="label-mono col-start-2 row-start-2 text-muted transition-colors duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent md:col-start-3 md:row-start-1 md:text-right">
                           Issued {cert.issued}
                         </span>
-                        <span className="label-mono relative col-start-3 row-start-1 inline-flex items-center gap-1.5 text-ink transition-colors duration-300 group-hover:text-on-accent group-focus-visible:text-on-accent md:col-start-4">
+                        <span className="label-mono col-start-3 row-start-1 inline-flex items-center gap-1.5 text-ink transition-colors duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent md:col-start-4">
                           <span className="max-sm:sr-only">Verify</span>
                           <Icon
                             name="north_east"
                             className="text-xl transition-transform duration-500 group-hover:rotate-45"
                           />
                         </span>
-                      </a>
+                      </div>
                     </li>
                   ))}
                 </ul>

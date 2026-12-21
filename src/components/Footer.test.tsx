@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import Footer from './Footer';
 import { NAVIGATION_CONFIG, isExternalNavigationItem } from '../routes';
 import { FOOTER_SOCIALS, SOCIAL_LINKS } from '../constants/links';
+import { axeViolations } from '../test/axe';
 
 vi.mock('../utils/routeManifest', () => ({ prefetchRoute: vi.fn() }));
 vi.mock('../hooks/useViewTransitionNavigate', () => ({ useViewTransitionNavigate: () => vi.fn() }));
@@ -77,5 +78,26 @@ describe('Footer', () => {
     expect(text.indexOf('QDEV INC')).toBeLessThan(text.indexOf('Altivum'));
     const links = screen.getAllByRole('link').map((link) => link.textContent);
     expect(links.indexOf('QDEV INC')).toBeLessThan(links.indexOf('Altivum Inc'));
+  });
+
+  it('opens with a visually hidden h2, so its headings nest on a page that has only an h1', async () => {
+    // The 404 page and the newsletter confirmation have an h1 and nothing else.
+    const { container } = render(
+      <MemoryRouter>
+        <main>
+          <h1>Page not found</h1>
+        </main>
+        <Footer />
+      </MemoryRouter>,
+    );
+    const label = screen.getByRole('heading', { level: 2, name: 'Site footer' });
+    expect(label).toHaveClass('sr-only');
+    expect(document.querySelector('footer')!.firstElementChild).toBe(label);
+    const headingOrder = { rules: { 'heading-order': { enabled: true } } };
+    expect(await axeViolations(container, headingOrder)).toEqual([]);
+
+    // The check bites: without the h2, the footer's h3 skips a level.
+    label.remove();
+    expect((await axeViolations(container, headingOrder)).map((violation) => violation.id)).toContain('heading-order');
   });
 });

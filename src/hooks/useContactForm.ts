@@ -4,7 +4,8 @@ import { contactIntentLabel, isContactIntent, type ContactIntent } from '../data
 import { trackEvent } from '../utils/analytics';
 import { createLogger } from '../utils/logger';
 import { withTraceId } from '../utils/traceId';
-import { getTurnstileToken } from '../utils/turnstile';
+import { getTurnstileToken, isVerificationError } from '../utils/turnstile';
+import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verificationFallback';
 import { isValidEmail } from '../utils/validators';
 
 const log = createLogger('Contact');
@@ -33,7 +34,8 @@ export interface ContactEventDetails {
 }
 
 export interface ContactFormStatus {
-  type: 'idle' | 'loading' | 'error';
+  /** 'verification': Turnstile could not verify the browser (the page shows the email and /llms.txt as links). */
+  type: 'idle' | 'loading' | 'error' | 'verification';
   message: string;
 }
 
@@ -235,6 +237,10 @@ export function useContactForm() {
       }
     } catch (error) {
       log.error('send_failed', { error: error instanceof Error ? error.message : String(error) });
+      if (isVerificationError(error)) {
+        setFormStatus({ type: 'verification', message: verificationFailedText(VERIFICATION_OUTCOMES.contact) });
+        return;
+      }
       setFormStatus({
         type: 'error',
         message:
