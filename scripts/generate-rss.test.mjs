@@ -2,12 +2,16 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { JSDOM } from 'jsdom';
 import {
   escapeXml,
   formatRssDate,
   postPubDate,
   postCategories,
   generateRssItem,
+  buildRssFeed,
+  cdata,
+  postMediaContent,
   xmlWellFormednessError,
   blogSlugsFrom,
   feedSitemapMismatch,
@@ -131,7 +135,78 @@ describe('generateRssItem', () => {
   });
 });
 
+describe('the full essay in the feed', () => {
+  const body = [
+    {
+      _type: 'block',
+      _key: 'h',
+      style: 'h2',
+      markDefs: [],
+      children: [{ _type: 'span', text: 'Part one', marks: [] }],
+    },
+    {
+      _type: 'block',
+      _key: 'p',
+      style: 'normal',
+      markDefs: [{ _type: 'link', _key: 'l', href: '/blog/other' }],
+      children: [
+        { _type: 'span', text: 'Tom & Jerry ', marks: [] },
+        { _type: 'span', text: 'read on', marks: ['l'] },
+        { _type: 'span', text: ' ]]> done', marks: [] },
+      ],
+    },
+  ];
+  const cover = { url: 'https://cdn.sanity.io/images/p/d/cover.png', mimeType: 'image/png', width: 1600, height: 900 };
+
+  it('carries the body as HTML in content:encoded, the author and the cover', () => {
+    const item = generateRssItem(post({ body, cover }));
+    expect(item).toContain('<dc:creator>Christian Perez</dc:creator>');
+    expect(item).toContain(
+      '<content:encoded><![CDATA[<h2>Part one</h2>\n<p>Tom &amp; Jerry <a href="https://thechrisgrey.com/blog/other">read on</a> ]]&gt; done</p>]]></content:encoded>',
+    );
+    expect(item).toContain(
+      '<media:content url="https://cdn.sanity.io/images/p/d/cover.png" medium="image" type="image/png" width="1600" height="900"/>',
+    );
+  });
+
+  it('leaves content:encoded and media:content out for a post without body or cover', () => {
+    const item = generateRssItem(post());
+    expect(item).not.toContain('content:encoded');
+    expect(item).not.toContain('media:content');
+    expect(postMediaContent(post({ cover: { url: 'javascript:alert(1)' } }))).toBeNull();
+  });
+
+  it('builds a feed an XML parser reads, with every item carrying the essay and its author', () => {
+    const feed = buildRssFeed(
+      [post({ body, cover }), post({ slug: 'b-post', title: 'B', body })],
+      'Mon, 21 Dec 2026 00:00:00 GMT',
+    );
+    expect(xmlWellFormednessError(feed)).toBeNull();
+    const doc = new new JSDOM().window.DOMParser().parseFromString(feed, 'application/xml');
+    expect(doc.getElementsByTagName('parsererror')).toHaveLength(0);
+    const items = [...doc.getElementsByTagName('item')];
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      const encoded = item.getElementsByTagNameNS('http://purl.org/rss/1.0/modules/content/', 'encoded')[0];
+      expect(encoded.textContent).toContain('<h2>Part one</h2>');
+      expect(encoded.textContent).toContain('Tom &amp; Jerry');
+      expect(item.getElementsByTagNameNS('http://purl.org/dc/elements/1.1/', 'creator')[0].textContent).toBe(
+        'Christian Perez',
+      );
+    }
+  });
+
+  it('splits a CDATA terminator and strips characters XML cannot carry', () => {
+    expect(cdata(`a]]>b${VERTICAL_TAB}`)).toBe('<![CDATA[a]]]]><![CDATA[>b]]>');
+  });
+});
+
 describe('xmlWellFormednessError', () => {
+  it('reads CDATA sections as character data', () => {
+    expect(xmlWellFormednessError('<a><![CDATA[<p>Tom & Jerry</p><br>]]></a>')).toBeNull();
+    expect(xmlWellFormednessError('<a><![CDATA[<p>open</a>')).toMatch(/unterminated CDATA/);
+  });
+
   it('accepts a well-formed document, including self-closing and namespaced tags', () => {
     expect(xmlWellFormednessError('<rss><atom:link href="x" rel="self"/><a>ok</a></rss>')).toBeNull();
   });

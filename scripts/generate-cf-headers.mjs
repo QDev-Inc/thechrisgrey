@@ -58,6 +58,9 @@ const rules = [
   ['/*.jpeg', [`Cache-Control: ${WEEK}`]],
   ['/sitemap.xml', ['Cache-Control: public, max-age=3600']],
   ['/rss.xml', ['Cache-Control: public, max-age=3600']],
+  // The essays' Markdown copies (scripts/generate-llms.js), served as Markdown
+  // in UTF-8 rather than whatever type the host guesses for `.md`.
+  ['/blog/*.md', ['Content-Type: text/markdown; charset=utf-8', 'Cache-Control: public, max-age=3600']],
 ];
 
 const body = rules.map(([p, hs]) => `${p}\n${hs.map((h) => `  ${h}`).join('\n')}`).join('\n\n');
