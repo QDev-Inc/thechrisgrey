@@ -23,6 +23,17 @@ info:
       for a message the user writes. It sends nothing; the user sends it.
     - `ask_alti`: one question answered by Alti from the site's knowledge
       base, behind the same guardrail as the site's chat.
+    - `subscribe_newsletter`: starts a newsletter or Blueprint waitlist
+      signup. It is double opt-in: the address is emailed a confirmation link,
+      and nothing is subscribed until its owner confirms.
+    - `send_contact_message`: sends Christian a message for its sender. The
+      message is held and the sender is emailed a link to review it and press
+      Send; only that press delivers it, marked as sent through an AI agent.
+
+    The last two are listed only when the deployment has its email
+    configuration, carry `readOnlyHint: false` and `openWorldHint: true`, and
+    apply their own lower limits per IP, per address and per day on top of the
+    read-tool limit below.
 
     No authentication is required for any method or tool. A session token
     (`Authorization: Bearer <token>`, scope `mcp`, minted on
@@ -32,7 +43,7 @@ info:
     ignored; drop the header to continue anonymously.
 
     Limits apply to `tools/call` only, per source IP (hashed) in fixed
-    one-hour windows, in separate buckets: read tools (default 120/hour),
+    one-hour windows, in separate buckets: every tool but `ask_alti` (default 120/hour),
     anonymous `ask_alti` (default 10/hour) and `ask_alti` with a session
     token (default 60/hour). `ask_alti` also draws on a shared hourly and
     daily allowance, separate for anonymous and token callers. A refusal is a

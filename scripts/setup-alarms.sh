@@ -509,6 +509,26 @@ aws cloudwatch put-metric-alarm \
   --comparison-operator "GreaterThanThreshold" \
   --treat-missing-data "notBreaching"
 
+# subscribe_newsletter and send_contact_message email a confirmation link to
+# whatever address they are given, and their own per-IP, per-address and daily
+# limits are what stop that becoming a confirmation-email flood. Many refusals
+# in an hour mean someone is pushing on those limits. (A failed send logs at
+# level error, so mcp-errors below covers failures.)
+aws cloudwatch put-metric-alarm \
+  --region "$REGION" \
+  --alarm-name "thechrisgrey-mcp-action-rejections" \
+  --alarm-description "MCP subscribe_newsletter and send_contact_message refusals by their own limits exceed 10 in a 1-hour window" \
+  --alarm-actions "$SNS_TOPIC_ARN" \
+  --metrics '[
+    {"Id":"newsletter","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SubscribeNewsletter"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"contact","ReturnData":false,"MetricStat":{"Metric":{"Namespace":"TheChrisGrey/McpServer","MetricName":"McpRejection_SendContactMessage"},"Period":3600,"Stat":"Sum"}},
+    {"Id":"rejections","ReturnData":true,"Label":"Action tool refusals","Expression":"FILL(newsletter, 0) + FILL(contact, 0)"}
+  ]' \
+  --evaluation-periods 1 \
+  --threshold 10 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "notBreaching"
+
 # MCP errors — log-based metric filter catches handler errors that don't have
 # a dedicated CloudWatch metric. The mcp-server logs structured JSON with
 # level:"error" for any handler or rate-limit error.
@@ -648,7 +668,8 @@ echo "  Blueprint:    opus-cost, errors, validation-failures, opus-timeout, gene
 echo "  KB-builder:   kb-builder-errors (log-based, namespace TheChrisGrey/KBBuilder)"
 echo "  KB-sync:      kb-sync-failure"
 echo "  Metrics:      metrics-errors (log-based, telemetry pipeline health)"
-echo "  MCP-server:   mcp-ratelimit-surge, mcp-anon-budget-exhausted, mcp-throttles, mcp-errors (log-based)"
+echo "  MCP-server:   mcp-ratelimit-surge, mcp-anon-budget-exhausted, mcp-throttles, mcp-action-rejections,"
+echo "                mcp-errors (log-based)"
 echo "  Session-token: session-turnstile-failures (log-based), session-ratelimit-surge (log-based)"
 echo ""
 echo "To verify all alarms:"
