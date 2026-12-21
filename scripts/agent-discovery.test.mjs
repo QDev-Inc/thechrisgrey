@@ -191,6 +191,7 @@ describe('dist/_headers for agents', () => {
     expect(served(API_CATALOG_PATH, text).get('content-type')).toBe(API_CATALOG_CONTENT_TYPE);
     expect(served('/rss.xml', text).get('content-type')).toBe('application/rss+xml; charset=utf-8');
     expect(served(OPENAPI_PATH, text).get('content-type')).toBe('application/yaml; charset=utf-8');
+    expect(served('/blog/some-post.md', text).get('content-type')).toBe('text/markdown; charset=utf-8');
   });
 
   it('lists every cross-origin path once', () => {

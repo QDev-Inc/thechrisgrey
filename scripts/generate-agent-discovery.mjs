@@ -79,6 +79,8 @@ export const CONTENT_TYPES = {
   [API_CATALOG_PATH]: API_CATALOG_CONTENT_TYPE,
   '/rss.xml': 'application/rss+xml; charset=utf-8',
   [OPENAPI_PATH]: 'application/yaml; charset=utf-8',
+  // The essays' Markdown copies, in UTF-8 rather than whatever the host guesses for `.md`.
+  '/blog/*.md': 'text/markdown; charset=utf-8',
 };
 
 /**
