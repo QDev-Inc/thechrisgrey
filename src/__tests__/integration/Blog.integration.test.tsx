@@ -629,6 +629,17 @@ describe('Blog Page Integration', () => {
       expect(categoryLink('Technology')).toHaveAttribute('href', '/blog?category=Technology&q=deep');
     });
 
+    it('leaves tracking parameters out of the category links, as the prerendered markup has them', async () => {
+      renderBlog('/blog?utm_source=newsletter&q=deep');
+
+      await waitFor(() => {
+        expect(categoryLink('Leadership')).toBeInTheDocument();
+      });
+
+      expect(categoryLink('Leadership')).toHaveAttribute('href', '/blog?q=deep&category=Leadership');
+      expect(categoryLink('All')).toHaveAttribute('href', '/blog?q=deep');
+    });
+
     it('makes the search a GET form to /blog?q= that carries the chosen filters', async () => {
       renderBlog('/blog?category=Technology&series=cloud-architecture');
 

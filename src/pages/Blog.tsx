@@ -395,10 +395,17 @@ const Blog = () => {
   // Each category is a link to the URL its click produces, so an agent or a
   // reader without JavaScript can see and follow the filter, and a modified
   // click opens that view in a new tab. A plain click stays in the page and
-  // goes through updateParams like every other control.
+  // goes through updateParams like every other control. The href carries the
+  // filters only: a tracking parameter (?utm_source=) is not in the prerendered
+  // markup, so carrying it would change the attribute at hydration (main.tsx
+  // hydrates a URL whose query holds nothing else).
   const categoryHref = useCallback(
     (category: string) => {
-      const params = new URLSearchParams(searchParams);
+      const params = new URLSearchParams();
+      for (const key of FILTER_PARAM_KEYS) {
+        const value = searchParams.get(key);
+        if (value !== null) params.set(key, value);
+      }
       applyCategory(params, category);
       const query = params.toString();
       return query ? `/blog?${query}` : '/blog';
