@@ -43,31 +43,9 @@
  *   Default: six profiles per page, chosen so each pair of settings appears
  *   together at least once. --all-profiles runs all sixteen combinations.
  */
-import { createServer } from 'http';
-import { readFileSync, existsSync, statSync, readdirSync } from 'fs';
-import { resolve, dirname, join, extname, relative, sep } from 'path';
-import { fileURLToPath } from 'url';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DIST = resolve(__dirname, '../dist');
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.glb': 'model/gltf-binary',
-  '.woff2': 'font/woff2',
-  '.ico': 'image/x-icon',
-  '.xml': 'application/xml',
-  '.txt': 'text/plain; charset=utf-8',
-};
+import { existsSync, readFileSync, readdirSync } from 'fs';
+import { join, relative, sep } from 'path';
+import { DIST, startDistServer } from './lib/serve-dist.mjs';
 
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false };
@@ -93,30 +71,6 @@ const describe = (p) =>
   `${p.viewport === PHONE ? 'phone' : 'desktop'}/${p.theme}/${p.consent ? 'consent' : 'no-consent'}/${
     p.reducedMotion ? 'reduced-motion' : 'motion'
   }`;
-
-// The Cloudflare Pages lookup: /x -> x.html, then x/index.html, else 404.html.
-function startServer() {
-  return new Promise((resolveServer, rejectServer) => {
-    const server = createServer((req, res) => {
-      const urlPath = decodeURIComponent(req.url.split('?')[0]);
-      const candidates = urlPath === '/' ? ['index.html'] : [urlPath, `${urlPath}.html`, join(urlPath, 'index.html')];
-      let file = null;
-      for (const candidate of candidates) {
-        const path = resolve(DIST, `.${sep}${candidate}`);
-        if ((path === DIST || path.startsWith(DIST + sep)) && existsSync(path) && statSync(path).isFile()) {
-          file = path;
-          break;
-        }
-      }
-      const status = file ? 200 : 404;
-      file ??= join(DIST, '404.html');
-      res.writeHead(status, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' });
-      res.end(readFileSync(file));
-    });
-    server.on('error', rejectServer);
-    server.listen(0, '127.0.0.1', () => resolveServer({ server, port: server.address().port }));
-  });
-}
 
 // Every prerendered page, as the URL path that serves it. The file form
 // (x.html) and directory form (x/index.html) hold the same markup, so only the
@@ -269,7 +223,7 @@ async function main() {
   }
 
   const { default: puppeteer } = await import('puppeteer');
-  const { server, port } = await startServer();
+  const { server, port } = await startDistServer();
   const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   const failures = [];
   try {
