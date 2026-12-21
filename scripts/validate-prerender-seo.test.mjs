@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   aeoViolations,
   blogListingLinkViolations,
+  headingInLinkViolations,
   isBareShell,
   mainContent,
   notFoundPageViolations,
@@ -645,6 +646,38 @@ describe('prerenderChunkViolations', () => {
     expect(prerenderChunkViolations(['index-Ab12.js'], [{ file: 'dist/index.html', html: head('') }])).toEqual([
       expect.stringMatching(/no renderStatic chunk/),
     ]);
+  });
+});
+
+describe('headingInLinkViolations (always fatal)', () => {
+  it('passes a card whose link is its title, inside the heading', () => {
+    const html =
+      '<main><article class="group relative"><span>01</span><h3 id="phone"><a href="tel:+16152199425" class="stretched-link">Phone</a></h3><p>(615) 219-9425</p></article></main>';
+    expect(headingInLinkViolations(html)).toEqual([]);
+  });
+
+  it('reports every heading level inside a link, with the link and the heading text', () => {
+    const html =
+      '<a href="/blog/the-imperative"><span>01</span><h3 id="the-imperative">The Imperative</h3><p>Excerpt</p></a>' +
+      '<a href="https://quantumdev.io" target="_blank"><h2 id="qdev-inc">QDEV <em>INC</em></h2></a>' +
+      '<A HREF="x"><H6>Shout</H6></A>';
+    expect(headingInLinkViolations(html)).toEqual([
+      '<h3> "The Imperative" is inside <a href="/blog/the-imperative">',
+      '<h2> "QDEV INC" is inside <a href="https://quantumdev.io">',
+      '<h6> "Shout" is inside <a href="x">',
+    ]);
+  });
+
+  it('ignores headings after a link closes, and tags that only start with a or h', () => {
+    const html =
+      '<a href="/about">About</a><h2 id="x">After</h2><aside><abbr>X</abbr><header><h3 id="y">Header</h3></header></aside>';
+    expect(headingInLinkViolations(html)).toEqual([]);
+  });
+
+  it('skips script, style and template contents', () => {
+    const html =
+      '<script type="application/ld+json">{"x":"<a href=\'/\'><h2>JSON</h2></a>"}</script><style>a h3{}</style><template><a href="/"><h3>T</h3></a></template>';
+    expect(headingInLinkViolations(html)).toEqual([]);
   });
 });
 

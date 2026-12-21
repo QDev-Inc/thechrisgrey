@@ -21,9 +21,10 @@
  *     whose Q/A text matches the JSON-LD mainEntity text.
  *
  * Every HTML file in dist/ is also checked for a reference to the
- * prerender-only react-dom/server chunk, and a prerendered /blog for a card link
- * to every post of the build-time listing. Those two checks are always fatal
- * (see prerenderChunkViolations and blogListingLinkViolations).
+ * prerender-only react-dom/server chunk and for a heading inside a link, and a
+ * prerendered /blog for a card link to every post of the build-time listing.
+ * Those three checks are always fatal (see prerenderChunkViolations,
+ * headingInLinkViolations and blogListingLinkViolations).
  *
  * #1 SAFETY CONSTRAINT (mirrors prerender.js): the SEO checks are NON-FATAL by
  * default. A route that degraded to a CSR shell (no prerendered file) is
@@ -856,6 +857,69 @@ function checkPrerenderChunkNotShipped() {
   process.exit(1);
 }
 
+// --- No heading inside a link (always fatal) ---------------------------------
+//
+// A link that wraps a heading is named by everything it wraps ("01Phone(615)
+// 219-9425"), and HTML-to-Markdown converters (Cloudflare's Markdown for Agents
+// among them) emit it as a link around raw <h3> markup. A card's link is its
+// title inside the heading instead, stretched over the card (the stretched-link
+// utility in src/index.css), which reads as "### [Title](url)". Every page
+// carries the same components on every build, so a heading inside a link is a
+// defect in what ships, not a crawl that degraded: fatal whatever STRICT_* says.
+
+/**
+ * One violation per h1-h6 found inside an <a> in a page, naming the link's
+ * href and the heading's text. Script, style and template contents are skipped.
+ *
+ * @param {string} html a prerendered page
+ * @returns {string[]}
+ */
+export function headingInLinkViolations(html) {
+  const violations = [];
+  const tags = /<(\/?)(a|h[1-6]|script|style|template)\b([^>]*)>/gi;
+  const lower = html.toLowerCase();
+  let link = null;
+  let match;
+  while ((match = tags.exec(html))) {
+    const [, closing, rawName, attrs] = match;
+    const name = rawName.toLowerCase();
+    if (!closing && (name === 'script' || name === 'style' || name === 'template')) {
+      const end = lower.indexOf(`</${name}`, tags.lastIndex);
+      tags.lastIndex = end === -1 ? html.length : end;
+      continue;
+    }
+    if (name === 'a') {
+      link = closing ? null : (attrs.match(/\bhref="([^"]*)"/i)?.[1] ?? '');
+      continue;
+    }
+    if (closing || link === null) continue;
+    const close = lower.indexOf(`</${name}`, tags.lastIndex);
+    const text = decodeEntities(html.slice(tags.lastIndex, close === -1 ? undefined : close).replace(/<[^>]*>/g, ''))
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 60);
+    violations.push(`<${name}> "${text}" is inside <a href="${link}">`);
+  }
+  return violations;
+}
+
+function checkNoHeadingsInLinks() {
+  const violations = readdirSync(DIST, { recursive: true })
+    .map(String)
+    .filter((file) => file.endsWith('.html'))
+    .sort()
+    .flatMap((file) =>
+      headingInLinkViolations(readFileSync(join(DIST, file), 'utf-8')).map((v) => `dist/${file}: ${v}`),
+    );
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] a heading inside a link reads as a run-on link name: exiting 1. ' +
+      'Put the link inside the heading and stretch it over the card (stretched-link in src/index.css).',
+  );
+  process.exit(1);
+}
+
 // --- Blog index cards in the prerendered /blog (always fatal) ----------------
 //
 // /blog renders its cards from build-time data (src/data/generatedBlogPreviews.json,
@@ -925,6 +989,7 @@ function main() {
   }
 
   checkPrerenderChunkNotShipped();
+  checkNoHeadingsInLinks();
   checkBlogListingPrerendered();
   checkNotFoundShippable();
 
