@@ -230,18 +230,27 @@ test("null body returns -32600 invalid request", async () => {
   assert.equal(body.error.code, -32600);
 });
 
-test("rate-limited request returns 429 with retry info", async () => {
+test("rate-limited tools/call returns 429 with retry info; discovery is never limited", async () => {
   dynamoBehavior = async () => ({ Attributes: { requestCount: 999 } });
   try {
     const res = await handler(
       makeEvent({
-        body: { jsonrpc: "2.0", id: 1, method: "initialize", params: {} },
+        body: {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: "ask_alti", arguments: { question: "Who is Christian Perez?" } },
+        },
       }),
     );
     assert.equal(res.statusCode, 429);
     const body = parseBody(res);
     assert.equal(body.error.code, -32000);
     assert.ok(body.error.data?.retryAfterSeconds, "retryAfterSeconds present");
+    assert.equal(res.headers["Retry-After"], String(body.error.data.retryAfterSeconds));
+
+    const discovery = await handler(makeEvent({ body: { jsonrpc: "2.0", id: 2, method: "initialize", params: {} } }));
+    assert.equal(discovery.statusCode, 200);
   } finally {
     dynamoBehavior = null;
   }

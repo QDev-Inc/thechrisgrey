@@ -13,16 +13,20 @@ import { MetricsCollector } from "lambda-shared/metrics";
 import { setRequestContext, captureError, addBreadcrumb, flushSentry } from "lambda-shared/errorTracking";
 import { captureProductEvent, flushProductAnalytics } from "lambda-shared/productAnalytics";
 import { CloudWatchClient } from "@aws-sdk/client-cloudwatch";
-import { buildMcpServer } from "./server.mjs";
+import { SERVER_INSTRUCTIONS, buildMcpServer } from "./server.mjs";
 import { buildSearchBlogMcpTool } from "./tools/searchBlog.mjs";
 import { buildGetBlogPostMcpTool } from "./tools/getBlogPost.mjs";
 import { buildAskAltiMcpTool } from "./tools/askAlti.mjs";
+import { buildListPodcastEpisodesMcpTool, buildSearchPodcastMcpTool, createPodcastData } from "./tools/podcast.mjs";
+import { buildGetPageMcpTool, createLlmsFullSource } from "./tools/getPage.mjs";
+import { buildDraftContactMessageMcpTool, buildGetContactOptionsMcpTool } from "./tools/contact.mjs";
 import { createKbCache } from "./kbCache.mjs";
+import { loadBundledJson } from "./bundledData.mjs";
+import { accessFor, accessLimits, describeAccess, secondsUntilWindowEnds } from "./access.mjs";
 
 const REGION = process.env.AWS_REGION || "us-east-1";
 const RATE_LIMIT_TABLE = process.env.CHAT_RATE_LIMIT_TABLE || "thechrisgrey-chat-ratelimit";
-const RATE_LIMIT_MAX = Number(process.env.MCP_RATE_LIMIT_MAX || 60);
-const RATE_LIMIT_WINDOW_SECONDS = Number(process.env.MCP_RATE_LIMIT_WINDOW || 3600);
+const LIMITS = accessLimits();
 const MODEL_ID = process.env.BEDROCK_MODEL_ID || "us.anthropic.claude-haiku-4-5-20251001-v1:0";
 const KB_ID = process.env.KB_ID || "";
 const GUARDRAIL_ID = process.env.GUARDRAIL_ID || "";
@@ -31,6 +35,10 @@ const SANITY_PROJECT_ID = process.env.SANITY_PROJECT_ID || "";
 const SANITY_DATASET = process.env.SANITY_DATASET || "production";
 const SESSION_TOKEN_KEY = process.env.SESSION_TOKEN_KEY || "";
 const SESSION_TOKEN_SCOPE = "mcp";
+const SERVER_INFO = { name: "alti-mcp", version: "1.1.0" };
+/** Where a person mints a session token (the higher ask_alti allowance). */
+const SESSION_TOKEN_PAGE = "https://thechrisgrey.com/claude";
+const INSTRUCTIONS = `${SERVER_INSTRUCTIONS} ${describeAccess(LIMITS, SESSION_TOKEN_PAGE)}`;
 
 // Long-lived clients (reused across invocations within a warm Lambda container).
 const ddbBase = new DynamoDBClient({ region: REGION });
@@ -48,6 +56,9 @@ const sanityClient = SANITY_PROJECT_ID
     })
   : null;
 const kbCache = createKbCache();
+// Bundled podcast data and the site's llms-full.txt, each read once per container.
+const podcastData = createPodcastData(loadBundledJson);
+const llmsFull = createLlmsFullSource();
 
 // CloudWatch metrics via the shared MetricsCollector (same pattern as
 // chat-stream and blueprint). The namespace is dedicated so MCP alarms
@@ -69,15 +80,33 @@ function parseBody(raw) {
   }
 }
 
-/** @param {number} status @param {any} payload @param {string} [_requestOrigin] */
-function jsonRpcResponse(status, payload, _requestOrigin) {
+/**
+ * @param {number} status @param {any} payload @param {string} [_requestOrigin]
+ * @param {Record<string, string>} [extraHeaders]
+ */
+function jsonRpcResponse(status, payload, _requestOrigin, extraHeaders = {}) {
   return {
     statusCode: status,
     headers: {
       "Content-Type": "application/json",
+      ...extraHeaders,
     },
     body: JSON.stringify(payload),
   };
+}
+
+/**
+ * A 429 with a Retry-After header and the same wait in the JSON-RPC error data.
+ * @param {any} id @param {string} message @param {number} retryAfterSeconds
+ * @param {Record<string, unknown>} data @param {string} requestOrigin
+ */
+function tooManyRequests(id, message, retryAfterSeconds, data, requestOrigin) {
+  return jsonRpcResponse(
+    429,
+    { jsonrpc: "2.0", id: id ?? null, error: { code: -32000, message, data: { retryAfterSeconds, ...data } } },
+    requestOrigin,
+    { "Retry-After": String(retryAfterSeconds) },
+  );
 }
 
 /**
@@ -106,137 +135,167 @@ function validateRpcBody(body, requestOrigin) {
 }
 
 /**
- * Enforce the session-token auth lockdown on `tools/call` requests. Returns a
- * JSON-RPC rejection response (401/403) when the bearer token is missing or
- * invalid, or `null` when the request is authenticated and should proceed to
- * tool dispatch. Discovery methods (`initialize`, `tools/list`, `ping`) are
- * not gated here — only methods that invoke Bedrock / KB / Sanity.
+ * Which tier a tools/call runs in. No Authorization header is the anonymous
+ * tier; a valid session token (scope mcp) is the token tier. A token that is
+ * presented but does not verify is refused with 403 rather than silently
+ * downgraded, so a misconfigured client learns why its allowance is not what it
+ * expects.
  *
  * @param {any} body - Parsed JSON-RPC request body.
- * @param {Record<string, string>} headers - Request headers (case-insensitive lookup done upstream).
- * @param {string} requestOrigin - Origin to echo back on the CORS response.
+ * @param {Record<string, string>} headers - Request headers.
+ * @param {string} requestOrigin
+ * @param {{ record: (name: string, value?: number, unit?: string) => void }} metrics
+ * @returns {{ tier: "anonymous" | "token" } | { rejection: { statusCode: number, headers: any, body: string } }}
+ */
+function resolveCallerTier(body, headers, requestOrigin, metrics) {
+  const authHeader = headers?.authorization || headers?.Authorization || "";
+  if (!authHeader) {
+    metrics.record("McpAnonymousCall");
+    addBreadcrumb("auth", "anonymous_call", { method: body.method });
+    return { tier: "anonymous" };
+  }
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const tokenResult = bearer
+    ? verifySessionToken(bearer, SESSION_TOKEN_KEY, { scope: SESSION_TOKEN_SCOPE })
+    : { valid: false, error: "malformed_authorization" };
+  if (!tokenResult.valid) {
+    metrics.record("McpAuthRejection");
+    addBreadcrumb("auth", "invalid_token", { method: body.method, reason: tokenResult.error });
+    return {
+      rejection: jsonRpcResponse(
+        403,
+        {
+          jsonrpc: "2.0",
+          id: body.id ?? null,
+          error: {
+            code: -32001,
+            message:
+              "Forbidden: the supplied session token was rejected (session tokens expire after 30 minutes). " +
+              "Every tool works without one: remove the Authorization header, or mint a new session at " +
+              `${SESSION_TOKEN_PAGE}.`,
+            data: { reason: tokenResult.error },
+          },
+        },
+        requestOrigin,
+      ),
+    };
+  }
+  addBreadcrumb("auth", "request_authenticated", { method: body.method });
+  metrics.record("McpTokenCall");
+  // The metric the session-token tier has always reported, kept for dashboards.
+  metrics.record("McpAuthSessionToken");
+  return { tier: "token" };
+}
+
+/**
+ * Apply a tools/call's per-IP bucket and, for ask_alti, its cost budget.
+ * Returns the rejection to send, or null when the call may run. The limiter
+ * fails closed: an unavailable DynamoDB is a 503, never unmetered access.
+ *
+ * @param {any} body
+ * @param {"anonymous" | "token"} tier
+ * @param {string} sourceIp
+ * @param {string} requestOrigin
+ * @param {any} log
  * @param {{ record: (name: string, value?: number, unit?: string) => void }} metrics
  * @param {string} requestId
  * @returns {Promise<{ statusCode: number, headers: any, body: string } | null>}
  */
-async function enforceToolsCallAuth(body, headers, requestOrigin, metrics, requestId) {
-  if (body.method !== "tools/call") return null;
-
-  const authHeader = headers?.authorization || headers?.Authorization || "";
-  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-  if (!bearer) {
-    metrics.record("McpAuthRejection");
-    addBreadcrumb("auth", "missing_token", { method: body.method });
-    return jsonRpcResponse(
-      401,
-      {
-        jsonrpc: "2.0",
-        id: body.id ?? null,
-        error: {
-          code: -32001,
-          message: "Unauthorized: a valid Authorization: Bearer <token> is required for tools/call.",
-        },
-      },
-      requestOrigin,
-    );
-  }
-
-  const tokenResult = verifySessionToken(bearer, SESSION_TOKEN_KEY, { scope: SESSION_TOKEN_SCOPE });
-  if (!tokenResult.valid) {
-    metrics.record("McpAuthRejection");
-    addBreadcrumb("auth", "invalid_token", { method: body.method, reason: tokenResult.error });
-    return jsonRpcResponse(
-      403,
-      {
-        jsonrpc: "2.0",
-        id: body.id ?? null,
-        error: {
-          code: -32001,
-          message: "Forbidden: the supplied session token was rejected.",
-          data: { reason: tokenResult.error },
-        },
-      },
-      requestOrigin,
-    );
-  }
-  addBreadcrumb("auth", "request_authenticated", { method: body.method });
-  metrics.record("McpAuthSessionToken");
-  return enforceCostBudget(body, requestOrigin, metrics, requestId);
-}
-
-/**
- * Apply the per-source-IP rate limit. Returns a 429 JSON-RPC response when the
- * caller has exceeded the limit, or `null` when the request is allowed (or the
- * limiter is unavailable, which fails closed).
- * @param {string} sourceIp
- * @param {string} requestOrigin
- * @param {any} log
- * @param {{ record: (name: string, value?: number, unit?: string) => void, flush: () => Promise<void> }} metrics
- * @param {string} requestId
- * @returns {Promise<{ statusCode: number, headers: any, body: string } | null>}
- */
-async function applyRateLimit(sourceIp, requestOrigin, log, metrics, requestId) {
+async function enforceCallLimits(body, tier, sourceIp, requestOrigin, log, metrics, requestId) {
+  const toolName = typeof body.params?.name === "string" ? body.params.name : "";
+  const { kind, bucket, budget } = accessFor(toolName, tier, LIMITS);
   try {
     const rlResult = await checkRateLimit(docClient, UpdateCommand, {
       table: RATE_LIMIT_TABLE,
       ip: hashIp(sourceIp),
-      prefix: "mcp-",
-      maxRequests: RATE_LIMIT_MAX,
-      windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+      prefix: bucket.prefix,
+      maxRequests: bucket.maxRequests,
+      windowSeconds: bucket.windowSeconds,
       ttlBuffer: 3600,
       requestId,
     });
-    if (rlResult && !rlResult.allowed) {
+    if (rlResult.remaining === -1) throw new Error("rate limiter unavailable");
+    if (!rlResult.allowed) {
       metrics.record("McpRateLimitRejection");
-      await metrics.flush();
-      return jsonRpcResponse(
-        429,
-        {
-          jsonrpc: "2.0",
-          id: null,
-          error: {
-            code: -32000,
-            message: "Rate limit exceeded. Try again in an hour.",
-            data: { retryAfterSeconds: RATE_LIMIT_WINDOW_SECONDS },
-          },
-        },
+      metrics.record(`McpRateLimitRejection_${bucket.name}`);
+      const wait = secondsUntilWindowEnds(bucket.windowSeconds);
+      const advice =
+        kind === "model" && tier === "anonymous"
+          ? ` A session token from ${SESSION_TOKEN_PAGE} raises the ask_alti limit.`
+          : "";
+      return tooManyRequests(
+        body.id,
+        `Rate limit exceeded: ${bucket.maxRequests} ${kind === "model" ? "ask_alti" : "read tool"} calls per hour ` +
+          `from one address. Retry after ${wait} seconds.${advice}`,
+        wait,
+        { limit: bucket.maxRequests, windowSeconds: bucket.windowSeconds, tier },
         requestOrigin,
       );
     }
   } catch (err) {
-    // An unexpected limiter exception must not enable unmetered access.
     log.error("mcp_ratelimit_error", { message: err instanceof Error ? err.message : String(err) });
     return jsonRpcResponse(
       503,
-      { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Temporarily unavailable" } },
+      { jsonrpc: "2.0", id: body.id ?? null, error: { code: -32000, message: "Temporarily unavailable" } },
       requestOrigin,
+      { "Retry-After": "30" },
     );
   }
-  return null;
-}
 
-/** @param {any} body @param {string} origin @param {any} metrics @param {string} requestId */
-async function enforceCostBudget(body, origin, metrics, requestId) {
-  if (body.method !== "tools/call") return null;
+  if (!budget) return null;
   const allowed = await checkCostBudget(docClient, UpdateCommand, {
     table: RATE_LIMIT_TABLE,
-    service: "mcp",
-    hourly: 100,
-    daily: 400,
+    service: budget.service,
+    hourly: budget.hourly,
+    daily: budget.daily,
     requestId,
   });
   if (allowed) return null;
   metrics.record("McpCostBudgetRejection");
-  await metrics.flush();
-  return jsonRpcResponse(
-    429,
-    {
-      jsonrpc: "2.0",
-      id: body.id ?? null,
-      error: { code: -32000, message: "Shared usage limit reached. Please try again later." },
-    },
-    origin,
+  if (tier === "anonymous") metrics.record("McpCostBudgetRejection_Anonymous");
+  const wait = secondsUntilWindowEnds(3600);
+  return tooManyRequests(
+    body.id,
+    `The shared ask_alti allowance for ${tier === "anonymous" ? "anonymous" : "session"} callers is used up. ` +
+      "The other tools still work; try ask_alti again later.",
+    wait,
+    { tier },
+    requestOrigin,
   );
+}
+
+/**
+ * The tools one request can call. The blog tools need Sanity configured; the
+ * rest always load (their data is bundled, fetched from the site, or Bedrock).
+ * @param {MetricsCollector} metrics @param {string} requestId
+ */
+function buildTools(metrics, requestId) {
+  return [
+    ...(sanityClient
+      ? [
+          buildSearchBlogMcpTool({ sanityClient, metrics, requestId }),
+          buildGetBlogPostMcpTool({ sanityClient, metrics, requestId }),
+        ]
+      : []),
+    buildListPodcastEpisodesMcpTool({ podcastData, metrics, requestId }),
+    buildSearchPodcastMcpTool({ podcastData, metrics, requestId }),
+    buildGetPageMcpTool({ llmsFull, metrics, requestId }),
+    buildGetContactOptionsMcpTool({ metrics }),
+    buildDraftContactMessageMcpTool({ metrics }),
+    buildAskAltiMcpTool({
+      bedrockClient,
+      ConverseCommand,
+      agentClient,
+      RetrieveCommand,
+      kbId: KB_ID,
+      modelId: MODEL_ID,
+      guardrailId: GUARDRAIL_ID,
+      guardrailVersion: GUARDRAIL_VERSION,
+      kbCache,
+      metrics,
+      requestId,
+    }),
+  ];
 }
 
 /** @param {any} event */
@@ -258,7 +317,7 @@ export const handler = async (event) => {
 
   // Health probe (handy for monitoring and Route 53 health checks).
   if (method === "GET" && path === "/health") {
-    return jsonRpcResponse(200, { ok: true, server: "alti-mcp", version: "1.0.0" }, requestOrigin);
+    return jsonRpcResponse(200, { ok: true, server: SERVER_INFO.name, version: SERVER_INFO.version }, requestOrigin);
   }
 
   if (method !== "POST") {
@@ -273,57 +332,34 @@ export const handler = async (event) => {
     );
   }
 
-  // Rate limit per source IP
   const sourceIp = event?.requestContext?.http?.sourceIp || "unknown";
-  const rateLimitRejection = await applyRateLimit(sourceIp, requestOrigin, log, metrics, requestId);
-  if (rateLimitRejection) return rateLimitRejection;
-
-  addBreadcrumb("ratelimit", "rate_limit_checked");
-
   const body = parseBody(event.body);
   const bodyRejection = validateRpcBody(body, requestOrigin);
   if (bodyRejection) return bodyRejection;
 
-  // ── Auth lockdown ──────────────────────────────────────────────────────
-  // `tools/call` invokes Bedrock / Sanity / KB retrieval — server-side cost
-  // and PII-adjacent retrieval — so it requires a valid server-issued session
-  // token (same model as chat-stream). Discovery methods (`initialize`,
-  // `tools/list`, `ping`) remain open so MCP clients can negotiate the
-  // protocol and list available tools before presenting credentials. With
-  // SESSION_TOKEN_KEY unset the verifier fails closed in production and open
-  // in local/dev (see sessionToken.mjs), preserving the dev-loop.
-  const authRejection = await enforceToolsCallAuth(body, event.headers, requestOrigin, metrics, requestId);
-  if (authRejection) {
-    await metrics.flush();
-    return authRejection;
+  // ── Access tiers (access.mjs) ──────────────────────────────────────────
+  // Every tool runs without a token. Only tools/call is metered: per hashed
+  // source IP in the bucket of its tool, plus a global cost budget for
+  // ask_alti. initialize, tools/list, ping and notifications never touch
+  // DynamoDB. A session token raises the ask_alti allowance; with
+  // SESSION_TOKEN_KEY unset the verifier fails closed in production (see
+  // sessionToken.mjs).
+  if (body.method === "tools/call") {
+    const caller = resolveCallerTier(body, event.headers, requestOrigin, metrics);
+    const rejection =
+      "rejection" in caller
+        ? caller.rejection
+        : await enforceCallLimits(body, caller.tier, sourceIp, requestOrigin, log, metrics, requestId);
+    if (rejection) {
+      await metrics.flush();
+      return rejection;
+    }
+    addBreadcrumb("ratelimit", "rate_limit_checked");
   }
 
   try {
-    const tools = [];
-    if (sanityClient) {
-      tools.push(buildSearchBlogMcpTool({ sanityClient, metrics, requestId }));
-      tools.push(buildGetBlogPostMcpTool({ sanityClient, metrics, requestId }));
-    }
-    tools.push(
-      buildAskAltiMcpTool({
-        bedrockClient,
-        ConverseCommand,
-        agentClient,
-        RetrieveCommand,
-        kbId: KB_ID,
-        modelId: MODEL_ID,
-        guardrailId: GUARDRAIL_ID,
-        guardrailVersion: GUARDRAIL_VERSION,
-        kbCache,
-        metrics,
-        requestId,
-      }),
-    );
-
-    const server = buildMcpServer({
-      tools,
-      serverInfo: { name: "alti-mcp", version: "1.0.0" },
-    });
+    const tools = buildTools(metrics, requestId);
+    const server = buildMcpServer({ tools, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
 
     const rpcResponse = await server.handle(body, { requestId, sourceIp });
 
