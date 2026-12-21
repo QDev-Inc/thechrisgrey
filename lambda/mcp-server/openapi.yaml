@@ -1,28 +1,48 @@
 openapi: 3.1.0
 info:
   title: Alti MCP Server
-  version: '1.0.0'
+  version: '1.1.0'
   description: |
-    Public Model Context Protocol (MCP) server exposing Alti's tools
-    (`ask_alti`, `search_blog`, `get_blog_post`) over Streamable HTTP.
-    Transport is JSON-RPC 2.0 over a single `POST /` endpoint; a `GET /health`
-    probe is also provided. Deployed as an AWS Lambda Function URL.
+    Public Model Context Protocol (MCP) server for Christian Perez's site,
+    over Streamable HTTP (protocol 2025-06-18). Transport is JSON-RPC 2.0 over
+    a single `POST /` endpoint; a `GET /health` probe is also provided.
+    Deployed as an AWS Lambda Function URL.
 
-    CORS is tightened to the production site origin (`https://thechrisgrey.com`,
-    or the `MCP_CORS_ORIGIN` / `CORS_ORIGIN` env var); additional first-party
-    origins can be allowlisted via `MCP_ALLOWED_ORIGINS`. The `Access-Control-
-    Allow-Origin` header is never `*` — it echoes the request Origin only when
-    allowlisted, with `Vary: Origin` and `Access-Control-Allow-Credentials: true`.
+    Tools (`tools/list` returns each with a title, an input schema and
+    annotations):
 
-    `tools/call` requires a valid server-issued session token
-    (`Authorization: Bearer <token>`, scope `mcp` or the configured
-    `MCP_SESSION_TOKEN_SCOPE`); missing or invalid tokens return 401/403.
-    Discovery methods (`initialize`, `tools/list`, `ping`) remain open so MCP
-    clients can negotiate the protocol before presenting credentials.
+    - `search_blog`, `get_blog_post`: search the blog and read a post in full.
+    - `list_podcast_episodes`: The Vector Podcast's episodes, newest first.
+    - `search_podcast`: timestamped quotes from the published episode
+      transcripts (auto-generated captions), with watch links.
+    - `get_page`: one page of the site as text (summary and FAQ), read from
+      `https://thechrisgrey.com/llms-full.txt`.
+    - `get_contact_options`: the ways to reach Christian and the topics the
+      contact form takes.
+    - `draft_contact_message`: a prefilled contact form link and mailto link
+      for a message the user writes. It sends nothing; the user sends it.
+    - `ask_alti`: one question answered by Alti from the site's knowledge
+      base, behind the same guardrail as the site's chat.
 
-    Rate limited to 60 requests/hour per source IP (hashed). JSON-RPC
-    notifications (requests without an `id`) return `202 Accepted` with an
-    empty body per MCP guidance.
+    No authentication is required for any method or tool. A session token
+    (`Authorization: Bearer <token>`, scope `mcp`, minted on
+    https://thechrisgrey.com/claude after a browser check) is optional: it
+    raises the `ask_alti` limit. A token that is sent is verified, and an
+    invalid or expired one is refused with 403 (code -32001) instead of being
+    ignored; drop the header to continue anonymously.
+
+    Limits apply to `tools/call` only, per source IP (hashed) in fixed
+    one-hour windows, in separate buckets: read tools (default 120/hour),
+    anonymous `ask_alti` (default 10/hour) and `ask_alti` with a session
+    token (default 60/hour). `ask_alti` also draws on a shared hourly and
+    daily allowance, separate for anonymous and token callers. A refusal is a
+    429 with a `Retry-After` header and the same wait in the error's
+    `data.retryAfterSeconds`. `initialize`, `tools/list`, `ping` and
+    notifications are never limited. JSON-RPC notifications (requests without
+    an `id`) return `202 Accepted` with an empty body per MCP guidance.
+
+    CORS is configured on the Function URL for the site's own origins only;
+    server-side MCP clients need none.
 servers:
   - url: https://mcp-server.lambda-url.us-east-1.on.aws
     description: Lambda Function URL (region us-east-1)
@@ -36,17 +56,16 @@ paths:
       operationId: handleJsonRpc
       summary: JSON-RPC 2.0 MCP request
       security:
+        - {}
         - sessionToken: []
-        - none: []
       description: |
-        Standard MCP methods (`initialize`, `tools/list`, `tools/call`, ...).
-        Requests are dispatched by the MCP server (`server.mjs`). Notifications
-        return 202 with no body.
+        Standard MCP methods (`initialize`, `tools/list`, `tools/call`,
+        `ping`). Requests are dispatched by the MCP server (`server.mjs`).
+        Notifications return 202 with no body.
 
-        `tools/call` requires a valid `Authorization: Bearer <session-token>`
-        header (scope `mcp`); `initialize`, `tools/list`, and `ping` are
-        unauthenticated (discovery handshake). A missing/invalid token on
-        `tools/call` returns 401/403 with a JSON-RPC error (code -32001).
+        Every method and tool works without an `Authorization` header. A
+        session token is optional and raises the `ask_alti` limit; an invalid
+        one returns 403 with a JSON-RPC error (code -32001).
       parameters:
         - name: Mcp-Protocol-Version
           in: header
@@ -57,9 +76,9 @@ paths:
           in: header
           required: false
           description: |
-            `Bearer <session-token>`. Required for `tools/call`; ignored for
-            discovery methods. Issued by the session-token Lambda after a
-            Cloudflare Turnstile check.
+            Optional `Bearer <session-token>` (scope `mcp`), minted on
+            https://thechrisgrey.com/claude after a Cloudflare Turnstile
+            check. Raises the `ask_alti` limit; verified when present.
           schema:
             type: string
       requestBody:
@@ -83,14 +102,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonRpcResponse'
-        '401':
-          description: Unauthorized — `tools/call` requires a Bearer session token (code -32001)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JsonRpcResponse'
         '403':
-          description: Forbidden — the supplied session token was rejected (code -32001)
+          description: |
+            The supplied session token was rejected (code -32001; `data.reason`
+            says why). Remove the header to continue anonymously.
           content:
             application/json:
               schema:
@@ -102,7 +117,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonRpcResponse'
         '429':
-          description: Rate limit exceeded (-32000)
+          description: |
+            A `tools/call` over its hourly limit or over the shared `ask_alti`
+            allowance (code -32000). `data` carries `retryAfterSeconds`, and
+            for a per-address limit `limit`, `windowSeconds` and `tier`.
+          headers:
+            Retry-After:
+              description: Seconds until the window starts over.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcResponse'
+        '500':
+          description: Internal error (-32603)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcResponse'
+        '503':
+          description: |
+            The rate limiter is unavailable (-32000). Calls are refused rather
+            than run unmetered; retry after the `Retry-After` seconds.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -113,10 +154,8 @@ paths:
       summary: CORS preflight
       security: []
       description: |
-        Returns `Access-Control-Allow-Origin` set to the allowlisted request
-        Origin (or the configured production origin when the request Origin is
-        not allowlisted), with `Vary: Origin` and
-        `Access-Control-Allow-Credentials: true`. Never `*`.
+        Answered by the Lambda Function URL's CORS configuration, which allows
+        the site's own origins only. Server-side MCP clients never send it.
       responses:
         '204':
           description: No content
@@ -143,17 +182,9 @@ components:
       type: http
       scheme: bearer
       description: |
-        Server-issued session token (scope `mcp` or the configured
-        `MCP_SESSION_TOKEN_SCOPE`), required for `tools/call`. Issued by the
-        session-token Lambda after a Cloudflare Turnstile check.
-    none:
-      type: apiKey
-      in: header
-      name: X-No-Auth
-      description: |
-        Sentinel for unauthenticated discovery methods (`initialize`,
-        `tools/list`, `ping`). No header is actually required — this scheme
-        documents that those methods accept no credentials.
+        Optional server-issued session token (scope `mcp`), minted on
+        https://thechrisgrey.com/claude after a Cloudflare Turnstile check.
+        It raises the `ask_alti` limit; no method or tool requires it.
   schemas:
     JsonRpcRequest:
       type: object
