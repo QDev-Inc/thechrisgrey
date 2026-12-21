@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
 import {
   buildPersonSchema,
   buildOrganizationSchema,
@@ -11,6 +10,7 @@ import {
 } from '../utils/schemas';
 import { OG_FALLBACK_IMAGE, OG_FALLBACK_IMAGE_ALT, ogImageForUrl, ogImageType } from '../utils/ogCards';
 import { preconnectsForPath } from '../routes';
+import { PageHead } from './PageHead';
 
 /**
  * The homepage title. Every other page is "<page title> | Christian Perez";
@@ -145,7 +145,7 @@ export const SEO = ({
   }, [fullTitle, url]);
 
   return (
-    <Helmet>
+    <PageHead>
       {/* Standard Meta Tags */}
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
@@ -205,6 +205,6 @@ export const SEO = ({
           innerHTML and the prerender crawl writes the result to static HTML, so
           an unescaped `<` from a CMS string would close this tag for real. */}
       <script type="application/ld+json">{serializeJsonLd(finalStructuredData)}</script>
-    </Helmet>
+    </PageHead>
   );
 };
