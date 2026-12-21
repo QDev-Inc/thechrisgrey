@@ -18,6 +18,7 @@ import { buildSearchBlogMcpTool } from "./tools/searchBlog.mjs";
 import { buildGetBlogPostMcpTool } from "./tools/getBlogPost.mjs";
 import { buildAskAltiMcpTool } from "./tools/askAlti.mjs";
 import { createKbCache } from "./kbCache.mjs";
+import { buildActionMcpTools } from "./actionTools.mjs";
 
 const REGION = process.env.AWS_REGION || "us-east-1";
 const RATE_LIMIT_TABLE = process.env.CHAT_RATE_LIMIT_TABLE || "thechrisgrey-chat-ratelimit";
@@ -319,6 +320,7 @@ export const handler = async (event) => {
         requestId,
       }),
     );
+    tools.push(...buildActionMcpTools({ docClient, metrics, requestId }));
 
     const server = buildMcpServer({
       tools,
