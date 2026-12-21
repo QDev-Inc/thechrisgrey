@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateContactBody, sendContactEmail, AGENT_SUBJECT_TAG } from "../contactMessage.mjs";
-import { normalizeEmailAddress } from "../emailAddress.mjs";
+import { mailboxKey, normalizeEmailAddress } from "../emailAddress.mjs";
 import { extractResendApiKey, escapeHtml } from "../resend.mjs";
 
 function validBody(overrides = {}) {
@@ -124,4 +124,42 @@ test("sendContactEmail leaves a form message untagged", async () => {
   });
   assert.equal(payload.subject, "Website inquiry from Taylor Jones");
   assert.doesNotMatch(payload.text, /AI agent/);
+});
+
+test("normalizeEmailAddress accepts a bare address only, never a display name or a second recipient", () => {
+  for (const value of [
+    '"x"<victim@example.com>',
+    "Name <victim@example.com>",
+    "<victim@example.com>",
+    "victim@example.com, other@example.com",
+    "victim@example.com;other@example.com",
+    "victim(comment)@example.com",
+    "vic\\tim@example.com",
+    "victim@[127.0.0.1]",
+    "victim@example.com.",
+    "victim@.example.com",
+    "victim@example..com",
+    "vic\u0000tim@example.com",
+    "victim@exa mple.com",
+  ]) {
+    assert.equal(normalizeEmailAddress(value), "", value);
+  }
+  for (const value of [
+    "first.last+tag@example.co.uk",
+    "o'brien@example.com",
+    "user_name-1@sub.example.io",
+    "jos\u00e9@example.com",
+  ]) {
+    assert.equal(normalizeEmailAddress(value), value.toLowerCase(), value);
+  }
+});
+
+test("mailboxKey folds the spellings of one inbox into one key", () => {
+  const gmail = ["victim@gmail.com", "Victim+0@gmail.com", "v.i.c.t.i.m+9@gmail.com", "vic.tim@googlemail.com"];
+  for (const value of gmail) assert.equal(mailboxKey(value), "victim@gmail.com", value);
+  assert.equal(mailboxKey("first.last+news@example.com"), "first.last@example.com");
+  assert.notEqual(mailboxKey("first.last@example.com"), mailboxKey("firstlast@example.com"));
+  assert.equal(mailboxKey("+only@example.com"), "+only@example.com");
+  assert.equal(mailboxKey("Name <victim@gmail.com>"), "");
+  assert.equal(mailboxKey(undefined), "");
 });

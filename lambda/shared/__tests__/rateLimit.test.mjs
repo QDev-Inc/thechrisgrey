@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkRateLimit } from "../rateLimit.mjs";
+import { checkRateLimit, releaseRateLimit } from "../rateLimit.mjs";
 
 // Minimal stand-in for UpdateCommand: records input so we can assert on the
 // expression used (the over-limit reset uses a different UpdateExpression).
@@ -129,4 +129,27 @@ test("telemetry may explicitly choose availability when storage is unavailable",
     allowed: true,
     remaining: -1,
   });
+});
+
+test("releaseRateLimit decrements the row checkRateLimit counted, in the current window only", async () => {
+  const check = countingClient(1);
+  await checkRateLimit(check, FakeUpdateCommand, { ...OPTS, prefix: "p-" });
+  const release = countingClient(0);
+  const released = await releaseRateLimit(release, FakeUpdateCommand, { ...OPTS, prefix: "p-" });
+  assert.equal(released, true);
+  assert.equal(release.calls.length, 1);
+  const input = release.calls[0];
+  assert.deepEqual(input.Key, check.calls[0].Key);
+  assert.equal(input.UpdateExpression, "ADD requestCount :dec");
+  assert.equal(input.ConditionExpression, "windowStart = :ws AND requestCount > :zero");
+  assert.equal(input.ExpressionAttributeValues[":dec"], -1);
+  assert.equal(input.ExpressionAttributeValues[":ws"], check.calls[0].ExpressionAttributeValues[":ws"]);
+});
+
+test("releaseRateLimit reports false and never throws when there is nothing to give back or DynamoDB fails", async () => {
+  assert.equal(await releaseRateLimit(throwingClient(conditionalFail()), FakeUpdateCommand, OPTS), false);
+  assert.equal(
+    await releaseRateLimit(throwingClient(new Error("down")), FakeUpdateCommand, { ...OPTS, requestId: "r" }),
+    false,
+  );
 });
