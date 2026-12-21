@@ -423,13 +423,20 @@ const BlogPost = () => {
             Back to Blog
           </ViewTransitionLink>
 
-          {/* Meta info */}
-          <div className="label-mono mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+          {/* Meta info. The spaces between the items are not drawn (a flex row
+              drops them), but text and Markdown extraction keep them:
+              "Category March 27, 2026 10 min read", never "...202610 min read". */}
+          <p className="label-mono mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
-            <span className="text-accent">{post.category}</span>
-            <span>{formatPublishedDate(post.publishedAt)}</span>
-            {post.readingTime && <span>{post.readingTime} min read</span>}
-          </div>
+            <span className="text-accent">{post.category}</span>{' '}
+            <time dateTime={post.publishedAt}>{formatPublishedDate(post.publishedAt)}</time>
+            {post.readingTime && (
+              <>
+                {' '}
+                <span>{post.readingTime} min read</span>
+              </>
+            )}
+          </p>
 
           {/* Title */}
           <h1

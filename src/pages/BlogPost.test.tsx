@@ -189,6 +189,23 @@ describe('BlogPost failure branches', () => {
       expect(await screen.findByRole('heading', { name: /article not found/i })).toBeInTheDocument();
     });
 
+    it('reads its meta row with a space between each item, and the date as a <time>', () => {
+      embedPost({
+        ...buildCopy,
+        category: 'Artificial Intelligence',
+        publishedAt: '2026-03-27T15:00:00Z',
+        readingTime: 10,
+      });
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      renderBlogPost();
+
+      // Text and Markdown extraction read the row's text: never "202610 min read".
+      const date = screen.getByText('March 27, 2026');
+      expect(date.tagName).toBe('TIME');
+      expect(date).toHaveAttribute('datetime', '2026-03-27T15:00:00Z');
+      expect(date.parentElement?.textContent).toMatch(/Intelligence March 27, 2026 10 min read/);
+    });
+
     it('ignores a block written for another post', () => {
       embedPost({ ...buildCopy, slug: { current: 'another-post' } }, 'another-post');
       mockFetch.mockReturnValue(new Promise(() => {}));
