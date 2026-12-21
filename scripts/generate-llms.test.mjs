@@ -4,6 +4,7 @@ import {
   buildLlmsTxt,
   describePages,
   describePosts,
+  describeTranscripts,
   faqFromHtml,
   linkLabel,
   LLMS_POSTS_QUERY,
@@ -114,6 +115,47 @@ describe('buildLlmsFullTxt', () => {
         '### Frequently asked questions\n\n**Where did he serve?**\n\n1st Special Forces Group.\n',
     );
     expect(text).not.toContain('## Essays');
+  });
+});
+
+describe('podcast transcripts', () => {
+  const pages = describePages(['/', '/about'], titles, summaries);
+  const transcripts = describeTranscripts([
+    {
+      id: 'yt-a',
+      episodeNumber: 9,
+      seasonNumber: 1,
+      title: 'Service [Beyond]',
+      path: '/podcast/transcripts/episode-9.txt',
+    },
+    {
+      id: 'yt-b',
+      episodeNumber: 1,
+      seasonNumber: 2,
+      title: 'A new season',
+      path: '/podcast/transcripts/season-2-episode-1.txt',
+    },
+  ]);
+
+  it('lists each transcript by episode in llms.txt, saying it is automatic and unproofread', () => {
+    const text = buildLlmsTxt({ pages, posts: [], transcripts });
+    const section = text.slice(text.indexOf('## Podcast transcripts'), text.indexOf('## Optional'));
+    expect(section).toContain(`- [Episode 9: Service \\[Beyond\\]](${SITE}/podcast/transcripts/episode-9.txt)\n`);
+    expect(section).toContain(
+      `- [Season 2, Episode 1: A new season](${SITE}/podcast/transcripts/season-2-episode-1.txt)\n`,
+    );
+    expect(section).toMatch(/generated automatically .* not proofread/);
+  });
+
+  it('lists them in llms-full.txt too', () => {
+    const text = buildLlmsFullTxt({ pages, posts: [], faqs: new Map(), transcripts });
+    expect(text).toContain('## Podcast transcripts');
+    expect(text).toContain(`(${SITE}/podcast/transcripts/episode-9.txt)`);
+  });
+
+  it('leaves the section out when there are none', () => {
+    expect(buildLlmsTxt({ pages, posts: [] })).not.toContain('## Podcast transcripts');
+    expect(buildLlmsFullTxt({ pages, posts: [], faqs: new Map() })).not.toContain('## Podcast transcripts');
   });
 });
 
