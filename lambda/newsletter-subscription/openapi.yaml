@@ -2,7 +2,12 @@ openapi: 3.1.0
 info:
   title: thechrisgrey Newsletter Subscription API
   version: 1.0.0
-  description: Turnstile-protected confirmation requests. Contacts are activated only after a single-use mailbox confirmation.
+  description: >-
+    Turnstile-protected confirmation requests. Contacts are activated only after a single-use mailbox confirmation.
+    A body holding only `confirmationToken` is accepted from any origin (a mail client, a fetch-only agent or the
+    site's /newsletter/confirm page): the token from the subscriber's inbox is the proof of consent, and the per-IP
+    rate limit still applies. Subscription requests need the site Origin and Turnstile; AI agents start one through
+    the MCP server's subscribe_newsletter tool instead, which sends the same confirmation.
 paths:
   /:
     get:
@@ -84,7 +89,9 @@ components:
         confirmationToken:
           type: string
           pattern: '^[A-Za-z0-9_-]{43}$'
-          description: Single-use token sent to the subscriber, valid for 24 hours.
+          description: >-
+            Single-use 256-bit token from the confirmation link's fragment (`/newsletter/confirm#<token>`),
+            valid for 24 hours. A body with this field alone needs no Origin header.
     AcceptedResponse:
       type: object
       required: [ok]
@@ -106,7 +113,9 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     Forbidden:
-      description: The origin is not allowed or Turnstile verification failed.
+      description: >-
+        The origin is not allowed or Turnstile verification failed. A confirmation-only body is never refused
+        for its origin.
       content:
         application/json:
           schema:

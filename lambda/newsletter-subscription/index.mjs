@@ -29,6 +29,24 @@ function parseOrigins(value) {
     .filter(Boolean);
 }
 
+/**
+ * A body that holds a confirmation token and nothing else. The token from the
+ * subscriber's inbox is the proof of consent, so such a body is confirmed
+ * whatever its Origin: a mail client, a fetch-only agent or the site's
+ * /newsletter/confirm page can all complete it. Subscribe requests keep the
+ * Origin allowlist and Turnstile.
+ * @param {unknown} body
+ */
+function isConfirmationOnly(body) {
+  return (
+    Boolean(body) &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    Object.keys(body).length === 1 &&
+    Object.hasOwn(body, "confirmationToken")
+  );
+}
+
 async function resendRequest(fetchImpl, apiKey, path, init) {
   return fetchImpl(`${RESEND_API_URL}${path}`, {
     ...init,
@@ -111,18 +129,21 @@ export function createNewsletterHandler({
 
     const requestId = getHeader(event, "x-request-id") || randomUUID();
     const log = createLogger(requestId, { service: "newsletter-subscription" });
+    let body;
+    let bodyError = "";
+    try {
+      body = JSON.parse(event.body || "{}");
+    } catch {
+      bodyError = "invalid_json";
+    }
+    if (!bodyError && isConfirmationOnly(body)) return handleConfirmation(body.confirmationToken, event, requestId);
+
     const origin = getHeader(event, "origin");
     if (config.allowedOrigins.length && !config.allowedOrigins.includes(origin)) {
       log.info("origin_rejected", { origin });
       return reply(403, { error: "forbidden_origin" });
     }
-
-    let body;
-    try {
-      body = JSON.parse(event.body || "{}");
-    } catch {
-      return reply(400, { error: "invalid_json" });
-    }
+    if (bodyError) return reply(400, { error: bodyError });
     if (!body || typeof body !== "object" || Array.isArray(body)) return reply(400, { error: "invalid_request" });
     if (body.confirmationToken !== undefined) {
       return handleConfirmation(body.confirmationToken, event, requestId);
