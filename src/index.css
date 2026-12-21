@@ -935,7 +935,8 @@ select:focus:not(:focus-visible) {
 
 /* ── Scroll reveals for the page primitives ─────────────────────────────────
    PhotoFrame ([data-frame-reveal]) and RuleDraw ([data-rule-draw], which
-   SectionHeading draws beside its eyebrow), in src/components/page/, plus the
+   SectionHeading draws beside its eyebrow) and Reveal's rows
+   ([data-reveal-scope]), in src/components/page/, plus the
    frames and rows that reuse them: the /podcast guest portraits (GuestCard,
    [data-frame-reveal]) and episode rows (EpisodeCard, [data-row-reveal]).
 
@@ -992,6 +993,21 @@ select:focus:not(:focus-visible) {
     transition:
       opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 90ms),
       translate 0.9s cubic-bezier(0.19, 1, 0.22, 1) calc(var(--enter-order, 0) * 90ms);
+  }
+  /* Reveal (ScrollMotion.tsx): each [data-reveal] row of a [data-reveal-scope]
+     block, or the block itself, rises in the same way, a little further. Only
+     opacity and translate: never visibility or display, so an armed row stays
+     in the accessibility tree, the Tab order and a click's reach. */
+  .motion-ok [data-reveal-scope] [data-reveal][data-enter='armed']:not(:focus-within),
+  .motion-ok [data-reveal-scope][data-enter='armed']:not(:focus-within) {
+    opacity: 0;
+    translate: 0 2.25rem;
+  }
+  .motion-ok [data-reveal-scope] [data-reveal][data-enter='shown'],
+  .motion-ok [data-reveal-scope][data-enter='shown'] {
+    transition:
+      opacity 0.9s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 90ms),
+      translate 0.9s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 90ms);
   }
 }
 

@@ -35,6 +35,15 @@
  * 404.html, whose "Page Not Found" tags must not outlive the first commit of a
  * page the app routes).
  *
+ * Reachability: on one phone and one desktop profile with motion allowed,
+ * each hydratable page is also scrolled from top to bottom, and the visit
+ * fails if anything in <main> that was hidden (visibility: hidden or no box)
+ * at load shows once it has been scrolled to. A scroll reveal may move and
+ * fade content (opacity, translate, clip-path), but never take it out of the
+ * accessibility tree, the Tab order and an automated agent's reach until the
+ * page is scrolled: an agent reads and clicks what is there at load. /altivum
+ * also checks its product links by name (REACHABLE_AT_LOAD).
+ *
  * Production React reports only structural and text mismatches. A differing
  * attribute (a class, an aria-* value) is reported by the development build
  * alone and never repaired, so CI runs this against both builds.
@@ -149,6 +158,42 @@ const DEAD_LINK = '/no-such-page';
 const APP_ROUTE_WITHOUT_FILE = '/admin';
 const PAGE_NOT_FOUND_TITLE = /^Page Not Found\b/;
 
+// Links an agent must find on the page at load, without scrolling to them
+// (ScrollMotion's Reveal once hid them with visibility: hidden).
+const REACHABLE_AT_LOAD = {
+  '/altivum': ['a[href="https://vetroi.altivum.ai"]'],
+};
+
+// Remembers every element in <main> that has no rendered box or is
+// visibility: hidden. Runs INSIDE the page, at load.
+function rememberHiddenInMain() {
+  window.__HIDDEN_AT_LOAD__ = [...document.querySelectorAll('main *')].filter(
+    (el) => !el.checkVisibility({ visibilityProperty: true }),
+  );
+}
+
+// Scrolls the page to the bottom half a screen at a time, so every scroll
+// trigger and IntersectionObserver on the way fires. Runs INSIDE the page.
+async function scrollThroughPage() {
+  const pause = () => new Promise((r) => setTimeout(r, 60));
+  for (let y = 0; y < document.documentElement.scrollHeight - window.innerHeight; y += window.innerHeight / 2) {
+    window.scrollTo(0, y);
+    await pause();
+  }
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  await new Promise((r) => setTimeout(r, 500));
+}
+
+// The elements remembered at load that show now, outermost first, as short
+// descriptions. Runs INSIDE the page.
+function shownByScrolling() {
+  const shown = window.__HIDDEN_AT_LOAD__.filter(
+    (el) => el.isConnected && el.checkVisibility({ visibilityProperty: true }),
+  );
+  const outermost = shown.filter((el) => !shown.some((other) => other !== el && other.contains(el)));
+  return outermost.map((el) => `<${el.tagName.toLowerCase()}> "${(el.textContent || '').trim().slice(0, 40)}"`);
+}
+
 const HYDRATION_ERROR = /Minified React error #(418|419|421|422|423|425)\b|hydrat/i;
 
 // Head tags the document holds more than once after boot, as "meta robots x2".
@@ -173,7 +218,8 @@ function repeatedHeadTags() {
 
 // `hydrates: false` for a visit main.tsx boots with createRoot: React replaces
 // the saved markup there by design, so only the head tags are checked.
-async function visit(browser, base, route, profile, { hydrates = true } = {}) {
+// `reach: true` adds the reachability check (see the file comment).
+async function visit(browser, base, route, profile, { hydrates = true, reach = false } = {}) {
   const page = await browser.newPage();
   const problems = [];
   try {
@@ -228,6 +274,26 @@ async function visit(browser, base, route, profile, { hydrates = true } = {}) {
     if (hydrates && removed > 0) problems.push(`React replaced ${removed} server-rendered node(s) under #root`);
     const repeated = await page.evaluate(repeatedHeadTags);
     if (repeated.length) problems.push(`duplicate head tags: ${repeated.join(', ')}`);
+    if (reach) {
+      for (const selector of REACHABLE_AT_LOAD[route] ?? []) {
+        const reachable = await page.evaluate(
+          (sel) =>
+            [...document.querySelectorAll(`main ${sel}`)].some((el) =>
+              el.checkVisibility({ visibilityProperty: true }),
+            ),
+          selector,
+        );
+        if (!reachable) problems.push(`no visible link matching ${selector} in <main> at load`);
+      }
+      await page.evaluate(rememberHiddenInMain);
+      await page.evaluate(scrollThroughPage);
+      const shown = await page.evaluate(shownByScrolling);
+      if (shown.length) {
+        problems.push(
+          `${shown.length} element(s) in <main> hidden at load showed only once scrolled to: ${shown.slice(0, 3).join(', ')}`,
+        );
+      }
+    }
     if (!hydrates) {
       const title = await page.title();
       const stale = PAGE_NOT_FOUND_TITLE.test(title) !== (route === DEAD_LINK);
@@ -272,17 +338,21 @@ async function main() {
   const { server, port } = await startServer();
   const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   const failures = [];
+  // One phone and one desktop profile with motion allowed also scroll each page through.
+  const reachProfiles = [PHONE, DESKTOP].map((viewport) =>
+    profiles.find((p) => p.viewport === viewport && !p.reducedMotion),
+  );
   try {
     for (const { route } of hydratable) {
-      const visits = profiles.map((profile) => ({ url: route, profile }));
+      const visits = profiles.map((profile) => ({ url: route, profile, reach: reachProfiles.includes(profile) }));
       // The same file answers /x/ (directory form), and campaign links add
       // tracking parameters; main.tsx hydrates both.
       if (route !== '/') visits.push({ url: `${route}/`, profile: profiles[0] });
       visits.push({ url: `${route}?utm_source=verify-hydration`, profile: profiles[0] });
       // A query the page may read is not hydrated: createRoot, head tags only.
       visits.push({ url: `${route}?v=1`, profile: profiles[0], hydrates: false });
-      for (const { url, profile, hydrates } of visits) {
-        const problems = await visit(browser, `http://127.0.0.1:${port}`, url, profile, { hydrates });
+      for (const { url, profile, hydrates, reach } of visits) {
+        const problems = await visit(browser, `http://127.0.0.1:${port}`, url, profile, { hydrates, reach });
         const label = url === route ? describe(profile) : `${describe(profile)} at ${url}`;
         if (problems.length) failures.push({ route, profile: label, problems });
       }
@@ -308,11 +378,15 @@ async function main() {
         ' Read browser-only state (matchMedia, storage, theme, WebGL, viewport) in an effect or through' +
         ' useSyncExternalStore with a getServerSnapshot. Build with NODE_ENV=development for the full diff.' +
         '\nDuplicate head tags: a component put a tag in <head> without PageHead, or the saved copy was not' +
-        ' removed on a createRoot boot (src/utils/pageHead.ts).',
+        ' removed on a createRoot boot (src/utils/pageHead.ts).' +
+        '\nHidden until scrolled to: a scroll reveal set visibility: hidden or display: none; animate opacity and' +
+        ' translate instead (useScrollReveal, src/components/page/scrollReveal.ts).',
     );
     process.exit(1);
   }
-  console.log('[verify-hydration] Every hydratable page kept its server markup, and no page repeats a head tag.');
+  console.log(
+    '[verify-hydration] Every hydratable page kept its server markup, no page repeats a head tag, and nothing in <main> waits for a scroll to be reachable.',
+  );
 }
 
 main().catch((err) => {
