@@ -74,22 +74,28 @@ const WorkBadge = ({ link }: { link: string }) => {
  * row ([data-work-row]: the track and its cue) holds, under the nav, so the
  * screen is given to one panel and a peek of the next. The hold is CSS, so it
  * survives resize, anchors and scroll restoration with nothing to re-pin, and
- * the page is already its final height before this script runs; GSAP writes
- * one transform. Where the hold is on the page is measured from the layout
- * (measureHold), and the travel from the track and the viewport, on every
- * ScrollTrigger refresh. On a touch screen a sideways swipe on the held row
- * scrolls the page through the same travel.
+ * the page is already its final height before this script runs; the trigger
+ * writes one value, the scroller's scrollLeft. Where the hold is on the page
+ * is measured from the layout (measureHold), and the travel from the track and
+ * the viewport, on every ScrollTrigger refresh. On a touch screen a sideways
+ * swipe on the held row scrolls the page through the same travel.
  *
  * A panel floods with ink under keyboard focus, and under a pointer only
  * while nothing is scrolling: the band is marked data-moving while the page or
  * the track scrolls, until the pointer next moves, so a mouse resting on the
  * band does not light each panel that passes under it.
  *
- * In that mode the scroller is `overflow: clip`, so keyboard focus cannot
- * scroll it. Focusing a panel that is not wholly on screen scrolls the page to
- * the point of the travel that shows it, or the native scroller to the same
- * place (travelToReveal), and a focused panel always has the stage held
- * around it, which keeps the chat launcher in the cue's row and off the panel.
+ * In that mode the scroller is `overflow: hidden`: the visitor cannot scroll
+ * it, but the browser still can, to bring an element into view (find in page,
+ * scrollIntoView, a browser agent about to click a panel), and that scroll is
+ * turned into the page position that shows the same place. Focusing a panel
+ * that is not wholly on screen scrolls the page to the point of the travel
+ * that shows it, or the native scroller to the same place (travelToReveal),
+ * and a focused panel always has the stage held around it, which keeps the
+ * chat launcher in the cue's row and off the panel.
+ *
+ * Each panel's one link is its title, inside its heading and stretched over
+ * the panel's card (stretched-link), so the link is named by the title.
  *
  * The cue under the track (01 / 08 and a rail) follows the travel, or the
  * native scroller's position. It is decoration: the list is the content.
@@ -209,26 +215,69 @@ export default function WorkIndex() {
     const hold = () => measureHold(band, stage, heading, row);
     const stretch = () => travelStretch(hold(), travel());
 
+    // The travel is drawn with the scroller's own scrollLeft (the scroller is
+    // `overflow: hidden` here: no swipe, wheel or key scrolls it, but a script
+    // can). The page's scroll position is the one source of where the track
+    // is; this writes it into the scroller, one pixel per pixel scrolled.
+    let drawn = 0;
+    const draw = (progress: number) => {
+      drawn = progress * travel();
+      viewport.scrollLeft = drawn;
+      show(progress);
+    };
+
     const context = gsap.context(() => {
-      const tween = gsap.to(track, {
-        x: () => -travel(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: band,
-          // Page positions, measured from the layout on every refresh.
-          start: () => stretch().start,
-          end: () => stretch().end,
-          // No smoothing of its own: Lenis already eases the scroll, and the
-          // track must be exactly where the scroll position says (keyboard
-          // focus, anchors and restored positions all land by position).
-          scrub: true,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => show(self.progress),
-          onRefresh: (self) => show(self.progress),
-        },
+      triggerRef.current = ScrollTrigger.create({
+        trigger: band,
+        // Page positions, measured from the layout on every refresh.
+        start: () => stretch().start,
+        end: () => stretch().end,
+        // No smoothing of its own: Lenis already eases the scroll, and the
+        // track must be exactly where the scroll position says (keyboard
+        // focus, anchors and restored positions all land by position).
+        onUpdate: (self) => draw(self.progress),
+        onRefresh: (self) => draw(self.progress),
       });
-      triggerRef.current = tween.scrollTrigger ?? null;
     }, band);
+
+    // Anything else that scrolls the scroller is the browser bringing an
+    // element into view: find in page, scrollIntoView, the focus of a panel,
+    // an automated click (a browser agent scrolls its target into view before
+    // it clicks). Move the page to the point of the travel that shows the
+    // same place, which draws the track there, so every panel can be reached
+    // that way, not only by scrolling the page. A pointer pressed on the row
+    // is the exception: a browser can scroll a panel cut off at the edge into
+    // view as a click focuses it, and moving it then would carry it out from
+    // under the click, so the scroller goes back where it was.
+    let pressed = false;
+    const onPointerDown = () => {
+      pressed = true;
+    };
+    const onPointerUp = () => {
+      pressed = false;
+    };
+    const onViewportScroll = () => {
+      moving();
+      const left = viewport.scrollLeft;
+      // Its own write (a browser may round it to a device pixel).
+      if (Math.abs(left - drawn) <= 1.5) return;
+      const trigger = triggerRef.current;
+      const run = travel();
+      if (!trigger || pressed || run <= 0) {
+        viewport.scrollLeft = drawn;
+        return;
+      }
+      const to = trigger.start + (clamp(left, 0, run) / run) * (trigger.end - trigger.start);
+      scroller.current.scrollTo(Math.round(to), { immediate: true });
+      ScrollTrigger.update();
+      // The page could not move (the mobile menu stops it): keep the track
+      // where the page says.
+      if (Math.abs(viewport.scrollLeft - drawn) > 1.5) viewport.scrollLeft = drawn;
+    };
+    viewport.addEventListener('scroll', onViewportScroll, { passive: true });
+    viewport.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true });
 
     // ScrollTrigger measures the band once per refresh (load, a resize it
     // notices). Anything that moves or resizes the band afterwards (web fonts
@@ -324,12 +373,14 @@ export default function WorkIndex() {
       viewport.removeEventListener('touchmove', onTouchMove);
       viewport.removeEventListener('touchend', onTouchEnd);
       viewport.removeEventListener('touchcancel', onTouchEnd);
+      viewport.removeEventListener('scroll', onViewportScroll);
+      viewport.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       stopWatchingPointer();
       triggerRef.current = null;
-      // Clears the track's inline transform too, so the swipeable track that
-      // takes over (reduced motion switched on, a rotated phone) starts at 01:
-      // the scroller is scrollable again by now, and still remembers where it
-      // was swiped to before the travel (it could not be reset while clipped).
+      // The swipeable track that takes over (reduced motion switched on, a
+      // rotated phone) starts at 01.
       context.revert();
       viewport.scrollLeft = 0;
       show(0);
@@ -358,7 +409,7 @@ export default function WorkIndex() {
       const row = rowRef.current;
       const viewport = viewportRef.current;
       const track = trackRef.current;
-      const panel = link.parentElement;
+      const panel = link.closest<HTMLElement>('[data-work-panel]');
       if (!band || !stage || !heading || !row || !viewport || !track || !panel) return;
       if (document.activeElement !== link) return;
       const travel = track.scrollWidth - viewport.clientWidth;
@@ -431,14 +482,15 @@ export default function WorkIndex() {
                   data-work-panel=""
                   {...(index === WORK.length - 1 && { ref: lastPanelRef, [LAUNCHER_CLEARANCE_ATTRIBUTE]: '' })}
                 >
-                  <ViewTransitionLink
-                    to={item.link}
-                    onFocus={revealFocused}
-                    data-work-link=""
-                    className="relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden p-5 md:p-6 touch-manipulation"
+                  {/* The card is the panel's box; its one link is the title,
+                      stretched over the card (stretched-link), so the link is
+                      named by the title and the heading is not inside it. */}
+                  <div
+                    data-work-card=""
+                    className="relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden p-5 md:p-6"
                   >
                     <span aria-hidden="true" data-work-flood="" className="absolute inset-0 -z-10 bg-ink" />
-                    <span className="relative flex items-start justify-between gap-4">
+                    <span className="flex items-start justify-between gap-4">
                       <span aria-hidden="true" data-work-number="" className="type-display type-outline">
                         {number(index)}
                       </span>
@@ -446,20 +498,27 @@ export default function WorkIndex() {
                         <Icon name="north_east" className="text-2xl md:text-3xl" />
                       </span>
                     </span>
-                    <span className="relative block">
+                    <div>
                       <h3
                         data-work-title=""
                         className="type-display"
                         style={{ lineHeight: 0.9, '--work-measure': titleMeasure(item.title) } as CSSProperties}
                       >
-                        {item.title}
+                        <ViewTransitionLink
+                          to={item.link}
+                          onFocus={revealFocused}
+                          data-work-link=""
+                          className="stretched-link touch-manipulation"
+                        >
+                          {item.title}
+                        </ViewTransitionLink>
                       </h3>
                       <p data-work-role="" className="label-mono mt-4 flex flex-wrap items-center gap-x-2.5 pt-3">
                         {item.subtitle}
                         <WorkBadge link={item.link} />
                       </p>
-                    </span>
-                  </ViewTransitionLink>
+                    </div>
+                  </div>
                 </li>
               ))}
             </ol>

@@ -34,7 +34,7 @@ const StaticRings = ({ hidden }: { hidden: boolean }) => (
 
 /**
  * QDEV INC: the primary company, on its own black band. The whole band is one
- * link. Behind the type, an interference pattern (WebGL when available and
+ * link: the heading's text, stretched over the band. Behind the type, an interference pattern (WebGL when available and
  * motion is allowed, static rings otherwise).
  */
 export function QdevBand() {
@@ -72,12 +72,10 @@ export function QdevBand() {
         className="pointer-events-none absolute inset-0 bg-linear-to-b from-canvas via-transparent to-canvas/70"
       />
 
-      <a
-        href={SOCIAL_LINKS.qdev}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group relative block px-5 pb-10 pt-14 sm:px-8 md:pb-14 md:pt-20 lg:px-12 touch-manipulation"
-      >
+      {/* The band's one link is its heading's text, stretched over the band
+          (stretched-link): it is named "QDEV INC", and the heading is not
+          inside a link. */}
+      <div className="group relative px-5 pb-10 pt-14 sm:px-8 md:pb-14 md:pt-20 lg:px-12">
         <div className="flex items-center justify-between gap-6">
           <p className="label-mono flex items-center gap-3 text-ink">
             <span aria-hidden="true" className="relative flex size-2">
@@ -96,7 +94,14 @@ export function QdevBand() {
           className="type-display mt-[18vw] text-[25.5vw] text-ink transition-colors duration-500 group-hover:text-accent md:mt-[11vw] lg:text-[24vw]"
           style={{ fontStretch: '72%', fontWeight: 900, lineHeight: 0.78 }}
         >
-          QDEV INC
+          <a
+            href={SOCIAL_LINKS.qdev}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="stretched-link touch-manipulation"
+          >
+            QDEV INC
+          </a>
         </h2>
 
         <div className="mt-8 flex flex-col gap-6 border-t border-ink/20 pt-6 md:mt-10 md:flex-row md:items-end md:justify-between">
@@ -112,7 +117,7 @@ export function QdevBand() {
             />
           </span>
         </div>
-      </a>
+      </div>
     </section>
   );
 }
