@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONTACT_INTENTS, AUDIENCE_SIZES, EVENT_FORMATS } from "../tools/sendContactMessage.mjs";
+import { AUDIENCE_SIZES, EVENT_FORMATS, buildSendContactMessageMcpTool } from "../tools/sendContactMessage.mjs";
 
 // Drift guard: send_contact_message offers exactly the /contact form's choices,
 // so a message an agent sends reads as one the form would have sent. The
@@ -17,7 +17,22 @@ test("send_contact_message's intents and labels are the contact form's", () => {
     ...read("contactIntents.ts").matchAll(/\{\s*value:\s*'([^']+)',\s*label:\s*'([^']+)'\s*\}/g),
   ].map((m) => ({ value: m[1], label: m[2] }));
   assert.ok(formIntents.length >= 6, `expected to parse the contact intents, got ${JSON.stringify(formIntents)}`);
-  assert.deepEqual([...CONTACT_INTENTS], formIntents);
+  const tool = buildSendContactMessageMcpTool({
+    checkLimit: async () => ({ allowed: true, remaining: 1 }),
+    requestConfirmation: async () => {},
+    requestId: "drift",
+  });
+  const intent = tool.inputSchema.properties.intent;
+  assert.deepEqual(
+    intent.enum,
+    formIntents.map((entry) => entry.value),
+  );
+  for (const { value, label } of formIntents) {
+    assert.ok(
+      intent.description.includes(`'${value}' (${label})`),
+      `the intent description names ${value} as ${label}`,
+    );
+  }
 });
 
 test("send_contact_message's speaking options are the contact form's", () => {

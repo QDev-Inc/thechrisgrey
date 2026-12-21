@@ -1,6 +1,10 @@
 import { createLogger } from "lambda-shared/logger";
 import { EMAIL_MAX_LENGTH } from "lambda-shared/emailAddress";
 import { CONTACT_LIMITS, validateContactBody } from "lambda-shared/contactMessage";
+// The contact form's intents, the same list get_contact_options and
+// draft_contact_message offer; __tests__/contact-options-drift.test.mjs holds
+// this tool's choices to src/data/contactIntents.ts.
+import { CONTACT_INTENTS } from "./contact.mjs";
 
 /**
  * MCP `send_contact_message`: send Christian a message, as the /contact form
@@ -14,20 +18,6 @@ import { CONTACT_LIMITS, validateContactBody } from "lambda-shared/contactMessag
  * content to a stranger's inbox either. It applies the form's validation, and
  * limits per client IP, per sender address and per day.
  */
-
-/**
- * Mirrors `CONTACT_INTENTS` in src/data/contactIntents.ts (values and labels);
- * `__tests__/contact-options-drift.test.mjs` fails if they differ.
- */
-export const CONTACT_INTENTS = Object.freeze([
-  { value: "general", label: "General inquiry" },
-  { value: "project", label: "Project / QDEV" },
-  { value: "speaking", label: "Speaking engagement" },
-  { value: "podcast", label: "Podcast invitation" },
-  { value: "consulting", label: "Consulting inquiry" },
-  { value: "collaboration", label: "Collaboration" },
-  { value: "media", label: "Media / press" },
-]);
 
 /** Mirror `AUDIENCE_SIZES` and `EVENT_FORMATS` in src/data/contact.ts (drift-tested). */
 export const AUDIENCE_SIZES = Object.freeze(["Under 50", "50-200", "200-500", "500+"]);
