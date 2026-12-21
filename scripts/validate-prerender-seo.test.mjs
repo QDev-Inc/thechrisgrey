@@ -14,6 +14,7 @@ import {
   schemaImageFileViolations,
   schemaViolations,
   seoMetaViolations,
+  transcriptLinkViolations,
 } from './validate-prerender-seo.mjs';
 
 // A minimal prerendered HTML fixture with a valid direct-answer summary,
@@ -890,5 +891,36 @@ describe('isBareShell', () => {
   it('recognises the SPA shell, which a degraded crawl leaves as 404.html', () => {
     expect(isBareShell('<body>\n    <div id="root"></div>\n</body>')).toBe(true);
     expect(isBareShell('<body><div id="root"><main><h1>Page Not Found</h1></main></div></body>')).toBe(false);
+  });
+});
+
+describe('transcriptLinkViolations (always fatal)', () => {
+  const written = new Set(['/podcast/transcripts/episode-9.txt', '/podcast/transcripts/episode-8.txt']);
+  const exists = (path) => written.has(path);
+  const podcast = (hrefs) => ({
+    file: 'dist/podcast.html',
+    html: `<main>${hrefs.map((href) => `<a href="${href}">Transcript</a>`).join('')}</main>`,
+  });
+
+  it('passes when every listed and linked transcript was written', () => {
+    expect(
+      transcriptLinkViolations(
+        [podcast(['/podcast/transcripts/episode-9.txt', '/podcast#episode-9'])],
+        ['/podcast/transcripts/episode-9.txt', '/podcast/transcripts/episode-8.txt'],
+        exists,
+      ),
+    ).toEqual([]);
+  });
+
+  it('reports a page that links a transcript with no file behind it', () => {
+    expect(transcriptLinkViolations([podcast(['/podcast/transcripts/episode-10.txt'])], [], exists)).toEqual([
+      'dist/podcast.html links /podcast/transcripts/episode-10.txt, which is not in dist/',
+    ]);
+  });
+
+  it('reports a listed transcript that was not written, even when no prerendered row links it', () => {
+    expect(transcriptLinkViolations([podcast([])], ['/podcast/transcripts/episode-1.txt'], exists)).toEqual([
+      'listed transcript /podcast/transcripts/episode-1.txt was not written to dist/',
+    ]);
   });
 });

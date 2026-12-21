@@ -3,6 +3,7 @@ import { PodcastEpisode } from '../types/podcast';
 import { typography } from '../utils/typography';
 import { formatDate } from '../utils/dateFormatter';
 import { episodeAnchorId } from '../utils/episodeAnchor';
+import { transcriptPathFor } from '../data/podcastTranscripts';
 import { SpotifyIcon, ApplePodcastIcon, YouTubeIcon } from './PodcastPlatformIcons';
 import { slugify } from '../utils/slugify';
 import { useMotionScope, useScrollReveal } from './page/scrollReveal';
@@ -75,6 +76,7 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
   }, [isExpanded]);
 
   const anchor = episodeAnchorId(episode);
+  const transcript = transcriptPathFor(episode);
   const panelId = `${anchor}-panel`;
   const titleId = `${anchor}-title`;
 
@@ -108,6 +110,26 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
           </div>
 
           <div className="flex shrink-0 items-center gap-6">
+            {/* The transcript. In the row, not the panel, so it is in the
+                markup whether or not the row is open. A plain link (a text
+                file, not a route), lifted above the row's button, named by
+                the episode (its visible word, from sm, starts the name; a
+                phone shows the icon alone). Its focus
+                ring takes the flood's text colour: focusing it floods the row,
+                and an accent ring would vanish into the accent. The inline
+                style is what outranks the site-wide ring colour. */}
+            {transcript && (
+              <a
+                href={transcript}
+                type="text/plain"
+                className={`label-mono relative z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-muted underline-offset-4 hover:underline sm:justify-start ${ON_FLOOD}`}
+                style={{ outlineColor: 'var(--color-on-accent)' }}
+                aria-label={`Transcript of ${episode.title}`}
+              >
+                <Icon name="article" className="text-base" />
+                <span className="hidden sm:inline">Transcript</span>
+              </a>
+            )}
             {/* Duration */}
             <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>{' '}
             {/* Date. The space before it is not drawn (a flex row drops it), but

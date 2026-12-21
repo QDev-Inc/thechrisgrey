@@ -37,14 +37,17 @@
  *     FAQPage JSON-LD, which scripts/validate-prerender-seo.mjs holds to the
  *     FAQ the page shows. A page that was not prerendered (a degraded crawl)
  *     is listed without them.
+ *   - the podcast transcripts are src/data/generatedPodcastTranscripts.json,
+ *     the list the /podcast episode rows link from; each file must already be
+ *     in dist/ (scripts/generate-podcast-transcripts.js --dist writes them).
  *
  * The TypeScript sources load through Vite's module runner.
  *
  * Runs after generate-sitemap in the build. Like the sitemap and the feed it is
  * fail-fast: an unreachable Sanity, a route with no page title, a section with
  * nothing in it, an MCP endpoint that disagrees with the build's
- * VITE_MCP_ENDPOINT, or a prerendered essay without its Markdown alternate
- * link exits 1.
+ * VITE_MCP_ENDPOINT, a prerendered essay without its Markdown alternate
+ * link, or a listed podcast transcript missing from dist/ exits 1.
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'fs';
@@ -57,6 +60,7 @@ import { BLOG_POSTS_FILTER, STATIC_ROUTES } from './generate-sitemap.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
 const DIST = join(REPO_ROOT, 'dist');
+const TRANSCRIPTS_MANIFEST = join(REPO_ROOT, 'src/data/generatedPodcastTranscripts.json');
 
 export const SITE_NAME = 'Christian Perez';
 const AUTHOR = 'Christian Perez';
@@ -177,6 +181,40 @@ export function describePosts(posts) {
 }
 
 const listItem = (title, url, notes) => `- [${linkLabel(title)}](${url})${notes ? `: ${notes}` : ''}`;
+
+/**
+ * The published podcast transcripts, as Markdown-ready records.
+ *
+ * @param {{ episodeNumber: number, seasonNumber: number | null, title: string, path: string }[]} entries
+ *   src/data/generatedPodcastTranscripts.json
+ */
+export function describeTranscripts(entries) {
+  return (entries ?? []).map((entry) => ({
+    url: `${SITE_URL}${entry.path}`,
+    title:
+      (entry.seasonNumber && entry.seasonNumber > 1
+        ? `Season ${entry.seasonNumber}, Episode ${entry.episodeNumber}`
+        : `Episode ${entry.episodeNumber}`) + `: ${oneLine(entry.title)}`,
+  }));
+}
+
+const TRANSCRIPTS_INTRO =
+  'Plain-text transcripts of The Vector Podcast episodes, each passage timestamped, with ' +
+  'the YouTube URL and the episode page. They are generated automatically from the recordings and not proofread, ' +
+  'so names can be misspelled; check a quotation against the recording.';
+
+/** The transcript list both guides carry. */
+function transcriptSection(transcripts) {
+  if (transcripts.length === 0) return [];
+  return [
+    '## Podcast transcripts',
+    '',
+    TRANSCRIPTS_INTRO,
+    '',
+    ...transcripts.map((transcript) => listItem(transcript.title, transcript.url, null)),
+    '',
+  ];
+}
 
 /** The opening every guide shares: name, the home summary as its blockquote. */
 function heading(pages) {
@@ -426,9 +464,10 @@ export function essayMarkdown(post) {
  *   pages: ReturnType<typeof describePages>,
  *   posts: ReturnType<typeof describePosts>,
  *   manual: { access: any, contact: any, podcast: any, book: any, pressKit: any },
+ *   transcripts?: ReturnType<typeof describeTranscripts>,
  * }} content
  */
-export function buildLlmsTxt({ pages, posts, manual }) {
+export function buildLlmsTxt({ pages, posts, manual, transcripts = [] }) {
   const lines = [
     ...heading(pages),
     `This is the personal site of ${SITE_NAME} (@thechrisgrey). Each page below is listed with the summary it opens with. ` +
@@ -454,6 +493,7 @@ export function buildLlmsTxt({ pages, posts, manual }) {
   }
   lines.push(
     ...podcastSection(manual.podcast),
+    ...transcriptSection(transcripts),
     ...bookSection(manual.book),
     ...pressKitSection(manual.pressKit),
     '## Optional',
@@ -526,9 +566,10 @@ export function pipelineLines(nodes, edges) {
  *   faqs: Map<string, { question: string, answer: string }[]>,
  *   manual: { access: any, contact: any, podcast: any, book: any, pressKit: any },
  *   diagrams?: Map<string, { heading: string, lines: string[] }>,
+ *   transcripts?: ReturnType<typeof describeTranscripts>,
  * }} content
  */
-export function buildLlmsFullTxt({ pages, posts, faqs, manual, diagrams = new Map() }) {
+export function buildLlmsFullTxt({ pages, posts, faqs, manual, diagrams = new Map(), transcripts = [] }) {
   const lines = [...heading(pages), ...agentAccessSection(manual.access), ...contactSection(manual.contact)];
   for (const page of pages) {
     lines.push(`## ${page.title}`, '', `URL: ${page.url}`, '');
@@ -555,6 +596,7 @@ export function buildLlmsFullTxt({ pages, posts, faqs, manual, diagrams = new Ma
   }
   lines.push(
     ...podcastSection(manual.podcast, { full: true }),
+    ...transcriptSection(transcripts),
     ...bookSection(manual.book),
     ...pressKitSection(manual.pressKit),
   );
@@ -621,6 +663,18 @@ export function mcpEndpointMismatch(advertised, buildValue) {
 /** The prerendered file of a route, as prerender.js writes it. */
 function prerenderedFile(path) {
   return path === '/' ? join(DIST, 'index.html') : join(DIST, `${path.replace(/^\//, '')}.html`);
+}
+
+/** The transcripts the build published; a listed file missing from dist/ is fatal, as a dead link would be. */
+function loadTranscripts() {
+  if (!existsSync(TRANSCRIPTS_MANIFEST)) return [];
+  const entries = JSON.parse(readFileSync(TRANSCRIPTS_MANIFEST, 'utf-8'));
+  for (const { path } of entries) {
+    if (!existsSync(join(DIST, ...path.split('/').filter(Boolean)))) {
+      throw new Error(`${path} is listed but not in dist/: run node scripts/generate-podcast-transcripts.js --dist`);
+    }
+  }
+  return describeTranscripts(entries);
 }
 
 /** Every file under a directory, as paths relative to it with forward slashes, sorted. */
@@ -754,6 +808,7 @@ async function generate() {
 
   const pages = describePages(STATIC_ROUTES, titles, summaries);
   const posts = describePosts(rawPosts);
+  const transcripts = loadTranscripts();
   const faqs = new Map();
   for (const page of pages) {
     const file = prerenderedFile(page.path);
@@ -775,13 +830,17 @@ async function generate() {
     );
   }
 
-  writeFileSync(join(DIST, 'llms.txt'), buildLlmsTxt({ pages, posts, manual }), 'utf-8');
-  writeFileSync(join(DIST, 'llms-full.txt'), buildLlmsFullTxt({ pages, posts, faqs, manual, diagrams }), 'utf-8');
+  writeFileSync(join(DIST, 'llms.txt'), buildLlmsTxt({ pages, posts, manual, transcripts }), 'utf-8');
+  writeFileSync(
+    join(DIST, 'llms-full.txt'),
+    buildLlmsFullTxt({ pages, posts, faqs, manual, diagrams, transcripts }),
+    'utf-8',
+  );
   const faqCount = [...faqs.values()].reduce((n, entries) => n + entries.length, 0);
   console.log(
     `[llms] dist/llms.txt, dist/llms-full.txt and ${posts.length} dist/blog/*.md: ${pages.length} pages, ` +
-      `${posts.length} essays, ${manual.podcast.episodes.length} episodes, ${manual.pressKit.files.length} press kit files, ` +
-      `${faqCount} FAQ answers from ${faqs.size} prerendered pages`,
+      `${posts.length} essays, ${manual.podcast.episodes.length} episodes, ${transcripts.length} podcast transcripts, ` +
+      `${manual.pressKit.files.length} press kit files, ${faqCount} FAQ answers from ${faqs.size} prerendered pages`,
   );
 }
 

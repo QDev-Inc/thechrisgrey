@@ -1024,6 +1024,61 @@ function checkBlogListingPrerendered() {
   process.exit(1);
 }
 
+// --- Podcast transcript links resolve (always fatal) --------------------------
+//
+// The /podcast episode rows link each episode's plain-text transcript, from the
+// list scripts/generate-podcast-transcripts.js writes before the bundle
+// (src/data/generatedPodcastTranscripts.json); the same script writes the files
+// into dist/ after it. A transcript link with no file behind it, or a listed
+// transcript that was not written, is a defect in what ships (the host would
+// answer with the 404 page), the same on every run, so it fails the build
+// whatever STRICT_* says.
+
+const TRANSCRIPTS_MANIFEST_PATH = resolve(__dirname, '../src/data/generatedPodcastTranscripts.json');
+const TRANSCRIPT_HREF = /href="(\/podcast\/transcripts\/[^"?#]+)"/g;
+
+/**
+ * Violations for transcript paths that have no file in dist/.
+ *
+ * @param {{ file: string, html: string }[]} pages every HTML file in dist/
+ * @param {string[]} listed every path in the build-time transcript list
+ * @param {(path: string) => boolean} fileExists whether a site path has a file in dist/
+ * @returns {string[]}
+ */
+export function transcriptLinkViolations(pages, listed, fileExists) {
+  const violations = [];
+  for (const path of listed) {
+    if (!fileExists(path)) violations.push(`listed transcript ${path} was not written to dist/`);
+  }
+  for (const { file, html } of pages) {
+    for (const [, path] of html.matchAll(TRANSCRIPT_HREF)) {
+      if (!fileExists(path)) violations.push(`${file} links ${path}, which is not in dist/`);
+    }
+  }
+  return [...new Set(violations)];
+}
+
+function checkTranscriptLinksResolve() {
+  const listed = existsSync(TRANSCRIPTS_MANIFEST_PATH)
+    ? JSON.parse(readFileSync(TRANSCRIPTS_MANIFEST_PATH, 'utf-8')).map((entry) => entry.path)
+    : [];
+  const pages = readdirSync(DIST, { recursive: true })
+    .map(String)
+    .filter((file) => file.endsWith('.html'))
+    .sort()
+    .map((file) => ({ file: join('dist', file), html: readFileSync(join(DIST, file), 'utf-8') }));
+  const violations = transcriptLinkViolations(pages, listed, (path) =>
+    existsSync(join(DIST, ...path.split('/').filter(Boolean))),
+  );
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] every podcast transcript link must resolve: exiting 1. ' +
+      'Run node scripts/generate-podcast-transcripts.js --dist after vite build.',
+  );
+  process.exit(1);
+}
+
 // --- Podcast episodes in the prerendered /podcast (always fatal) -------------
 //
 // Every episode row on /podcast, with its notes and listen links, is in the
@@ -1200,6 +1255,7 @@ async function main() {
   checkPrerenderChunkNotShipped();
   checkNoHeadingsInLinks();
   checkBlogListingPrerendered();
+  checkTranscriptLinksResolve();
   checkPodcastEpisodesPrerendered();
   await checkDiagramTextPrerendered();
   checkNotFoundShippable();

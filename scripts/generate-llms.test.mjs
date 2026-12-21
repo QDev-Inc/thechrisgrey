@@ -11,6 +11,7 @@ import {
   describePages,
   describePosts,
   describePressKitFile,
+  describeTranscripts,
   essayMarkdown,
   faqFromHtml,
   firstSentence,
@@ -430,6 +431,66 @@ describe('diagram text', () => {
       '1. **User Input** (React): Types a message. Validates early. Configuration: Max Length: 4,000 characters. Next: Lambda Handler, ~1ms.',
       '2. **Lambda Handler** (AWS Lambda): Runs. Fast.',
     ]);
+  });
+});
+
+describe('podcast transcripts', () => {
+  const pages = describePages(['/', '/about'], titles, summaries);
+  const transcripts = describeTranscripts([
+    {
+      id: 'yt-a',
+      episodeNumber: 9,
+      seasonNumber: 1,
+      title: 'Service [Beyond]',
+      path: '/podcast/transcripts/episode-9.txt',
+    },
+    {
+      id: 'yt-b',
+      episodeNumber: 1,
+      seasonNumber: 2,
+      title: 'A new season',
+      path: '/podcast/transcripts/season-2-episode-1.txt',
+    },
+  ]);
+
+  const manual = realManual();
+  /** The transcript section of a guide, up to the next section. */
+  const sectionOf = (text) => {
+    const start = text.indexOf('## Podcast transcripts');
+    return text.slice(start, text.indexOf('\n## ', start + 1) + 1);
+  };
+
+  it('lists each transcript by episode in llms.txt, saying it is automatic and unproofread', () => {
+    const section = sectionOf(buildLlmsTxt({ pages, posts: [], manual, transcripts }));
+    expect(section).toContain(`- [Episode 9: Service \\[Beyond\\]](${SITE}/podcast/transcripts/episode-9.txt)\n`);
+    expect(section).toContain(
+      `- [Season 2, Episode 1: A new season](${SITE}/podcast/transcripts/season-2-episode-1.txt)\n`,
+    );
+    expect(section).toMatch(/generated automatically .* not proofread/);
+  });
+
+  it('puts the transcripts right after the podcast episodes in both guides', () => {
+    for (const text of [
+      buildLlmsTxt({ pages, posts: [], manual, transcripts }),
+      buildLlmsFullTxt({ pages, posts: [], faqs: new Map(), manual, transcripts }),
+    ]) {
+      const episodes = text.indexOf('## Podcast episodes');
+      const list = text.indexOf('## Podcast transcripts');
+      expect(episodes).toBeGreaterThan(-1);
+      expect(list).toBeGreaterThan(episodes);
+      expect(text.indexOf('\n## ', episodes + 1)).toBe(list - 1);
+    }
+  });
+
+  it('lists them in llms-full.txt too', () => {
+    const section = sectionOf(buildLlmsFullTxt({ pages, posts: [], faqs: new Map(), manual, transcripts }));
+    expect(section).toContain(`(${SITE}/podcast/transcripts/episode-9.txt)`);
+    expect(section).toContain(`(${SITE}/podcast/transcripts/season-2-episode-1.txt)`);
+  });
+
+  it('leaves the section out when there are none', () => {
+    expect(buildLlmsTxt({ pages, posts: [], manual })).not.toContain('## Podcast transcripts');
+    expect(buildLlmsFullTxt({ pages, posts: [], faqs: new Map(), manual })).not.toContain('## Podcast transcripts');
   });
 });
 

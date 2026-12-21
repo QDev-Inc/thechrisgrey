@@ -46,7 +46,8 @@
 import { readFileSync, writeFileSync, existsSync, copyFileSync, realpathSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LINK_HEADER, agentHeaderRules } from './generate-agent-discovery.mjs';
+import { LINK_HEADER, agentHeaderRules, uncoveredMachineUrls } from './generate-agent-discovery.mjs';
+import { TRANSCRIPTS_PATH } from './generate-podcast-transcripts.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
@@ -104,6 +105,10 @@ export function buildRules(security = readSecurityHeaders()) {
     // The essays' Markdown copies (scripts/generate-llms.js); agentHeaderRules()
     // gives them their Markdown content type and cross-origin access.
     ['/blog/*.md', ['Cache-Control: public, max-age=3600']],
+    // The podcast transcripts (scripts/generate-podcast-transcripts.js), rewritten
+    // by each build like the essays' copies; agentHeaderRules() opens them to
+    // other origins.
+    [`${TRANSCRIPTS_PATH}/*`, ['Cache-Control: public, max-age=3600']],
     ...agentHeaderRules(),
   ]);
 }
@@ -133,11 +138,45 @@ export function renderHeaders(rules) {
   return text;
 }
 
+/** The plain-text guides whose same-origin links must all be readable from another origin. */
+const AGENT_GUIDES = ['llms.txt', 'llms-full.txt'];
+
+/**
+ * The files the built guides link to that would be served same-origin only,
+ * by guide. An agent that can read llms.txt from another origin must be able
+ * to fetch what it points to, so the build fails on any.
+ *
+ * @param {Record<string, string>} guides guide file name -> its text
+ * @returns {string[]} one line per guide with uncovered links
+ */
+export function guideCorsGaps(guides) {
+  return Object.entries(guides)
+    .map(([name, text]) => [name, uncoveredMachineUrls(text)])
+    .filter(([, paths]) => paths.length > 0)
+    .map(([name, paths]) => `${name}: ${paths.join(', ')}`);
+}
+
 function main() {
   const security = readSecurityHeaders();
   const rules = buildRules(security);
   const text = renderHeaders(rules);
   if (!existsSync(DIST)) throw new Error('dist/ not found - run the build first');
+
+  const guides = Object.fromEntries(
+    AGENT_GUIDES.map((name) => {
+      const file = resolve(DIST, name);
+      if (!existsSync(file)) throw new Error(`dist/${name} not found - run scripts/generate-llms.js first`);
+      return [name, readFileSync(file, 'utf8')];
+    }),
+  );
+  const gaps = guideCorsGaps(guides);
+  if (gaps.length) {
+    throw new Error(
+      `same-origin files linked from the agent guides have no cross-origin rule (add them to ` +
+        `CROSS_ORIGIN_PATHS in scripts/generate-agent-discovery.mjs):\n  ${gaps.join('\n  ')}`,
+    );
+  }
+
   writeFileSync(resolve(DIST, '_headers'), text);
 
   // Without a top-level 404.html, Pages switches into SPA mode and answers EVERY

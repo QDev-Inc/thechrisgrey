@@ -273,7 +273,7 @@ jobs:
           # An essay's Markdown copy, named by the guide it is listed in.
           essay_md=$(curl -sS --max-time 20 "${SITE_URL}/llms.txt" | grep -oE "${SITE_URL}/blog/[a-z0-9-]+\.md" | head -1 | sed "s#^${SITE_URL}##")
           [ -n "$essay_md" ] || { echo "::error::/llms.txt lists no essay Markdown copy"; fail=1; }
-          for path in /llms.txt /.well-known/api-catalog /.well-known/mcp/server-card.json /rss.xml ${essay_md}; do
+          for path in /llms.txt /.well-known/api-catalog /.well-known/mcp/server-card.json /rss.xml /podcast/transcripts/episode-1.txt /press-kit.zip ${essay_md}; do
             has "$path" access-control-allow-origin '*'
             has "$path" cross-origin-resource-policy cross-origin
           done
