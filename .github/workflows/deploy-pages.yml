@@ -158,7 +158,8 @@ jobs:
           }
           for base in "$DEPLOYMENT_URL" "$SITE_URL"; do
             base="${base%/}"
-            for path in / /about /podcast /blog /contact /chat /privacy /sitemap.xml /rss.xml /.well-known/security.txt; do
+            for path in / /about /podcast /blog /contact /chat /privacy /sitemap.xml /rss.xml /.well-known/security.txt \
+              /.well-known/api-catalog /.well-known/mcp/server-card.json /openapi/mcp.yaml; do
               expect "${base}${path}" 200
             done
             expect "${base}/this-page-does-not-exist" 404
@@ -182,6 +183,30 @@ jobs:
           for h in content-security-policy strict-transport-security x-content-type-options; do
             if echo "$headers" | grep -qi "^${h}:"; then echo "ok   header ${h}"; else echo "::error::Missing ${h} header"; fail=1; fi
           done
+          exit "$fail"
+
+      # The agent discovery headers come from dist/_headers
+      # (scripts/generate-agent-discovery.mjs and generate-cf-headers.mjs). How
+      # Pages merges and detaches rules is only proven by what the edge serves,
+      # so check it: the Link header on pages, the catalog's media type, and
+      # cross-origin access to the machine files with a single CORP value.
+      - name: Check the agent discovery headers
+        run: |
+          set -u
+          fail=0
+          head_of() { curl -sSI --retry 3 --retry-delay 5 --retry-all-errors --max-time 20 -H 'Origin: https://example.com' "${SITE_URL}$1"; }
+          has() { # path, header name, exact value (case-insensitive name, trailing CR dropped)
+            local got
+            got=$(head_of "$1" | tr -d '\r' | grep -i "^$2:" | sed -E "s/^[^:]+:[[:space:]]*//")
+            if [ "$got" = "$3" ]; then echo "ok   $1 $2: $3"; else echo "::error::$1 sent $2: '${got}', expected '$3'"; fail=1; fi
+          }
+          if head_of / | grep -qi '^link:.*rel="api-catalog"'; then echo "ok   / sends the Link header"; else echo "::error::/ has no Link header naming the API catalog"; fail=1; fi
+          has /.well-known/api-catalog content-type 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
+          for path in /llms.txt /.well-known/api-catalog /.well-known/mcp/server-card.json /rss.xml; do
+            has "$path" access-control-allow-origin '*'
+            has "$path" cross-origin-resource-policy cross-origin
+          done
+          has /contact cross-origin-resource-policy same-origin
           exit "$fail"
 
       # Cloudflare's Scrape Shield "Email Address Obfuscation" rewrites every
