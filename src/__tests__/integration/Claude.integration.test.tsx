@@ -202,9 +202,12 @@ describe('Claude Page Integration', () => {
       });
       expect(certHeading).toBeInTheDocument();
 
-      // Compact row layout: the entire <li> wraps the title, date, and the
-      // whole-row <a> anchor. Scope all assertions to the row container.
+      // Compact row layout: the title is the row's one link, inside the h4
+      // and stretched over the row. Scope all assertions to the row container.
       const row = certHeading.closest('li');
+      expect(within(certHeading).getByRole('link')).toHaveAccessibleName('Claude with the Anthropic API');
+      expect(row!.querySelectorAll('a')).toHaveLength(1);
+      expect(row!.querySelector('a h1, a h2, a h3, a h4, a h5, a h6')).toBeNull();
       expect(row).not.toBeNull();
 
       expect(row!.textContent).toContain('Issued April 2026');

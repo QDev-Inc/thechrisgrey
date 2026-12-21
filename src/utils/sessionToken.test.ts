@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createSessionTokenManager } from './sessionToken';
+import { VerificationError } from './turnstile';
 
 const ISSUER_RESPONSE = {
   chatToken: 'v1.9999999999.chat.abc.sig',
@@ -101,5 +102,51 @@ describe('createSessionTokenManager', () => {
     expect(await mgr.getToken('chat')).toBe(''); // first attempt fails gracefully
     expect(await mgr.getToken('chat')).toBe(ISSUER_RESPONSE.chatToken); // retry succeeds
     expect(getTurnstileToken).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws a VerificationError when Turnstile cannot verify the browser, and never calls the issuer', async () => {
+    const failure = new VerificationError('challenge', 'turnstile error: 600010', '600010');
+    const deps = makeDeps({ getTurnstileToken: vi.fn().mockRejectedValue(failure) });
+    const mgr = createSessionTokenManager(deps);
+
+    await expect(mgr.getToken('chat')).rejects.toBe(failure);
+    expect(deps.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('throws the same VerificationError to every caller waiting on one issuance', async () => {
+    const failure = new VerificationError('timeout', 'turnstile token timeout');
+    const deps = makeDeps({ getTurnstileToken: vi.fn().mockRejectedValue(failure) });
+    const mgr = createSessionTokenManager(deps);
+
+    const results = await Promise.allSettled([mgr.getToken('chat'), mgr.getToken('mcp')]);
+    expect(results).toEqual([
+      { status: 'rejected', reason: failure },
+      { status: 'rejected', reason: failure },
+    ]);
+    expect(deps.getTurnstileToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps naming the verification failure once repeated failures open the circuit', async () => {
+    const failure = new VerificationError('timeout', 'turnstile token timeout');
+    const deps = makeDeps({ getTurnstileToken: vi.fn().mockRejectedValue(failure) });
+    const mgr = createSessionTokenManager(deps);
+
+    for (let i = 0; i < 5; i += 1) await expect(mgr.getToken('chat')).rejects.toBe(failure);
+    // The circuit is open now: no further challenge runs, but the caller still
+    // hears that verification is the problem, not a silent "".
+    await expect(mgr.getToken('chat')).rejects.toBe(failure);
+    expect(deps.getTurnstileToken).toHaveBeenCalledTimes(5);
+  });
+
+  it('stays graceful for an issuer failure that follows a verification failure', async () => {
+    const getTurnstileToken = vi
+      .fn()
+      .mockRejectedValueOnce(new VerificationError('timeout', 'turnstile token timeout'))
+      .mockResolvedValue('turnstile-tok');
+    const deps = makeDeps({ getTurnstileToken, fetchImpl: makeFetch(ISSUER_RESPONSE, false) });
+    const mgr = createSessionTokenManager(deps);
+
+    await expect(mgr.getToken('chat')).rejects.toBeInstanceOf(VerificationError);
+    expect(await mgr.getToken('chat')).toBe('');
   });
 });

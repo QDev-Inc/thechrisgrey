@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/validate-env.js && node scripts/validate-endpoints.mjs && node scripts/generate-podcast-episodes.js && node scripts/generate-claude-changelog.js && node scripts/generate-blog-previews.js && node scripts/generate-podcast-guests.js && node scripts/generate-home-latest.js && node scripts/generate-podcast-transcripts.js && npm run lint && tsc && vite build && node scripts/check-critical-images.mjs && node scripts/generate-og-images.mjs && node scripts/generate-podcast-transcripts.js --dist && node scripts/prerender.js && node scripts/validate-prerender-seo.mjs && node scripts/generate-sitemap.js && node scripts/generate-llms.js && node scripts/generate-rss.js && node scripts/generate-cf-headers.mjs",
+    "build": "node scripts/validate-env.js && node scripts/validate-endpoints.mjs && node scripts/generate-podcast-episodes.js && node scripts/generate-claude-changelog.js && node scripts/generate-blog-previews.js && node scripts/generate-podcast-guests.js && node scripts/generate-home-latest.js && node scripts/generate-podcast-transcripts.js && npm run lint && tsc && vite build && node scripts/check-critical-images.mjs && node scripts/generate-og-images.mjs && node scripts/generate-podcast-transcripts.js --dist && node scripts/prerender.js && node scripts/validate-prerender-seo.mjs && node scripts/generate-sitemap.js && node scripts/generate-agent-discovery.mjs && node scripts/generate-llms.js && node scripts/generate-rss.js && node scripts/generate-cf-headers.mjs",
     "build:analyze": "tsc && vite build && npx vite-bundle-visualizer",
     "bundle:size": "node scripts/track-bundle-size.mjs",
     "lambda:size": "node scripts/track-lambda-size.mjs",
@@ -35,6 +35,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify:hydration": "node scripts/verify-hydration.mjs",
+    "verify:agent-clicks": "node scripts/verify-agent-clicks.mjs",
     "test:coverage": "vitest run --coverage",
     "test:lambda": "node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=lambda-test-results.xml lambda/shared/__tests__/*.test.mjs lambda/blueprint/__tests__/*.test.mjs lambda/chat-stream/__tests__/*.test.mjs lambda/chat-stream/__tests__/tools/*.test.mjs lambda/mcp-server/__tests__/*.test.mjs lambda/metrics/__tests__/*.test.mjs lambda/kb-builder/__tests__/*.test.mjs lambda/kb-sync/__tests__/*.test.mjs lambda/session-token/__tests__/*.test.mjs lambda/contact-email/__tests__/*.test.mjs lambda/newsletter-subscription/__tests__/*.test.mjs",
     "test:lambda:coverage": "node scripts/check-lambda-coverage.mjs",

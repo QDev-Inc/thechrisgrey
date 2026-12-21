@@ -631,6 +631,29 @@ select:focus-visible,
   outline-offset: 2px;
 }
 
+/* Stretched link: a card's one link is its title, inside its heading
+   (<h3><a class="stretched-link">Title</a></h3>), and this overlay carries the
+   link over the whole card, which is the link's nearest positioned ancestor.
+   The link is then named by the title alone, the heading stays a heading in
+   the outline, and text and Markdown extraction read the card as
+   "### [Title](url)" instead of a heading inside a link. Nothing between the
+   link and the card may be positioned or transformed: either would become the
+   overlay's box. Other controls in the card sit outside that box, or above
+   the overlay. The focus ring is drawn round the overlay, so round the card. */
+.stretched-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.stretched-link:focus-visible {
+  outline: none;
+}
+.stretched-link:focus-visible::after {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* Remove default focus for mouse users */
 a:focus:not(:focus-visible),
 button:focus:not(:focus-visible),
@@ -935,7 +958,8 @@ select:focus:not(:focus-visible) {
 
 /* ── Scroll reveals for the page primitives ─────────────────────────────────
    PhotoFrame ([data-frame-reveal]) and RuleDraw ([data-rule-draw], which
-   SectionHeading draws beside its eyebrow), in src/components/page/, plus the
+   SectionHeading draws beside its eyebrow) and Reveal's rows
+   ([data-reveal-scope]), in src/components/page/, plus the
    frames and rows that reuse them: the /podcast guest portraits (GuestCard,
    [data-frame-reveal]) and episode rows (EpisodeCard, [data-row-reveal]).
 
@@ -992,6 +1016,21 @@ select:focus:not(:focus-visible) {
     transition:
       opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 90ms),
       translate 0.9s cubic-bezier(0.19, 1, 0.22, 1) calc(var(--enter-order, 0) * 90ms);
+  }
+  /* Reveal (ScrollMotion.tsx): each [data-reveal] row of a [data-reveal-scope]
+     block, or the block itself, rises in the same way, a little further. Only
+     opacity and translate: never visibility or display, so an armed row stays
+     in the accessibility tree, the Tab order and a click's reach. */
+  .motion-ok [data-reveal-scope] [data-reveal][data-enter='armed']:not(:focus-within),
+  .motion-ok [data-reveal-scope][data-enter='armed']:not(:focus-within) {
+    opacity: 0;
+    translate: 0 2.25rem;
+  }
+  .motion-ok [data-reveal-scope] [data-reveal][data-enter='shown'],
+  .motion-ok [data-reveal-scope][data-enter='shown'] {
+    transition:
+      opacity 0.9s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 90ms),
+      translate 0.9s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--enter-order, 0) * 90ms);
   }
 }
 
@@ -1062,9 +1101,9 @@ select:focus:not(:focus-visible) {
    heading scrolls away with the page and the row alone holds, so the screen
    under the nav is one panel, the edge of the next and the cue. The page is
    its final height from the first paint, before any script. WorkIndex then
-   marks the band data-travel, which stops the scroller scrolling (overflow:
-   clip, so focus cannot move it either), and scrubs the track's transform
-   with GSAP, one pixel per pixel scrolled; the rest is split before and after
+   marks the band data-travel, which stops the visitor scrolling the scroller
+   (overflow: hidden), and draws the travel into its scrollLeft from a GSAP
+   ScrollTrigger, one pixel per pixel scrolled; the rest is split before and after
    the travel, so panel 01 is still when the hold begins and panel 08 stays
    whole for a moment before it lets go. Heights are svh: a phone browser's
    bars sliding away leave the hold as it is, with the page's colour below it.
@@ -1131,13 +1170,15 @@ select:focus:not(:focus-visible) {
   border-right-width: 1px;
 }
 
-/* A panel's colours are properties of its link, so one state turns all of
-   them: the flood rises and the type crosses to the page colour. Keyboard
-   focus always floods. A pointer floods only while the page and the track
-   are still (WorkIndex sets data-moving on the band while either scrolls and
-   clears it when the pointer next moves), so a mouse resting on the band does
-   not light one panel after another as they pass under it. */
-[data-work-link] {
+/* A panel's colours are properties of its card ([data-work-card]), so one
+   state turns all of them: the flood rises and the type crosses to the page
+   colour. The card's one link ([data-work-link]) is its title, stretched over
+   the card (stretched-link). Keyboard focus on that link always floods. A
+   pointer floods only while the page and the track are still (WorkIndex sets
+   data-moving on the band while either scrolls and clears it when the pointer
+   next moves), so a mouse resting on the band does not light one panel after
+   another as they pass under it. */
+[data-work-card] {
   --work-flood: 0;
   --work-type: var(--color-ink);
   --work-role: var(--color-muted);
@@ -1146,18 +1187,20 @@ select:focus:not(:focus-visible) {
   --work-outline: color-mix(in srgb, var(--color-ink) 45%, var(--color-canvas));
   --work-arrow: 0deg;
 }
-[data-work-link]:focus-visible {
+[data-work-card]:has([data-work-link]:focus-visible) {
   --work-flood: 1;
   --work-type: var(--color-canvas);
   --work-role: var(--color-canvas);
   --work-rule: color-mix(in srgb, var(--color-canvas) 40%, transparent);
   --work-outline: var(--color-canvas);
   --work-arrow: 45deg;
-  /* Inside the panel: the scroller clips a ring drawn outside it. */
+}
+/* Inside the panel: the scroller clips a ring drawn outside it. */
+[data-work-link]:focus-visible::after {
   outline-offset: -5px;
 }
 @media (hover: hover) {
-  [data-work-band]:not([data-moving]) [data-work-link]:hover {
+  [data-work-band]:not([data-moving]) [data-work-card]:hover {
     --work-flood: 1;
     --work-type: var(--color-canvas);
     --work-role: var(--color-canvas);
@@ -1216,7 +1259,7 @@ select:focus:not(:focus-visible) {
     visibility: hidden;
     font-size: 1.5rem;
   }
-  [data-work-link] {
+  [data-work-card] {
     gap: 0.75rem;
   }
 }
@@ -1249,16 +1292,17 @@ select:focus:not(:focus-visible) {
   .motion-ok [data-work-panel] {
     height: 100%;
   }
-  /* A sideways swipe on the row is the component's to turn into travel; an
-     up-and-down one stays the browser's, and so does a pinch (the component
-     ignores anything but a single touch). */
+  /* While the band travels, WorkIndex draws the track with the scroller's
+     scrollLeft. `overflow: hidden` keeps the visitor's own scrolling out (a
+     swipe, a wheel, a key) and still lets the browser scroll it to bring an
+     element into view, which WorkIndex turns into the page position that
+     shows the same place. A sideways swipe on the row is the component's to
+     turn into travel; an up-and-down one stays the browser's, and so does a
+     pinch (the component ignores anything but a single touch). */
   .motion-ok [data-work-band][data-travel] [data-work-viewport] {
-    overflow: clip;
+    overflow: hidden;
     scroll-snap-type: none;
     touch-action: pan-y pinch-zoom;
-  }
-  .motion-ok [data-work-band][data-travel] [data-work-track] {
-    will-change: transform;
   }
 
   /* From a tablet's width the whole stage holds: heading, row and cue sit

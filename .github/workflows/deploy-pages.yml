@@ -4,8 +4,23 @@ name: Deploy (Cloudflare Pages)
 #
 # Runs after the CI workflow succeeds on main, and deploys exactly the commit
 # CI tested. It can also be started by hand (Actions -> this workflow -> Run
-# workflow) to redeploy main, for example after a Sanity content change that
-# needs fresh prerendered pages, sitemap and RSS.
+# workflow) to redeploy main.
+#
+# Content lives outside the repo (Sanity essays and guests, YouTube episodes),
+# and every agent-facing copy of it is built: the prerendered pages, sitemap,
+# RSS, llms.txt. A post published after the last build answers 404 to an agent
+# that runs no JavaScript until the next build. So the site also rebuilds:
+#   - on a repository_dispatch of type `content-published`, which the Sanity
+#     webhook sends on publish/unpublish (owner setup: POST
+#     https://api.github.com/repos/<owner>/<repo>/dispatches with body
+#     {"event_type":"content-published"} and a fine-grained token limited to
+#     this repository, stored in the Sanity webhook, never in VITE_*);
+#   - daily, which also catches a scheduled post reaching its publishedAt date
+#     and a new episode on YouTube. A rebuild of unchanged content redeploys
+#     the same pages, so the schedule does not try to detect changes.
+# Both rebuild the tip of main, and only when CI passed on that exact commit
+# (the gate job below); while CI is still running on it they skip, since the
+# deploy CI triggers will fetch the same fresh content.
 #
 # Hosting moved from AWS Amplify to Cloudflare Pages on 2026-11-29, after AWS
 # blocked account 973662476023 from Amplify ("not allowlisted"). The backends
@@ -24,6 +39,10 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  repository_dispatch:
+    types: [content-published]
+  schedule:
+    - cron: '23 10 * * *' # daily 10:23 UTC (04:23 in Chicago)
 
 # Never run two production deploys at once, and never cancel one mid-upload.
 concurrency:
@@ -42,13 +61,62 @@ env:
   WRANGLER_VERSION: 4.162.0
 
 jobs:
-  deploy:
-    # A workflow_run fires for failed CI runs too. Deploy only green commits
-    # that were pushed to main (not PR runs whose head branch is named main).
+  # Decides whether this run deploys. A workflow_run fires for failed CI runs
+  # too: deploy only green commits that were pushed to main (not PR runs whose
+  # head branch is named main). A content rebuild (repository_dispatch or the
+  # schedule) builds the tip of main, so it asks the Actions API how CI ended
+  # on that exact commit and deploys only after a success, keeping the same
+  # guarantee as a CI-triggered deploy.
+  gate:
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'repository_dispatch' ||
+      github.event_name == 'schedule' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - name: Require a green CI run for the commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            workflow_run | workflow_dispatch)
+              echo "deploy=true" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::A ${EVENT} rebuild must run on main, not ${REF}"
+            exit 1
+          fi
+          run=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&per_page=1" \
+            --jq '.workflow_runs[0] | if . == null then "none none" else "\(.status) \(.conclusion // "none")" end')
+          read -r status conclusion <<< "$run"
+          echo "CI on ${SHA}: status=${status} conclusion=${conclusion}"
+          if [ "$status" = completed ] && [ "$conclusion" = success ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" != completed ] && [ "$status" != none ]; then
+            echo "::notice::CI is still running on ${SHA}; skipping. The deploy it triggers will build the same fresh content."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::CI did not pass on ${SHA} (status=${status}, conclusion=${conclusion}); refusing to deploy an untested commit."
+            exit 1
+          fi
+
+  deploy:
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -158,7 +226,8 @@ jobs:
           }
           for base in "$DEPLOYMENT_URL" "$SITE_URL"; do
             base="${base%/}"
-            for path in / /about /podcast /blog /contact /chat /privacy /sitemap.xml /rss.xml /.well-known/security.txt; do
+            for path in / /about /podcast /blog /contact /chat /privacy /sitemap.xml /rss.xml /.well-known/security.txt \
+              /.well-known/api-catalog /.well-known/mcp/server-card.json /openapi/mcp.yaml; do
               expect "${base}${path}" 200
             done
             expect "${base}/this-page-does-not-exist" 404
@@ -181,5 +250,59 @@ jobs:
           headers=$(curl -sSI --max-time 20 "${SITE_URL}/")
           for h in content-security-policy strict-transport-security x-content-type-options; do
             if echo "$headers" | grep -qi "^${h}:"; then echo "ok   header ${h}"; else echo "::error::Missing ${h} header"; fail=1; fi
+          done
+          exit "$fail"
+
+      # The agent discovery headers come from dist/_headers
+      # (scripts/generate-agent-discovery.mjs and generate-cf-headers.mjs). How
+      # Pages merges and detaches rules is only proven by what the edge serves,
+      # so check it: the Link header on pages, the catalog's media type, and
+      # cross-origin access to the machine files with a single CORP value.
+      - name: Check the agent discovery headers
+        run: |
+          set -u
+          fail=0
+          head_of() { curl -sSI --retry 3 --retry-delay 5 --retry-all-errors --max-time 20 -H 'Origin: https://example.com' "${SITE_URL}$1"; }
+          has() { # path, header name, exact value (case-insensitive name, trailing CR dropped)
+            local got
+            got=$(head_of "$1" | tr -d '\r' | grep -i "^$2:" | sed -E "s/^[^:]+:[[:space:]]*//")
+            if [ "$got" = "$3" ]; then echo "ok   $1 $2: $3"; else echo "::error::$1 sent $2: '${got}', expected '$3'"; fail=1; fi
+          }
+          if head_of / | grep -qi '^link:.*rel="api-catalog"'; then echo "ok   / sends the Link header"; else echo "::error::/ has no Link header naming the API catalog"; fail=1; fi
+          has /.well-known/api-catalog content-type 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
+          for path in /llms.txt /.well-known/api-catalog /.well-known/mcp/server-card.json /rss.xml; do
+            has "$path" access-control-allow-origin '*'
+            has "$path" cross-origin-resource-policy cross-origin
+          done
+          has /contact cross-origin-resource-policy same-origin
+          exit "$fail"
+
+      # Cloudflare's Scrape Shield "Email Address Obfuscation" rewrites every
+      # address in served HTML to "[email protected]" and a
+      # /cdn-cgi/l/email-protection link that only its injected script decodes,
+      # so an agent that reads HTML never sees the addresses. The prerender
+      # fences #root in <!--email_off--> comments (scripts/lib/email-off-fence.js)
+      # and the zone setting should be off; this checks the custom domain (the
+      # zone that rewrites; the pages.dev URL is not on it) really serves them.
+      - name: Check agents can read the email addresses
+        run: |
+          set -u
+          fail=0
+          for path in /contact /links /privacy; do
+            body=$(curl -sS --retry 3 --retry-delay 5 --retry-all-errors --max-time 20 "${SITE_URL}${path}") || {
+              echo "::error::${SITE_URL}${path} could not be fetched"; fail=1; continue; }
+            if printf '%s' "$body" | grep -qE '__cf_email__|/cdn-cgi/l/email-protection'; then
+              echo "::error::${SITE_URL}${path} serves Cloudflare-obfuscated email addresses. Turn off Scrape Shield > Email Address Obfuscation for the zone, and check the <!--email_off--> fence around #root."
+              fail=1
+            else
+              echo "ok   ${path} carries no obfuscated addresses"
+            fi
+            if [ "$path" = /contact ]; then
+              if printf '%s' "$body" | grep -qF 'mailto:christian.perez@altivum.ai'; then
+                echo "ok   /contact links mailto:christian.perez@altivum.ai"
+              else
+                echo "::error::${SITE_URL}/contact has no mailto:christian.perez@altivum.ai link"; fail=1
+              fi
+            fi
           done
           exit "$fail"

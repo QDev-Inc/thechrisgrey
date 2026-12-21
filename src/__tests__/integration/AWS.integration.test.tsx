@@ -125,12 +125,13 @@ describe('AWS Page Integration', () => {
 
     it('renders all 6 cluster labels in the 2D fallback', () => {
       renderAWS();
-      expect(screen.getByText('CDN / Edge')).toBeInTheDocument();
-      expect(screen.getByText('Compute')).toBeInTheDocument();
-      expect(screen.getByText('AI / ML')).toBeInTheDocument();
-      expect(screen.getByText('Data')).toBeInTheDocument();
-      expect(screen.getByText('Auth')).toBeInTheDocument();
-      expect(screen.getByText('Observability')).toBeInTheDocument();
+      const diagram = within(screen.getByRole('group', { name: 'AWS infrastructure topology diagram' }));
+      expect(diagram.getByText('CDN / Edge')).toBeInTheDocument();
+      expect(diagram.getByText('Compute')).toBeInTheDocument();
+      expect(diagram.getByText('AI / ML')).toBeInTheDocument();
+      expect(diagram.getByText('Data')).toBeInTheDocument();
+      expect(diagram.getByText('Auth')).toBeInTheDocument();
+      expect(diagram.getByText('Observability')).toBeInTheDocument();
     });
   });
 

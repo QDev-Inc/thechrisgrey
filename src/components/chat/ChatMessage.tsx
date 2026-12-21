@@ -6,6 +6,8 @@ import ToolDraftCard from './ToolDraftCard';
 import GenerativeBlocks from './GenerativeBlocks';
 import ErrorBoundary from '../ErrorBoundary';
 import Icon from '../icons/Icon';
+import VerificationFailedMessage from '../VerificationFailedMessage';
+import { VERIFICATION_OUTCOMES } from '../../utils/verificationFallback';
 
 interface MemoryEventRecord {
   action: 'remembered' | 'forgotten';
@@ -17,6 +19,8 @@ interface ChatMessageProps {
   content: string;
   isStreaming?: boolean;
   isSystem?: boolean;
+  /** A system notice drawn with links (the engine's Message.notice); `content` holds the same words. */
+  notice?: 'verification';
   drafts?: DraftAction[];
   uiBlocks?: UiBlock[];
   toolActivity?: { tool: string; status: 'invoked' | 'complete' }[];
@@ -197,6 +201,7 @@ const ChatMessage = memo(
     content,
     isStreaming,
     isSystem,
+    notice,
     drafts,
     uiBlocks,
     toolActivity,
@@ -221,7 +226,11 @@ const ChatMessage = memo(
           <div className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20">
             <p className="text-muted flex items-start gap-2" style={typography.bodyText}>
               <Icon name="info" className="text-accent text-lg mt-0.5 shrink-0" />
-              <span>{content}</span>
+              {notice === 'verification' ? (
+                <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.chat} className="text-ink" />
+              ) : (
+                <span>{content}</span>
+              )}
             </p>
           </div>
         </div>

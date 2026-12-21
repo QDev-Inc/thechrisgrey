@@ -29,7 +29,8 @@ const SpotifyFacade = ({ embedUrl, title }: SpotifyFacadeProps) => {
       type="button"
       onClick={() => setIsLoaded(true)}
       className="relative w-full h-[352px] bg-linear-to-br from-surface to-raised overflow-hidden group cursor-pointer border border-ink/10 hover:border-accent/50 transition-all duration-300"
-      aria-label={`Play ${title} on Spotify`}
+      // Begins with the visible text, title then action (WCAG 2.5.3).
+      aria-label={`${title}, load the Spotify player`}
     >
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
         {/* Spotify icon */}
@@ -42,7 +43,7 @@ const SpotifyFacade = ({ embedUrl, title }: SpotifyFacadeProps) => {
         </svg>
         <div className="text-center">
           <p className="text-ink text-lg font-medium mb-1">{title}</p>
-          <p className="text-muted text-sm">Click to load Spotify player</p>
+          <p className="text-muted text-sm">Load the Spotify player</p>
         </div>
         {/* Play button overlay */}
         <span className="w-14 h-14 flex items-center justify-center rounded-full bg-accent/90 group-hover:bg-accent transition-colors duration-200 shadow-lg">

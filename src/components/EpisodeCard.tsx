@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PodcastEpisode } from '../types/podcast';
 import { typography } from '../utils/typography';
 import { formatDate } from '../utils/dateFormatter';
@@ -32,6 +32,15 @@ const LISTEN_LINK =
  * One row of the "All episodes" list on /podcast: number, title, duration and
  * date, opening to the description and the listen links.
  *
+ * The panel (description, date, duration and listen links) is always in the
+ * markup, closed or open, so the server render and the prerendered HTML carry
+ * every episode's notes and links for readers and agents that do not click,
+ * and the toggle's aria-controls always names an element. A closed panel is
+ * `hidden`; after mount it becomes `hidden="until-found"`, so find-in-page
+ * reaches the text and opens the row (`beforematch`). React 19 writes
+ * `hidden="until-found"` as a bare `hidden` in the server render, so the
+ * first render keeps the plain attribute and the effect upgrades it.
+ *
  * The row is the fragment target of every link to the episode
  * (`/podcast#episode-9`, episodeAnchorId). Hovering it, or focusing it from
  * the keyboard, floods it with the accent from its bottom edge, as the
@@ -53,6 +62,18 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
   const ref = useRef<HTMLElement>(null);
   const scope = useMotionScope();
   useScrollReveal(ref, !scope.entrance);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || isExpanded) return;
+    // React only rewrites `hidden` when the prop changes, so this value holds
+    // until the row is opened.
+    panel.setAttribute('hidden', 'until-found');
+    const open = () => setIsExpanded(true);
+    panel.addEventListener('beforematch', open);
+    return () => panel.removeEventListener('beforematch', open);
+  }, [isExpanded]);
 
   const anchor = episodeAnchorId(episode);
   const transcript = transcriptPathFor(episode);
@@ -109,15 +130,13 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
                 <span className="hidden sm:inline">Transcript</span>
               </a>
             )}
-
             {/* Duration */}
-            <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>
-
-            {/* Date */}
+            <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>{' '}
+            {/* Date. The space before it is not drawn (a flex row drops it), but
+                extraction keeps it: "40:12 February 20, 2026", not "40:12February". */}
             <span className={`label-mono hidden text-muted md:block ${ON_FLOOD}`}>
               {formatDate(episode.publishedAt)}
             </span>
-
             {/* Expand icon */}
             <Icon
               name="add"
@@ -135,10 +154,12 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
         />
       </div>
 
-      {/* Expanded content */}
-      {isExpanded && (
-        <div id={panelId} className="max-w-[46em] px-3 pb-6 pt-2 sm:pl-24 sm:pr-4">
-          {/* Mobile meta (shown when expanded) */}
+      {/* The panel. It carries no box of its own (the padding is on the
+          inner block), so a closed `hidden="until-found"` panel, which the
+          browser lays out as an empty box, takes no room. */}
+      <div ref={panelRef} id={panelId} hidden={!isExpanded}>
+        <div className="max-w-[46em] px-3 pb-6 pt-2 sm:pl-24 sm:pr-4">
+          {/* Mobile meta: the row shows duration and date from sm */}
           <div className="label-mono mb-4 flex flex-wrap items-center gap-3 text-muted sm:hidden">
             <span>{episode.duration}</span>
             <span className="text-muted">|</span>
@@ -170,7 +191,7 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
             )}
           </div>
         </div>
-      )}
+      </div>
     </article>
   );
 };

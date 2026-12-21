@@ -266,7 +266,7 @@ const Navigation = () => {
             <ViewTransitionLink
               to="/"
               className="flex min-h-11 flex-col justify-center"
-              aria-label="Christian Perez, home"
+              aria-label="Christian Perez thechrisgrey, home"
             >
               <span
                 className="text-ink text-[1.375rem] font-extrabold uppercase leading-none tracking-[-0.02em]"

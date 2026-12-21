@@ -11,7 +11,7 @@ describe('SpotifyFacade', () => {
 
   it('should render the facade button initially (not the iframe)', () => {
     render(<SpotifyFacade {...defaultProps} />);
-    expect(screen.getByRole('button', { name: /play the vector podcast on spotify/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'The Vector Podcast, load the Spotify player' })).toBeInTheDocument();
     expect(screen.queryByTitle(defaultProps.title)).not.toBeInTheDocument();
   });
 
@@ -22,7 +22,7 @@ describe('SpotifyFacade', () => {
 
   it('should display helper text in the facade', () => {
     render(<SpotifyFacade {...defaultProps} />);
-    expect(screen.getByText('Click to load Spotify player')).toBeInTheDocument();
+    expect(screen.getByText('Load the Spotify player')).toBeInTheDocument();
   });
 
   it('should load the iframe when the facade is clicked', async () => {

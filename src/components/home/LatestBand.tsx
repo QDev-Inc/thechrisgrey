@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import ViewTransitionLink from '../ViewTransitionLink';
 import ResponsiveImage from '../ResponsiveImage';
 import Icon from '../icons/Icon';
@@ -128,10 +128,16 @@ function LatestEntry({
     <article className="group relative flex flex-col gap-6 px-5 py-10 sm:px-8 md:py-14 lg:px-12">
       <div className={MEDIA}>{media}</div>
       <div className="flex min-w-0 flex-col gap-4">
+        {/* The spaces between the items are not drawn (a flex row drops them),
+            but text and Markdown extraction keep them: "Essay Opinion July 13,
+            2026 3 min read", never "...20263 min read". */}
         <p className="label-mono flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
           <span className="text-accent">{kind}</span>
           {meta.map((item) => (
-            <span key={item}>{item}</span>
+            <Fragment key={item}>
+              {' '}
+              <span>{item}</span>
+            </Fragment>
           ))}
         </p>
         <h3

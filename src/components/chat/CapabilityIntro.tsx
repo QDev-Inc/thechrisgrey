@@ -117,7 +117,6 @@ const CapabilityIntro = memo(function CapabilityIntro({
                   type="button"
                   onClick={() => onUseExample(cap.example)}
                   tabIndex={expanded ? 0 : -1}
-                  aria-label={`Drop into message: ${cap.example}`}
                   className="group relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-2 border-b border-ink/15 px-5 py-4 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 touch-manipulation sm:px-8 sm:odd:border-r lg:pl-12 lg:pr-6 lg:odd:border-r-0"
                 >
                   <span
@@ -154,6 +153,10 @@ const CapabilityIntro = memo(function CapabilityIntro({
                       <Icon name="north_east" className="mt-1 shrink-0 text-xs leading-tight" aria-hidden="true" />
                       <span>&ldquo;{cap.example}&rdquo;</span>
                     </span>
+                    {/* The card is named by what it shows, title first, so a
+                        voice or vision agent's "click Search the blog" finds
+                        it (WCAG 2.5.3); this says what pressing it does. */}
+                    <span className="sr-only">, drops this example into your message</span>
                   </span>
                 </button>
               ))}

@@ -176,6 +176,13 @@ jobs:
       - name: Verify prerendered pages hydrate
         run: npm run verify:hydration
 
+      # Browser agents click a link the way Playwright's click() does: scroll it
+      # into view, wait until it holds still, and hit-test its centre. The
+      # homepage work index moves its panels sideways in a held stage, so every
+      # panel must still be reachable that way (desktop and phone, motion on).
+      - name: Verify agents can click every homepage work link
+        run: npm run verify:agent-clicks
+
       # Production React does not report an attribute that differs between the
       # server markup and the first client render, and it never repairs one.
       # The development build reports it, so the check runs again on that build.

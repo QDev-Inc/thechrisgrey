@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-const endpoint = import.meta.env.VITE_MCP_ENDPOINT || 'https://mcp.thechrisgrey.com';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MCP_ENDPOINT } from '../data/mcpEndpoint';
+const endpoint = import.meta.env.VITE_MCP_ENDPOINT || MCP_ENDPOINT;
 import { McpInstallBadge } from './McpInstallBadge';
 import { axeViolations } from '../test/axe';
+import { getSessionToken } from '../utils/sessionToken';
+import { VerificationError } from '../utils/turnstile';
 vi.mock('../utils/sessionToken', () => ({ getSessionToken: vi.fn(async () => 'scoped-mcp-token') }));
 
 describe('McpInstallBadge', () => {
@@ -116,5 +119,35 @@ describe('McpInstallBadge', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Copy failed' })).toBeInTheDocument();
     });
+  });
+
+  it('says the browser could not be verified, with the email and /llms.txt, when Turnstile fails', async () => {
+    vi.mocked(getSessionToken).mockRejectedValueOnce(new VerificationError('timeout', 'turnstile token timeout'));
+
+    const { container } = render(<McpInstallBadge />);
+    fireEvent.click(screen.getByRole('button', { name: 'Generate session config' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('We could not verify this browser, so no session configuration was generated.');
+    expect(alert.querySelector('[data-error="verification"]')).not.toBeNull();
+    expect(within(alert).getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+      'href',
+      'mailto:christian.perez@altivum.ai',
+    );
+    expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
+    // The button is usable again for another try.
+    expect(screen.getByRole('button', { name: 'Generate session config' })).toBeEnabled();
+    expect(container.querySelector('pre')!.textContent).toContain('GENERATE_A_SESSION_BELOW');
+  });
+
+  it('reports an unavailable issuer as such, not as a failed verification', async () => {
+    vi.mocked(getSessionToken).mockResolvedValueOnce('');
+
+    render(<McpInstallBadge />);
+    fireEvent.click(screen.getByRole('button', { name: 'Generate session config' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The session service is unavailable right now. Please try again.');
+    expect(alert.querySelector('[data-error="verification"]')).toBeNull();
   });
 });

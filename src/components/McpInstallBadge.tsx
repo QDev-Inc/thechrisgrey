@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { typography } from '../utils/typography';
 import Icon from './icons/Icon';
 import { getSessionToken } from '../utils/sessionToken';
+import { isVerificationError } from '../utils/turnstile';
+import VerificationFailedMessage from './VerificationFailedMessage';
+import { VERIFICATION_OUTCOMES } from '../utils/verificationFallback';
 import { PAGE_CONTAINER } from './page/pageContainer';
 import { useScrollableRegion } from '../hooks/useScrollableRegion';
+import { MCP_ENDPOINT as LIVE_MCP_ENDPOINT } from '../data/mcpEndpoint';
 
-const MCP_ENDPOINT = import.meta.env.VITE_MCP_ENDPOINT || 'https://mcp.thechrisgrey.com';
+const MCP_ENDPOINT = import.meta.env.VITE_MCP_ENDPOINT || LIVE_MCP_ENDPOINT;
 
 const makeConfig = (token: string) => `{
   "mcpServers": {
@@ -71,14 +75,23 @@ function CopyButton({ value, label }: CopyButtonProps) {
 export function McpInstallBadge() {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // 'verification': Turnstile could not verify this browser, so the alert says
+  // what to do instead; 'unavailable': the session issuer gave no token.
+  const [error, setError] = useState<'' | 'verification' | 'unavailable'>('');
   const generateConfig = async () => {
     setBusy(true);
     setError('');
-    const issued = await getSessionToken('mcp');
-    setBusy(false);
+    let issued: string;
+    try {
+      issued = await getSessionToken('mcp');
+    } catch (err) {
+      setError(isVerificationError(err) ? 'verification' : 'unavailable');
+      return;
+    } finally {
+      setBusy(false);
+    }
     if (!issued) {
-      setError('Verification failed. Please try again.');
+      setError('unavailable');
       return;
     }
     setToken(issued);
@@ -176,9 +189,14 @@ export function McpInstallBadge() {
                   <code>{config}</code>
                 </pre>
               </div>
-              {error && (
+              {error === 'verification' && (
+                <p role="alert" className="mt-4 border-l-2 border-accent pl-3 text-ink" style={typography.smallText}>
+                  <VerificationFailedMessage outcome={VERIFICATION_OUTCOMES.mcpSession} />
+                </p>
+              )}
+              {error === 'unavailable' && (
                 <p role="alert" className="label-mono mt-4 border-l-2 border-accent pl-3 text-ink">
-                  {error}
+                  The session service is unavailable right now. Please try again.
                 </p>
               )}
               <p className="mt-4 text-muted" style={typography.smallText}>

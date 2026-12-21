@@ -4,6 +4,7 @@
       "entry": [
         "vite.config.ts",
         "src/main.tsx!",
+        "src/data/agentAccess.ts!",
         "src/**/*.test.{ts,tsx}",
         "scripts/validate-env.js",
         "scripts/generate-sitemap.js",

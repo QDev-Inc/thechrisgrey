@@ -9,37 +9,31 @@ import { LenisContext } from '../../hooks/useLenis';
 import { REDUCED_MOTION_QUERY } from '../../utils/motion';
 import { axeViolations } from '../../test/axe';
 
-// What the component hands GSAP, and the trigger GSAP hands back.
+// What the component hands ScrollTrigger, and the trigger it hands back.
 const scrub = vi.hoisted(() => ({
-  to: [] as { target: unknown; vars: ScrubVars }[],
+  created: [] as TravelVars[],
   trigger: { start: 2000, end: 4000, kill: () => {} },
+  tweened: null as unknown as ReturnType<typeof vi.fn>,
   revert: null as unknown as ReturnType<typeof vi.fn>,
   update: null as unknown as ReturnType<typeof vi.fn>,
   refresh: null as unknown as ReturnType<typeof vi.fn>,
 }));
 
-interface ScrubVars {
-  x: () => number;
-  ease: string;
-  scrollTrigger: {
-    trigger: Element;
-    start: () => number;
-    end: () => number;
-    scrub: boolean;
-    invalidateOnRefresh: boolean;
-    onUpdate: (self: { progress: number }) => void;
-  };
+interface TravelVars {
+  trigger: Element;
+  start: () => number;
+  end: () => number;
+  scrub?: unknown;
+  onUpdate: (self: { progress: number }) => void;
+  onRefresh: (self: { progress: number }) => void;
 }
 
 vi.mock('gsap', async () => {
   const { createGsapMock } = await import('../../test/gsapMock');
   const mock = createGsapMock();
   scrub.revert = vi.fn();
+  scrub.tweened = mock.default.to;
   Object.assign(mock.default, {
-    to: (target: unknown, vars: ScrubVars) => {
-      scrub.to.push({ target, vars });
-      return { scrollTrigger: scrub.trigger, kill: vi.fn() };
-    },
     context: (callback: () => void) => {
       callback();
       return { revert: scrub.revert };
@@ -49,6 +43,10 @@ vi.mock('gsap', async () => {
 });
 vi.mock('gsap/ScrollTrigger', async () => {
   const mock = (await import('../../test/gsapMock')).createScrollTriggerMock();
+  mock.ScrollTrigger.create.mockImplementation(((vars: TravelVars) => {
+    scrub.created.push(vars);
+    return scrub.trigger;
+  }) as never);
   scrub.update = mock.ScrollTrigger.update;
   scrub.refresh = mock.ScrollTrigger.refresh;
   return mock;
@@ -167,7 +165,8 @@ const ENTRIES = [
 ] as const;
 
 beforeEach(() => {
-  scrub.to = [];
+  scrub.created = [];
+  scrub.tweened.mockClear();
   // Above the band: the travel is at rest.
   window.scrollY = 0;
   scrub.revert.mockClear();
@@ -197,25 +196,31 @@ describe('WorkIndex content', () => {
     expect(within(lists[0]).getAllByRole('listitem')).toHaveLength(8);
   });
 
-  it('lists every entry in order, each one link to its page with its title and role', () => {
+  it('lists every entry in order, each one link to its page, named by its title, with its role beside it', () => {
     renderIndex();
 
+    const panels = within(screen.getByRole('list')).getAllByRole('listitem');
     const links = within(screen.getByRole('list')).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(ENTRIES.map(([, , href]) => href));
-    links.forEach((link, index) => {
+    panels.forEach((panel, index) => {
       const [title, role] = ENTRIES[index];
-      // One link per list item, and nothing else in it.
-      expect(link.parentElement?.tagName).toBe('LI');
-      expect(link.parentElement?.children).toHaveLength(1);
-      expect(within(link).getByRole('heading', { level: 3 })).toHaveTextContent(title);
-      expect(link).toHaveTextContent(role);
-      expect(link.querySelector('svg')).not.toBeNull();
+      // One link per panel: the title, inside the heading (never a heading
+      // inside a link), stretched over the panel's card.
+      const [link] = within(panel).getAllByRole('link');
+      expect(within(panel).getAllByRole('link')).toHaveLength(1);
+      expect(link).toBe(links[index]);
+      expect(link).toHaveAccessibleName(title);
+      expect(link.closest('h3')).toBe(within(panel).getByRole('heading', { level: 3 }));
+      expect(link.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+      expect(link).toHaveClass('stretched-link');
+      expect(link.closest('[data-work-card]')).toBe(panel.firstElementChild);
+      expect(panel.querySelector('[data-work-role]')).toHaveTextContent(role);
+      expect(panel.querySelector('svg')).not.toBeNull();
     });
-    // The numbers are decoration: the list is ordered, and a name does not start "01".
-    expect(links[0]).toHaveAccessibleName('Personal Biography Christian Perez');
-    expect(links[0].querySelector('[data-work-number]')).toHaveTextContent('01');
-    expect(links[7].querySelector('[data-work-number]')).toHaveTextContent('08');
-    links.forEach((link) => expect(link.querySelector('[data-work-number]')).toHaveAttribute('aria-hidden', 'true'));
+    // The numbers are decoration: the list is ordered.
+    expect(panels[0].querySelector('[data-work-number]')).toHaveTextContent('01');
+    expect(panels[7].querySelector('[data-work-number]')).toHaveTextContent('08');
+    panels.forEach((panel) => expect(panel.querySelector('[data-work-number]')).toHaveAttribute('aria-hidden', 'true'));
   });
 
   it('keeps the blurb, and gives no title an id: a fragment cannot land on a panel in a travelling track', () => {
@@ -239,7 +244,7 @@ describe('WorkIndex content', () => {
   it('gives every role the same row, with the hairline its own', () => {
     renderIndex();
 
-    const roles = screen.getAllByRole('link').map((link) => link.querySelector('[data-work-role]'));
+    const roles = screen.getAllByRole('listitem').map((panel) => panel.querySelector('[data-work-role]'));
     expect(roles).toHaveLength(8);
     roles.forEach((role, index) => expect(role).toHaveTextContent(ENTRIES[index][1]));
   });
@@ -247,12 +252,11 @@ describe('WorkIndex content', () => {
   it('marks the Blueprint panel "Soon", as the menus do, and no other panel', () => {
     renderIndex();
 
-    expect(screen.getByRole('link', { name: /thechrisgrey blueprint/i })).toHaveAccessibleName(
-      'thechrisgrey Blueprint Architect (coming soon)',
-    );
     const soon = screen.getAllByText('Soon');
     expect(soon).toHaveLength(1);
-    expect(soon[0].closest('a')).toHaveAttribute('href', '/blueprint');
+    const panel = soon[0].closest('li')!;
+    expect(within(panel).getByRole('link')).toHaveAttribute('href', '/blueprint');
+    expect(panel.querySelector('[data-work-role]')).toHaveTextContent('Architect Soon(coming soon)');
   });
 
   it('marks the last panel, which rests in the chat launcher’s corner, as a region the launcher keeps clear of', () => {
@@ -305,7 +309,7 @@ describe('WorkIndex without the travel', () => {
     // The track carries no inline transform, and the rail shows one panel's share.
     expect(html).toMatch(/<ol data-work-track="">/);
     expect(html).toContain('transform:scaleX(0.125)');
-    expect(scrub.to).toEqual([]);
+    expect(scrub.created).toEqual([]);
   });
 
   it.each([
@@ -316,7 +320,7 @@ describe('WorkIndex without the travel', () => {
     const { container } = renderIndex();
 
     expect(band(container)).not.toHaveAttribute('data-travel');
-    expect(scrub.to).toEqual([]);
+    expect(scrub.created).toEqual([]);
     expect(track(container).getAttribute('style')).toBeNull();
     expect(screen.getAllByRole('link')).toHaveLength(8);
   });
@@ -374,28 +378,31 @@ describe('WorkIndex without the travel', () => {
 });
 
 describe('WorkIndex scroll travel', () => {
-  it('scrubs the track across the band’s hold, with no smoothing of its own', () => {
+  it('draws the travel across the band’s hold into the scroller, with no smoothing and no transform', () => {
     const { container } = renderIndex();
 
     expect(band(container)).toHaveAttribute('data-travel', 'on');
-    expect(scrub.to).toHaveLength(1);
-    const [{ target, vars }] = scrub.to;
-    expect(target).toBe(track(container));
-    expect(vars.ease).toBe('none');
-    expect(vars.scrollTrigger.trigger).toBe(band(container));
-    const { scrub: scrubbing, invalidateOnRefresh } = vars.scrollTrigger;
-    expect({ scrubbing, invalidateOnRefresh }).toEqual({ scrubbing: true, invalidateOnRefresh: true });
+    expect(scrub.created).toHaveLength(1);
+    const [vars] = scrub.created;
+    expect(vars.trigger).toBe(band(container));
+    expect(vars.scrub).toBeUndefined();
+    // The scroller's scrollLeft is the travel: nothing tweens the track.
+    expect(scrub.tweened).not.toHaveBeenCalled();
+    const travel = layOut(container);
+    act(() => vars.onUpdate({ progress: 0.25 }));
+    expect(viewport(container).scrollLeft).toBe(travel / 4);
+    expect(track(container).getAttribute('style')).toBeNull();
   });
 
   it('travels one pixel per pixel scrolled, resting before the first panel moves and after the last arrives', () => {
     const { container } = renderIndex();
-    const [{ vars }] = scrub.to;
+    const [vars] = scrub.created;
     const travel = layOut(container);
     // The band holds 270px longer than the 1856px travel.
     placeBand(container, { top: 2000, hold: travel + 270 });
 
-    const start = vars.scrollTrigger.start();
-    const end = vars.scrollTrigger.end();
+    const start = vars.start();
+    const end = vars.end();
     expect(end - start).toBe(travel);
     // A third of the rest before the travel, the remainder after it.
     expect(start).toBe(2090);
@@ -404,14 +411,14 @@ describe('WorkIndex scroll travel', () => {
 
   it('on a phone, travels across the hold of the row: from where it sticks under the nav, the heading gone', () => {
     const { container } = renderIndex();
-    const [{ vars }] = scrub.to;
+    const [vars] = scrub.created;
     // Eight 304px panels behind a 20px gutter on a 390px screen.
     const travel = layOut(container, { view: 390, panel: 304, gutter: 20 });
     const holdTop = placePhoneBand(container, { top: 2000, lead: 200, under: 65, hold: travel + 84 });
     expect(holdTop).toBe(2135);
 
-    const start = vars.scrollTrigger.start();
-    const end = vars.scrollTrigger.end();
+    const start = vars.start();
+    const end = vars.end();
     // One pixel per pixel scrolled, here too.
     expect(end - start).toBe(travel);
     // A third of the 84px rest before the travel, the remainder after it.
@@ -609,19 +616,78 @@ describe('WorkIndex scroll travel', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('measures the travel from the track and the viewport each time it is asked', () => {
+  it('measures the travel from the track and the viewport each time it draws', () => {
     const { container } = renderIndex();
-    const [{ vars }] = scrub.to;
+    const [vars] = scrub.created;
 
     const travel = layOut(container);
-    expect(vars.x()).toBe(-travel);
-    // After a resize the same function gives the new distance (invalidateOnRefresh).
+    act(() => vars.onUpdate({ progress: 1 }));
+    expect(viewport(container).scrollLeft).toBe(travel);
+    // After a resize the next refresh draws the new distance.
     const resized = layOut(container, { view: 1024, panel: 320 });
     expect(resized).not.toBe(travel);
-    expect(vars.x()).toBe(-resized);
+    act(() => vars.onRefresh({ progress: 1 }));
+    expect(viewport(container).scrollLeft).toBe(resized);
     // A track that fits has nowhere to go.
     layOut(container, { view: 4000 });
-    expect(vars.x()).toBe(-0);
+    act(() => vars.onUpdate({ progress: 1 }));
+    expect(viewport(container).scrollLeft).toBe(0);
+  });
+
+  it('turns the browser scrolling a panel into view (find in page, an agent’s click) into the page position that shows it', () => {
+    const { container } = renderIndex();
+    const [vars] = scrub.created;
+    const travel = layOut(container);
+    act(() => vars.onUpdate({ progress: 0 }));
+
+    // The browser brings panel 06 to the left edge: the page goes to the
+    // point of the travel that draws the track there.
+    viewport(container).scrollLeft = 1000;
+    fireEvent.scroll(viewport(container));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenLastCalledWith(Math.round(2000 + (1000 / travel) * 2000), { immediate: true });
+    expect(scrub.update).toHaveBeenCalled();
+
+    // Back the other way, to a panel the travel has passed.
+    act(() => vars.onUpdate({ progress: 1 }));
+    scrollTo.mockClear();
+    viewport(container).scrollLeft = 448;
+    fireEvent.scroll(viewport(container));
+    expect(scrollTo).toHaveBeenLastCalledWith(Math.round(2000 + (448 / travel) * 2000), { immediate: true });
+  });
+
+  it('leaves the page alone for its own writes to the scroller', () => {
+    const { container } = renderIndex();
+    const [vars] = scrub.created;
+    layOut(container);
+
+    act(() => vars.onUpdate({ progress: 0.5 }));
+    fireEvent.scroll(viewport(container));
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('puts the scroller back when the page cannot follow it, or a pointer is pressed on the row', () => {
+    const { container } = renderIndex();
+    const [vars] = scrub.created;
+    const travel = layOut(container);
+    act(() => vars.onUpdate({ progress: 0.5 }));
+
+    // A click focusing a panel cut off at the edge: the browser scrolls it
+    // into view, which would carry it out from under the pointer.
+    fireEvent.pointerDown(viewport(container));
+    viewport(container).scrollLeft = travel;
+    fireEvent.scroll(viewport(container));
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(viewport(container).scrollLeft).toBe(travel / 2);
+    fireEvent.pointerUp(window);
+
+    // The page does not move (scrollTo is a stub here): the track stays
+    // where the page says.
+    viewport(container).scrollLeft = travel;
+    fireEvent.scroll(viewport(container));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(viewport(container).scrollLeft).toBe(travel / 2);
   });
 
   it('starts from the first panel, whatever the visitor had swiped to before it took over', () => {
@@ -635,13 +701,13 @@ describe('WorkIndex scroll travel', () => {
 
   it('moves the cue with the travel', () => {
     const { container } = renderIndex();
-    const [{ vars }] = scrub.to;
+    const [vars] = scrub.created;
 
-    act(() => vars.scrollTrigger.onUpdate({ progress: 1 }));
+    act(() => vars.onUpdate({ progress: 1 }));
     expect(cue(container)).toHaveTextContent('08 / 08');
     expect(rail(container).style.transform).toBe('scaleX(1)');
 
-    act(() => vars.scrollTrigger.onUpdate({ progress: 3 / 7 }));
+    act(() => vars.onUpdate({ progress: 3 / 7 }));
     expect(cue(container)).toHaveTextContent('04 / 08');
   });
 
@@ -724,8 +790,6 @@ describe('WorkIndex scroll travel', () => {
   });
 
   it('hands the swipeable track back at its first panel', () => {
-    // The scroller could not be reset while it was clipped, so it still
-    // remembers where it was swiped to before the travel took over.
     const { container, unmount } = renderIndex();
     const scroller = viewport(container);
     scroller.scrollLeft = 473;

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { PortableText } from '@portabletext/react';
 import { SEO } from '../components/SEO';
+import { PageHead } from '../components/PageHead';
 import NewsletterForm from '../components/NewsletterForm';
 import { typography } from '../utils/typography';
 import { formatPublishedDate } from '../utils/dateFormatter';
@@ -11,19 +12,14 @@ import SocialIcon from '../components/SocialIcon';
 import ResponsiveImage from '../components/ResponsiveImage';
 // The author portrait: its own photograph, not one another page leads with (src/data/imagery.ts).
 import { IMAGERY } from '../data/imagery';
-import {
-  urlFor,
-  portableTextComponents,
-  type SanityPost,
-  type SanityPostPreview,
-  type SanitySeriesPost,
-} from '../sanity';
+import { urlFor, type SanityPost, type SanityPostPreview, type SanitySeriesPost } from '../sanity';
 // Pure helpers imported from their own modules rather than the `../sanity`
 // barrel, which the integration test replaces with a hand-enumerated factory:
 // adding a helper here would otherwise fail that whole suite at first access.
 import { filterValidPostPreviews, isRenderableImageSource, isSanityPostLink } from '../sanity/guards';
 import { isRetryableSanityError } from '../sanity/errors';
 import { isAllowedHref } from '../sanity/href';
+import { portableTextComponentsFor } from '../sanity/PortableTextComponents';
 import { useBlogPost } from '../hooks/useBlogPost';
 import ReadingProgressBar from '../components/ReadingProgressBar';
 import BlogPostArticleSkeleton from '../components/BlogPostArticleSkeleton';
@@ -31,7 +27,7 @@ import Breadcrumbs from '../components/Breadcrumbs';
 import SanityResponsiveImage from '../components/SanityResponsiveImage';
 import BlogPostCard from '../components/BlogPostCard';
 import { getYouTubeId } from '../utils/youtube';
-import { buildVideoObjectSchema, buildArticleSchema } from '../utils/schemas';
+import { buildVideoObjectSchema, buildBlogPostingSchema } from '../utils/schemas';
 import { OG_FALLBACK_IMAGE } from '../utils/ogCards';
 import { createLogger } from '../utils/logger';
 import { isPrerender } from '../utils/prerender';
@@ -213,6 +209,19 @@ const ARTICLE_TITLE = { textTransform: 'none', lineHeight: 0.92 } as const;
 const SHARE_BUTTON =
   'inline-flex min-h-11 items-center justify-center gap-2 border border-ink/25 text-muted transition-colors hover:border-ink hover:text-ink touch-manipulation';
 
+/**
+ * Where each share action goes. They are real links, not window.open buttons,
+ * so an agent (or a reader) can see where each one leads and follow it, and a
+ * middle click works.
+ */
+function shareLinks(url: string, title: string): { x: string; linkedIn: string } {
+  const encodedUrl = encodeURIComponent(url);
+  return {
+    x: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodeURIComponent(title)}`,
+    linkedIn: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+  };
+}
+
 /** Dead-end states (fetch failure, missing post) share one left-aligned layout. */
 function ArticleNotice({
   icon,
@@ -258,23 +267,6 @@ const BlogPost = () => {
     } catch (err) {
       log.error('clipboard_failed', { error: err instanceof Error ? err.message : String(err) });
     }
-  };
-
-  const shareToTwitter = () => {
-    const text = post?.title || 'Check out this article';
-    window.open(
-      `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`,
-      '_blank',
-      'noopener,noreferrer',
-    );
-  };
-
-  const shareToLinkedIn = () => {
-    window.open(
-      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
-      '_blank',
-      'noopener,noreferrer',
-    );
   };
 
   // Loading state
@@ -350,6 +342,8 @@ const BlogPost = () => {
     );
   }
 
+  const share = shareLinks(shareUrl, post.title);
+
   const breadcrumbs = [
     { name: 'Home', url: 'https://thechrisgrey.com' },
     { name: 'Blog', url: 'https://thechrisgrey.com/blog' },
@@ -385,7 +379,7 @@ const BlogPost = () => {
         dateModified={post._updatedAt || post.publishedAt}
         breadcrumbs={breadcrumbs}
         structuredData={[
-          buildArticleSchema({
+          buildBlogPostingSchema({
             headline: post.title,
             description: post.excerpt,
             url: shareUrl,
@@ -405,6 +399,17 @@ const BlogPost = () => {
           ),
         ]}
       />
+      {/* The essay as Markdown, written by scripts/generate-llms.js for every
+          published post (dist/blog/<slug>.md), so agents can read it without
+          parsing the page. The build fails if a prerendered post lacks this link. */}
+      <PageHead>
+        <link
+          rel="alternate"
+          type="text/markdown"
+          href={`https://thechrisgrey.com/blog/${post.slug.current}.md`}
+          title={`${post.title} (Markdown)`}
+        />
+      </PageHead>
 
       {/* Hero: caption row, the title as the graphic, then summary and tags under a rule. */}
       <section className="relative overflow-hidden pt-24 md:pt-28">
@@ -423,13 +428,20 @@ const BlogPost = () => {
             Back to Blog
           </ViewTransitionLink>
 
-          {/* Meta info */}
-          <div className="label-mono mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+          {/* Meta info. The spaces between the items are not drawn (a flex row
+              drops them), but text and Markdown extraction keep them:
+              "Category March 27, 2026 10 min read", never "...202610 min read". */}
+          <p className="label-mono mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
-            <span className="text-accent">{post.category}</span>
-            <span>{formatPublishedDate(post.publishedAt)}</span>
-            {post.readingTime && <span>{post.readingTime} min read</span>}
-          </div>
+            <span className="text-accent">{post.category}</span>{' '}
+            <time dateTime={post.publishedAt}>{formatPublishedDate(post.publishedAt)}</time>
+            {post.readingTime && (
+              <>
+                {' '}
+                <span>{post.readingTime} min read</span>
+              </>
+            )}
+          </p>
 
           {/* Title */}
           <h1
@@ -509,23 +521,33 @@ const BlogPost = () => {
                 {copied ? 'Copied!' : 'Copy link'}
               </button>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={shareToTwitter}
+                <a
+                  href={share.x}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`size-11 ${SHARE_BUTTON}`}
+                  aria-label="Share on X (Twitter)"
                   title="Share on X (Twitter)"
                 >
                   <SocialIcon platform="twitter" className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={shareToLinkedIn}
+                </a>
+                <a
+                  href={share.linkedIn}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`size-11 ${SHARE_BUTTON}`}
+                  aria-label="Share on LinkedIn"
                   title="Share on LinkedIn"
                 >
                   <SocialIcon platform="linkedin" className="w-4 h-4" />
-                </button>
+                </a>
               </div>
+              {/* The address itself, as text to select: Copy link needs a
+                  clipboard permission that agents and some browsers lack. */}
+              <p className="w-full min-w-0 text-muted lg:mt-2" style={typography.smallText}>
+                <span className="sr-only">Link to this essay: </span>
+                <span className="select-all break-all font-mono text-xs">{shareUrl}</span>
+              </p>
             </div>
           </div>
 
@@ -537,7 +559,8 @@ const BlogPost = () => {
                 // index.css never registers it, so prose/prose-invert/prose-lg
                 // emitted no CSS at all. Body typography comes from
                 // portableTextComponents, which is where it should be changed.
-                <PortableText value={post.body} components={portableTextComponents} />
+                // The title is the h1, so the body's headings start at h2.
+                <PortableText value={post.body} components={portableTextComponentsFor(post.body)} />
               ) : (
                 <p className="text-ink/85" style={typography.readingText}>
                   {post.excerpt}

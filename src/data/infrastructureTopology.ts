@@ -22,16 +22,18 @@ export const clusters: ClusterData[] = [
     size: 0.6,
     services: [
       {
-        name: 'AWS Amplify',
+        name: 'Cloudflare Pages',
         type: 'Hosting & CI/CD',
-        region: 'us-east-2',
-        description: 'Builds and deploys the React SPA from the main branch. Serves static assets from dist/.',
+        region: 'Global',
+        description:
+          'Serves the prerendered React site. A GitHub Actions workflow builds and deploys every commit to main once CI passes.',
       },
       {
-        name: 'CloudFront',
+        name: 'Cloudflare CDN',
         type: 'CDN',
         region: 'Global',
-        description: 'Edge-cached distribution for static assets. Managed automatically by Amplify.',
+        description:
+          'Edge-caches the pages and hashed assets, and applies the security headers generated at build time.',
       },
     ],
     connections: ['compute'],
@@ -86,13 +88,15 @@ export const clusters: ClusterData[] = [
         name: 'Titan Embeddings v2',
         type: 'Embeddings Model',
         region: 'us-east-1',
-        description: '1024-dimension embeddings for RAG. Cosine distance similarity.',
+        description:
+          '1024-dimension embeddings for the Bedrock knowledge bases, by cosine distance. Provisioned, and in use once Amazon Bedrock is enabled on the new AWS account.',
       },
       {
         name: 'Knowledge Base',
         type: 'Bedrock KB',
         region: 'us-east-1',
-        description: 'RAG pipeline. Retrieves 5 most relevant chunks per query from S3 Vectors.',
+        description:
+          'Bedrock knowledge bases on S3 Vectors, built to retrieve the 5 most relevant chunks per query. Until Amazon Bedrock is enabled on the new AWS account, chat searches published Sanity entries and a packaged podcast transcript index instead.',
       },
       {
         name: 'Guardrails',
@@ -113,7 +117,7 @@ export const clusters: ClusterData[] = [
         name: 'DynamoDB',
         type: 'NoSQL Database',
         region: 'us-east-1',
-        description: 'Rate limiting table. Atomic per-IP tracking with TTL auto-cleanup.',
+        description: 'Rate limit and visitor memory tables. Atomic per-IP counters, with TTL cleanup.',
       },
       {
         name: 'S3 (KB Source)',
@@ -125,7 +129,8 @@ export const clusters: ClusterData[] = [
         name: 'S3 Vectors',
         type: 'Vector Store',
         region: 'us-east-1',
-        description: 'S3-based vector index for RAG embeddings. Cost-effective alternative to OpenSearch.',
+        description:
+          'S3-based vector indexes for the knowledge base embeddings. A cost-effective alternative to OpenSearch.',
       },
     ],
     connections: ['ai-ml'],
@@ -180,7 +185,8 @@ export const clusters: ClusterData[] = [
         name: 'Alarms',
         type: 'Threshold Alerts',
         region: 'us-east-1',
-        description: '6 CloudWatch alarms: CLS, KB failures, rate limit surges, CSP violations, Bedrock cost, KB sync.',
+        description:
+          'CloudWatch alarms on page vitals and CSP reports, chat, Blueprint, the knowledge base, metrics, the MCP server and session tokens.',
       },
     ],
     connections: ['compute'],

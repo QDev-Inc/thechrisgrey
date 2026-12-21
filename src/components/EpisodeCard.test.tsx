@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import EpisodeCard from './EpisodeCard';
 import { axeViolations } from '../test/axe';
@@ -123,17 +124,18 @@ describe('EpisodeCard', () => {
       expect(screen.getByText('Ep 1')).toBeInTheDocument();
     });
 
-    it('should expand on click to show description', async () => {
+    it('keeps the closed panel in the markup, hidden, and shows it on click', async () => {
       const user = userEvent.setup();
       render(<EpisodeCard episode={baseEpisode} variant="compact" />);
 
-      // Description hidden initially in compact mode
-      expect(screen.queryByText('A test episode description')).not.toBeInTheDocument();
+      const description = screen.getByText('A test episode description');
+      expect(description).toBeInTheDocument();
+      expect(description).not.toBeVisible();
 
       await user.click(screen.getByRole('button'));
 
       expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByText('A test episode description')).toBeInTheDocument();
+      expect(description).toBeVisible();
     });
 
     it('should collapse on second click', async () => {
@@ -141,32 +143,56 @@ describe('EpisodeCard', () => {
       render(<EpisodeCard episode={baseEpisode} variant="compact" />);
 
       await user.click(screen.getByRole('button'));
-      expect(screen.getByText('A test episode description')).toBeInTheDocument();
+      expect(screen.getByText('A test episode description')).toBeVisible();
 
       await user.click(screen.getByRole('button'));
-      expect(screen.queryByText('A test episode description')).not.toBeInTheDocument();
+      expect(screen.getByText('A test episode description')).not.toBeVisible();
     });
 
-    it('should show platform links when expanded', async () => {
+    it('carries every listen link in the markup, closed or open', async () => {
       const user = userEvent.setup();
-      render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      const hrefs = () => [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 
+      expect(hrefs()).toEqual(['https://youtube.com/ep1', 'https://spotify.com/ep1', 'https://apple.com/ep1']);
       await user.click(screen.getByRole('button'));
-      expect(screen.getByText('YouTube')).toBeInTheDocument();
-      expect(screen.getByText('Spotify')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'YouTube' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Spotify' })).toBeVisible();
     });
 
-    it('associates the toggle button with its revealed panel via aria-controls', async () => {
+    it('server-renders the closed panel with its notes and links', () => {
+      const html = renderToString(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      expect(html).toContain('id="episode-1-panel" hidden=""');
+      expect(html).toContain('A test episode description');
+      expect(html).toContain('href="https://youtube.com/ep1"');
+    });
+
+    it('lets find-in-page reach a closed panel and open the row', () => {
+      render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+      const panel = document.getElementById('episode-1-panel')!;
+      expect(panel).toHaveAttribute('hidden', 'until-found');
+
+      act(() => {
+        panel.dispatchEvent(new Event('beforematch'));
+      });
+
+      expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+      expect(panel).not.toHaveAttribute('hidden');
+    });
+
+    it('associates the toggle button with its panel via aria-controls, closed or open', async () => {
       const user = userEvent.setup();
       render(<EpisodeCard episode={baseEpisode} variant="compact" />);
 
       const button = screen.getByRole('button');
       const panelId = button.getAttribute('aria-controls');
       expect(panelId).toBeTruthy();
+      expect(document.getElementById(panelId as string)).toContainElement(
+        screen.getByText('A test episode description'),
+      );
 
       await user.click(button);
 
-      // The revealed panel must carry the id the button references.
       const panel = document.getElementById(panelId as string);
       expect(panel).toBeInTheDocument();
       expect(panel).toContainElement(screen.getByText('A test episode description'));
@@ -227,7 +253,7 @@ describe('EpisodeCard', () => {
       // The page learns the fragment after hydration, so the prop turns true after mount.
       rerender(<EpisodeCard episode={baseEpisode} variant="compact" landed />);
       expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByText('Spotify')).toBeInTheDocument();
+      expect(screen.getByText('Spotify')).toBeVisible();
 
       await user.click(screen.getByRole('button'));
       expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
@@ -325,11 +351,14 @@ describe('EpisodeCard', () => {
     it('shows the intended calendar date in the compact variant (collapsed + expanded)', async () => {
       const user = userEvent.setup();
       render(<EpisodeCard episode={baseEpisode} variant="compact" />);
-      // Collapsed: the desktop date span is in the DOM (md:block, no real CSS in jsdom).
-      expect(screen.getByText('January 10, 2026')).toBeInTheDocument();
-      // Expanded: the mobile-meta date also mounts, so the date appears twice.
+      // The row's date span (md:block, no real CSS in jsdom) and the closed
+      // panel's phone date are both in the DOM; only the row's shows.
+      const dates = screen.getAllByText('January 10, 2026');
+      expect(dates).toHaveLength(2);
+      expect(dates.filter((date) => date.closest('[hidden]') === null)).toHaveLength(1);
+      // Expanded: the panel's phone date shows too.
       await user.click(screen.getByRole('button'));
-      expect(screen.getAllByText('January 10, 2026').length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText('January 10, 2026').every((date) => date.closest('[hidden]') === null)).toBe(true);
     });
   });
 });

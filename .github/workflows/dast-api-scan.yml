@@ -7,10 +7,12 @@ name: DAST API Scan
 # defined endpoint against the real deployed Function URL.
 #
 # The Lambda Function URLs are read from repository secrets (one per
-# service). The OpenAPI specs in the repo carry placeholder server URLs, so
-# each run substitutes the placeholder with the real URL from the matching
-# secret before handing the spec to ZAP. Services without a configured
-# secret are skipped with a notice so coverage is opt-in per service.
+# service). Most OpenAPI specs in the repo carry placeholder server URLs (the
+# mcp-server spec carries its live URL, which the site publishes at
+# /openapi/mcp.yaml), so each run substitutes the spec's Function URL with the
+# real URL from the matching secret before handing the spec to ZAP. Services
+# without a configured secret are skipped with a notice so coverage is opt-in
+# per service.
 #
 # ZAP API scan is active — it sends probe payloads to the imported
 # endpoints. This is safe for these services because every mutating
@@ -82,8 +84,8 @@ jobs:
           else
             SPEC="${{ matrix.openapi }}"
             RESOLVED="${SPEC}.resolved"
-            # Substitute the placeholder server URL with the real deployed Function URL.
-            sed -E "s|https://[a-z-]+\.lambda-url\.[a-z0-9-]+\.on\.aws|${URL}|g" "$SPEC" > "$RESOLVED"
+            # Substitute the spec's server URL (placeholder or live) with the deployed Function URL.
+            sed -E "s|https://[a-z0-9-]+\.lambda-url\.[a-z0-9-]+\.on\.aws|${URL}|g" "$SPEC" > "$RESOLVED"
             echo "enabled=true" >> "$GITHUB_OUTPUT"
             echo "spec=$RESOLVED" >> "$GITHUB_OUTPUT"
             echo "::notice::Resolved ${{ matrix.service }} OpenAPI spec ($SPEC -> $RESOLVED) with server URL $URL"

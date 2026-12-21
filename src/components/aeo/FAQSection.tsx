@@ -1,10 +1,9 @@
 import { slugify } from '../../utils/slugify';
 import { typography } from '../../utils/typography';
-import Icon from '../icons/Icon';
 import { PAGE_CONTAINER } from '../page/pageContainer';
 
 // Questions sit in a compact row, so they use the small card title size with a
-// tighter line height rather than the large one the open list used.
+// tighter line height rather than the large one.
 const FAQ_QUESTION_STYLE = {
   ...typography.cardTitleSmall,
   fontSize: 'clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem)',
@@ -39,6 +38,9 @@ interface FAQSectionProps {
  * emits as a `FAQPage` JSON-LD node, so AI crawlers and readers see the same
  * text in the DOM and the structured data (VAL-AEO-004).
  *
+ * Every answer is always shown, never behind a disclosure, so no reader or
+ * agent has to click to get it.
+ *
  * Each question is an `<h3>` with a stable slug-form `id` derived from the
  * question text, so a fragment like `/about#what-is-christian-perezs-military-background`
  * links directly to the question (VAL-AEO-005). The section heading is an `<h2>`
@@ -70,11 +72,10 @@ const FAQSection = ({
           >
             {heading}
           </h2>
-          {/* Each answer folds closed behind its question. A list of five to eight
-            open answers ran 800-1,500px on a phone at the foot of every page.
-            <details> keeps every answer in the DOM and the prerendered HTML, so
-            the FAQPage JSON-LD still matches visible text (VAL-AEO-004), works
-            without JavaScript, and is opened by find-in-page. */}
+          {/* Every answer is always open: a reader, a crawler, a fetch-based
+            agent, an accessibility-tree agent and a screenshot all get it with
+            no interaction, and the visible text matches the FAQPage JSON-LD
+            (VAL-AEO-004). Each page has a handful of short answers. */}
           <ul className="list-none border-t border-ink/20 lg:col-span-7">
             {faqs.map((faq, index) => {
               // Prefix with `faq-` so FAQ question IDs never collide with
@@ -84,24 +85,21 @@ const FAQSection = ({
               // slug-form so VAL-AEO-005's slug check still passes.
               const questionId = `faq-${slugify(faq.question)}`;
               return (
-                <li key={questionId || faq.question} className="block border-b border-ink/20">
-                  <details className="group">
-                    <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-4 py-4 touch-manipulation focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
-                      <span aria-hidden="true" className="label-mono w-7 shrink-0 text-accent">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <h3 id={questionId} className="flex-1 text-ink" style={FAQ_QUESTION_STYLE}>
-                        {faq.question}
-                      </h3>
-                      <Icon
-                        name="add"
-                        className="shrink-0 text-2xl text-ink transition-transform duration-300 group-open:rotate-45"
-                      />
-                    </summary>
-                    <p className="max-w-2xl pb-6 pl-11 text-muted" style={typography.bodyText} data-aio-answer>
+                <li
+                  key={questionId || faq.question}
+                  className="flex items-baseline gap-4 border-b border-ink/20 py-5 md:py-6"
+                >
+                  <span aria-hidden="true" className="label-mono w-7 shrink-0 text-accent">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 id={questionId} className="text-ink" style={FAQ_QUESTION_STYLE}>
+                      {faq.question}
+                    </h3>
+                    <p className="mt-3 max-w-2xl text-muted" style={typography.bodyText} data-aio-answer>
                       {faq.answer}
                     </p>
-                  </details>
+                  </div>
                 </li>
               );
             })}
