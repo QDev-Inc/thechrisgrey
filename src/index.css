@@ -1077,14 +1077,17 @@ select:focus:not(:focus-visible) {
 [data-work-band] {
   --work-gutter: 1.25rem;
   /* One panel and a peek of the next on a phone. */
-  --work-panel: clamp(15rem, 78vw, 24rem);
+  --work-panel-ideal: clamp(15rem, 78vw, 24rem);
+  /* Never wider than the screen between the gutters (a phone at 150% zoom),
+     so a panel can always be shown whole. */
+  --work-panel: min(var(--work-panel-ideal), calc(100vw - 2 * var(--work-gutter)));
   --work-cue: 4.5rem;
   --work-travel: max(0px, calc(var(--work-count) * var(--work-panel) + 2 * var(--work-gutter) - 100vw));
 }
 @media (width >= 40rem) {
   [data-work-band] {
     --work-gutter: 2rem;
-    --work-panel: clamp(20rem, 56vw, 34rem);
+    --work-panel-ideal: clamp(20rem, 56vw, 34rem);
   }
 }
 /* A tall, narrow desktop (a large tablet upright) takes its panel width from
@@ -1092,7 +1095,7 @@ select:focus:not(:focus-visible) {
 @media (width >= 64rem) {
   [data-work-band] {
     --work-gutter: 3rem;
-    --work-panel: clamp(22rem, max(36vw, 42svh), 36rem);
+    --work-panel-ideal: clamp(22rem, max(36vw, 42svh), 36rem);
   }
 }
 /* Only a phone's hold gives the row a box of its own. */
@@ -1247,11 +1250,12 @@ select:focus:not(:focus-visible) {
     height: 100%;
   }
   /* A sideways swipe on the row is the component's to turn into travel; an
-     up-and-down one stays the browser's. */
+     up-and-down one stays the browser's, and so does a pinch (the component
+     ignores anything but a single touch). */
   .motion-ok [data-work-band][data-travel] [data-work-viewport] {
     overflow: clip;
     scroll-snap-type: none;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
   .motion-ok [data-work-band][data-travel] [data-work-track] {
     will-change: transform;
@@ -1292,11 +1296,23 @@ select:focus:not(:focus-visible) {
      screen between the nav and the consent strip. The stage is as tall as the
      heading, the row and the scroll the row holds for (its ::after), so the
      row sticks for exactly the travel and the rest. The rest is short: the
-     heading leaving is already a pause before panel 01 moves. */
+     heading leaving is already a pause before panel 01 moves.
+
+     The travel is one pixel per pixel scrolled, so the panels' width sets how
+     long the row holds. A short phone (16:9, or a tall one with its browser
+     bars up) narrows them a little, to about 72-75vw, so the hold (travel
+     plus rest) is never more than 2.95 screens: count * panel + 2 gutters -
+     100vw + 10svh <= 295svh. A very short screen stops at 15rem, where a
+     title is still legible, and holds for longer. */
   @media (width < 48rem) {
     .motion-ok [data-work-band] {
       --work-rest: 10svh;
-      --work-rise: 1.9;
+      --work-rise: 2.2;
+      --work-panel: min(
+        var(--work-panel-ideal),
+        calc(100vw - 2 * var(--work-gutter)),
+        max(15rem, calc((285svh + 100vw - 2 * var(--work-gutter)) / var(--work-count)))
+      );
     }
     .motion-ok [data-work-stage]::after {
       content: '';
@@ -1316,7 +1332,9 @@ select:focus:not(:focus-visible) {
       padding-top: 0.75rem;
       padding-bottom: var(--consent-bottom, 0px);
     }
-    /* The cue takes what a tall screen leaves under the panels and sets its
+    /* The panels are up to 2.2 times as tall as wide, which on a phone is
+       all the room above the cue, so the cue is one row at the foot. The cue
+       takes whatever a taller screen still leaves under them and sets its
        count on the launcher's centre line (1.5rem + half of 5.25rem up, less
        half a caption line), so the two read as one row at the foot. */
     .motion-ok [data-work-cue] {

@@ -327,8 +327,11 @@ export default function WorkIndex() {
       stopWatchingPointer();
       triggerRef.current = null;
       // Clears the track's inline transform too, so the swipeable track that
-      // takes over (reduced motion switched on, a rotated phone) starts at 01.
+      // takes over (reduced motion switched on, a rotated phone) starts at 01:
+      // the scroller is scrollable again by now, and still remembers where it
+      // was swiped to before the travel (it could not be reset while clipped).
       context.revert();
+      viewport.scrollLeft = 0;
       show(0);
     };
   }, [travels]);

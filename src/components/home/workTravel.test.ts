@@ -45,6 +45,51 @@ describe('WORK_TRAVEL_QUERY', () => {
     // Small viewport units: a phone browser's bars must not resize the hold.
     expect(block).not.toMatch(/\d(dvh|lvh|vh)\b/);
   });
+
+  it('leaves a pinch on the held row to the browser', () => {
+    const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8');
+    // pan-y alone would refuse a two-finger zoom that starts on a panel.
+    expect(css).toMatch(/\[data-travel\] \[data-work-viewport\] \{[^}]*touch-action: pan-y pinch-zoom;/);
+  });
+
+  it("narrows a short phone's panels so the row holds for under three screens", () => {
+    const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8');
+    const phone = css.slice(css.indexOf('@media (width < 48rem) {\n    .motion-ok [data-work-band] {'));
+    const rest = Number(phone.match(/--work-rest: (\d+)svh;/)?.[1]);
+    const budget = Number(
+      phone.match(
+        /max\(15rem, calc\(\((\d+)svh \+ 100vw - 2 \* var\(--work-gutter\)\) \/ var\(--work-count\)\)\)/,
+      )?.[1],
+    );
+    expect(rest).toBeGreaterThan(0);
+    expect(budget).toBeGreaterThan(0);
+    // The band's phone values: 78vw panels between 15rem and 24rem, 1.25rem gutters, eight panels.
+    expect(css).toContain('--work-panel-ideal: clamp(15rem, 78vw, 24rem);');
+    const holdScreens = (width: number, height: number) => {
+      const gutter = 20;
+      const ideal = Math.min(384, Math.max(240, 0.78 * width));
+      const capped = Math.max(240, ((budget / 100) * height + width - 2 * gutter) / 8);
+      const panel = Math.min(ideal, width - 2 * gutter, capped);
+      return (8 * panel + 2 * gutter - width + (rest / 100) * height) / height;
+    };
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [375, 667],
+      [390, 664],
+      [390, 844],
+      [393, 852],
+      [412, 915],
+      [430, 932],
+    ]) {
+      expect(holdScreens(width, height), `${width}x${height}`).toBeLessThan(3);
+    }
+  });
+
+  it('never sets a panel wider than the screen between its gutters', () => {
+    const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8');
+    expect(css).toContain('--work-panel: min(var(--work-panel-ideal), calc(100vw - 2 * var(--work-gutter)));');
+  });
 });
 
 describe('travelToReveal', () => {

@@ -722,4 +722,16 @@ describe('WorkIndex scroll travel', () => {
 
     expect(scrub.revert).toHaveBeenCalledTimes(1);
   });
+
+  it('hands the swipeable track back at its first panel', () => {
+    // The scroller could not be reset while it was clipped, so it still
+    // remembers where it was swiped to before the travel took over.
+    const { container, unmount } = renderIndex();
+    const scroller = viewport(container);
+    scroller.scrollLeft = 473;
+
+    unmount();
+
+    expect(scroller.scrollLeft).toBe(0);
+  });
 });
