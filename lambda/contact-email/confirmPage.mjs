@@ -26,6 +26,7 @@ const STYLE = `
   body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
   main { max-width: 40rem; margin: 0 auto; padding: 3rem 1rem 4rem; }
   h1 { font-size: 1.75rem; line-height: 1.15; margin: 0 0 1rem; text-transform: uppercase; letter-spacing: 0.01em; }
+  .notice { border-left: 4px solid var(--accent); padding: 0.25rem 0 0.25rem 1rem; }
   dl { border-top: 1px solid currentColor; margin: 1.5rem 0; }
   dt { font: 600 0.75rem/1.4 ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 1rem; }
   dd { margin: 0.25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -56,17 +57,23 @@ const row = (label, value) => (value ? `<dt>${escapeHtml(label)}</dt><dd>${escap
 
 /**
  * The review page: the message as it will be delivered, and Send.
+ *
+ * Whoever called the agent wrote every value on it, and anyone can name any
+ * address as the sender, so the page never presents the text as the reader's
+ * or as anyone's identity: it says first, above the text, that someone asked
+ * an agent to send it using this address and that ignoring it sends nothing,
+ * and it labels the name as the one the request gives, not as "From".
  * @param {ContactMessage} contact
  * @param {string} token
  */
 export function reviewPage(contact, token) {
   return page(
     200,
-    "Review your message to Christian Perez",
-    `<p>An AI agent wrote this message for you through thechrisgrey.com. Nothing has been sent yet. Send it only if it is yours and says what you mean.</p>
-<dl>${row("From", `${contact.name} <${contact.email}>`)}${row("Subject", contact.subject)}${row("Details", contact.details)}${row("Message", contact.message)}</dl>
-<form method="post" action="/confirm"><input type="hidden" name="token" value="${escapeHtml(token)}"><button type="submit">Send this message</button></form>
-<p>Christian will reply to ${escapeHtml(contact.email)}. If you did not ask for this, close this page: the message expires in 24 hours and nothing is sent.</p>`,
+    "Review a message to Christian Perez",
+    `<p class="notice"><strong>Someone asked an AI agent to send the message below to Christian Perez, giving your email address (${escapeHtml(contact.email)}) as the sender.</strong> If that was not you, ignore it: close this page and nothing is sent. The request expires in 24 hours.</p>
+<p>Nothing has been sent yet. Send it only if you asked for it and it says what you mean. Christian will reply to your address.</p>
+<dl>${row("Name in the request", contact.name)}${row("Subject", contact.subject)}${row("Details", contact.details)}${row("Message to Christian Perez", contact.message)}</dl>
+<form method="post" action="/confirm"><input type="hidden" name="token" value="${escapeHtml(token)}"><button type="submit">Send this message</button></form>`,
   );
 }
 

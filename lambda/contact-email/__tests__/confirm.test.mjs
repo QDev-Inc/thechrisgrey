@@ -99,6 +99,13 @@ test("GET shows the pending message, escaped, with a Send form, and sends nothin
   assert.match(response.body, /<form method="post" action="\/confirm">/);
   assert.match(response.body, new RegExp(`name="token" value="${TOKEN}"`));
   assert.match(response.body, /Nothing has been sent yet/);
+  // The warning comes before the requester's text, and their name is never shown as "From".
+  const warning = response.body.indexOf("If that was not you, ignore it");
+  assert.ok(warning > 0, "the page says how to ignore a request that is not yours");
+  assert.ok(warning < response.body.indexOf("Taylor &lt;script&gt;"), "the warning precedes the request's text");
+  assert.match(response.body, /Someone asked an AI agent to send the message below/);
+  assert.equal(response.body.includes("<dt>From</dt>"), false);
+  assert.match(response.body, /<dt>Name in the request<\/dt>/);
   assert.equal(sent, 0);
   assert.deepEqual(confirmations.calls, [["read", TOKEN]]);
 });
