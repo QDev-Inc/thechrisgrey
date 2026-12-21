@@ -25,6 +25,11 @@ describe('McpInstallBadge', () => {
     vi.restoreAllMocks();
   });
 
+  it('is the #mcp section that /chat points agents to', () => {
+    const { container } = render(<McpInstallBadge />);
+    expect(container.querySelector('section#mcp')).toHaveAttribute('aria-labelledby', 'mcp-install-heading');
+  });
+
   it('renders the MCP server URL', () => {
     render(<McpInstallBadge />);
     expect(screen.getByText(endpoint)).toBeInTheDocument();

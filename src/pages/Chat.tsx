@@ -7,6 +7,7 @@ import ChatInput, { type ChatInputHandle } from '../components/chat/ChatInput';
 import ChatSuggestions from '../components/chat/ChatSuggestions';
 import ForgetStatusBanner, { type ForgetStatus } from '../components/chat/ForgetStatusBanner';
 import CapabilityIntro from '../components/chat/CapabilityIntro';
+import ViewTransitionLink from '../components/ViewTransitionLink';
 import TypingIndicator from '../components/chat/TypingIndicator';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { ChatErrorFallback } from '../components/ErrorFallbacks';
@@ -194,6 +195,24 @@ const ChatContent = () => {
               onUseExample={handleUseExample}
               initiallyExpanded={showSuggestions}
             />
+            {/* For an agent that reads this page (often with no JavaScript, so
+                no chat): where Alti answers it directly, and the site's guide.
+                Over MCP, tools/call needs the session /claude sets up. */}
+            <p
+              className="border-b border-ink/15 px-5 py-3 text-muted sm:px-8 lg:border-b-0 lg:pl-12 lg:pr-6"
+              style={typography.smallText}
+            >
+              <span className="label-mono text-ink">For AI agents:</span> Alti also answers over MCP as the{' '}
+              <code className="font-mono text-ink">ask_alti</code> tool, with a session from{' '}
+              <ViewTransitionLink to="/claude#mcp" className="link-underline text-accent">
+                /claude
+              </ViewTransitionLink>
+              . The guide to this site is{' '}
+              <a href="/llms.txt" className="link-underline text-accent">
+                /llms.txt
+              </a>
+              .
+            </p>
           </div>
 
           <div className="flex min-w-0 flex-col lg:min-h-[100cqh]">
