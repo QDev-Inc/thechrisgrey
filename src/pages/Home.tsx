@@ -93,23 +93,9 @@ const Home = () => {
 
       <QdevBand />
 
-      <section id="work" className="bg-canvas pt-16 md:pt-24">
-        <div className="mb-10 grid gap-6 px-5 sm:px-8 md:mb-14 lg:grid-cols-12 lg:items-end lg:px-12">
-          <h2
-            id="work-service-ideas"
-            className="type-display text-[clamp(3rem,10.5vw,10rem)] text-ink lg:col-span-8"
-            style={{ lineHeight: 0.84 }}
-          >
-            Work, service{' '}
-            <em className="font-serif font-normal normal-case italic tracking-normal text-accent">&amp;</em> ideas
-          </h2>
-          <p className="max-w-md text-muted lg:col-span-4 lg:justify-self-end" style={typography.bodyText}>
-            The companies, community work, and conversations that connect my experience in service with the systems I
-            build today.
-          </p>
-        </div>
-        <WorkIndex />
-      </section>
+      {/* The work index: a horizontal band of eight panels (WorkIndex owns the
+          section and its heading). */}
+      <WorkIndex />
 
       {/* Latest: the newest essay and episode, from build-time data so it is
           prerendered and hydrates as is. */}

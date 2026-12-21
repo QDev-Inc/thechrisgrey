@@ -52,8 +52,8 @@ const CLEARANCE_GAP = 8;
  * hydration anyway, so it waits for the measurement rather than painting over
  * the home hero's CTAs and then stepping aside.
  *
- * It listens to scroll and resize only while some page has a region
- * registered, so every other page pays nothing per scroll frame. Besides
+ * It listens to scroll (the page's, and any scroller's inside it) and resize
+ * only while some page has a region registered, so every other page pays nothing per scroll frame. Besides
  * scroll and resize, the launcher's own box moves when the consent strip
  * changes the body's padding (--consent-bottom), and a region moves when its
  * entrance animation ends; a ResizeObserver on <body> and an animationend
@@ -89,11 +89,13 @@ function useCoversReservedRegion(anchorRef: RefObject<HTMLElement | null>): bool
       if (on === watching) return;
       watching = on;
       if (on) {
-        window.addEventListener('scroll', schedule, { passive: true });
+        // Captured, so a region moving inside a scroller of its own (the home
+        // work index's track) is measured too: scroll events do not bubble.
+        window.addEventListener('scroll', schedule, { passive: true, capture: true });
         window.addEventListener('resize', schedule);
         document.addEventListener('animationend', schedule);
       } else {
-        window.removeEventListener('scroll', schedule);
+        window.removeEventListener('scroll', schedule, { capture: true });
         window.removeEventListener('resize', schedule);
         document.removeEventListener('animationend', schedule);
         resizeObserver?.disconnect();
