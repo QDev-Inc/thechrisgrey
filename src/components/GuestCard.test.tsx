@@ -55,7 +55,8 @@ describe('GuestCard', () => {
     expect(portrait).toHaveAttribute('height', '1024');
     expect(portrait.getAttribute('sizes')).toMatch(/^\(min-width: 90rem\) 427px, /);
     expect(portrait).toHaveAttribute('loading', 'lazy');
-    expect(portrait).toHaveClass('grayscale', 'contrast-[1.08]', 'object-cover');
+    expect(portrait).toHaveClass('object-cover');
+    expect(portrait).not.toHaveClass('grayscale');
     expect(portrait.closest('figure')).toHaveClass('aspect-[3/4]', 'w-full');
   });
 

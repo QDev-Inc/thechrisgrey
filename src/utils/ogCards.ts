@@ -29,7 +29,7 @@ export const OG_CARD_FILES: Readonly<Record<string, string>> = {
   '/about': 'about-poster.jpg',
   '/altivum': 'altivum-poster.jpg',
   '/foundation': 'foundation-card.jpg',
-  '/podcast': 'the-vector-podcast-poster.jpg',
+  '/podcast': 'the-vector-podcast-color.jpg',
   '/beyond-the-assessment': 'beyond-the-assessment-card.jpg',
   '/aws': 'aws-card.jpg',
   '/claude': 'claude-poster.jpg',

@@ -54,10 +54,10 @@ const GuestPortrait = ({ guest }: { guest: PodcastGuest }) => {
         alt={image.alt || guest.name}
         loading="lazy"
         decoding="async"
-        // The placeholder Sanity computed for the picture, under the image and
-        // in the same grade, until the image arrives.
+        // The placeholder Sanity computed for the picture, under the image
+        // until it arrives.
         style={lqip ? { backgroundImage: `url(${lqip})` } : undefined}
-        className="h-full w-full bg-cover bg-center object-cover grayscale contrast-[1.08]"
+        className="h-full w-full bg-cover bg-center object-cover"
       />
     );
   }
@@ -78,7 +78,7 @@ interface GuestCardProps {
 }
 
 /**
- * A featured veteran on /podcast: a black-and-white 3:4 portrait filling its
+ * A featured veteran on /podcast: a 3:4 portrait filling its
  * column, the name in display type, the role and service branch in mono, and
  * links to the episode and the guest's profiles.
  */

@@ -77,15 +77,9 @@ describe('YouTubeFacade', () => {
       expect(img).toHaveAttribute('fetchpriority', 'high');
     });
 
-    it('is black and white, with colour on hover or focus', () => {
+    it('shows the thumbnail in its own colours', () => {
       renderFacade(defaultProps);
-      const img = screen.getByAltText('Test Video');
-      expect(img).toHaveClass(
-        'grayscale',
-        'contrast-[1.08]',
-        'group-hover:grayscale-0',
-        'group-focus-visible:grayscale-0',
-      );
+      expect(screen.getByAltText('Test Video').className).not.toMatch(/grayscale/);
     });
   });
 

@@ -107,7 +107,7 @@ describe('ogImageForUrl', () => {
     expect(ogImageForUrl(`${SITE}/`)).toBe(SITE_CARD);
   });
   it('maps /podcast to its poster card', () => {
-    expect(ogImageForUrl(`${SITE}/podcast`)).toBe(`${SITE}/og/the-vector-podcast-poster.jpg`);
+    expect(ogImageForUrl(`${SITE}/podcast`)).toBe(`${SITE}/og/the-vector-podcast-color.jpg`);
   });
   it('falls back to the site card for routes without a card (e.g. a blog post)', () => {
     expect(ogImageForUrl(`${SITE}/blog/some-post`)).toBe(SITE_CARD);

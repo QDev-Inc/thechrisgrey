@@ -599,13 +599,13 @@ describe('seoMetaViolations', () => {
 describe('schemaImageFileViolations', () => {
   const ld = (graph) =>
     `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>`;
-  const shipped = new Set(['/og/the-vector-podcast-poster.jpg', '/og/christian-perez-poster.jpg']);
+  const shipped = new Set(['/og/the-vector-podcast-color.jpg', '/og/christian-perez-poster.jpg']);
   const exists = (rel) => shipped.has(rel);
 
   it('passes when every same-origin schema image is a shipped file', () => {
     const html = ld([
       { '@type': 'Person', image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg' },
-      { '@type': 'PodcastSeries', image: 'https://thechrisgrey.com/og/the-vector-podcast-poster.jpg' },
+      { '@type': 'PodcastSeries', image: 'https://thechrisgrey.com/og/the-vector-podcast-color.jpg' },
     ]);
     expect(schemaImageFileViolations(html, exists)).toEqual([]);
   });

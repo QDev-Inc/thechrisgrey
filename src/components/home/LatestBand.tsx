@@ -50,9 +50,12 @@ const TITLE_VOICE = { textTransform: 'none', lineHeight: 0.96 } as const;
 
 const MEDIA = 'relative aspect-video overflow-hidden bg-surface';
 
-/** Black and white, easing in slightly on hover, as every photograph on the site. */
+/** Both pictures ease in slightly on hover. */
 const PICTURE =
-  'h-full w-full grayscale contrast-[1.08] transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-[1.03]';
+  'h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-[1.03]';
+
+/** The essay cover takes the site's black and white; podcast art keeps its colours. */
+const PHOTO_GRADE = 'grayscale contrast-[1.08]';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -96,7 +99,7 @@ function EssayCover({ cover }: { cover: LatestCover | null }) {
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className={`${PICTURE} object-cover`}
+      className={`${PICTURE} ${PHOTO_GRADE} object-cover`}
     />
   );
 }
