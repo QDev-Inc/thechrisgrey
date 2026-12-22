@@ -68,7 +68,7 @@ export const OG_CARDS = {
   '/about': { asset: 'about-poster.jpg' },
   '/altivum': { asset: 'altivum-poster.jpg' },
   '/foundation': { asset: 'foundation-card.jpg' },
-  '/podcast': { asset: 'the-vector-podcast-poster.jpg' },
+  '/podcast': { asset: 'the-vector-podcast-color.jpg' },
   '/beyond-the-assessment': { asset: 'beyond-the-assessment-card.jpg' },
   '/aws': { asset: 'aws-card.jpg' },
   '/claude': { asset: 'claude-poster.jpg' },
@@ -125,12 +125,12 @@ export const CARD_ART = {
     line: 'Cloud-native architectures with AI at the core of operations.',
     meta: ['Clarksville, Tennessee', 'thechrisgrey.com/altivum'],
   },
-  'the-vector-podcast-poster.jpg': {
+  'the-vector-podcast-color.jpg': {
     layout: 'poster',
     eyebrow: 'Podcast · Est. 2025',
     back: 'The Vector',
     front: 'Podcast',
-    picture: { imagery: 'podcast', file: 'src/assets/vector-podcast-cover.jpg', frame: 'artwork' },
+    picture: { imagery: 'podcast', file: 'src/assets/vector-podcast-cover.jpg', frame: 'artwork', color: true },
     line: 'Veteran experience, emerging technology, purposeful entrepreneurship.',
     meta: ['Hosted by Christian Perez', 'thechrisgrey.com/podcast'],
   },

@@ -87,17 +87,18 @@ describe('LatestBand', () => {
     }
   });
 
-  it('loads both pictures lazily, in black and white, hidden from assistive tech', () => {
+  it('loads both pictures lazily, hidden from assistive tech, the podcast art in colour', () => {
     const { container } = renderBand(LATEST);
     const images = container.querySelectorAll('img');
     expect(images).toHaveLength(2);
     images.forEach((img) => {
       expect(img).toHaveAttribute('loading', 'lazy');
       expect(img).toHaveAttribute('alt', '');
-      expect(img).toHaveClass('grayscale');
       expect(img.closest('[aria-hidden="true"]')).not.toBeNull();
     });
     const cover = images[0];
+    expect(cover).toHaveClass('grayscale');
+    expect(images[1]).not.toHaveClass('grayscale');
     expect(cover.getAttribute('srcset')).toContain('480w');
     expect(cover).toHaveAttribute('width', '1280');
     expect(cover).toHaveAttribute('height', '720');

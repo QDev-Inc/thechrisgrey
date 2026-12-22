@@ -286,6 +286,31 @@ jobs:
           has /contact cross-origin-resource-policy same-origin
           exit "$fail"
 
+      # Cloudflare's Browser Integrity Check, and Pages itself, answer Python's
+      # default User-Agent with 403 "error 1010". The zone keeps that check off
+      # and a request header rule rewrites the User-Agent before Pages sees it;
+      # this fails if either is undone. The real urllib is used, not curl.
+      - name: Check plain Python agents are let in
+        run: |
+          python3 -I - <<'PY'
+          import os, sys, time, urllib.request
+          site = os.environ['SITE_URL']
+          failed = False
+          for path in ['/', '/llms.txt', '/sitemap.xml', '/podcast']:
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(site + path, timeout=20) as res:
+                          print(f'ok   {path} {res.status}')
+                      break
+                  except Exception as err:
+                      if attempt == 2:
+                          print(f'::error::Plain Python cannot fetch {site}{path}: {err}. Check Cloudflare: Browser Integrity Check off, and the User-Agent request header rule under Rules.')
+                          failed = True
+                      else:
+                          time.sleep(5)
+          sys.exit(1 if failed else 0)
+          PY
+
       # Cloudflare's Scrape Shield "Email Address Obfuscation" rewrites every
       # address in served HTML to "[email protected]" and a
       # /cdn-cgi/l/email-protection link that only its injected script decodes,

@@ -137,6 +137,8 @@ export const IMAGERY: Imagery = {
     src: vectorPodcastCover,
     alt: 'The Vector Podcast cover art: the show name over a field of glowing network lines',
     photograph: null,
+    // Podcast pictures are always shown in their own colours.
+    color: true,
   },
   podcastHost: {
     src: horsebackPortrait,

@@ -112,7 +112,7 @@ describe('Podcast Page Integration', () => {
     const cover = within(hero as HTMLElement).getByAltText(IMAGERY.podcast.alt);
     expect(cover).toHaveAttribute('loading', 'eager');
     expect(cover).toHaveAttribute('fetchpriority', 'high');
-    expect(cover).toHaveClass('grayscale');
+    expect(cover).not.toHaveClass('grayscale');
     expect(cover).toHaveAttribute('sizes', '(min-width: 24.25rem) 248px, 64vw');
   });
 
@@ -122,7 +122,7 @@ describe('Podcast Page Integration', () => {
     // Below the first screen: it must not compete with the cover for bandwidth.
     expect(thumbnail).toHaveAttribute('loading', 'lazy');
     expect(thumbnail).not.toHaveAttribute('fetchpriority');
-    expect(thumbnail).toHaveClass('grayscale');
+    expect(thumbnail).not.toHaveClass('grayscale');
   });
 
   it('uses short section headings and names the host', () => {
@@ -227,7 +227,8 @@ describe('Podcast Page Integration', () => {
       renderPodcast();
       const portrait = screen.getByAltText('Riley Gruppo');
       expect(portrait).toHaveAttribute('loading', 'lazy');
-      expect(portrait).toHaveClass('grayscale', 'contrast-[1.08]', 'object-cover');
+      expect(portrait).toHaveClass('object-cover');
+      expect(portrait).not.toHaveClass('grayscale');
       expect(portrait.getAttribute('sizes')).toContain('(min-width: 64rem) calc(33.33vw - 54px)');
       // No dimensions on the fixture: the standard widths, each cut at 3:4.
       expect(portrait.getAttribute('srcset')).toBe(

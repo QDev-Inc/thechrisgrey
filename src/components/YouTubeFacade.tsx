@@ -105,14 +105,14 @@ const YouTubeFacade = ({ videoId, title, embedParams = '', startSeconds, priorit
         aria-label={`Play ${title}`}
       >
         {thumbnailUrl ? (
-          // Black and white like every photograph on the site; the video's own
-          // colours come up while it is pointed at or focused, as a cue to play.
+          // In the video's own colours: these are podcast pictures, never black
+          // and white.
           <img
             ref={imgRef}
             key={thumbnailUrl}
             src={thumbnailUrl}
             alt={title}
-            className="w-full h-full object-cover grayscale contrast-[1.08] transition-[filter] duration-500 group-hover:grayscale-0 group-hover:contrast-100 group-focus-visible:grayscale-0 group-focus-visible:contrast-100 motion-reduce:transition-none"
+            className="w-full h-full object-cover"
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
             {...(priority ? { fetchPriority: 'high' as const } : {})}
