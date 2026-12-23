@@ -1,6 +1,40 @@
 {
   "episodes": [
     {
+      "id": "yt-J5jxLSJSBCs",
+      "videoId": "J5jxLSJSBCs",
+      "title": "Spreadsheet Warfare: $20K Drones, $2M Systems, and an AI Policy Gap We Haven't Closed",
+      "description": "Michael Bares spent eight years in the airborne infantry before trading the rifle for research. He started at 4-25 out of Alaska, served as a scout and sniper, and deployed into the ISIS-K fight in Nangarhar attached to 2nd Battalion, 10th Special Forces Group. A second deployment with the 82nd put him in Kabul for the 2021 withdrawal. On the first night there, a commercially available DJI drone passed over his platoon, and 30 infantrymen had nothing to answer it with but a shotgun. That moment became the origin of his work.",
+      "publishedAt": "2026-06-14",
+      "duration": "1:01:05",
+      "episodeNumber": 11,
+      "seasonNumber": 1,
+      "thumbnail": "https://i.ytimg.com/vi/J5jxLSJSBCs/maxresdefault.jpg",
+      "links": {
+        "youtube": "https://www.youtube.com/watch?v=J5jxLSJSBCs",
+        "spotify": "https://open.spotify.com/show/4JtDt7M9b6J2HRvQxzX1CX",
+        "apple": "https://podcasts.apple.com/us/podcast/the-vector-podcast/id1820813071"
+      },
+      "topics": []
+    },
+    {
+      "id": "yt-If2zqyEzJHc",
+      "videoId": "If2zqyEzJHc",
+      "title": "The Standard: Riley Gruppo on Leadership in the Infantry, Entrepreneurship, and Raising the Bar",
+      "description": "In this episode of The Vector Podcast, Christian sits down with Riley Gruppo, a U.S. Army veteran, trauma-informed leadership coach, and founder of The Standard. Riley was one of the first women to serve as an infantry platoon leader in the Army, navigating an environment where female leaders were not just uncommon but actively unwelcome. She shares what that experience was like from day one, including the cultural resistance she faced, the leadership failures she witnessed, and the senior NCO who told her at 18 years old that her men would never respect her because of how she looked.",
+      "publishedAt": "2026-03-15",
+      "duration": "54:13",
+      "episodeNumber": 10,
+      "seasonNumber": 1,
+      "thumbnail": "https://i.ytimg.com/vi/If2zqyEzJHc/maxresdefault.jpg",
+      "links": {
+        "youtube": "https://www.youtube.com/watch?v=If2zqyEzJHc",
+        "spotify": "https://open.spotify.com/show/4JtDt7M9b6J2HRvQxzX1CX",
+        "apple": "https://podcasts.apple.com/us/podcast/the-vector-podcast/id1820813071"
+      },
+      "topics": []
+    },
+    {
       "id": "yt-ndX9SkIY7Mc",
       "videoId": "ndX9SkIY7Mc",
       "title": "Service Beyond the Military: Brittinie Wick on Women Veterans, AI in Defense & the Power of Purpose",
@@ -155,6 +189,6 @@
     }
   ],
   "channelId": "UCtrm2Fj-6FTO4OyGHZWw8Iw",
-  "latestVideoId": "ndX9SkIY7Mc",
-  "generatedAt": "2026-03-04T12:18:25.153Z"
+  "latestVideoId": "J5jxLSJSBCs",
+  "generatedAt": "2026-12-23T13:59:15.991Z"
 }
