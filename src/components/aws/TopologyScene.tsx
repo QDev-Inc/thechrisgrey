@@ -294,6 +294,8 @@ interface TopologySceneProps {
   onSelectCluster?: (id: string | null) => void;
   /** Ref for external control (rotate, reset) */
   controlRef?: React.MutableRefObject<TopologyControlHandle | null>;
+  /** False while the stage is off screen, which stops the render loop. */
+  active?: boolean;
 }
 
 export interface TopologyControlHandle {
@@ -307,6 +309,7 @@ export function TopologyScene({
   selectedClusterId: externalId,
   onSelectCluster: externalOnSelect,
   controlRef,
+  active = true,
 }: TopologySceneProps = {}) {
   const colors = useThemeColors();
   const [internalId, setInternalId] = useState<string | null>(null);
@@ -316,15 +319,16 @@ export function TopologyScene({
   const selectedClusterId = externalId !== undefined ? externalId : internalId;
   const onSelectCluster = externalOnSelect ?? setInternalId;
 
-  // Fully pause the rAF loop when the tab is hidden (parity with AltiMascot),
-  // rather than only toggling autoRotate inside a still-running loop. Because
-  // this drops frameloop to 'never', nothing inside the canvas needs its own
-  // `document.hidden` check — useFrame simply stops being called.
+  // Fully pause the rAF loop when the tab is hidden (parity with AltiMascot) or
+  // the stage is off screen, rather than only toggling autoRotate inside a
+  // still-running loop. Because this drops frameloop to 'never', nothing inside
+  // the canvas needs its own `document.hidden` check — useFrame simply stops
+  // being called.
   const docVisible = useDocumentVisible();
 
   return (
     <Canvas
-      frameloop={docVisible ? frameloopMode : 'never'}
+      frameloop={docVisible && active ? frameloopMode : 'never'}
       style={{ width: '100%', height: '100%', background: colors.canvas }}
     >
       <Suspense fallback={null}>
