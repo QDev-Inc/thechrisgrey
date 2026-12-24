@@ -51,19 +51,18 @@ interface ServiceData {
 /**
  * Enhanced Person schema with E-E-A-T signals
  *
- * @param options.image - Optional image URL override for the Person's `image`
- *   field. Defaults to the site card (`OG_FALLBACK_IMAGE`). Pass the per-route og:image so the
- *   JSON-LD primary image and the og:image meta tag resolve to the same asset
- *   (VAL-SD-010). For routes with a page-specific schema image (BlogPosting,
- *   PodcastSeries), that image is primary and already matches og:image.
+ * The same node on every page, because every page gives it the same @id: a
+ * consumer that merges by @id must find one Person, not one per page. Its image
+ * is always the site card (`OG_FALLBACK_IMAGE`), which shows Christian
+ * (VAL-SD-010); a page's own image belongs to that page's node.
  */
-export const buildPersonSchema = (options?: { image?: string }) => ({
+export const buildPersonSchema = () => ({
   '@type': 'Person',
   '@id': `${SITE_URL}/#person`,
   name: 'Christian Perez',
   alternateName: ['thechrisgrey', 'Chris Perez'],
   url: SITE_URL,
-  image: options?.image ?? OG_FALLBACK_IMAGE,
+  image: OG_FALLBACK_IMAGE,
   description:
     'Founder & CEO of QDEV INC and Altivum Inc., Former Green Beret (18D), Bronze Star Recipient, Host of The Vector Podcast, and Author of Beyond the Assessment.',
   jobTitle: 'Founder & CEO',
@@ -236,12 +235,16 @@ export const buildFAQSchema = (faqs: FAQItem[]) => ({
   })),
 });
 
+/** A page's breadcrumb trail is named after that page: each trail is a different list. */
+const breadcrumbId = (pageUrl: string) => `${pageUrl}/#breadcrumb`;
+
 /**
- * Breadcrumb schema for navigation hierarchy
+ * Breadcrumb schema for navigation hierarchy. `pageUrl` is the page's canonical
+ * URL, the same one its WebPage node is built with.
  */
-export const buildBreadcrumbSchema = (items: BreadcrumbItem[]) => ({
+export const buildBreadcrumbSchema = (items: BreadcrumbItem[], pageUrl: string) => ({
   '@type': 'BreadcrumbList',
-  '@id': `${SITE_URL}/#breadcrumb`,
+  '@id': breadcrumbId(pageUrl),
   itemListElement: items.map((item, index) => ({
     '@type': 'ListItem',
     position: index + 1,
@@ -274,7 +277,7 @@ export const buildWebPageSchema = (options: {
   },
   breadcrumb: options.breadcrumbs
     ? {
-        '@id': `${SITE_URL}/#breadcrumb`,
+        '@id': breadcrumbId(options.url),
       }
     : undefined,
   inLanguage: 'en-US',

@@ -50,11 +50,8 @@ describe('schemas', () => {
       expect(schema['@id']).toBe('https://thechrisgrey.com/#person');
     });
 
-    it('defaults its image to the site card and takes the per-route og:image when given', () => {
+    it('has the site card, which shows Christian, as its image on every page (VAL-SD-010)', () => {
       expect(buildPersonSchema().image).toBe('https://thechrisgrey.com/og/christian-perez-poster.jpg');
-      expect(buildPersonSchema({ image: 'https://thechrisgrey.com/og/aws-card.jpg' }).image).toBe(
-        'https://thechrisgrey.com/og/aws-card.jpg',
-      );
     });
 
     it('should include name and alternate names', () => {
@@ -226,15 +223,25 @@ describe('schemas', () => {
         { name: 'Home', url: 'https://thechrisgrey.com' },
         { name: 'Blog', url: 'https://thechrisgrey.com/blog' },
       ];
-      const schema = buildBreadcrumbSchema(items);
+      const schema = buildBreadcrumbSchema(items, 'https://thechrisgrey.com/blog');
       expect(schema['@type']).toBe('BreadcrumbList');
       expect(schema.itemListElement[0].position).toBe(1);
       expect(schema.itemListElement[1].position).toBe(2);
       expect(schema.itemListElement[0].name).toBe('Home');
     });
 
+    it('is named after its page, with the @id that page’s WebPage node refers to', () => {
+      const crumbs = [{ name: 'Home', url: 'https://thechrisgrey.com' }];
+      const url = 'https://thechrisgrey.com/aws';
+      const trail = buildBreadcrumbSchema(crumbs, url);
+      expect(trail['@id']).toBe('https://thechrisgrey.com/aws/#breadcrumb');
+      expect(buildWebPageSchema({ name: 'AWS', description: 'd', url, breadcrumbs: crumbs }).breadcrumb).toEqual({
+        '@id': trail['@id'],
+      });
+    });
+
     it('should handle empty breadcrumbs', () => {
-      const schema = buildBreadcrumbSchema([]);
+      const schema = buildBreadcrumbSchema([], 'https://thechrisgrey.com');
       expect(schema.itemListElement).toHaveLength(0);
     });
   });
@@ -259,7 +266,7 @@ describe('schemas', () => {
         url: 'https://thechrisgrey.com/test',
         breadcrumbs: [{ name: 'Home', url: '/' }],
       });
-      expect(schema.breadcrumb).toEqual({ '@id': 'https://thechrisgrey.com/#breadcrumb' });
+      expect(schema.breadcrumb).toEqual({ '@id': 'https://thechrisgrey.com/test/#breadcrumb' });
     });
 
     it('should have undefined breadcrumb when none provided', () => {
@@ -684,7 +691,9 @@ describe('schemas', () => {
         buildProfilePageSchema({ name: 'n', description: 'd', url: 'https://thechrisgrey.com/about' }),
       );
       assertRequiredFields(buildFAQSchema([{ question: 'q', answer: 'a' }]));
-      assertRequiredFields(buildBreadcrumbSchema([{ name: 'Home', url: 'https://thechrisgrey.com' }]));
+      assertRequiredFields(
+        buildBreadcrumbSchema([{ name: 'Home', url: 'https://thechrisgrey.com' }], 'https://thechrisgrey.com/x'),
+      );
       assertRequiredFields(buildItemListSchema({ name: 'l', items: [{ name: 'a', url: 'https://x' }] }));
       assertRequiredFields(
         buildBlogPostingSchema({
