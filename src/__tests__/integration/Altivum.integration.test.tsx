@@ -51,7 +51,7 @@ describe('Altivum Page Integration', () => {
   it('labels the chamber-recognition external link with destination and new-tab context', () => {
     renderAltivum();
     const chamberLink = screen.getByRole('link', {
-      name: /veteran business of the month.*opens in new tab/i,
+      name: /^Veteran Business of the Month\s+Clarksville Chamber - Dec 2025\s*\(opens in a new tab\)$/,
     });
     expect(chamberLink).toHaveAttribute('target', '_blank');
     expect(chamberLink).toHaveAttribute('rel', expect.stringContaining('noopener'));
