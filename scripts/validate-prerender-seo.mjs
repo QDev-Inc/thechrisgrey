@@ -899,6 +899,50 @@ function checkPrerenderChunkNotShipped() {
   process.exit(1);
 }
 
+// --- Home chunk preloaded by the homepage (always fatal) ----------------------
+//
+// Home is a lazy page like the others (HOME_CONTEXT.importer in src/routes.ts),
+// and main.tsx waits for its chunk before hydrating. The crawl saves the
+// modulepreload link Vite's preload helper adds for it; without that link the
+// browser finds the chunk only after the entry has run, a round trip later.
+// The build decides this the same way on every run, so it fails the build
+// whatever STRICT_* says.
+
+/** The chunk rolldown names after src/pages/Home.tsx. */
+const HOME_CHUNK_FILE = /^Home-[\w-]+\.js$/;
+
+/**
+ * Violations for a prerendered homepage that does not preload its page chunk.
+ *
+ * @param {string[]} assetNames file names in dist/assets
+ * @param {string} html dist/index.html
+ * @returns {string[]}
+ */
+export function homeChunkPreloadViolations(assetNames, html) {
+  const chunks = assetNames.filter((name) => HOME_CHUNK_FILE.test(name));
+  if (chunks.length === 0) {
+    return ['no Home chunk in dist/assets: Home is back in a shared chunk, or HOME_CHUNK_FILE needs its new name'];
+  }
+  const preloads = (html.match(/<link\b[^>]*>/gi) ?? []).filter((tag) => /\brel="modulepreload"/i.test(tag));
+  return chunks.some((chunk) => preloads.some((tag) => tag.includes(`/${chunk}"`)))
+    ? []
+    : [`dist/index.html does not modulepreload the Home chunk (${chunks.join(', ')})`];
+}
+
+function checkHomeChunkPreloaded() {
+  const html = readFileSync(join(DIST, 'index.html'), 'utf-8');
+  if (isBareShell(html)) return; // a degraded crawl, reported by validateRoute
+  const assetsDir = join(DIST, 'assets');
+  const violations = homeChunkPreloadViolations(existsSync(assetsDir) ? readdirSync(assetsDir) : [], html);
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] the homepage would wait an extra round trip before it hydrates: exiting 1. ' +
+      'Check HOME_CONTEXT.importer in src/routes.ts and preloadPage in src/main.tsx.',
+  );
+  process.exit(1);
+}
+
 // --- No heading inside a link (always fatal) ---------------------------------
 //
 // A link that wraps a heading is named by everything it wraps ("01Phone(615)
@@ -1253,6 +1297,7 @@ async function main() {
   }
 
   checkPrerenderChunkNotShipped();
+  checkHomeChunkPreloaded();
   checkNoHeadingsInLinks();
   checkBlogListingPrerendered();
   checkTranscriptLinksResolve();

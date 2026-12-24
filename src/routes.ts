@@ -19,10 +19,10 @@
  * App.tsx. The other two surfaces pick it up automatically. The `routes.test.ts`
  * pair-check will fail the build if you forget App.tsx.
  *
- * The Home route ('/') is intentionally NOT in this table — it's the only
- * static (non-lazy) route, has no prefetch (it's the entrypoint), and its
- * context is overridden by the visitor-context block on every chat anyway.
- * It's noted in `HOME_CONTEXT` below.
+ * The Home route ('/') is intentionally NOT in this table: its context is
+ * overridden by the visitor-context block on every chat, and the lists built
+ * from the table (chapters, the sitemap drift check) are about the inner pages.
+ * It is lazy and prefetched like the others; see `HOME_CONTEXT` below.
  */
 
 import { matchPath } from 'react-router-dom';
@@ -115,11 +115,15 @@ export interface RouteDefinition {
 }
 
 /**
- * Home-route metadata. Kept separate because Home is statically imported
- * in App.tsx (no lazy / no prefetch) and is consulted by pageContext.ts.
+ * Home-route metadata, kept out of `ROUTES` (see the file header). App.tsx
+ * builds the page from `importer`, as it does for every route: Home and the GSAP
+ * its motion needs then ship to the homepage only, not in the entry every page
+ * loads. The crawl saves a modulepreload for the chunk in dist/index.html
+ * (scripts/validate-prerender-seo.mjs fails the build without it).
  */
 export const HOME_CONTEXT = {
   path: '/' as const,
+  importer: (() => import('./pages/Home')) as PageImporter,
   context: { pageTitle: 'Home', section: 'Home' },
   suggestions: [
     "What's Christian's story?",
@@ -392,12 +396,12 @@ export function heroToneForPath(pathname: string): HeroTone | undefined {
 
 /**
  * The lazy page App.tsx renders on `pathname`, matched as `heroToneForPath`
- * matches: its `ROUTES` entry's importer, else the catch-all 404's. Null for
- * Home, which is bundled with the entry. main.tsx preloads it before the first
- * render.
+ * matches: Home's or its `ROUTES` entry's importer, else the catch-all 404's.
+ * main.tsx preloads it before the first render, and a view-transition
+ * navigation before it starts.
  */
-export function pageImporterForPath(pathname: string): PageImporter | null {
-  if (matchPath(HOME_CONTEXT.path, pathname)) return null;
+export function pageImporterForPath(pathname: string): PageImporter {
+  if (matchPath(HOME_CONTEXT.path, pathname)) return HOME_CONTEXT.importer;
   return ROUTES.find((r) => matchPath(r.path, pathname))?.importer ?? NOT_FOUND_ROUTE.importer;
 }
 

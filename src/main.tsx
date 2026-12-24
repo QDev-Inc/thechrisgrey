@@ -74,12 +74,10 @@ async function mount(container: HTMLElement) {
   // theme-init.js has normally removed them already, while the head was parsed.
   const wrongPage = holdsNotFoundSnapshot(container) && importer !== NOT_FOUND_ROUTE.importer;
   if (wrongPage) dropSavedPageHead();
-  if (importer) {
-    try {
-      await preloadPage(importer);
-    } catch {
-      // A failed chunk fetch surfaces through React.lazy and the error boundary.
-    }
+  try {
+    await preloadPage(importer);
+  } catch {
+    // A failed chunk fetch surfaces through React.lazy and the error boundary.
   }
 
   if (!matchesServerRender(container)) {

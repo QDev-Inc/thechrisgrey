@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect } from 'react';
-import { matchPath, useLocation, useNavigate, type NavigateOptions } from 'react-router-dom';
-import { ROUTES } from '../routes';
+import { useLocation, useNavigate, type NavigateOptions } from 'react-router-dom';
+import { pageImporterForPath } from '../routes';
 import { preloadPage, type PageImporter } from '../utils/lazyPage';
 import { REDUCED_MOTION_QUERY } from '../utils/motion';
 
@@ -25,9 +25,10 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
-function routeImporter(to: string): PageImporter | undefined {
+/** The page `to` opens, or undefined when it only changes the query or fragment of the current one. */
+function targetImporter(to: string): PageImporter | undefined {
   const pathname = to.split(/[?#]/, 1)[0];
-  return ROUTES.find((route) => matchPath(route.path, pathname))?.importer;
+  return pathname ? pageImporterForPath(pathname) : undefined;
 }
 
 /** Waits for the page chunk, or the budget, whichever comes first. Never rejects. */
@@ -136,7 +137,7 @@ export function useViewTransitionNavigate() {
         return;
       }
 
-      const importer = routeImporter(to);
+      const importer = targetImporter(to);
       void (importer ? preloadWithinBudget(importer) : Promise.resolve()).then(() => {
         if (!isStillCurrent(click)) return;
         document.startViewTransition(() => {

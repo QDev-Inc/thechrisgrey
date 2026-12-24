@@ -5,6 +5,7 @@ import {
   diagramTextViolations,
   episodeRowId,
   headingInLinkViolations,
+  homeChunkPreloadViolations,
   isBareShell,
   mainContent,
   notFoundPageViolations,
@@ -662,6 +663,35 @@ describe('prerenderChunkViolations', () => {
   it('refuses to pass when it cannot find the prerender chunk', () => {
     expect(prerenderChunkViolations(['index-Ab12.js'], [{ file: 'dist/index.html', html: head('') }])).toEqual([
       expect.stringMatching(/no renderStatic chunk/),
+    ]);
+  });
+});
+
+describe('homeChunkPreloadViolations (always fatal)', () => {
+  const assets = ['index-Ab12.js', 'Home-C_d-34xY.js', 'HomeHelper.css', 'About-Ef56.js'];
+  const page = (links) =>
+    `<!doctype html><html><head>${links}</head><body><div id="root"><h1>x</h1></div></body></html>`;
+
+  it('passes a homepage that preloads the Home chunk, whatever the attribute order', () => {
+    const asSaved = '<link rel="modulepreload" as="script" crossorigin="" href="/assets/Home-C_d-34xY.js">';
+    const reordered = '<link href="/assets/Home-C_d-34xY.js" rel="modulepreload">';
+    expect(homeChunkPreloadViolations(assets, page(asSaved))).toEqual([]);
+    expect(homeChunkPreloadViolations(assets, page(reordered))).toEqual([]);
+  });
+
+  it('reports a homepage that preloads only the other chunks, or only prefetches Home', () => {
+    const others = '<link rel="modulepreload" href="/assets/About-Ef56.js">';
+    const prefetch = '<link rel="prefetch" href="/assets/Home-C_d-34xY.js">';
+    for (const links of [others, prefetch, '']) {
+      expect(homeChunkPreloadViolations(assets, page(links))).toEqual([
+        'dist/index.html does not modulepreload the Home chunk (Home-C_d-34xY.js)',
+      ]);
+    }
+  });
+
+  it('refuses to pass when Home has no chunk of its own', () => {
+    expect(homeChunkPreloadViolations(['index-Ab12.js'], page(''))).toEqual([
+      expect.stringMatching(/no Home chunk in dist\/assets/),
     ]);
   });
 });
