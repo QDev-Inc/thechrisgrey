@@ -139,7 +139,9 @@ export default function CredentialMarquee() {
       {still ? (
         // text-ink sits on the children: on the band element itself the
         // (unlayered) band-ink rule's muted colour would win over the utility.
-        <div className="px-5 text-ink sm:px-8 lg:px-12 [&>ul]:flex-wrap [&>ul]:gap-y-2">
+        // Until hydration, motion visitors get it on one line, the height of the
+        // running one (data-still-run in index.css), so the page below stays put.
+        <div data-still-run className="px-5 text-ink sm:px-8 lg:px-12 [&>ul]:flex-wrap [&>ul]:gap-y-2">
           <Run />
         </div>
       ) : (

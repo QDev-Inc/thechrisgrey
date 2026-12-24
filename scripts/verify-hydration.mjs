@@ -127,9 +127,11 @@ const REACHABLE_AT_LOAD = {
 };
 
 // The scroll checks: hydrated pages, to which main() adds one essay.
-const RELOAD_ROUTES = ['/about'];
+const RELOAD_ROUTES = ['/about', '/'];
 const EARLY_SCROLL_ROUTES = ['/about', '/altivum'];
 const RELOAD_SCROLL = 2600;
+// Below the credential line and inside the work index, whose heights the boot could change.
+const HOME_RELOAD_SCROLL = 4000;
 const EARLY_SCROLL = 900;
 // Lazy content above the place can take a slightly different height after a reload.
 const SCROLL_TOLERANCE = 100;
@@ -248,7 +250,7 @@ async function reloadKeepsPlace(browser, base, route, profile) {
   try {
     await page.goto(`${base}${route}`, { waitUntil: 'load', timeout: 30000 });
     await waitForBoot(page);
-    const before = await page.evaluate(scrollAndRead, RELOAD_SCROLL);
+    const before = await page.evaluate(scrollAndRead, route === '/' ? HOME_RELOAD_SCROLL : RELOAD_SCROLL);
     if (before.y < EARLY_SCROLL) return [`the page is too short to check (scrolled to ${before.y})`];
     // The browser saves the position a moment after the last scroll.
     await new Promise((r) => setTimeout(r, 500));

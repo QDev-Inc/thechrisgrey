@@ -3,6 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import {
+  HOME_SCRIPTS_META,
+  withHomeScripts,
   APP_ROUTES_META,
   NOT_FOUND_SENTINEL,
   NOT_FOUND_SNAPSHOT_ATTRIBUTE,
@@ -80,5 +82,21 @@ describe('prerendered 404 page', () => {
     expect(notFoundSnapshotProblem(snapshot({ head: INIT }))).toMatch(APP_ROUTES_META);
     expect(notFoundSnapshotProblem(snapshot({ head: `${INIT}${META}` }))).toMatch(/before theme-init/);
     expect(notFoundSnapshotProblem(snapshot({ marked: false }))).toMatch(NOT_FOUND_SNAPSHOT_ATTRIBUTE);
+  });
+});
+
+describe('withHomeScripts', () => {
+  const home =
+    '<head><link rel="modulepreload" crossorigin="" href="/assets/router-a.js"><link rel="modulepreload" as="script" href="/assets/Home-b.js"></head>';
+
+  it("lists the homepage's scripts that the page does not already load", () => {
+    const page = '<head><link rel="modulepreload" href="/assets/router-a.js"></head><body></body>';
+    expect(withHomeScripts(page, home)).toBe(
+      `<head><link rel="modulepreload" href="/assets/router-a.js"><meta name="${HOME_SCRIPTS_META}" content="/assets/Home-b.js"></head><body></body>`,
+    );
+  });
+
+  it('leaves the page alone when the homepage was not prerendered', () => {
+    expect(withHomeScripts('<head></head>', '<head></head>')).toBe('<head></head>');
   });
 });

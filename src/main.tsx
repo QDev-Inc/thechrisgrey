@@ -7,6 +7,7 @@ import { continueBootAnimations } from './utils/continueBootAnimations';
 import { dropSavedPageHead, holdsNotFoundSnapshot, supersedeSavedPageHead } from './utils/pageHead';
 import './index.css';
 import { initWebVitals } from './utils/webVitals';
+import { warmHome } from './utils/warmHome';
 import './utils/rum';
 
 // Initialize Web Vitals tracking
@@ -99,6 +100,7 @@ async function mount(container: HTMLElement) {
 }
 
 void mount(document.getElementById('root')!);
+if (!isPrerender()) warmHome();
 
 // During the crawl only: render the app again with react-dom/server so the
 // crawl can save hydratable markup. A separate chunk, so react-dom/server never

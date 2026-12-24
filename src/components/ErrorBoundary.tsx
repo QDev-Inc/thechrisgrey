@@ -1,5 +1,4 @@
 import { Component, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { typography } from '../utils/typography';
 import { captureError, isRumInitialized, addBreadcrumb } from '../utils/rum';
 import { captureSentryError, isSentryInitialized } from '../utils/sentry';
@@ -99,13 +98,15 @@ class ErrorBoundary extends Component<Props, State> {
                 Refresh Page
               </button>
               {showHomeButton && (
-                <Link
-                  to="/"
-                  onClick={this.handleReset}
+                // A full page load, not a client navigation: after a deploy an open
+                // tab's page chunks are gone, and only a new document finds the new ones.
+                <a
+                  href="/"
+                  onClick={() => this.props.onReset?.()}
                   className="px-6 py-3 border border-accent text-accent font-medium uppercase tracking-wider text-sm hover:bg-accent hover:text-canvas transition-colors duration-300"
                 >
                   Go Home
-                </Link>
+                </a>
               )}
             </div>
 

@@ -786,6 +786,16 @@ select:focus:not(:focus-visible) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The homepage's credential line before hydration (CredentialMarquee). The saved
+     markup wraps, for reduced motion and for a page without JavaScript. Everyone
+     else is about to get the running line, so it takes that height from the first
+     paint: on a phone the wrapped list is 292px taller, and losing that at boot
+     moved the page and brought every reload back higher than it was left. */
+  .motion-ok [data-still-run] > ul {
+    width: max-content;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
   .motion-ok [data-hero-letter] {
     animation: hero-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
     animation-delay: calc(var(--i, 0) * 35ms);
