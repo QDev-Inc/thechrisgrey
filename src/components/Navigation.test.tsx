@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router-dom';
 import type Lenis from 'lenis';
 import Navigation from './Navigation';
@@ -247,6 +248,71 @@ describe('Navigation: mobile sheet', () => {
     const scope = within(sheet()!);
     expect(scope.getByRole('link', { name: /Personal Biography/ })).toHaveAttribute('aria-current', 'page');
     expect(scope.getByRole('link', { name: 'Blog' })).not.toHaveAttribute('aria-current');
+  });
+});
+
+describe('Navigation: contrast over a red hero', () => {
+  /** The sheet's About links that are not the current page. */
+  const restingAboutLinks = () =>
+    NAVIGATION_CONFIG.aboutDropdown
+      .map((item) => sheet()!.querySelector(`a[href="${item.path}"]`)!)
+      .filter((link) => !link.hasAttribute('aria-current'));
+
+  it('sets the sheet’s About links in full ink over the red hero (85% ink is 3.72:1 there)', () => {
+    renderNav('/');
+    openMenu();
+    const links = restingAboutLinks();
+    expect(links).toHaveLength(NAVIGATION_CONFIG.aboutDropdown.length);
+    for (const link of links) expect(link.className).not.toMatch(/text-ink\/\d/);
+  });
+
+  it('keeps them at 85% on a page without a red hero', () => {
+    renderNav('/aws');
+    openMenu();
+    const links = restingAboutLinks();
+    expect(links).toHaveLength(NAVIGATION_CONFIG.aboutDropdown.length - 1);
+    for (const link of links) expect(link.className).toContain('text-ink/85');
+  });
+});
+
+describe('Navigation: data-live, which ends the pre-hydration bar rule in index.css', () => {
+  const bar = () => document.querySelector('nav[data-vt-persist="navigation"]');
+
+  it('is absent from the server markup and set once React tracks the scroll', () => {
+    const app = (
+      <MemoryRouter initialEntries={['/about']}>
+        <Navigation />
+      </MemoryRouter>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(app);
+    document.body.appendChild(container);
+    expect(bar()).not.toHaveAttribute('data-live');
+
+    render(app, { container, hydrate: true });
+    expect(bar()).toHaveAttribute('data-live');
+  });
+
+  it('is never set in the prerender crawl, which saves some pages from the client render', () => {
+    const flagged = window as unknown as { __PRERENDER__?: boolean };
+    flagged.__PRERENDER__ = true;
+    try {
+      renderNav('/about');
+      expect(bar()).not.toHaveAttribute('data-live');
+    } finally {
+      delete flagged.__PRERENDER__;
+    }
+  });
+});
+
+describe('Navigation: wordmark', () => {
+  it('has a name that contains its visible text, so voice control finds it (WCAG 2.5.3)', () => {
+    // Asserted here, not through axe: its label-content-name-mismatch rule
+    // needs a canvas and is always "incomplete" in jsdom.
+    renderNav('/about');
+    const wordmark = screen.getByRole('link', { name: 'Christian Perez thechrisgrey, home' });
+    expect(wordmark.textContent).toBe('CHRISTIAN PEREZ thechrisgrey');
+    expect(wordmark.getAttribute('aria-label')!.toLowerCase()).toContain(wordmark.textContent!.toLowerCase());
   });
 });
 

@@ -22,6 +22,12 @@ function fragmentTarget(hash: string): HTMLElement | null {
  * honour), the same place an in-page link lands it; anything else starts at
  * the top. That covers a shared or reloaded `/about#boston` (the first load is
  * a POP with no remembered position) and a link to another page's fragment.
+ *
+ * The document's own first load without a fragment target is the exception: the
+ * browser has already placed the page (the top on a new visit, the old position
+ * on a reload or a Back into this document), and the visitor may have scrolled
+ * the prerendered page before React attached. That position is kept and
+ * remembered, never reset.
  */
 const ScrollToTop = () => {
   const { pathname, hash, key } = useLocation();
@@ -33,11 +39,19 @@ const ScrollToTop = () => {
   // effect then would scroll a PUSH back to the top (no remembered position)
   // and pull focus back to <main> after the visitor had scrolled or tabbed on.
   const lenisRef = useRef(lenis);
+  // The first location's key until the first navigation away from it, then null.
+  const bootKeyRef = useRef<string | null>(key);
   useLayoutEffect(() => {
     lenisRef.current = lenis;
   }, [lenis]);
 
   useLayoutEffect(() => {
+    if (key !== bootKeyRef.current) bootKeyRef.current = null;
+    const isBoot = bootKeyRef.current !== null && navigationType === 'POP' && !positions.has(key);
+    const keepPlace = isBoot && !fragmentTarget(hash);
+    // Remembered now, not on the first scroll: a later Back to this entry (and
+    // StrictMode's second run of this effect) must find a position.
+    if (keepPlace) positions.set(key, window.scrollY);
     const remembered = navigationType === 'POP' ? positions.get(key) : undefined;
     const restore = () => {
       const lenis = lenisRef.current;
@@ -57,9 +71,9 @@ const ScrollToTop = () => {
       else window.scrollTo({ top, left: 0, behavior: 'instant' });
       return null;
     };
-    const landed = restore();
+    const landed = keepPlace ? null : restore();
     // Once more after layout settles (the page may still be committing).
-    const frame = requestAnimationFrame(restore);
+    const frame = keepPlace ? null : requestAnimationFrame(restore);
     const remember = () => {
       positions.set(key, window.scrollY);
       if (positions.size > 100) positions.delete(positions.keys().next().value!);
@@ -75,7 +89,7 @@ const ScrollToTop = () => {
       focusTarget?.focus({ preventScroll: true });
     }
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame !== null) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', remember);
     };
   }, [pathname, hash, key, navigationType]);
