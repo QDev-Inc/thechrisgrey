@@ -282,6 +282,11 @@ jobs:
           has /rss.xml cache-control 'public, max-age=3600'
           has /rss.xml content-type 'application/rss+xml; charset=utf-8'
           has /sitemap.xml cache-control 'public, max-age=3600'
+          # A hashed image matches the image wildcard too and must send only the
+          # year. The query skips an edge copy cached under earlier headers.
+          webp=$(cd dist && ls assets/*.webp | head -1)
+          [ -n "$webp" ] || { echo "::error::dist/assets holds no WebP to check"; fail=1; }
+          [ -z "$webp" ] || has "/${webp}?deploy-check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" cache-control 'public, max-age=31536000, immutable'
           [ -z "$essay_md" ] || has "$essay_md" content-type 'text/markdown; charset=utf-8'
           has /contact cross-origin-resource-policy same-origin
           exit "$fail"

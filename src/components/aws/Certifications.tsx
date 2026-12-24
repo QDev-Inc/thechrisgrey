@@ -8,6 +8,7 @@ import { slugify } from '../../utils/slugify';
 import { typography } from '../../utils/typography';
 import { PAGE_CONTAINER } from '../page/pageContainer';
 import { Reveal } from '../page/ScrollMotion';
+import ResponsiveImage from '../ResponsiveImage';
 
 export const CERTIFICATIONS_HEADING = 'AWS Certifications';
 
@@ -77,23 +78,17 @@ const Certifications = ({ certifications = AWS_CERTIFICATIONS }: CertificationsP
                   return (
                     <li key={certification.id} className="min-w-0">
                       <div className="relative w-fit">
-                        <img
+                        <ResponsiveImage
                           src={certification.badge}
                           alt={`${title} badge`}
-                          width={400}
-                          height={400}
-                          loading="lazy"
-                          decoding="async"
+                          sizes="(min-width: 48rem) 144px, 128px"
                           className="size-32 object-contain md:size-36"
                         />
                         {certification.earlyAdopterBadge && (
-                          <img
+                          <ResponsiveImage
                             src={certification.earlyAdopterBadge}
                             alt={`${title} Early Adopter badge`}
-                            width={400}
-                            height={400}
-                            loading="lazy"
-                            decoding="async"
+                            sizes="(min-width: 48rem) 96px, 80px"
                             className="absolute -right-10 -bottom-3 size-20 object-contain md:-right-12 md:size-24"
                           />
                         )}

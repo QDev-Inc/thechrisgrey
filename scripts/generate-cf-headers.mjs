@@ -15,7 +15,10 @@
  * Instead we let Pages' own HTML default stand (`public, max-age=0,
  * must-revalidate` — equivalent to the intended `no-cache, must-revalidate`,
  * and likewise bfcache-safe because it is not `no-store`) and only override
- * caching on non-overlapping, content-hashed or static asset paths.
+ * caching on content-hashed or static asset paths. Where those overlap
+ * (`/assets/x.webp` matches `/*.webp` and `/assets/*`), the more specific rule
+ * comes later and detaches Cache-Control before setting its own, so each path
+ * gets one value.
  *
  * AGENT DISCOVERY HEADERS (scripts/generate-agent-discovery.mjs owns them)
  * Every response carries a Link header to /llms.txt, the API catalog and the
@@ -94,12 +97,15 @@ export function buildRules(security = readSecurityHeaders()) {
     // same-origin, so detach it rather than silently loosening the origin policy.
     // The public machine files set it again in agentHeaderRules() below.
     ['/*', [...security.map(([k, v]) => `${k}: ${v}`), `Link: ${LINK_HEADER}`, '! Access-Control-Allow-Origin']],
-    ['/assets/*', [`Cache-Control: ${IMMUTABLE}`]], // content-hashed js/css/img
     ['/fonts/*', [`Cache-Control: ${IMMUTABLE}`]],
     ['/*.glb', [`Cache-Control: ${WEEK}`]],
     ['/*.png', [`Cache-Control: ${WEEK}`]],
     ['/*.webp', [`Cache-Control: ${WEEK}`]],
     ['/*.jpeg', [`Cache-Control: ${WEEK}`]],
+    // Content-hashed js/css/img/fonts: after the image wildcards, whose week it replaces.
+    ['/assets/*', ['! Cache-Control', `Cache-Control: ${IMMUTABLE}`]],
+    // public/assets/documents: PDFs under names that carry no hash.
+    ['/assets/documents/*', ['! Cache-Control', `Cache-Control: ${WEEK}`]],
     ['/sitemap.xml', ['Cache-Control: public, max-age=3600']],
     ['/rss.xml', ['Cache-Control: public, max-age=3600']],
     // The essays' Markdown copies (scripts/generate-llms.js); agentHeaderRules()

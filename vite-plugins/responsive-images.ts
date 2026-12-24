@@ -18,12 +18,14 @@ import sharp from 'sharp';
  *   }
  *
  * Variants are generated with sharp at build time and emitted as hashed
- * assets. In dev (and `vite preview`-equivalent SSR-less dev) the generated
- * buffers are served from an in-memory cache via a middleware so the dev server
- * serves the same variants the build would emit.
+ * assets, named after what they are made from (variantHash). In dev (and
+ * `vite preview`-equivalent SSR-less dev) the generated buffers are served from
+ * an in-memory cache via a middleware so the dev server serves the same
+ * variants the build would emit.
  */
 const QUERY = '?responsive';
 const RASTER_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const AVIF_EFFORT = 4;
 
 export interface ResponsiveImagesOptions {
   widths?: number[];
@@ -50,13 +52,33 @@ interface GeneratedVariant {
   buffer: Buffer;
 }
 
+/**
+ * The hash in every variant's file name: the source bytes, the encoder settings
+ * and the encoder versions, so a replaced picture or a changed quality gets a
+ * new URL (the files are cached for a year as immutable). It hashes the inputs,
+ * not the encoded output: libaom's AVIF bytes depend on the thread count, so an
+ * output hash would rename every picture on a machine with other cores.
+ * ViteImageOptimizer (vite.config.ts) re-encodes the emitted files afterwards;
+ * its options are not part of this hash, nor of Vite's own asset hashes.
+ */
+function variantHash(source: Buffer, opts: Required<ResponsiveImagesOptions>): string {
+  const { widths, avifQuality, webpQuality, jpegQuality } = opts;
+  return crypto
+    .createHash('sha1')
+    .update(source)
+    .update(JSON.stringify({ widths, avifQuality, webpQuality, jpegQuality, avifEffort: AVIF_EFFORT }))
+    .update(JSON.stringify(sharp.versions))
+    .digest('hex')
+    .slice(0, 8);
+}
+
 async function generateVariants(
   file: string,
   ext: string,
-  widths: number[],
   opts: Required<ResponsiveImagesOptions>,
 ): Promise<{
   variants: GeneratedVariant[];
+  hash: string;
   width: number;
   height: number;
 }> {
@@ -73,7 +95,7 @@ async function generateVariants(
   }
 
   // Widths to generate, capped at the source width (never upscale).
-  const targetWidths = [...new Set([...widths.filter((w) => w <= origWidth), origWidth])].sort((a, b) => a - b);
+  const targetWidths = [...new Set([...opts.widths.filter((w) => w <= origWidth), origWidth])].sort((a, b) => a - b);
 
   const variants: GeneratedVariant[] = [];
   const fallbackFormat: 'jpeg' | 'png' = ext === '.png' || transparent ? 'png' : 'jpeg';
@@ -83,7 +105,7 @@ async function generateVariants(
     variants.push({
       width: w,
       format: 'avif',
-      buffer: await base.clone().avif({ quality: opts.avifQuality, effort: 4 }).toBuffer(),
+      buffer: await base.clone().avif({ quality: opts.avifQuality, effort: AVIF_EFFORT }).toBuffer(),
     });
     variants.push({
       width: w,
@@ -107,7 +129,7 @@ async function generateVariants(
           .toBuffer();
   variants.push({ width: maxW, format: fallbackFormat, buffer: fbBuffer });
 
-  return { variants, width: origWidth, height: origHeight };
+  return { variants, hash: variantHash(buffer, opts), width: origWidth, height: origHeight };
 }
 
 export function responsiveImagesPlugin(opts: ResponsiveImagesOptions = {}) {
@@ -150,9 +172,8 @@ export function responsiveImagesPlugin(opts: ResponsiveImagesOptions = {}) {
       const ext = path.extname(file).toLowerCase();
       if (!RASTER_EXT.has(ext)) return null;
 
-      const { variants, width, height } = await generateVariants(file, ext, config.widths, config);
+      const { variants, hash, width, height } = await generateVariants(file, ext, config);
       const nameBase = path.basename(file, ext);
-      const hash = crypto.createHash('sha1').update(file).digest('hex').slice(0, 8);
 
       if (command === 'build') {
         // Emit each variant as a hashed asset and reference it via a

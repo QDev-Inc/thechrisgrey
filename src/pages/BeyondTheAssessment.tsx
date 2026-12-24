@@ -50,7 +50,8 @@ const BeyondTheAssessment = () => {
             <PhotoFrame
               src={IMAGERY.book.src}
               alt={IMAGERY.book.alt}
-              sizes="(min-width: 768px) 520px, 100vw"
+              // PageHero's media column (PAGE_HERO_MEDIA_SIZES), times the 1.15 Parallax draws the picture at.
+              sizes="(min-width: 90rem) 593px, (min-width: 64rem) calc(46vw - 72px), (min-width: 48rem) calc(46vw - 55px), 100vw"
               className="aspect-[4/3] md:aspect-[4/5]"
               position={IMAGERY.book.position}
               priority

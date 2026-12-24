@@ -30,29 +30,64 @@ const client = createBuildClient();
 //   - /blueprint — feature-flagged, noIndex in routes.ts (prerendered as an
 //                  app-shell route in scripts/prerender.js so it returns 200)
 //
-// `contentFile` maps each route to the page component whose content determines
-// the sitemap <lastmod>. At build time we read the git commit date of that file
-// (stable across builds — unlike fs.mtime which resets on every checkout), so
-// two consecutive builds with no content change produce identical static-route
-// lastmod values (VAL-SEO-003).
-const staticPages = [
-  { url: '/', priority: '1.0', changefreq: 'weekly', contentFile: 'src/pages/Home.tsx' },
-  { url: '/about', priority: '0.8', changefreq: 'monthly', contentFile: 'src/pages/About.tsx' },
-  { url: '/altivum', priority: '0.9', changefreq: 'weekly', contentFile: 'src/pages/Altivum.tsx' },
-  { url: '/foundation', priority: '0.9', changefreq: 'weekly', contentFile: 'src/pages/Foundation.tsx' },
-  { url: '/podcast', priority: '0.8', changefreq: 'weekly', contentFile: 'src/pages/Podcast.tsx' },
-  { url: '/blog', priority: '0.8', changefreq: 'weekly', contentFile: 'src/pages/Blog.tsx' },
-  { url: '/contact', priority: '0.7', changefreq: 'monthly', contentFile: 'src/pages/Contact.tsx' },
-  { url: '/links', priority: '0.7', changefreq: 'monthly', contentFile: 'src/pages/Links.tsx' },
+// `contentFiles` names what determines each route's sitemap <lastmod>: its page
+// component and the data files whose entries it lists. At build time we read
+// their git commit dates (stable across builds — unlike fs.mtime which resets
+// on every checkout) and take the newest, so two consecutive builds with no
+// content change produce identical static-route lastmod values (VAL-SEO-003).
+// No component directories: a styling commit is not a content change.
+// `listsEssays` pages also move with the newest essay's publication date, since
+// an essay is published in Sanity and rebuilt without a commit.
+export const staticPages = [
+  {
+    url: '/',
+    priority: '1.0',
+    changefreq: 'weekly',
+    contentFiles: ['src/pages/Home.tsx', 'src/data/generatedHomeLatest.json'],
+    listsEssays: true,
+  },
+  {
+    url: '/about',
+    priority: '0.8',
+    changefreq: 'monthly',
+    contentFiles: ['src/pages/About.tsx', 'src/data/credentials.ts'],
+  },
+  { url: '/altivum', priority: '0.9', changefreq: 'weekly', contentFiles: ['src/pages/Altivum.tsx'] },
+  { url: '/foundation', priority: '0.9', changefreq: 'weekly', contentFiles: ['src/pages/Foundation.tsx'] },
+  {
+    url: '/podcast',
+    priority: '0.8',
+    changefreq: 'weekly',
+    contentFiles: ['src/pages/Podcast.tsx', 'src/data/generatedEpisodes.json', 'src/data/generatedPodcastGuests.json'],
+  },
+  {
+    url: '/blog',
+    priority: '0.8',
+    changefreq: 'weekly',
+    contentFiles: ['src/pages/Blog.tsx', 'src/data/generatedBlogPreviews.json'],
+    listsEssays: true,
+  },
+  { url: '/contact', priority: '0.7', changefreq: 'monthly', contentFiles: ['src/pages/Contact.tsx'] },
+  { url: '/links', priority: '0.7', changefreq: 'monthly', contentFiles: ['src/pages/Links.tsx'] },
   {
     url: '/beyond-the-assessment',
     priority: '0.7',
     changefreq: 'monthly',
-    contentFile: 'src/pages/BeyondTheAssessment.tsx',
+    contentFiles: ['src/pages/BeyondTheAssessment.tsx'],
   },
-  { url: '/aws', priority: '0.8', changefreq: 'monthly', contentFile: 'src/pages/AWS.tsx' },
-  { url: '/claude', priority: '0.8', changefreq: 'monthly', contentFile: 'src/pages/Claude.tsx' },
-  { url: '/privacy', priority: '0.3', changefreq: 'yearly', contentFile: 'src/pages/Privacy.tsx' },
+  {
+    url: '/aws',
+    priority: '0.8',
+    changefreq: 'monthly',
+    contentFiles: ['src/pages/AWS.tsx', 'src/data/awsCertifications.ts', 'src/data/talks.ts'],
+  },
+  {
+    url: '/claude',
+    priority: '0.8',
+    changefreq: 'monthly',
+    contentFiles: ['src/pages/Claude.tsx', 'src/data/generatedClaudeChangelog.json'],
+  },
+  { url: '/privacy', priority: '0.3', changefreq: 'yearly', contentFiles: ['src/pages/Privacy.tsx'] },
 ];
 
 /**
@@ -77,12 +112,14 @@ export const BLOG_POSTS_FILTER = `*[_type == "post" && defined(slug.current) && 
 
 /**
  * GROQ projection for every published blog slug, shared with
- * scripts/prerender.js. Sitemap also needs _updatedAt for <lastmod>; prerender
- * only reads .slug, so the extra field is harmless there.
+ * scripts/prerender.js. Sitemap also needs _updatedAt for <lastmod> and
+ * publishedAt for the pages that list essays; prerender only reads .slug, so
+ * the extra fields are harmless there.
  */
 export const BLOG_SLUGS_QUERY = `${BLOG_POSTS_FILTER} {
     "slug": slug.current,
-    "lastmod": _updatedAt
+    "lastmod": _updatedAt,
+    publishedAt
   }`;
 
 /**
@@ -164,6 +201,21 @@ export function staticRouteLastmod(contentFile) {
 }
 
 /**
+ * The newest last-commit date among a page's content files and any dates its
+ * data carries (ISO strings). A date that is missing, unreadable or later than
+ * today is ignored.
+ */
+export function newestLastmod(files, dates = []) {
+  const today = formatDate();
+  const dataDates = dates
+    .filter((date) => date && !Number.isNaN(Date.parse(date)))
+    .map(formatDate)
+    .filter((date) => date <= today);
+  // YYYY-MM-DD sorts as text.
+  return [...files.map(staticRouteLastmod), ...dataDates].sort().at(-1);
+}
+
+/**
  * Generate XML for a single URL entry
  */
 function generateUrlEntry({ loc, lastmod, changefreq, priority }) {
@@ -181,21 +233,23 @@ function generateUrlEntry({ loc, lastmod, changefreq, priority }) {
 async function generateSitemap() {
   console.log('Generating sitemap...');
 
-  // Generate static page entries. lastmod is derived from the page component's
-  // git commit date (VAL-SEO-003), NOT new Date() at build time, so two
-  // consecutive builds with no content change produce identical lastmod values.
+  const posts = await fetchBlogPosts();
+  console.log(`Found ${posts.length} blog posts`);
+  // publishedAt, not _updatedAt: a typo fixed in an essay does not change the
+  // pages that list it.
+  const essayDates = posts.map((post) => post.publishedAt);
+
+  // Generate static page entries. lastmod is derived from the page's content
+  // (VAL-SEO-003), NOT new Date() at build time, so two consecutive builds with
+  // no content change produce identical lastmod values.
   const staticEntries = staticPages.map((page) =>
     generateUrlEntry({
       loc: `${SITE_URL}${page.url}`,
-      lastmod: page.contentFile ? staticRouteLastmod(page.contentFile) : formatDate(new Date().toISOString()),
+      lastmod: newestLastmod(page.contentFiles, page.listsEssays ? essayDates : []),
       changefreq: page.changefreq,
       priority: page.priority,
     }),
   );
-
-  // Fetch and generate blog post entries
-  const posts = await fetchBlogPosts();
-  console.log(`Found ${posts.length} blog posts`);
 
   const blogEntries = posts.map((post) =>
     generateUrlEntry({
