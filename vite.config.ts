@@ -149,6 +149,14 @@ export default defineConfig({
             // `three` path segment, which `@react-three/...` is not.
             { name: 'r3f-vendor', test: /[\\/]@react-three[\\/]/, priority: 20 },
             { name: 'gsap-vendor', test: /[\\/]gsap[\\/]/, priority: 20 },
+            // What nearly every page renders: head tags, the summary line, the
+            // newsletter form. Left alone they are a dozen files, most under
+            // 1 KB, which cost the homepage paint time against its stylesheet.
+            {
+              name: 'page-shared',
+              test: /[\\/]src[\\/](?:components[\\/](?:SEO|PageHead|DirectAnswerSummary|NewsletterForm|VerificationFailedMessage|SocialIcon)\.tsx|utils[\\/](?:schemas|slugify|turnstile|verificationFallback|dateFormatter|ogCards)\.ts|data[\\/](?:aeoSummaries|contactIntents|imagery)\.ts)$/,
+              priority: 10,
+            },
           ],
         },
       },
