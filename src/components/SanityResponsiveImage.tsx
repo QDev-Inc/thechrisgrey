@@ -1,4 +1,4 @@
-import { urlFor } from '../sanity/client';
+import { urlFor } from '../sanity/imageUrl';
 import { imageLqip } from '../sanity/imageMeta';
 // Imported from the module rather than the `../sanity` barrel: the barrel pulls
 // in PortableTextComponents, which imports this component back.

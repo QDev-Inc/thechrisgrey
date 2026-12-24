@@ -249,10 +249,9 @@ export const ROUTES: readonly RouteDefinition[] = [
     ],
     // Two Sanity origins, both hit in the first moments of a /blog visit
     // (VAL-PERF-008). The listing query goes out on mount to the project's API
-    // CDN — `@sanity/client`'s `useCdn: true` resolves to
-    // `<projectId>.apicdn.sanity.io` — and the post cards it renders then pull
-    // their images from cdn.sanity.io. The API host is the one on the critical
-    // path: nothing paints until that query returns.
+    // CDN (`<projectId>.apicdn.sanity.io`, src/sanity/client.ts), and the post
+    // cards it renders then pull their images from cdn.sanity.io. The API host
+    // is the one on the critical path: nothing paints until that query returns.
     preconnects: ['https://k5950b3w.apicdn.sanity.io', 'https://cdn.sanity.io'],
   },
   {

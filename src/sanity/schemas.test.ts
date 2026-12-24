@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   SANITY_PROJECTS,
   SANITY_DOCUMENT_SCHEMAS,
@@ -235,22 +235,27 @@ describe('Sanity schema declares every field projected by GROQ', () => {
 });
 
 describe('Sanity schema aligns with client.ts projects', () => {
-  it('main project config matches the blog client', () => {
-    // `client` is configured for project k5950b3w / production in client.ts.
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Which backend a client reads is the URL it requests.
+  const queryEndpoint = async (reader: typeof client) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response('{"result":null}'));
+    vi.stubGlobal('fetch', fetchMock);
+    await reader.fetch('*[0]');
+    const { host, pathname } = new URL(fetchMock.mock.calls[0][0]);
+    return host + pathname;
+  };
+
+  it('main project config matches the blog client', async () => {
     expect(SANITY_PROJECTS.main.projectId).toBe('k5950b3w');
     expect(SANITY_PROJECTS.main.dataset).toBe('production');
-    // Sanity client exposes its config via `.config()`.
-    const cfg = client.config();
-    expect(cfg.projectId).toBe(SANITY_PROJECTS.main.projectId);
-    expect(cfg.dataset).toBe(SANITY_PROJECTS.main.dataset);
+    expect(await queryEndpoint(client)).toBe('k5950b3w.apicdn.sanity.io/v2024-01-01/data/query/production');
   });
 
-  it('podcast project config matches the podcast client', () => {
+  it('podcast project config matches the podcast client', async () => {
     expect(SANITY_PROJECTS.podcast.projectId).toBe('uaxzdsfa');
     expect(SANITY_PROJECTS.podcast.dataset).toBe('production');
-    const cfg = podcastClient.config();
-    expect(cfg.projectId).toBe(SANITY_PROJECTS.podcast.projectId);
-    expect(cfg.dataset).toBe(SANITY_PROJECTS.podcast.dataset);
+    expect(await queryEndpoint(podcastClient)).toBe('uaxzdsfa.apicdn.sanity.io/v2024-01-01/data/query/production');
   });
 
   it('podcastGuest schema is the only type assigned to the podcast project', () => {

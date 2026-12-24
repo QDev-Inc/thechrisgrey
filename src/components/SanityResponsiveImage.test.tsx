@@ -27,7 +27,7 @@ const chainable = {
   },
   url: () => `https://mock-image.jpg?w=${lastCall.w}&h=${lastCall.h}&q=${lastCall.q}`,
 };
-vi.mock('../sanity/client', () => ({
+vi.mock('../sanity/imageUrl', () => ({
   urlFor: () => chainable,
 }));
 

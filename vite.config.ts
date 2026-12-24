@@ -136,7 +136,7 @@ export default defineConfig({
             { name: 'vendor', test: /[\\/]react(?:-dom)?[\\/](?!server|cjs[\\/]react-dom-server)/, priority: 20 },
             {
               name: 'sanity',
-              test: /[\\/](?:@sanity[\\/](?:client|image-url)|@portabletext[\\/]react)[\\/]/,
+              test: /[\\/](?:@sanity[\\/]image-url|@portabletext[\\/]react)[\\/]/,
               priority: 20,
             },
             { name: 'cognito', test: /[\\/]@aws-sdk[\\/]client-cognito-identity-provider[\\/]/, priority: 20 },
