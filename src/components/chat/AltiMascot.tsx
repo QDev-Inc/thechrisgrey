@@ -64,17 +64,24 @@ interface AltiMascotProps {
    * target, and swapping the launcher's subtree mid-tap then dropped the click.
    */
   hoveredRef?: RefObject<boolean>;
+  /** True while the launcher is hidden (stepped aside), which stops the render loop. */
+  paused?: boolean;
 }
 
-const AltiMascot = ({ onContextLost, hoveredRef }: AltiMascotProps) => {
+const AltiMascot = ({ onContextLost, hoveredRef, paused = false }: AltiMascotProps) => {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const docVisible = useDocumentVisible();
 
   // Keep the 3D mascot, but: honor reduced-motion (render the model once, no idle
-  // animation) and pause the render loop entirely when the tab is backgrounded —
-  // so it stops burning GPU/battery off-screen. dpr is capped and antialias is off
-  // (negligible at 64x64) to keep it light on mobile/high-DPI screens.
-  const frameloop: 'always' | 'demand' | 'never' = reducedMotion ? 'demand' : docVisible ? 'always' : 'never';
+  // animation) and pause the render loop entirely when the tab is backgrounded or
+  // the launcher is hidden — so it stops burning GPU/battery off-screen. dpr is
+  // capped and antialias is off (negligible at 64x64) to keep it light on
+  // mobile/high-DPI screens.
+  const frameloop: 'always' | 'demand' | 'never' = reducedMotion
+    ? 'demand'
+    : docVisible && !paused
+      ? 'always'
+      : 'never';
 
   // onCreated fires once, so the listener has to reach the CURRENT callback
   // through a ref rather than closing over the one that existed at mount.

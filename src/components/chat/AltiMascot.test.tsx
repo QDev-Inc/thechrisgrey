@@ -144,6 +144,14 @@ describe('AltiMascot', () => {
       expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'always');
     });
 
+    it('stops the loop while the launcher is hidden and resumes when it returns', () => {
+      const { rerender } = render(<AltiMascot paused />);
+      expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'never');
+
+      rerender(<AltiMascot paused={false} />);
+      expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'always');
+    });
+
     it('keeps honoring reduced motion even while the tab is visible', () => {
       // The visibility branch must not be allowed to override the accessibility
       // one: 'demand' wins over 'always'.
