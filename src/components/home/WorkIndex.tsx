@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap, ScrollTrigger } from '../../utils/gsap';
 import ViewTransitionLink from '../ViewTransitionLink';
 import Icon from '../icons/Icon';
 import NavBadge from '../NavBadge';
@@ -20,8 +19,6 @@ import {
   travelToReveal,
   type Hold,
 } from './workTravel';
-
-gsap.registerPlugin(ScrollTrigger);
 
 /**
  * The index of everything else on the site. QDEV INC has its own band directly

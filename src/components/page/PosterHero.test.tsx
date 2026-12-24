@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import gsap from 'gsap';
@@ -11,10 +11,16 @@ import { POSTER_FRAMES, POSTER_SUMMARY_MAX_CHARS, posterLines } from './posterLa
 import { AEO_SUMMARIES } from '../../data/aeoSummaries';
 import { IMAGERY } from '../../data/imagery';
 import { REDUCED_MOTION_QUERY } from '../../utils/motion';
+import { peekScrollKit } from '../../utils/scrollKit';
 import { launcherClearanceRegions } from '../chat/launcherClearance';
 
 vi.mock('gsap', async () => (await import('../../test/gsapMock')).createGsapMock());
 vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
+// No page has brought GSAP in, unless a test says so.
+vi.mock('../../utils/scrollKit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/scrollKit')>()),
+  peekScrollKit: vi.fn(() => null),
+}));
 
 const SUMMARY = 'Christian Perez is a former Green Beret and the founder of QDEV INC.';
 
@@ -180,8 +186,9 @@ describe('PageHero variant="poster"', () => {
       });
     });
 
-    it('drifts only the wrappers, never an element a CSS entrance animates', () => {
+    it('drifts only the wrappers, never an element a CSS entrance animates', async () => {
       const { container } = render(poster());
+      await waitFor(() => expect(gsap.to).toHaveBeenCalled());
 
       const targets = vi.mocked(gsap.to).mock.calls.map(([target]) => target);
       expect(targets).toEqual(['[data-poster-back]', '[data-poster-front]', '[data-poster-figure]']);
@@ -198,7 +205,35 @@ describe('PageHero variant="poster"', () => {
       }
     });
 
-    it('does not drift under reduced motion', () => {
+    it('fetches GSAP after mount, and starts the drift once however late it arrives', async () => {
+      render(poster());
+      expect(gsap.to).not.toHaveBeenCalled();
+      await waitFor(() => expect(gsap.to).toHaveBeenCalledTimes(3));
+    });
+
+    it('starts at once when an earlier page already brought GSAP in', () => {
+      vi.mocked(peekScrollKit).mockReturnValueOnce({ gsap, ScrollTrigger: {} } as never);
+      render(poster());
+      expect(gsap.to).toHaveBeenCalledTimes(3);
+    });
+
+    it('reverts the drift on unmount, and never starts it after one', async () => {
+      const revert = vi.fn();
+      const context = vi.spyOn(gsap, 'context').mockReturnValue({ revert } as never);
+      const arrived = render(poster());
+      await waitFor(() => expect(context).toHaveBeenCalledTimes(1));
+      arrived.unmount();
+      expect(revert).toHaveBeenCalledTimes(1);
+
+      render(poster()).unmount();
+      await act(async () => {
+        await import('../../utils/gsap');
+      });
+      expect(context).toHaveBeenCalledTimes(1);
+      context.mockRestore();
+    });
+
+    it('does not drift under reduced motion, nor look for GSAP', () => {
       const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
         (query: string) =>
           ({
@@ -211,6 +246,7 @@ describe('PageHero variant="poster"', () => {
       render(poster());
 
       expect(gsap.to).not.toHaveBeenCalled();
+      expect(peekScrollKit).not.toHaveBeenCalled();
       matchMedia.mockRestore();
     });
   });

@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import gsap from 'gsap';
+import { gsap } from '../../utils/gsap';
 import { pipelineNodes, pipelineEdges } from '../../data/architectureNodes';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useLenisContext } from '../../hooks/useLenis';

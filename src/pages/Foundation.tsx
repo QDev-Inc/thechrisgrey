@@ -11,7 +11,8 @@ import Icon from '../components/icons/Icon';
 import { BUTTON_OUTLINE, BUTTON_SOLID, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, Eyebrow, ROW, STATEMENT } from '../components/page/EditorialBlocks';
-import { CountUp, HeroIntro, Parallax, Reveal } from '../components/page/ScrollMotion';
+import { CountUp, Parallax } from '../components/page/ScrollDrift';
+import { HeroIntro, Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY } from '../data/imagery';
 

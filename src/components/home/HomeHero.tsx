@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap } from '../../utils/gsap';
 import ViewTransitionLink from '../ViewTransitionLink';
 import Icon from '../icons/Icon';
 import { SOCIAL_LINKS } from '../../constants/links';
@@ -9,8 +8,6 @@ import { isMotionDisabled, staggerStyle } from '../../utils/motion';
 import { useLauncherClearance } from '../chat/launcherClearance';
 import { IMAGERY } from '../../data/imagery';
 import { contactHref } from '../../data/contactIntents';
-
-gsap.registerPlugin(ScrollTrigger);
 
 // The black-and-white cutout of the studio portrait, transparent around the
 // figure (AVIF and WebP, with a PNG that keeps the transparency).

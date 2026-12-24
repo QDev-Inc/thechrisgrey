@@ -11,7 +11,8 @@ import Icon from '../components/icons/Icon';
 import { BUTTON_SOLID, PageHero, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { STATEMENT } from '../components/page/EditorialBlocks';
-import { Parallax, Reveal } from '../components/page/ScrollMotion';
+import { Parallax } from '../components/page/ScrollDrift';
+import { Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 
 const breadcrumbs = [

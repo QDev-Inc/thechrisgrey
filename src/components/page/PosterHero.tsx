@@ -1,16 +1,13 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ResponsiveImage from '../ResponsiveImage';
 import Breadcrumbs from '../Breadcrumbs';
 import DirectAnswerSummary from '../aeo/DirectAnswerSummary';
 import { useLauncherClearance } from '../chat/launcherClearance';
 import { useMotionDisabled } from '../../hooks/useReducedMotion';
 import { staggerStyle } from '../../utils/motion';
+import { peekScrollKit, type ScrollKit } from '../../utils/scrollKit';
 import { PAGE_CONTAINER } from './pageContainer';
 import { POSTER_FRAMES, posterLines, type PosterArt } from './posterLayout';
-
-gsap.registerPlugin(ScrollTrigger);
 
 export interface PosterHeroProps {
   breadcrumbs: { name: string; url: string }[];
@@ -53,8 +50,11 @@ const PosterLine = ({ text, line, order }: { text: string; line: 'back' | 'front
  * of the prerendered HTML. The picture is in place from the first paint: it is
  * the page's largest paint. GSAP adds only the scroll drift, and only on the
  * wrappers ([data-poster-back], [data-poster-front], [data-poster-figure]),
- * never on an element that runs a CSS entrance. With motion disabled, in the
- * prerender crawl and during hydration, the composition is still.
+ * never on an element that runs a CSS entrance. It loads GSAP itself, after
+ * hydration, because this component shares a chunk with every inner page: the
+ * drift starts from rest, so its late arrival does not show. With motion
+ * disabled, in the prerender crawl and during hydration, the composition is
+ * still and GSAP is not fetched.
  *
  * Every size is CSS, so nothing is measured and nothing shifts: the band is
  * at least svh (between a floor and a ceiling from lg) and grows rather than
@@ -95,14 +95,34 @@ export function PosterHero({
     if (!band || motionDisabled) return;
     // HomeHero's drift: the back line lags, the front line leads, the picture
     // sinks a little, while the band scrolls away.
-    const context = gsap.context(() => {
-      const drift = { trigger: band, start: 'top top', end: 'bottom top', scrub: 0.6 };
-      // yPercent 28 is in --poster-floor (index.css): change both together.
-      gsap.to('[data-poster-back]', { yPercent: 28, ease: 'none', scrollTrigger: drift });
-      gsap.to('[data-poster-front]', { xPercent: -9, ease: 'none', scrollTrigger: drift });
-      gsap.to('[data-poster-figure]', { yPercent: 7, ease: 'none', scrollTrigger: drift });
-    }, band);
-    return () => context.revert();
+    const startDrift = ({ gsap }: Pick<ScrollKit, 'gsap'>) =>
+      gsap.context(() => {
+        const drift = { trigger: band, start: 'top top', end: 'bottom top', scrub: 0.6 };
+        // yPercent 28 is in --poster-floor (index.css): change both together.
+        gsap.to('[data-poster-back]', { yPercent: 28, ease: 'none', scrollTrigger: drift });
+        gsap.to('[data-poster-front]', { xPercent: -9, ease: 'none', scrollTrigger: drift });
+        gsap.to('[data-poster-figure]', { yPercent: 7, ease: 'none', scrollTrigger: drift });
+      }, band);
+
+    const kit = peekScrollKit();
+    if (kit) {
+      const context = startDrift(kit);
+      return () => context.revert();
+    }
+
+    let cancelled = false;
+    let context: ReturnType<typeof startDrift> | undefined;
+    import('../../utils/gsap')
+      .then((loaded) => {
+        if (!cancelled) context = startDrift(loaded);
+      })
+      .catch(() => {
+        // A failed chunk load leaves the composition still, which is a whole page.
+      });
+    return () => {
+      cancelled = true;
+      context?.revert();
+    };
   }, [motionDisabled]);
 
   return (

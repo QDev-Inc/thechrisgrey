@@ -8,7 +8,7 @@ import Certifications from '../components/aws/Certifications';
 import Talks from '../components/aws/Talks';
 import FAQSection from '../components/aeo/FAQSection';
 import NumberedQA from '../components/page/NumberedQA';
-import { ScrubDrift } from '../components/page/ScrollMotion';
+import { ScrubDrift } from '../components/page/ScrollDrift';
 import { PageHero, PhotoFrame } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';

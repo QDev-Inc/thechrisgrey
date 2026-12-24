@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap, ScrollTrigger } from '../../utils/gsap';
 import { useMotionDisabled } from '../../hooks/useReducedMotion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const CREDENTIALS = [
   'Green Beret · 18D',

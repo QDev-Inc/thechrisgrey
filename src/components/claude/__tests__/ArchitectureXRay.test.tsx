@@ -13,6 +13,7 @@ const panelHeading = (service: string) => screen.getByRole('heading', { level: 3
 // Mock GSAP -- gsap.to must invoke onComplete synchronously so close animations complete
 vi.mock('gsap', () => ({
   default: {
+    registerPlugin: vi.fn(),
     from: vi.fn(),
     to: vi.fn((_target: unknown, vars: Record<string, unknown>) => {
       if (typeof vars?.onComplete === 'function') {
@@ -26,13 +27,14 @@ vi.mock('gsap', () => ({
     })),
   },
 }));
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../../test/gsapMock')).createScrollTriggerMock());
 
 // Mock useMediaQuery to return desktop layout
 vi.mock('../../../hooks/useMediaQuery', () => ({
   useMediaQuery: () => true,
 }));
 
-// Smooth scrolling is not under test; the real hook registers GSAP plugins at import.
+// Smooth scrolling is not under test.
 vi.mock('../../../hooks/useLenis', () => ({
   useLenisContext: () => ({ lenis: null, scrollTo: vi.fn() }),
 }));

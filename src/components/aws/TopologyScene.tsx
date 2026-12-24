@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo, Suspense } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import gsap from 'gsap';
+import { gsap } from '../../utils/gsap';
 import * as THREE from 'three';
 import { clusters } from '../../data/infrastructureTopology';
 import { useDocumentVisible } from '../../hooks/useDocumentVisible';

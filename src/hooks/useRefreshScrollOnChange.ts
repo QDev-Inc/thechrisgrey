@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { peekScrollKit } from '../utils/scrollKit';
 
 /**
  * Re-measure every ScrollTrigger after `content` changes.
@@ -12,13 +12,13 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
  * revalidation that returned the same content (the same reference), refresh
  * nothing.
  *
- * ScrollTrigger is registered with GSAP by useLenis, which every page mounts.
+ * Without GSAP on the page (/blog) there are no triggers, and nothing to do.
  */
 export function useRefreshScrollOnChange(content: unknown): void {
   const measured = useRef(content);
   useEffect(() => {
     if (measured.current === content) return;
     measured.current = content;
-    ScrollTrigger.refresh();
+    peekScrollKit()?.ScrollTrigger.refresh();
   }, [content]);
 }

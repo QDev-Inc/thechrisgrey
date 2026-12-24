@@ -3,18 +3,18 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { useLenisInstance, useLenisContext, samePageAnchorTarget } from './useLenis';
 
 // Shared Lenis instance so we can assert teardown wiring. Hoisted so it exists
-// before vi.mock's factory runs. The instance now also exposes on/off, which the
-// GSAP ScrollTrigger bridge in useLenis depends on.
-const { lenisInstance } = vi.hoisted(() => ({
+// before vi.mock's factory runs. The clock that steps it has its own tests,
+// against the real Lenis (utils/lenisClock.test.ts).
+const { lenisInstance, stopClock, runLenisClock } = vi.hoisted(() => ({
   lenisInstance: {
     destroy: vi.fn(),
-    raf: vi.fn(),
     scrollTo: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
     isStopped: false,
   },
+  stopClock: vi.fn(),
+  runLenisClock: vi.fn(),
 }));
+vi.mock('../utils/lenisClock', () => ({ runLenisClock }));
 
 // vitest 4 no longer treats `vi.fn(() => obj)` as a constructable function
 // when used with `new` (arrow-function impls have no [[Construct]] slot).
@@ -32,14 +32,7 @@ vi.mock('lenis', () => ({
 describe('useLenisInstance', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    let called = false;
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => {
-      if (!called) {
-        called = true;
-      }
-      return 1;
-    });
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    runLenisClock.mockReturnValue(stopClock);
   });
 
   afterEach(() => {
@@ -51,7 +44,7 @@ describe('useLenisInstance', () => {
     // Lenis is a dynamic import, so the first render has no instance yet.
     expect(result.current.lenis).toBeNull();
     await waitFor(() => expect(result.current.lenis).not.toBeNull());
-    expect(lenisInstance.on).toHaveBeenCalledWith('scroll', expect.any(Function));
+    expect(runLenisClock).toHaveBeenCalledExactlyOnceWith(lenisInstance);
   });
 
   it('does not initialize Lenis when prefers-reduced-motion is active', () => {
@@ -88,12 +81,13 @@ describe('useLenisInstance', () => {
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 100, left: 0, behavior: 'instant' });
   });
 
-  it('cleans up on unmount (removes the scroll listener and destroys Lenis)', async () => {
+  it('cleans up on unmount (stops the clock, then destroys Lenis)', async () => {
     const { result, unmount } = renderHook(() => useLenisInstance());
     await waitFor(() => expect(result.current.lenis).not.toBeNull());
     unmount();
-    expect(lenisInstance.off).toHaveBeenCalledWith('scroll', expect.any(Function));
-    expect(lenisInstance.destroy).toHaveBeenCalled();
+    expect(stopClock).toHaveBeenCalledTimes(1);
+    expect(lenisInstance.destroy).toHaveBeenCalledTimes(1);
+    expect(stopClock.mock.invocationCallOrder[0]).toBeLessThan(lenisInstance.destroy.mock.invocationCallOrder[0]);
   });
 
   it('never constructs Lenis when unmounted before the chunk arrives', async () => {
@@ -102,7 +96,7 @@ describe('useLenisInstance', () => {
     // Let the pending dynamic import settle.
     await import('lenis');
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(lenisInstance.on).not.toHaveBeenCalled();
+    expect(runLenisClock).not.toHaveBeenCalled();
     expect(lenisInstance.destroy).not.toHaveBeenCalled();
   });
 });
@@ -158,7 +152,7 @@ describe('same-page anchor links', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+    runLenisClock.mockReturnValue(stopClock);
     window.history.replaceState({ usr: null, key: 'abc', idx: 2 }, '', '/about');
     target = document.createElement('h2');
     target.id = 'boston';
