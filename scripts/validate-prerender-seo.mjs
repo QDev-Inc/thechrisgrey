@@ -41,12 +41,15 @@
 import { readFileSync, existsSync, readdirSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { fileForPath } from './generate-og-images.mjs';
 import { STATIC_ROUTES } from './generate-sitemap.js';
 import { emailOffFenceProblem } from './lib/email-off-fence.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, '../dist');
 const SITE_URL = 'https://thechrisgrey.com';
+/** The site card, which is the Person's image on every page (OG_FALLBACK_IMAGE in src/utils/ogCards.ts). */
+const SITE_CARD_URL = `${SITE_URL}/og/${fileForPath('/')}`;
 
 // Content routes that must carry a direct-answer summary (VAL-AEO-001).
 // Excludes app-shell / non-content routes: /chat, /admin, /privacy.
@@ -179,6 +182,17 @@ export function schemaViolations(html, route) {
   for (const episode of graph.filter((n) => n['@type'] === 'PodcastEpisode')) {
     if (typeof episode['@id'] !== 'string' || !episode['@id'].startsWith(`${SITE_URL}/podcast#`)) {
       violations.push(`PodcastEpisode "${episode.name || '(unnamed)'}" @id must be its /podcast# anchor (VAL-SD-005)`);
+    }
+  }
+
+  // A breadcrumb trail is named after its own page. One shared @id gave every
+  // page's different trail the same identity, so a consumer that merges by @id
+  // got a single list with contradictory entries.
+  const pageBreadcrumbId = `${SITE_URL}${route === '/' ? '' : route}/#breadcrumb`;
+  for (const node of graph) {
+    const id = node['@type'] === 'BreadcrumbList' ? node['@id'] : node.breadcrumb?.['@id'];
+    if (id !== undefined && id !== pageBreadcrumbId) {
+      violations.push(`${node['@type']} names its breadcrumb trail "${id}", expected "${pageBreadcrumbId}"`);
     }
   }
 
@@ -569,12 +583,20 @@ function ogTypeViolations(html, route) {
   return violations;
 }
 
-// --- VAL-SD-010: JSON-LD primary image must match og:image ---
-// For routes without a page-specific schema image (Article, PodcastSeries),
-// the Person.image is primary and must equal the og:image URL. This check
-// compares the Person node's image against the og:image meta tag.
+// --- VAL-SD-010: JSON-LD images name the right picture ---
+// The Person has one @id on every page, so its image is the site card on every
+// page, never the page's own og:image (which once made each essay's cover the
+// picture of Christian). A node that describes the page itself must match
+// og:image when it carries an image; it need not carry one.
+const PAGE_NODE_TYPES = new Set(['BlogPosting', 'PodcastSeries', 'WebPage', 'CollectionPage', 'ProfilePage']);
+
 function schemaImageMatchViolations(html) {
   const violations = [];
+  const graph = graphFromHtml(html);
+  const person = graph.find((n) => n['@type'] === 'Person');
+  if (person && person.image !== SITE_CARD_URL) {
+    violations.push(`Person.image (${person.image}) is not the site card (${SITE_CARD_URL}) (VAL-SD-010)`);
+  }
   const ogMatch = html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]*)"/i);
   if (!ogMatch) return violations; // missing og:image is flagged elsewhere
   // The attribute value is raw serialized HTML; the JSON-LD side came out of
@@ -582,11 +604,10 @@ function schemaImageMatchViolations(html) {
   // two comparable for any image URL carrying a query string (`?w=1200&h=630`
   // serializes as `&amp;`) — every Sanity-hosted blog og:image does.
   const ogImage = decodeEntities(ogMatch[1]);
-  const graph = graphFromHtml(html);
-  if (graph.length === 0) return violations;
-  const person = graph.find((n) => n['@type'] === 'Person');
-  if (person && person.image && person.image !== ogImage) {
-    violations.push(`Person.image (${person.image}) does not match og:image (${ogImage}) (VAL-SD-010)`);
+  for (const node of graph) {
+    if (PAGE_NODE_TYPES.has(node['@type']) && node.image && node.image !== ogImage) {
+      violations.push(`${node['@type']}.image (${node.image}) does not match og:image (${ogImage}) (VAL-SD-010)`);
+    }
   }
   return violations;
 }

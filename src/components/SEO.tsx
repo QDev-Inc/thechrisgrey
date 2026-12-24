@@ -94,19 +94,18 @@ export const SEO = ({
 
   // Build default structured data graph
   const defaultGraph: Record<string, unknown>[] = [
-    // Person.image is aligned with the per-route og:image so the JSON-LD
-    // primary image and the og:image meta tag resolve to the same asset
-    // (VAL-SD-010). For routes with a page-specific schema image (Article,
-    // PodcastSeries, etc.), that page-specific image is primary and already
-    // matches og:image; for all other routes Person.image is primary.
-    buildPersonSchema({ image: ogImage }),
+    // The Person is one entity on every page, so its image never follows the
+    // page's og:image (an essay's cover is not a picture of Christian). The
+    // page's own node (BlogPosting, PodcastSeries, ...) carries that image
+    // (VAL-SD-010).
+    buildPersonSchema(),
     buildOrganizationSchema(),
     buildWebSiteSchema(),
   ];
 
   // Add breadcrumbs if provided
   if (breadcrumbs && breadcrumbs.length > 0) {
-    defaultGraph.push(buildBreadcrumbSchema(breadcrumbs));
+    defaultGraph.push(buildBreadcrumbSchema(breadcrumbs, url));
   }
 
   // Add FAQ schema if provided (critical for AEO)

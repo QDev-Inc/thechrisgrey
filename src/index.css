@@ -706,6 +706,32 @@ select:focus:not(:focus-visible) {
   }
 }
 
+/* Navigation bar before hydration. React makes the bar solid once the page has
+   scrolled 20px (isScrolled in Navigation.tsx). Until it runs, and always
+   without JavaScript, the bar is the prerendered transparent one, and a page
+   reloaded or scrolled early would show its white text over a paper band. A
+   scroll timeline makes the same switch at the same 20px with no script: the
+   bar takes its own tone's canvas (signal red over a red hero). Navigation sets
+   data-live as soon as it tracks the scroll itself, which ends the rule.
+
+   Longhands on purpose: Lightning CSS folds a complete set into the `animation`
+   shorthand with the timeline inside it, which no browser parses. */
+@keyframes nav-before-hydration {
+  to {
+    background-color: var(--color-canvas);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  nav[data-vt-persist='navigation']:not([data-live]) {
+    animation-name: nav-before-hydration;
+    animation-timing-function: step-end;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 20px;
+  }
+}
+
 /* Load-time hero entrances: HomeHero ([data-hero-letter], [data-hero-portrait],
    [data-hero-fade]) and HeroIntro ([data-hero-intro]).
 

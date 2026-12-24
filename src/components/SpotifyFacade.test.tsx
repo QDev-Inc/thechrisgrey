@@ -11,8 +11,15 @@ describe('SpotifyFacade', () => {
 
   it('should render the facade button initially (not the iframe)', () => {
     render(<SpotifyFacade {...defaultProps} />);
-    expect(screen.getByRole('button', { name: 'The Vector Podcast, load the Spotify player' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^The Vector Podcast\s+Load the Spotify player$/ })).toBeInTheDocument();
     expect(screen.queryByTitle(defaultProps.title)).not.toBeInTheDocument();
+  });
+
+  it('takes its name from its visible text alone (WCAG 2.5.3)', () => {
+    render(<SpotifyFacade {...defaultProps} />);
+    const button = screen.getByRole('button');
+    expect(button).not.toHaveAttribute('aria-label');
+    expect(button.querySelectorAll('svg:not([aria-hidden="true"])')).toHaveLength(0);
   });
 
   it('should display the title in the facade', () => {

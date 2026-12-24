@@ -45,8 +45,8 @@ export const OG_CARD_PATHS: readonly string[] = Object.keys(OG_CARD_FILES);
 /**
  * The site card: the homepage's brand poster (the name, the black-and-white
  * cutout, "Founder · Green Beret · Builder", QDEV INC). Every page without a
- * card of its own shares it, and it is the default image of the Person
- * JSON-LD (`buildPersonSchema`).
+ * card of its own shares it, and it is the image of the Person JSON-LD
+ * (`buildPersonSchema`) on every page.
  */
 export const OG_FALLBACK_IMAGE = `${SITE_URL}/og/${OG_CARD_FILES['/']}`;
 
