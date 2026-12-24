@@ -45,17 +45,29 @@ export function QdevBand() {
   useEffect(() => {
     const band = bandRef.current;
     if (!band || typeof IntersectionObserver === 'undefined') return;
-    if (isMotionDisabled() || !checkWebGLSupport()) return;
-    const observer = new IntersectionObserver(
+    if (isMotionDisabled()) return;
+    const mountObserver = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        setMountField(true);
-        observer.disconnect();
+        mountObserver.disconnect();
+        // Probed here, not on mount: the probe creates a WebGL context, which a
+        // visitor who never comes near the band should not pay for at boot.
+        if (checkWebGLSupport()) setMountField(true);
       },
       { rootMargin: '400px 0px' },
     );
-    observer.observe(band);
-    return () => observer.disconnect();
+    // An off-screen animation still restyles the page every frame, so the dot's
+    // ping pauses while the band is away. Set on the node, not rendered: the
+    // markup, and a page without JavaScript, keep it running.
+    const pingObserver = new IntersectionObserver(([entry]) => {
+      band.toggleAttribute('data-offscreen', !entry.isIntersecting);
+    });
+    mountObserver.observe(band);
+    pingObserver.observe(band);
+    return () => {
+      mountObserver.disconnect();
+      pingObserver.disconnect();
+    };
   }, []);
 
   return (
@@ -79,7 +91,7 @@ export function QdevBand() {
         <div className="flex items-center justify-between gap-6">
           <p className="label-mono flex items-center gap-3 text-ink">
             <span aria-hidden="true" className="relative flex size-2">
-              <span className="absolute inline-flex size-full rounded-full bg-accent opacity-70 motion-safe:animate-ping" />
+              <span className="absolute inline-flex size-full rounded-full bg-accent opacity-70 motion-safe:animate-ping motion-safe:in-data-offscreen:[animation-play-state:paused]" />
               <span className="relative inline-flex size-2 rounded-full bg-accent" />
             </span>
             What I&apos;m building now
