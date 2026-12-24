@@ -1,4 +1,13 @@
-import { lazy, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react';
 import SafeCanvas from '../SafeCanvas';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
@@ -41,6 +50,9 @@ const MascotFallback = ({ isOpen }: { isOpen: boolean }) => (
 
 // Space kept between the launcher and a page's own controls.
 const CLEARANCE_GAP = 8;
+
+// Wait before loading the mascot after a close, where requestIdleCallback is missing.
+const MASCOT_IDLE_FALLBACK_MS = 500;
 
 /**
  * Whether the launcher at `anchorRef` overlaps a region a page reserved with
@@ -133,13 +145,33 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   // the canvas never has to be a hit target (see the slot comment below) and
   // hovering does not re-render the launcher.
   const hoveredRef = useRef(false);
-  const handlePointerEnter = useCallback(() => {
-    hoveredRef.current = true;
-    markReady();
-  }, [markReady]);
+  // Only a hover shows intent before the click. A touch's pointerenter is the
+  // tap itself, and the 1.4 MB of 3D would compete with the panel it opens, so
+  // touch gets the mascot once the panel closes (below).
+  const handlePointerEnter = useCallback(
+    (event: PointerEvent<HTMLButtonElement>) => {
+      hoveredRef.current = true;
+      if (event.pointerType !== 'touch') markReady();
+    },
+    [markReady],
+  );
   const handlePointerLeave = useCallback(() => {
     hoveredRef.current = false;
   }, []);
+
+  const wasOpenRef = useRef(isOpen);
+  useEffect(() => {
+    const justClosed = wasOpenRef.current && !isOpen;
+    wasOpenRef.current = isOpen;
+    if (!justClosed || readyFor3D) return;
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback !== 'function') {
+      const timer = setTimeout(markReady, MASCOT_IDLE_FALLBACK_MS);
+      return () => clearTimeout(timer);
+    }
+    const idle = window.requestIdleCallback(markReady);
+    return () => window.cancelIdleCallback(idle);
+  }, [isOpen, readyFor3D, markReady]);
 
   // A context lost after mount is unrecoverable from React's side: three.js
   // preventDefaults the event and stops rendering, and neither the error
@@ -158,10 +190,14 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const anchorRef = useRef<HTMLSpanElement>(null);
   const coversReserved = useCoversReservedRegion(anchorRef);
   const [focused, setFocused] = useState(false);
-  const handleFocus = useCallback(() => {
-    setFocused(true);
-    markReady();
-  }, [markReady]);
+  const handleFocus = useCallback(
+    (event: FocusEvent<HTMLButtonElement>) => {
+      setFocused(true);
+      // Keyboard focus only: a tap focuses the button too.
+      if (event.currentTarget.matches(':focus-visible')) markReady();
+    },
+    [markReady],
+  );
   const handleBlur = useCallback(() => setFocused(false), []);
   const steppedAside = !isOpen && !focused && coversReserved !== false;
 
@@ -227,7 +263,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
           >
             {showMascot ? (
               <SafeCanvas fallback={<MascotFallback isOpen={isOpen} />} pageName="Alti mascot">
-                <AltiMascot onContextLost={handleContextLost} hoveredRef={hoveredRef} />
+                <AltiMascot onContextLost={handleContextLost} hoveredRef={hoveredRef} paused={steppedAside} />
               </SafeCanvas>
             ) : (
               <MascotFallback isOpen={isOpen} />
