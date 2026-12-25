@@ -7,8 +7,9 @@ import NotFound from '../../pages/NotFound';
 
 // The poster's pointer parallax uses GSAP; jsdom never runs it.
 vi.mock('gsap', () => ({
-  default: { quickTo: () => vi.fn(), killTweensOf: vi.fn() },
+  default: { registerPlugin: vi.fn(), quickTo: () => vi.fn(), killTweensOf: vi.fn() },
 }));
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 
 const page = (
   <HelmetProvider>

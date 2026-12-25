@@ -1,24 +1,26 @@
-import cloudPractitioner from '../assets/aws-certs/cloud-practitioner.webp';
-import aiPractitioner from '../assets/aws-certs/ai-practitioner.webp';
-import solutionsArchitectAssociate from '../assets/aws-certs/solutions-architect-associate.webp';
-import developerAssociate from '../assets/aws-certs/developer-associate.webp';
-import cloudopsEngineerAssociate from '../assets/aws-certs/cloudops-engineer-associate.webp';
-import dataEngineerAssociate from '../assets/aws-certs/data-engineer-associate.webp';
-import machineLearningEngineerAssociate from '../assets/aws-certs/machine-learning-engineer-associate.webp';
-import solutionsArchitectProfessional from '../assets/aws-certs/solutions-architect-professional.webp';
-import devopsEngineerProfessional from '../assets/aws-certs/devops-engineer-professional.webp';
-import generativeAiDeveloperProfessional from '../assets/aws-certs/generative-ai-developer-professional.webp';
-import generativeAiDeveloperProfessionalEarlyAdopter from '../assets/aws-certs/generative-ai-developer-professional-early-adopter.webp';
-import securitySpecialty from '../assets/aws-certs/security-specialty.webp';
-import aiBusinessStrategist from '../assets/aws-certs/ai-business-strategist.webp';
-import aiBusinessStrategistEarlyAdopter from '../assets/aws-certs/ai-business-strategist-early-adopter.webp';
+import type { ResponsiveImageSource } from '../components/ResponsiveImage';
+import cloudPractitioner from '../assets/aws-certs/cloud-practitioner.webp?responsive';
+import aiPractitioner from '../assets/aws-certs/ai-practitioner.webp?responsive';
+import solutionsArchitectAssociate from '../assets/aws-certs/solutions-architect-associate.webp?responsive';
+import developerAssociate from '../assets/aws-certs/developer-associate.webp?responsive';
+import cloudopsEngineerAssociate from '../assets/aws-certs/cloudops-engineer-associate.webp?responsive';
+import dataEngineerAssociate from '../assets/aws-certs/data-engineer-associate.webp?responsive';
+import machineLearningEngineerAssociate from '../assets/aws-certs/machine-learning-engineer-associate.webp?responsive';
+import solutionsArchitectProfessional from '../assets/aws-certs/solutions-architect-professional.webp?responsive';
+import devopsEngineerProfessional from '../assets/aws-certs/devops-engineer-professional.webp?responsive';
+import generativeAiDeveloperProfessional from '../assets/aws-certs/generative-ai-developer-professional.webp?responsive';
+import generativeAiDeveloperProfessionalEarlyAdopter from '../assets/aws-certs/generative-ai-developer-professional-early-adopter.webp?responsive';
+import securitySpecialty from '../assets/aws-certs/security-specialty.webp?responsive';
+import aiBusinessStrategist from '../assets/aws-certs/ai-business-strategist.webp?responsive';
+import aiBusinessStrategistEarlyAdopter from '../assets/aws-certs/ai-business-strategist-early-adopter.webp?responsive';
 
 /**
  * AWS Certifications Christian holds, in AWS's own level order. The single
  * source for the badge wall on /aws, the About-page credential entry and the
  * EducationalOccupationalCredential JSON-LD, so the three cannot disagree.
  *
- * Badge artwork is AWS's own, kept in its issued colours (400px WebP).
+ * Badge artwork is AWS's own, kept in its issued colours (400px WebP
+ * masters, served through ?responsive at 240 and 400px).
  */
 export type AwsCertificationLevel = 'Foundational' | 'Associate' | 'Professional' | 'Specialty' | 'Business';
 
@@ -27,9 +29,9 @@ export interface AwsCertification {
   /** Official name, without the "AWS Certified" prefix. */
   name: string;
   level: AwsCertificationLevel;
-  badge: string;
+  badge: ResponsiveImageSource;
   /** Early Adopter badge, issued to people who passed during the launch window. */
-  earlyAdopterBadge?: string;
+  earlyAdopterBadge?: ResponsiveImageSource;
 }
 
 export const AWS_CERTIFICATION_LEVELS: AwsCertificationLevel[] = [

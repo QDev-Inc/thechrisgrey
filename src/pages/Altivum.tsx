@@ -13,7 +13,8 @@ import Icon from '../components/icons/Icon';
 import { BUTTON_OUTLINE, BUTTON_SOLID, PageHero, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, ROW, STATEMENT } from '../components/page/EditorialBlocks';
-import { Parallax, Reveal } from '../components/page/ScrollMotion';
+import { Parallax } from '../components/page/ScrollDrift';
+import { Reveal } from '../components/page/ScrollMotion';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY, SUPPORTING_IMAGERY } from '../data/imagery';
 import { contactHref } from '../data/contactIntents';
@@ -241,13 +242,12 @@ const Altivum = () => {
               href="https://www.clarksvilleonline.com/2025/12/12/clarksville-area-chamber-of-commerces-veteran-business-of-the-month-altivum-inc/"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Veteran Business of the Month — Clarksville Chamber, December 2025 (opens in new tab)"
               className="group label-mono inline-flex min-h-12 items-center gap-4 text-ink transition-colors hover:text-accent touch-manipulation"
             >
               <span aria-hidden="true" className="size-2.5 shrink-0 bg-accent" />
               <span>
-                Veteran Business of the Month
-                <span className="block text-muted">Clarksville Chamber - Dec 2025</span>
+                Veteran Business of the Month <span className="block text-muted">Clarksville Chamber - Dec 2025</span>
+                <span className="sr-only"> (opens in a new tab)</span>
               </span>
               <Icon
                 name="north_east"

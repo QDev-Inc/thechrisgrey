@@ -21,6 +21,21 @@ describe('Certifications', () => {
     expect(screen.getAllByAltText(/Early Adopter badge$/)).toHaveLength(earlyAdopters.length);
   });
 
+  it('states the drawn width of each badge, so the browser takes the 240px file where it is enough', () => {
+    render(<Certifications />);
+    AWS_CERTIFICATIONS.forEach((certification) => {
+      const title = awsCertificationTitle(certification);
+      const badge = screen.getByAltText(`${title} badge`);
+      expect(badge).toHaveAttribute('sizes', '(min-width: 48rem) 144px, 128px');
+      expect(badge).toHaveAttribute('loading', 'lazy');
+      if (!certification.earlyAdopterBadge) return;
+      expect(screen.getByAltText(`${title} Early Adopter badge`)).toHaveAttribute(
+        'sizes',
+        '(min-width: 48rem) 96px, 80px',
+      );
+    });
+  });
+
   it('keeps the badges in colour', () => {
     render(<Certifications />);
     screen.getAllByRole('img').forEach((img) => expect(img.className).not.toMatch(/grayscale/));

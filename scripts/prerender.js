@@ -529,6 +529,36 @@ export function notFoundSnapshotProblem(html) {
 // a responsive variant that words a label differently, not for missing content.
 const MAX_MISSING_WORD_SHARE = 0.01;
 
+// --- The homepage's scripts, named on every other page ------------------------
+//
+// Home is a chunk of its own, and the wordmark on every page leads to it. Its
+// files are listed in a meta tag so src/utils/warmHome.ts can download them once
+// the page is idle. A meta tag, not a <link>: nothing here may compete with the
+// page's own boot.
+
+export const HOME_SCRIPTS_META = 'tcg-home-scripts';
+
+function modulePreloads(html) {
+  const tags = (html.match(/<link\b[^>]*>/gi) ?? []).filter((tag) => /\brel="modulepreload"/i.test(tag));
+  return tags.map((tag) => tag.match(/\bhref="([^"]+)"/i)?.[1]).filter(Boolean);
+}
+
+/** The page's HTML with the homepage's scripts it does not load itself named in its <head>. */
+export function withHomeScripts(html, homeHtml) {
+  const own = new Set(modulePreloads(html));
+  const missing = modulePreloads(homeHtml).filter((href) => !own.has(href));
+  if (missing.length === 0) return html;
+  return html.replace('</head>', () => `<meta name="${HOME_SCRIPTS_META}" content="${missing.join(' ')}"></head>`);
+}
+
+/** Runs after the crawl, once dist/index.html names Home's chunk. */
+function writeHomeScripts(files) {
+  const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf-8');
+  for (const file of files) {
+    writeFileSync(file, withHomeScripts(readFileSync(file, 'utf-8'), homeHtml), 'utf-8');
+  }
+}
+
 async function crawl() {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.warn('[prerender] dist/index.html not found — skipping prerender (run vite build first).');
@@ -590,6 +620,7 @@ async function crawl() {
   let failed = 0;
   let hydratable = 0;
   const skippedCritical = [];
+  const written = [];
   try {
     for (const route of routes) {
       // One bad route must never abort the whole crawl — isolate each.
@@ -635,6 +666,7 @@ async function crawl() {
           for (const outFile of outFiles) {
             mkdirSync(dirname(outFile), { recursive: true });
             writeFileSync(outFile, html, 'utf-8');
+            if (route !== '/') written.push(outFile);
           }
           ok += 1;
           console.log(`  [prerender] ok ${route} -> ${outFiles.map((f) => f.replace(DIST, 'dist')).join(' , ')}`);
@@ -660,6 +692,8 @@ async function crawl() {
     await browser.close();
     server.close();
   }
+
+  if (!skippedCritical.includes('/')) writeHomeScripts([...written, join(DIST, '404.html')]);
 
   console.log(
     `[prerender] Done: ${ok} prerendered (${hydratable} hydratable), ${failed} skipped (of ${routes.length}).`,

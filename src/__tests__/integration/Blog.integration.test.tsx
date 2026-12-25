@@ -1132,6 +1132,8 @@ describe('Blog Page Integration', () => {
     });
 
     it('shows a newer post from Sanity and re-measures the scroll triggers', async () => {
+      // The listing brings no GSAP of its own; the visitor came from a page that did.
+      await import('../../utils/gsap');
       const newer = {
         ...mockPosts[1],
         _id: 'post-new',

@@ -3,7 +3,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { PageHero, PhotoFrame, SectionHeading } from './PagePrimitives';
-import { Parallax, Reveal, RuleDraw } from './ScrollMotion';
+import { Parallax } from './ScrollDrift';
+import { Reveal, RuleDraw } from './ScrollMotion';
 import { MAX_ENTER_ORDER, REVEAL_ROOT_MARGIN } from './scrollReveal';
 import type { ResponsiveImageSource } from '../ResponsiveImage';
 

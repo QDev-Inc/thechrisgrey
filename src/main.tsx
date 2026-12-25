@@ -7,6 +7,7 @@ import { continueBootAnimations } from './utils/continueBootAnimations';
 import { dropSavedPageHead, holdsNotFoundSnapshot, supersedeSavedPageHead } from './utils/pageHead';
 import './index.css';
 import { initWebVitals } from './utils/webVitals';
+import { warmHome } from './utils/warmHome';
 import './utils/rum';
 
 // Initialize Web Vitals tracking
@@ -74,12 +75,10 @@ async function mount(container: HTMLElement) {
   // theme-init.js has normally removed them already, while the head was parsed.
   const wrongPage = holdsNotFoundSnapshot(container) && importer !== NOT_FOUND_ROUTE.importer;
   if (wrongPage) dropSavedPageHead();
-  if (importer) {
-    try {
-      await preloadPage(importer);
-    } catch {
-      // A failed chunk fetch surfaces through React.lazy and the error boundary.
-    }
+  try {
+    await preloadPage(importer);
+  } catch {
+    // A failed chunk fetch surfaces through React.lazy and the error boundary.
   }
 
   if (!matchesServerRender(container)) {
@@ -101,6 +100,7 @@ async function mount(container: HTMLElement) {
 }
 
 void mount(document.getElementById('root')!);
+if (!isPrerender()) warmHome();
 
 // During the crawl only: render the app again with react-dom/server so the
 // crawl can save hydratable markup. A separate chunk, so react-dom/server never

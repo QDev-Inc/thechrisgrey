@@ -1,9 +1,23 @@
+import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import type Lenis from 'lenis';
 import ScrollToTop from './ScrollToTop';
 import { LenisContext } from '../hooks/useLenis';
+
+/**
+ * A first visit to `path`. ScrollToTop remembers positions per history key for
+ * the page's lifetime, and MemoryRouter gives every first entry the key
+ * "default", so each test opens its URL under a key no earlier test scrolled.
+ */
+let visits = 0;
+const firstVisit = (path: string) => {
+  const url = new URL(path, 'https://thechrisgrey.com');
+  return [{ pathname: url.pathname, hash: url.hash, key: `first-visit-${++visits}` }];
+};
+
+const setScrollY = (value: number) => Object.defineProperty(window, 'scrollY', { configurable: true, value });
 
 describe('ScrollToTop', () => {
   beforeEach(() => {
@@ -12,39 +26,73 @@ describe('ScrollToTop', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
 
-  it('should call window.scrollTo on initial render', () => {
+  afterEach(() => setScrollY(0));
+
+  /** The next animation frame, when a scheduled second restore would run. */
+  const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+  it('leaves the browser’s position alone on the first load', async () => {
+    // A reload the browser restored, or a visitor who scrolled before React attached.
+    setScrollY(900);
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={firstVisit('/about')}>
         <ScrollToTop />
       </MemoryRouter>,
     );
+    await nextFrame();
 
-    expect(window.scrollTo).toHaveBeenCalledWith({
-      top: 0,
-      left: 0,
-      behavior: 'instant',
-    });
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
-  it('should call window.scrollTo when pathname changes', () => {
-    const { unmount } = render(
-      <MemoryRouter initialEntries={['/page1']}>
-        <ScrollToTop />
+  it('keeps that position when StrictMode runs the effect twice', async () => {
+    setScrollY(900);
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={firstVisit('/about')}>
+          <ScrollToTop />
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    await nextFrame();
+
+    // The second run restores what the first one remembered: the same place.
+    for (const [options] of vi.mocked(window.scrollTo).mock.calls as unknown as [ScrollToOptions][]) {
+      expect(options.top).toBe(900);
+    }
+  });
+
+  it('starts at the top, instantly, when the visitor navigates to another page', async () => {
+    render(
+      <MemoryRouter initialEntries={firstVisit('/links')}>
+        <HistoryControls />
       </MemoryRouter>,
     );
+    setScrollY(900);
+    fireEvent.scroll(window);
+    fireEvent.click(screen.getByText('Next'));
 
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+    // And once more after layout settles.
+    await nextFrame();
+    expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
+  });
 
-    unmount();
-
-    // Re-render with a different path
+  it('returns to the top on Back to a first page that was never scrolled', () => {
     render(
-      <MemoryRouter initialEntries={['/page2']}>
-        <ScrollToTop />
+      <MemoryRouter initialEntries={firstVisit('/links')}>
+        <HistoryControls />
       </MemoryRouter>,
     );
+    fireEvent.click(screen.getByText('Next'));
+    setScrollY(700);
+    fireEvent.scroll(window);
+    vi.mocked(window.scrollTo).mockClear();
 
-    expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByText('Back'));
+
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
   });
 
   it('should render nothing (return null)', () => {
@@ -55,16 +103,6 @@ describe('ScrollToTop', () => {
     );
 
     expect(container.innerHTML).toBe('');
-  });
-
-  it('should scroll to top with instant behavior', () => {
-    render(
-      <MemoryRouter initialEntries={['/about']}>
-        <ScrollToTop />
-      </MemoryRouter>,
-    );
-
-    expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' }));
   });
 });
 
@@ -86,24 +124,13 @@ it('restores a previous page position when navigating back', () => {
       <HistoryControls />
     </MemoryRouter>,
   );
-  Object.defineProperty(window, 'scrollY', { configurable: true, value: 700 });
+  setScrollY(700);
   fireEvent.scroll(window);
   fireEvent.click(screen.getByText('Next'));
   fireEvent.click(screen.getByText('Back'));
   expect(scroll).toHaveBeenLastCalledWith({ top: 700, left: 0, behavior: 'instant' });
-  Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  setScrollY(0);
 });
-
-/**
- * A first visit to `path`. ScrollToTop remembers positions per history key for
- * the page's lifetime, and MemoryRouter gives every first entry the key
- * "default", so each test opens its URL under a key no earlier test scrolled.
- */
-let visits = 0;
-const firstVisit = (path: string) => {
-  const url = new URL(path, 'https://thechrisgrey.com');
-  return [{ pathname: url.pathname, hash: url.hash, key: `first-visit-${++visits}` }];
-};
 
 describe('ScrollToTop with a URL fragment', () => {
   let target: HTMLElement;
@@ -180,7 +207,7 @@ describe('ScrollToTop with a URL fragment', () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(target);
   });
 
-  it('starts at the top when the fragment names nothing on the page', () => {
+  it('leaves a first load alone when the fragment names nothing on the page', () => {
     render(
       <MemoryRouter initialEntries={firstVisit('/about#nowhere')}>
         <ScrollToTop />
@@ -188,7 +215,29 @@ describe('ScrollToTop with a URL fragment', () => {
     );
 
     expect(scrollIntoView).not.toHaveBeenCalled();
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('starts at the top when a link’s fragment names nothing on the next page', () => {
+    function LinkAway() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <ScrollToTop />
+          <button onClick={() => navigate('/about#nowhere')}>Nowhere</button>
+        </>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={firstVisit('/links')}>
+        <LinkAway />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText('Nowhere'));
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
   });
 
   it('lands and focuses the target of a link to another page’s fragment', () => {
@@ -230,7 +279,7 @@ describe('ScrollToTop with a URL fragment', () => {
         <History />
       </MemoryRouter>,
     );
-    Object.defineProperty(window, 'scrollY', { configurable: true, value: 2400 });
+    setScrollY(2400);
     fireEvent.scroll(window);
     fireEvent.click(screen.getByText('Next'));
     scrollIntoView.mockClear();
@@ -239,7 +288,7 @@ describe('ScrollToTop with a URL fragment', () => {
 
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 2400, left: 0, behavior: 'instant' });
-    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    setScrollY(0);
   });
 });
 

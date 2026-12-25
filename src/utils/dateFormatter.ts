@@ -25,11 +25,31 @@ const toLocalDate = (dateString: string): Date => {
   return new Date(dateString);
 };
 
+let bareDateFormat: Intl.DateTimeFormat | undefined;
+
+/**
+ * "January 10, 2026" for a bare `YYYY-MM-DD`: noon UTC printed in UTC, so the
+ * calendar date itself, in any zone. The formatter is shared because building
+ * one costs far more than using it and /podcast prints a date per episode row;
+ * it is built on first use so pages without a bare date do not pay for it.
+ */
+const formatBareDate = (dateString: string): string => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  bareDateFormat ??= new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return bareDateFormat.format(new Date(Date.UTC(year, month - 1, day, 12)));
+};
+
 /**
  * Format a date string to a full date format (e.g., "January 10, 2026")
  */
 export const formatDate = (dateString: string): string => {
-  return toLocalDate(dateString).toLocaleDateString('en-US', {
+  if (BARE_DATE.test(dateString)) return formatBareDate(dateString);
+  return new Date(dateString).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
@@ -75,15 +95,6 @@ const PUBLISHED_DATE = new Intl.DateTimeFormat('en-US', {
  * markup that hydrates.
  */
 export const formatPublishedDate = (dateString: string): string => {
-  if (BARE_DATE.test(dateString)) {
-    const [year, month, day] = dateString.split('-').map(Number);
-    // Noon UTC formatted in UTC: the calendar date itself, independent of any zone.
-    return new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-  }
+  if (BARE_DATE.test(dateString)) return formatBareDate(dateString);
   return PUBLISHED_DATE.format(new Date(dateString));
 };

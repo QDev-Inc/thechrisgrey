@@ -2,22 +2,33 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ChatWidgetButton from './ChatWidgetButton';
 import { addLauncherClearance } from './launcherClearance';
 
 // Mock AltiMascot since Three.js Canvas doesn't work in jsdom. It records the
-// context-loss callback so the recovery path can be driven from a test.
+// context-loss callback so the recovery path can be driven from a test, and
+// what the launcher last passed for `paused`.
 const mascot = vi.hoisted(() => ({
   onContextLost: null as (() => void) | null,
   hoveredRef: null as { current: boolean } | null,
+  paused: undefined as boolean | undefined,
 }));
 vi.mock('./AltiMascot', () => ({
-  default: ({ onContextLost, hoveredRef }: { onContextLost?: () => void; hoveredRef?: { current: boolean } }) => {
+  default: ({
+    onContextLost,
+    hoveredRef,
+    paused,
+  }: {
+    onContextLost?: () => void;
+    hoveredRef?: { current: boolean };
+    paused?: boolean;
+  }) => {
     mascot.onContextLost = onContextLost ?? null;
     mascot.hoveredRef = hoveredRef ?? null;
+    mascot.paused = paused;
     return <div data-testid="alti-mascot" />;
   },
 }));
@@ -50,6 +61,7 @@ describe('ChatWidgetButton', () => {
     vi.clearAllMocks();
     mascot.onContextLost = null;
     mascot.hoveredRef = null;
+    mascot.paused = undefined;
     mockedCheckWebGL.mockReturnValue(true);
     mockedIsPrerender.mockReturnValue(false);
   });
@@ -153,8 +165,8 @@ describe('ChatWidgetButton', () => {
   });
 
   describe('first-tap activation', () => {
-    // The first pointerenter/focus swaps the glyph for the 3D subtree in the
-    // middle of the gesture. When an inner node was the pointerdown target, its
+    // Arriving at the launcher swaps the glyph for the 3D subtree, which can land
+    // in the middle of the gesture. When an inner node was the pointerdown target, its
     // removal made the browser drop the click: on a phone the first tap opened
     // nothing. jsdom has no hit testing, so the contract is the CSS that makes
     // the persistent <button> the only hit target.
@@ -178,7 +190,7 @@ describe('ChatWidgetButton', () => {
       render(<ChatWidgetButton isOpen={false} onClick={onClick} />);
       const pressed = screen.getByRole('button');
 
-      await user.pointer({ keys: '[MouseLeft>]', target: pressed });
+      await user.pointer([{ target: pressed }, { keys: '[MouseLeft>]' }]);
       expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
       expect(screen.getByRole('button')).toBe(pressed);
       await user.pointer({ keys: '[/MouseLeft]', target: pressed });
@@ -247,6 +259,79 @@ describe('ChatWidgetButton', () => {
       });
 
       expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+    });
+
+    describe('on touch', () => {
+      // The tap is pointerenter + focus + click in one, so mounting on either
+      // would load the 3D chunks and the model against the panel's own.
+      const tap = () => {
+        const button = screen.getByRole('button');
+        // jsdom's PointerEvent support varies, so the type is set on the event.
+        const enter = new MouseEvent('pointerover', { bubbles: true });
+        Object.defineProperty(enter, 'pointerType', { value: 'touch' });
+        fireEvent(button, enter);
+        // A tap's focus is not :focus-visible.
+        const matches = vi.spyOn(button, 'matches').mockReturnValue(false);
+        act(() => button.focus());
+        matches.mockRestore();
+        fireEvent.click(button);
+      };
+      const settle = (ms = 0) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('leaves the 3D out of the tap that opens the panel, and loads it after the close', async () => {
+        const { rerender } = render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        tap();
+        rerender(<ChatWidgetButton isOpen onClick={vi.fn()} />);
+        await settle(30000);
+        expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+        expect(screen.getByTestId('alti-fallback').querySelector('[data-material-icon="close"]')).not.toBeNull();
+
+        const button = screen.getByRole('button');
+        rerender(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        await settle();
+        expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+        await settle(1000);
+        expect(screen.getByTestId('alti-mascot')).toBeInTheDocument();
+        expect(screen.getByRole('button')).toBe(button);
+      });
+
+      it('waits for the browser to go idle where it can, and drops the wait on reopen', async () => {
+        const requestIdle = vi.fn<typeof window.requestIdleCallback>(() => 7);
+        const cancelIdle = vi.fn();
+        vi.stubGlobal('requestIdleCallback', requestIdle);
+        vi.stubGlobal('cancelIdleCallback', cancelIdle);
+
+        const { rerender } = render(<ChatWidgetButton isOpen onClick={vi.fn()} />);
+        expect(requestIdle).not.toHaveBeenCalled();
+        rerender(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        expect(requestIdle).toHaveBeenCalledOnce();
+        rerender(<ChatWidgetButton isOpen onClick={vi.fn()} />);
+        expect(cancelIdle).toHaveBeenCalledExactlyOnceWith(7);
+
+        rerender(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        act(() => requestIdle.mock.lastCall![0]({ didTimeout: false, timeRemaining: () => 10 }));
+        await settle();
+        expect(screen.getByTestId('alti-mascot')).toBeInTheDocument();
+      });
+
+      it('drops the wait when the launcher unmounts', async () => {
+        const { rerender, unmount } = render(<ChatWidgetButton isOpen onClick={vi.fn()} />);
+        rerender(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        expect(vi.getTimerCount()).toBeGreaterThan(0);
+        unmount();
+        expect(vi.getTimerCount()).toBe(0);
+      });
     });
   });
 
@@ -407,6 +492,21 @@ describe('ChatWidgetButton', () => {
       window.dispatchEvent(new Event('scroll'));
       await nextFrame();
       expect(isHidden()).toBe(true);
+    });
+
+    it('pauses the 3D mascot while it is hidden', async () => {
+      const { box } = await act(async () => reserve(SCROLLED_AWAY));
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      await nextFrame();
+      await signalIntent(userEvent.setup());
+      await screen.findByTestId('alti-mascot');
+      expect(mascot.paused).toBe(false);
+
+      box.mockReturnValue(UNDER_LAUNCHER);
+      window.dispatchEvent(new Event('scroll'));
+      await nextFrame();
+      expect(isHidden()).toBe(true);
+      expect(mascot.paused).toBe(true);
     });
 
     it('comes back when the page that reserved the corner goes away', async () => {

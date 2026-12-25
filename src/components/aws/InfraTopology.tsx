@@ -15,23 +15,56 @@ import { PAGE_CONTAINER } from '../page/pageContainer';
 // The scene pulls in three.js, React Three Fiber and drei (about 300 KB). It
 // only renders on desktops with WebGL, so it loads on demand: imported
 // statically, every phone preloaded it at high priority on /aws, competing
-// with the stylesheet for bandwidth before the first paint.
+// with the stylesheet for bandwidth before the first paint. The section is far
+// down the page, so it also waits until the stage is near the viewport.
 const TopologyScene = lazy(() => import('./TopologyScene').then((module) => ({ default: module.TopologyScene })));
 
 const HEADING = 'What is the infrastructure stack?';
+const cannotObserve = () => typeof IntersectionObserver === 'undefined';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function InfraTopology() {
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const webglOk = checkWebGLSupport();
   // Render the 2D fallback (the false branch below) when WebGL is unavailable
   // OR during the build-time prerender crawl, so headless renders get a stable,
-  // crawlable DOM instead of a never-idle WebGL canvas.
-  const use3D = isDesktop && webglOk && !isPrerender();
+  // crawlable DOM instead of a never-idle WebGL canvas. The probe creates a
+  // WebGL context, so it comes last: a phone never runs it.
+  const use3D = isDesktop && !isPrerender() && checkWebGLSupport();
 
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(null);
   const controlRef = useRef<TopologyControlHandle | null>(null);
   const [hintVisible, setHintVisible] = useState(true);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  // `near` latches and mounts the scene; `onScreen` follows the stage and runs
+  // its render loop. Both are true from the start where nothing can observe the
+  // stage; the first render never shows it (use3D), so hydration still matches.
+  const [near, setNear] = useState(cannotObserve);
+  const [onScreen, setOnScreen] = useState(cannotObserve);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!use3D || !stage || cannotObserve()) return;
+    const nearObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        nearObserver.disconnect();
+        setNear(true);
+      },
+      { rootMargin: '600px 0px' },
+    );
+    // R3F restarts its clock whenever the loop stops or starts; the margin keeps
+    // that jump out of sight.
+    const screenObserver = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), {
+      rootMargin: '200px 0px',
+    });
+    nearObserver.observe(stage);
+    screenObserver.observe(stage);
+    return () => {
+      nearObserver.disconnect();
+      screenObserver.disconnect();
+    };
+  }, [use3D]);
 
   // Hide hint after first interaction or after 5 seconds
   useEffect(() => {
@@ -43,6 +76,21 @@ export function InfraTopology() {
   const handleSelectCluster = (id: string | null) => {
     setSelectedClusterId(id);
     setHintVisible(false);
+  };
+
+  // The scene owns selection while it is mounted, because it also moves the
+  // camera. Until its chunk arrives the page selects for itself, so a click
+  // always opens or closes the detail panel.
+  const showCluster = (id: string | null) => {
+    const scene = controlRef.current;
+    if (!scene) {
+      setNear(true);
+      handleSelectCluster(id);
+    } else if (id) {
+      scene.flyTo(id);
+    } else {
+      scene.reset();
+    }
   };
 
   const serviceCount = clusters.reduce((total, cluster) => total + cluster.services.length, 0);
@@ -85,17 +133,21 @@ export function InfraTopology() {
         >
           {/* Full-bleed stage: the canvas runs edge to edge between two hairlines. */}
           <div
+            ref={stageRef}
             className="relative h-[min(72vh,46rem)] min-h-[26rem] border-y border-ink/15"
             onPointerDown={() => setHintVisible(false)}
           >
             <div className="absolute inset-0">
-              <Suspense fallback={null}>
-                <TopologyScene
-                  selectedClusterId={selectedClusterId}
-                  onSelectCluster={handleSelectCluster}
-                  controlRef={controlRef}
-                />
-              </Suspense>
+              {near && (
+                <Suspense fallback={null}>
+                  <TopologyScene
+                    selectedClusterId={selectedClusterId}
+                    onSelectCluster={handleSelectCluster}
+                    controlRef={controlRef}
+                    active={onScreen}
+                  />
+                </Suspense>
+              )}
             </div>
 
             <span
@@ -128,13 +180,7 @@ export function InfraTopology() {
                   className={`group flex min-h-20 flex-col justify-between gap-3 border-r border-t border-ink/15 px-5 py-4 text-left transition-colors duration-300 touch-manipulation sm:px-6 lg:border-t-0 ${
                     isSelected ? 'bg-accent text-on-accent' : 'text-ink hover:bg-accent hover:text-on-accent'
                   }`}
-                  onClick={() => {
-                    if (isSelected) {
-                      controlRef.current?.reset();
-                    } else {
-                      controlRef.current?.flyTo(cluster.id);
-                    }
-                  }}
+                  onClick={() => showCluster(isSelected ? null : cluster.id)}
                 >
                   <span className="label-mono flex items-center justify-between">
                     <span aria-hidden="true">{pad(index + 1)}</span>
@@ -149,11 +195,7 @@ export function InfraTopology() {
           {/* Detail panel -- regular HTML below the stage so it is never clipped */}
           {selectedCluster && (
             <div className={`${PAGE_CONTAINER} pb-4`}>
-              <FallbackDetail
-                cluster={selectedCluster}
-                allClusters={clusters}
-                onClose={() => controlRef.current?.reset()}
-              />
+              <FallbackDetail cluster={selectedCluster} allClusters={clusters} onClose={() => showCluster(null)} />
             </div>
           )}
         </ErrorBoundary>

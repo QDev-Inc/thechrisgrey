@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react';
-import gsap from 'gsap';
+import { gsap } from '../../utils/gsap';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { typography } from '../../utils/typography';
 import { slugify } from '../../utils/slugify';

@@ -31,7 +31,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  */
 
 const NON_TABLE_PATHS = new Set([
-  '/', // Home — statically imported in App.tsx, not lazy, not prefetched
+  '/', // Home — its importer and context are HOME_CONTEXT
   '*', // NotFound catch-all — also lives outside the ROUTES table
 ]);
 
@@ -356,8 +356,14 @@ describe('preconnectsForPath — per-route preconnect resolution (VAL-PERF-008)'
 });
 
 describe('pageImporterForPath — the page main.tsx preloads before the first render', () => {
-  it('needs none for Home, which ships in the entry', () => {
-    expect(pageImporterForPath('/')).toBeNull();
+  it("is Home's own importer for '/', since Home is a chunk of its own", () => {
+    expect(pageImporterForPath('/')).toBe(HOME_CONTEXT.importer);
+  });
+
+  it('is the reference App.tsx builds Home from, so the preloaded page renders in one pass', () => {
+    const app = readFileSync(resolve(HERE, 'App.tsx'), 'utf-8');
+    expect(app).toContain('const Home = lazyPage(HOME_CONTEXT.importer);');
+    expect(app).not.toMatch(/from '\.\/pages\//);
   });
 
   it("is the route's own importer, matched the way <Routes> matches", () => {

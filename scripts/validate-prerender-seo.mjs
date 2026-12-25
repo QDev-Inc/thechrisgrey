@@ -41,12 +41,15 @@
 import { readFileSync, existsSync, readdirSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { fileForPath } from './generate-og-images.mjs';
 import { STATIC_ROUTES } from './generate-sitemap.js';
 import { emailOffFenceProblem } from './lib/email-off-fence.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, '../dist');
 const SITE_URL = 'https://thechrisgrey.com';
+/** The site card, which is the Person's image on every page (OG_FALLBACK_IMAGE in src/utils/ogCards.ts). */
+const SITE_CARD_URL = `${SITE_URL}/og/${fileForPath('/')}`;
 
 // Content routes that must carry a direct-answer summary (VAL-AEO-001).
 // Excludes app-shell / non-content routes: /chat, /admin, /privacy.
@@ -179,6 +182,17 @@ export function schemaViolations(html, route) {
   for (const episode of graph.filter((n) => n['@type'] === 'PodcastEpisode')) {
     if (typeof episode['@id'] !== 'string' || !episode['@id'].startsWith(`${SITE_URL}/podcast#`)) {
       violations.push(`PodcastEpisode "${episode.name || '(unnamed)'}" @id must be its /podcast# anchor (VAL-SD-005)`);
+    }
+  }
+
+  // A breadcrumb trail is named after its own page. One shared @id gave every
+  // page's different trail the same identity, so a consumer that merges by @id
+  // got a single list with contradictory entries.
+  const pageBreadcrumbId = `${SITE_URL}${route === '/' ? '' : route}/#breadcrumb`;
+  for (const node of graph) {
+    const id = node['@type'] === 'BreadcrumbList' ? node['@id'] : node.breadcrumb?.['@id'];
+    if (id !== undefined && id !== pageBreadcrumbId) {
+      violations.push(`${node['@type']} names its breadcrumb trail "${id}", expected "${pageBreadcrumbId}"`);
     }
   }
 
@@ -569,12 +583,20 @@ function ogTypeViolations(html, route) {
   return violations;
 }
 
-// --- VAL-SD-010: JSON-LD primary image must match og:image ---
-// For routes without a page-specific schema image (Article, PodcastSeries),
-// the Person.image is primary and must equal the og:image URL. This check
-// compares the Person node's image against the og:image meta tag.
+// --- VAL-SD-010: JSON-LD images name the right picture ---
+// The Person has one @id on every page, so its image is the site card on every
+// page, never the page's own og:image (which once made each essay's cover the
+// picture of Christian). A node that describes the page itself must match
+// og:image when it carries an image; it need not carry one.
+const PAGE_NODE_TYPES = new Set(['BlogPosting', 'PodcastSeries', 'WebPage', 'CollectionPage', 'ProfilePage']);
+
 function schemaImageMatchViolations(html) {
   const violations = [];
+  const graph = graphFromHtml(html);
+  const person = graph.find((n) => n['@type'] === 'Person');
+  if (person && person.image !== SITE_CARD_URL) {
+    violations.push(`Person.image (${person.image}) is not the site card (${SITE_CARD_URL}) (VAL-SD-010)`);
+  }
   const ogMatch = html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]*)"/i);
   if (!ogMatch) return violations; // missing og:image is flagged elsewhere
   // The attribute value is raw serialized HTML; the JSON-LD side came out of
@@ -582,11 +604,10 @@ function schemaImageMatchViolations(html) {
   // two comparable for any image URL carrying a query string (`?w=1200&h=630`
   // serializes as `&amp;`) — every Sanity-hosted blog og:image does.
   const ogImage = decodeEntities(ogMatch[1]);
-  const graph = graphFromHtml(html);
-  if (graph.length === 0) return violations;
-  const person = graph.find((n) => n['@type'] === 'Person');
-  if (person && person.image && person.image !== ogImage) {
-    violations.push(`Person.image (${person.image}) does not match og:image (${ogImage}) (VAL-SD-010)`);
+  for (const node of graph) {
+    if (PAGE_NODE_TYPES.has(node['@type']) && node.image && node.image !== ogImage) {
+      violations.push(`${node['@type']}.image (${node.image}) does not match og:image (${ogImage}) (VAL-SD-010)`);
+    }
   }
   return violations;
 }
@@ -895,6 +916,50 @@ function checkPrerenderChunkNotShipped() {
   console.error(
     '[seo-gate] react-dom/server must never reach visitors: exiting 1. ' +
       'Check skipPrerenderChunkPreload in vite.config.ts and any new import of src/ssr/renderStatic.tsx.',
+  );
+  process.exit(1);
+}
+
+// --- Home chunk preloaded by the homepage (always fatal) ----------------------
+//
+// Home is a lazy page like the others (HOME_CONTEXT.importer in src/routes.ts),
+// and main.tsx waits for its chunk before hydrating. The crawl saves the
+// modulepreload link Vite's preload helper adds for it; without that link the
+// browser finds the chunk only after the entry has run, a round trip later.
+// The build decides this the same way on every run, so it fails the build
+// whatever STRICT_* says.
+
+/** The chunk rolldown names after src/pages/Home.tsx. */
+const HOME_CHUNK_FILE = /^Home-[\w-]+\.js$/;
+
+/**
+ * Violations for a prerendered homepage that does not preload its page chunk.
+ *
+ * @param {string[]} assetNames file names in dist/assets
+ * @param {string} html dist/index.html
+ * @returns {string[]}
+ */
+export function homeChunkPreloadViolations(assetNames, html) {
+  const chunks = assetNames.filter((name) => HOME_CHUNK_FILE.test(name));
+  if (chunks.length === 0) {
+    return ['no Home chunk in dist/assets: Home is back in a shared chunk, or HOME_CHUNK_FILE needs its new name'];
+  }
+  const preloads = (html.match(/<link\b[^>]*>/gi) ?? []).filter((tag) => /\brel="modulepreload"/i.test(tag));
+  return chunks.some((chunk) => preloads.some((tag) => tag.includes(`/${chunk}"`)))
+    ? []
+    : [`dist/index.html does not modulepreload the Home chunk (${chunks.join(', ')})`];
+}
+
+function checkHomeChunkPreloaded() {
+  const html = readFileSync(join(DIST, 'index.html'), 'utf-8');
+  if (isBareShell(html)) return; // a degraded crawl, reported by validateRoute
+  const assetsDir = join(DIST, 'assets');
+  const violations = homeChunkPreloadViolations(existsSync(assetsDir) ? readdirSync(assetsDir) : [], html);
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] the homepage would wait an extra round trip before it hydrates: exiting 1. ' +
+      'Check HOME_CONTEXT.importer in src/routes.ts and preloadPage in src/main.tsx.',
   );
   process.exit(1);
 }
@@ -1253,6 +1318,7 @@ async function main() {
   }
 
   checkPrerenderChunkNotShipped();
+  checkHomeChunkPreloaded();
   checkNoHeadingsInLinks();
   checkBlogListingPrerendered();
   checkTranscriptLinksResolve();

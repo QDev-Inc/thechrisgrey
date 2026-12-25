@@ -1,10 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { runLenisClock } from '../utils/lenisClock';
 import { REDUCED_MOTION_QUERY } from '../utils/motion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 type LenisContextValue = {
   lenis: Lenis | null;
@@ -91,8 +88,8 @@ export function useLenisInstance() {
     // Lenis is loaded on demand rather than with the entry chunk: nothing on
     // the first paint depends on it (native scrolling works until it attaches,
     // and same-page anchors fall back to an instant jump), so it stays off the
-    // boot path. GSAP stays a static import because the homepage's own
-    // components already put it there.
+    // boot path. So does GSAP: runLenisClock takes it up only on a page that
+    // brings it in.
     let cancelled = false;
     let teardown: (() => void) | undefined;
 
@@ -109,18 +106,9 @@ export function useLenisInstance() {
           smoothWheel: true,
         });
 
-        // Bridge Lenis to GSAP ScrollTrigger: scrub-linked reveals read Lenis's
-        // animated scroll position (not native scroll), and both run off GSAP's
-        // single ticker clock, which removes the scrub lag on the homepage.
-        instance.on('scroll', ScrollTrigger.update);
-        const tick = (time: number) => instance.raf(time * 1000);
-        gsap.ticker.add(tick);
-        gsap.ticker.lagSmoothing(0);
-        ScrollTrigger.refresh();
-
+        const stopClock = runLenisClock(instance);
         teardown = () => {
-          gsap.ticker.remove(tick);
-          instance.off('scroll', ScrollTrigger.update);
+          stopClock();
           instance.destroy();
         };
         // The instance is exposed through context, so it lives in state.

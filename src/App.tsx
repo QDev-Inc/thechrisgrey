@@ -14,19 +14,17 @@ import { setSentryUserContext, addSentryBreadcrumb, enableSentry } from './utils
 import { getOrCreateDeviceId } from './utils/deviceId';
 import { lazyPage } from './utils/lazyPage';
 import { useRouteCommitSignal } from './hooks/useViewTransitionNavigate';
-import { NOT_FOUND_ROUTE, ROUTES_BY_PATH, isFullscreenPath } from './routes';
+import { HOME_CONTEXT, NOT_FOUND_ROUTE, ROUTES_BY_PATH, isFullscreenPath } from './routes';
 
-// Static import — critical first-load path
-import Home from './pages/Home';
-
-// Lazy-loaded page chunks, built from the importers in the ROUTES table so the
-// boot code in main.tsx can preload the current page before hydrating it.
+// Lazy-loaded page chunks, built from the importers in routes.ts so the boot
+// code in main.tsx can preload the current page before hydrating it.
 function routePage(path: string) {
   const route = ROUTES_BY_PATH.get(path);
   if (!route) throw new Error(`No ROUTES entry for ${path}`);
   return lazyPage(route.importer);
 }
 
+const Home = lazyPage(HOME_CONTEXT.importer);
 const About = routePage('/about');
 const Altivum = routePage('/altivum');
 const Foundation = routePage('/foundation');

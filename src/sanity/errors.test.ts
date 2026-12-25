@@ -22,11 +22,9 @@ describe('classifySanityError', () => {
     expect(classifySanityError(new TypeError('Unexpected token < in JSON')).kind).toBe('malformed');
   });
 
-  // The fixtures below are the shapes the installed transport actually raises.
-  // get-it picks its XHR adapter whenever XMLHttpRequest exists (i.e. always, in
-  // a browser); the previous synthetic 'Failed to fetch' / 'Network error'
-  // fixtures were messages this stack never emits, so the network branch stayed
-  // green while every real outage classified as 'unknown'.
+  // client.test.ts classifies the errors our own reader raises. The fixtures
+  // below are the shapes @sanity/client's transport (get-it) raises, which the
+  // reader replaced and still words its errors after.
   it("maps get-it's XHR network failure to network", () => {
     const err = Object.assign(
       new Error('Request error while attempting to reach is https://k5950b3w.apicdn.sanity.io/'),

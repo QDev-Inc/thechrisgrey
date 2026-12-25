@@ -1,4 +1,4 @@
-/* global window, document, MutationObserver, Element -- the visit() callbacks run inside the page. */
+/* global window, document, MutationObserver, Element, getComputedStyle, requestAnimationFrame -- the page callbacks run inside the page. */
 /**
  * Hydration gate for the prerendered build.
  *
@@ -44,6 +44,14 @@
  * page is scrolled: an agent reads and clicks what is there at load. /altivum
  * also checks its product links by name (REACHABLE_AT_LOAD).
  *
+ * Scroll position: React attaches to a page the visitor may already be reading.
+ * On one phone and one desktop profile, a reload mid-page must come back to the
+ * same place (RELOAD_ROUTES), and a scroll made while the scripts are still on
+ * their way must survive the boot (EARLY_SCROLL_ROUTES), each on hydrated pages
+ * and on one essay, which boots with createRoot. While those scripts are held
+ * back, the navigation bar must be transparent at the top and solid once
+ * scrolled ("Navigation bar before hydration" in src/index.css).
+ *
  * Production React reports only structural and text mismatches. A differing
  * attribute (a class, an aria-* value) is reported by the development build
  * alone and never repaired, so CI runs this against both builds.
@@ -52,7 +60,7 @@
  *   Default: six profiles per page, chosen so each pair of settings appears
  *   together at least once. --all-profiles runs all sixteen combinations.
  */
-import { existsSync, readFileSync, readdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative, sep } from 'path';
 import { DIST, startDistServer } from './lib/serve-dist.mjs';
 
@@ -118,6 +126,16 @@ const REACHABLE_AT_LOAD = {
   '/altivum': ['a[href="https://vetroi.altivum.ai"]'],
 };
 
+// The scroll checks: hydrated pages, to which main() adds one essay.
+const RELOAD_ROUTES = ['/about', '/'];
+const EARLY_SCROLL_ROUTES = ['/about', '/altivum'];
+const RELOAD_SCROLL = 2600;
+// Below the credential line and inside the work index, whose heights the boot could change.
+const HOME_RELOAD_SCROLL = 4000;
+const EARLY_SCROLL = 900;
+// Lazy content above the place can take a slightly different height after a reload.
+const SCROLL_TOLERANCE = 100;
+
 // Remembers every element in <main> that has no rendered box or is
 // visibility: hidden. Runs INSIDE the page, at load.
 function rememberHiddenInMain() {
@@ -170,45 +188,138 @@ function repeatedHeadTags() {
   return repeated;
 }
 
+// Scrolls as a visitor would before or after boot, lets the frame render, and
+// returns where the page is and how the bar looks there. Runs INSIDE the page.
+async function scrollAndRead(top) {
+  if (top !== null) window.scrollTo({ top, behavior: 'instant' });
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const nav = document.querySelector('nav[data-vt-persist="navigation"]');
+  return { y: window.scrollY, navBackground: nav && getComputedStyle(nav).backgroundColor };
+}
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+// Waits until the route has rendered client-side (the SEO component's ready
+// flag; lazy route chunks load after the entry, and hydration of that boundary
+// waits for them), then a moment longer for any retried boundary and for Lenis.
+async function waitForBoot(page) {
+  await page.waitForFunction('window.__PRERENDER_READY__ === true', { timeout: 15000 });
+  await new Promise((r) => setTimeout(r, 750));
+}
+
+// A new tab under one visitor profile, limited to this server. With
+// `holdScripts` the app's scripts wait until releaseScripts() is called.
+async function openTab(browser, profile, { holdScripts = false } = {}) {
+  const page = await browser.newPage();
+  let held = holdScripts ? [] : null;
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const { hostname, pathname } = new URL(request.url());
+    if (hostname !== '127.0.0.1') request.abort('blockedbyclient');
+    else if (held && /^\/assets\/.*\.js$/.test(pathname)) held.push(request);
+    else request.continue();
+  });
+  await page.setViewport(profile.viewport);
+  await page.emulateMediaFeatures([
+    { name: 'prefers-color-scheme', value: profile.theme },
+    { name: 'prefers-reduced-motion', value: profile.reducedMotion ? 'reduce' : 'no-preference' },
+  ]);
+  await page.evaluateOnNewDocument(
+    (theme, consent) => {
+      try {
+        localStorage.setItem('tcg-theme', theme);
+        if (consent) localStorage.setItem('tcg-analytics-consent', consent);
+      } catch {
+        // Storage can be unavailable; the profile then runs without it.
+      }
+    },
+    profile.theme,
+    profile.consent,
+  );
+  const releaseScripts = () => {
+    const waiting = held ?? [];
+    held = null;
+    for (const request of waiting) request.continue();
+  };
+  return { page, releaseScripts };
+}
+
+// A reload mid-page comes back to the same place, as the browser restores it.
+async function reloadKeepsPlace(browser, base, route, profile) {
+  const { page } = await openTab(browser, profile);
+  try {
+    await page.goto(`${base}${route}`, { waitUntil: 'load', timeout: 30000 });
+    await waitForBoot(page);
+    const before = await page.evaluate(scrollAndRead, route === '/' ? HOME_RELOAD_SCROLL : RELOAD_SCROLL);
+    if (before.y < EARLY_SCROLL) return [`the page is too short to check (scrolled to ${before.y})`];
+    // The browser saves the position a moment after the last scroll.
+    await new Promise((r) => setTimeout(r, 500));
+    await page.reload({ waitUntil: 'load', timeout: 30000 });
+    await waitForBoot(page);
+    const after = await page.evaluate(scrollAndRead, null);
+    return Math.abs(after.y - before.y) > SCROLL_TOLERANCE
+      ? [`a reload at ${Math.round(before.y)}px came back at ${Math.round(after.y)}px`]
+      : [];
+  } catch (err) {
+    return [`could not verify: ${err.message.split('\n')[0]}`];
+  } finally {
+    await page.close();
+  }
+}
+
+// A visitor who scrolls before the scripts arrive keeps that place through the
+// boot, under a bar that is legible the whole time.
+async function earlyScrollSurvivesBoot(browser, base, route, profile) {
+  const { page, releaseScripts } = await openTab(browser, profile, { holdScripts: true });
+  const problems = [];
+  try {
+    // Module scripts hold back both DOMContentLoaded and load.
+    const loaded = page.goto(`${base}${route}`, { waitUntil: 'load', timeout: 30000 });
+    loaded.catch(() => {}); // awaited below; an earlier failure is reported first
+    await page.waitForFunction(
+      (needed) => document.querySelector('main') && document.documentElement.scrollHeight > window.innerHeight + needed,
+      { timeout: 15000 },
+      EARLY_SCROLL,
+    );
+    const top = await page.evaluate(scrollAndRead, 0);
+    const scrolled = await page.evaluate(scrollAndRead, EARLY_SCROLL);
+    if (top.navBackground !== TRANSPARENT)
+      problems.push(`before the scripts, the navigation bar at the top of the page is ${top.navBackground}`);
+    if (scrolled.navBackground === TRANSPARENT)
+      problems.push('before the scripts, the navigation bar stays transparent over the scrolled page');
+    releaseScripts();
+    await loaded;
+    await waitForBoot(page);
+    const after = await page.evaluate(scrollAndRead, null);
+    if (Math.abs(after.y - scrolled.y) > SCROLL_TOLERANCE)
+      problems.push(`scrolled to ${scrolled.y}px before the scripts, moved to ${Math.round(after.y)}px by the boot`);
+  } catch (err) {
+    problems.push(`could not verify: ${err.message.split('\n')[0]}`);
+  } finally {
+    await page.close();
+  }
+  return problems;
+}
+
 // `hydrates: false` for a visit main.tsx boots with createRoot: React replaces
 // the saved markup there by design, so only the head tags are checked.
 // `reach: true` adds the reachability check (see the file comment).
 async function visit(browser, base, route, profile, { hydrates = true, reach = false } = {}) {
-  const page = await browser.newPage();
+  const { page } = await openTab(browser, profile);
   const problems = [];
   try {
-    await page.setRequestInterception(true);
-    page.on('request', (request) => {
-      if (new URL(request.url()).hostname === '127.0.0.1') request.continue();
-      else request.abort('blockedbyclient');
-    });
-    await page.setViewport(profile.viewport);
-    await page.emulateMediaFeatures([
-      { name: 'prefers-color-scheme', value: profile.theme },
-      { name: 'prefers-reduced-motion', value: profile.reducedMotion ? 'reduce' : 'no-preference' },
-    ]);
-    await page.evaluateOnNewDocument(
-      (theme, consent) => {
-        try {
-          localStorage.setItem('tcg-theme', theme);
-          if (consent) localStorage.setItem('tcg-analytics-consent', consent);
-        } catch {
-          // Storage can be unavailable; the profile then runs without it.
-        }
-        // Count removals of #root's own children: hydration keeps them, a
-        // client render of the whole root replaces them.
-        window.__ROOT_CHILDREN_REMOVED__ = 0;
-        new MutationObserver((mutations) => {
-          for (const m of mutations) {
-            if (m.target instanceof Element && m.target.id === 'root') {
-              window.__ROOT_CHILDREN_REMOVED__ += [...m.removedNodes].filter((n) => n.nodeType === 1).length;
-            }
+    await page.evaluateOnNewDocument(() => {
+      // Count removals of #root's own children: hydration keeps them, a
+      // client render of the whole root replaces them.
+      window.__ROOT_CHILDREN_REMOVED__ = 0;
+      new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.target instanceof Element && m.target.id === 'root') {
+            window.__ROOT_CHILDREN_REMOVED__ += [...m.removedNodes].filter((n) => n.nodeType === 1).length;
           }
-        }).observe(document, { childList: true, subtree: true });
-      },
-      profile.theme,
-      profile.consent,
-    );
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
     const summarize = (text) => (VERBOSE ? text.slice(0, 4000) : text.split('\n')[0].slice(0, 300));
     page.on('pageerror', (err) => {
       if (HYDRATION_ERROR.test(err.message)) problems.push(summarize(err.message));
@@ -218,11 +329,7 @@ async function visit(browser, base, route, profile, { hydrates = true, reach = f
     });
 
     await page.goto(`${base}${route}`, { waitUntil: 'load', timeout: 30000 });
-    // Lazy route chunks load after the entry, and hydration of that boundary
-    // waits for them. Wait until the route has rendered client-side (the SEO
-    // component's ready flag), then a moment longer for any retried boundary.
-    await page.waitForFunction('window.__PRERENDER_READY__ === true', { timeout: 15000 });
-    await new Promise((r) => setTimeout(r, 750));
+    await waitForBoot(page);
 
     const removed = await page.evaluate(() => window.__ROOT_CHILDREN_REMOVED__);
     if (hydrates && removed > 0) problems.push(`React replaced ${removed} server-rendered node(s) under #root`);
@@ -319,6 +426,26 @@ async function main() {
       if (problems.length) failures.push({ route, profile: `${describe(profiles[0])}, createRoot`, problems });
       console.log(`  ${problems.length ? 'FAIL' : 'ok  '} ${route} (createRoot: head tags)`);
     }
+    // The longest essay by file size stands for the posts: room to scroll.
+    const [essay] = snapshots
+      .filter((p) => p.route.startsWith('/blog/'))
+      .sort((a, b) => statSync(b.file).size - statSync(a.file).size)
+      .map((p) => p.route);
+    const scrollChecks = [
+      { name: 'reload keeps the place', routes: RELOAD_ROUTES, check: reloadKeepsPlace },
+      { name: 'early scroll survives the boot', routes: EARLY_SCROLL_ROUTES, check: earlyScrollSurvivesBoot },
+    ];
+    for (const { name, routes, check } of scrollChecks) {
+      for (const route of [...routes, ...(essay ? [essay] : [])]) {
+        let failed = false;
+        for (const profile of reachProfiles) {
+          const problems = await check(browser, `http://127.0.0.1:${port}`, route, profile);
+          if (problems.length) failures.push({ route, profile: `${describe(profile)}, ${name}`, problems });
+          failed ||= problems.length > 0;
+        }
+        console.log(`  ${failed ? 'FAIL' : 'ok  '} ${route} (${name})`);
+      }
+    }
   } finally {
     await browser.close();
     server.close();
@@ -334,12 +461,14 @@ async function main() {
         '\nDuplicate head tags: a component put a tag in <head> without PageHead, or the saved copy was not' +
         ' removed on a createRoot boot (src/utils/pageHead.ts).' +
         '\nHidden until scrolled to: a scroll reveal set visibility: hidden or display: none; animate opacity and' +
-        ' translate instead (useScrollReveal, src/components/page/scrollReveal.ts).',
+        ' translate instead (useScrollReveal, src/components/page/scrollReveal.ts).' +
+        '\nMoved by a reload or by the boot: something scrolled the first page load (ScrollToTop.tsx keeps its place).' +
+        '\nNavigation bar before the scripts: see "Navigation bar before hydration" in src/index.css.',
     );
     process.exit(1);
   }
   console.log(
-    '[verify-hydration] Every hydratable page kept its server markup, no page repeats a head tag, and nothing in <main> waits for a scroll to be reachable.',
+    '[verify-hydration] Every hydratable page kept its server markup, no page repeats a head tag, nothing in <main> waits for a scroll to be reachable, and a boot leaves the scroll position alone.',
   );
 }
 

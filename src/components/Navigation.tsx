@@ -8,6 +8,7 @@ import ThemeToggle from './ThemeToggle';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useLenisContext } from '../hooks/useLenis';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { isPrerender } from '../utils/prerender';
 
 // Header nav + About dropdown are derived from the canonical ROUTES table
 // (NAVIGATION_CONFIG in src/routes.ts). A drift test in routes.test.ts keeps the
@@ -52,7 +53,13 @@ const Navigation = () => {
   const location = useLocation();
   const { lenis } = useLenisContext();
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const [isScrolled, setIsScrolled] = useState(false);
+  // Null until the effect below first reads the position: up to then the CSS in
+  // src/index.css ("Navigation bar before hydration") makes a scrolled bar
+  // solid, and `data-live` ends that rule in the same commit that takes over.
+  const [isScrolled, setIsScrolled] = useState<boolean | null>(null);
+  // Never live in the prerender crawl: blog posts and 404.html are saved from
+  // the client render, and a saved data-live would switch that rule off.
+  const isLive = isScrolled !== null && !isPrerender();
   // The path the mobile sheet was opened on. The sheet belongs to that page: a
   // back/forward navigation or a resize up to the desktop bar closes it, so it
   // never leaves the page behind it inert.
@@ -202,6 +209,10 @@ const Navigation = () => {
       active ? 'text-ink' : 'text-ink/75 hover:text-ink'
     }`;
 
+  // The sheet's About links are 18px, so AA asks 4.5:1 of them: on the red
+  // sheet ink at 85% is only 3.72:1, full ink 4.78:1.
+  const sheetSubLinkResting = overHero ? 'text-ink' : 'text-ink/85 hover:text-ink';
+
   /** A top-level entry: a page on this site, or (QDEV INC) one that opens in a new tab. */
   const mainNavLink = (
     item: NavigationItem,
@@ -245,6 +256,7 @@ const Navigation = () => {
   return (
     <nav
       data-vt-persist="navigation"
+      data-live={isLive ? '' : undefined}
       className={`fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color] duration-300 ${
         overHero ? 'tone-signal' : ''
       } ${isSolid ? 'border-ink/10 bg-canvas/90 backdrop-blur-md' : 'border-transparent bg-transparent'}`}
@@ -273,7 +285,7 @@ const Navigation = () => {
                 style={{ fontStretch: '80%' }}
               >
                 <span>CHRISTIAN</span> <span>PEREZ</span>
-              </span>
+              </span>{' '}
               <span className={`label-mono mt-1 text-[0.625rem] normal-case tracking-[0.08em] ${restingText}`}>
                 thechrisgrey
               </span>
@@ -415,7 +427,7 @@ const Navigation = () => {
                       onClick={closeMobileMenu}
                       aria-current={currentPage(item.path)}
                       className={`flex min-h-11 items-baseline gap-3 py-2.5 text-lg font-semibold transition-colors duration-200 ${
-                        isActive(item.path) ? 'text-ink underline underline-offset-4' : 'text-ink/85 hover:text-ink'
+                        isActive(item.path) ? 'text-ink underline underline-offset-4' : sheetSubLinkResting
                       }`}
                     >
                       <span aria-hidden="true" className="label-mono w-6 text-muted">

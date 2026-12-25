@@ -11,7 +11,8 @@ import { LoadingSkeleton } from '../components/blueprint/LoadingSkeleton';
 import { Waitlist } from '../components/blueprint/Waitlist';
 import { RateLimitedCard } from '../components/blueprint/RateLimitedCard';
 import Icon from '../components/icons/Icon';
-import { RuleDraw, ScrubDrift } from '../components/page/ScrollMotion';
+import { ScrubDrift } from '../components/page/ScrollDrift';
+import { RuleDraw } from '../components/page/ScrollMotion';
 import { BUTTON_OUTLINE, EYEBROW_CLASS } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 

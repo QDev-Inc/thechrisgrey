@@ -59,6 +59,15 @@ const FLOOD =
 /** Text on a row flips to the on-accent colour while the flood is up. */
 const ON_FLOOD = 'transition-colors duration-300 group-hover:text-on-accent group-focus-within:text-on-accent';
 
+/**
+ * The width each cover is drawn at. The lead cover is 7 of the 12 columns from
+ * `lg` (3rem gutters and gap, in a page that stops growing at 90rem) and the
+ * full column below; a row cover is ROW_GRID's last track, and hidden below `md`.
+ */
+const LEAD_COVER_SIZES =
+  '(min-width: 90rem) 764px, (min-width: 64rem) calc(58.333vw - 76px), (min-width: 40rem) calc(100vw - 64px), calc(100vw - 40px)';
+const ROW_COVER_SIZES = '(min-width: 80rem) 208px, (min-width: 48rem) 160px, 1px';
+
 const TAG_LINK =
   'label-mono inline-flex min-h-[44px] items-center border border-ink/25 px-3 text-muted transition-colors hover:border-ink hover:bg-ink hover:text-canvas touch-manipulation';
 
@@ -232,8 +241,8 @@ const BlogPostCard = ({
             <div className="relative aspect-video overflow-hidden bg-surface">
               <CardCover
                 post={post}
-                widths={[480, 640, 960, 1280]}
-                sizes="(max-width: 1024px) 100vw, 58vw"
+                widths={[480, 640, 720, 960, 1280]}
+                sizes={LEAD_COVER_SIZES}
                 iconClassName="text-5xl text-muted"
                 priority
               />
@@ -324,12 +333,7 @@ const BlogPostCard = ({
           </p>
         </div>
         <div className="relative hidden aspect-video self-start overflow-hidden bg-surface md:block">
-          <CardCover
-            post={post}
-            widths={[208, 320, 480]}
-            sizes="(max-width: 768px) 1px, 208px"
-            iconClassName="text-3xl text-muted"
-          />
+          <CardCover post={post} widths={[208, 320, 480]} sizes={ROW_COVER_SIZES} iconClassName="text-3xl text-muted" />
         </div>
       </div>
       <div className={`relative ${ROW_GRID} items-center pb-6 md:pb-8`}>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ROUTES_BY_PATH } from '../routes';
+import { HOME_CONTEXT, ROUTES_BY_PATH } from '../routes';
 
 const { preloadPage } = vi.hoisted(() => ({ preloadPage: vi.fn() }));
 vi.mock('./lazyPage', () => ({ preloadPage }));
@@ -23,6 +23,11 @@ describe('routeManifest', () => {
     it("preloads the route's page through lazyPage, so the page renders without suspending", () => {
       prefetchRoute('/about');
       expect(preloadPage).toHaveBeenCalledWith(importerOf('/about'));
+    });
+
+    it('preloads Home, which the wordmark and the Home entry point at', () => {
+      prefetchRoute('/');
+      expect(preloadPage).toHaveBeenCalledWith(HOME_CONTEXT.importer);
     });
 
     it('preloads each route once', () => {

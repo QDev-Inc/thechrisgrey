@@ -253,6 +253,22 @@ describe('dist/_headers for agents', () => {
     }
   });
 
+  it.each(['webp', 'jpeg', 'png', 'avif', 'woff2', 'js', 'css'])(
+    'caches a content-hashed /assets/*.%s for a year, with one Cache-Control value',
+    (ext) => {
+      expect(served(`/assets/x-0a1b2c3d.${ext}`, text).get('cache-control')).toBe(
+        'public, max-age=31536000, immutable',
+      );
+    },
+  );
+
+  it.each(['/tcg.png', '/alti.glb', '/press-kit/logos/x.png', '/assets/documents/x.pdf'])(
+    'caches %s, whose name carries no hash, for a week',
+    (path) => {
+      expect(served(path, text).get('cache-control')).toBe('public, max-age=604800');
+    },
+  );
+
   it('writes one block per pattern, since Pages keeps only the last block it reads for one', () => {
     const patterns = buildRules().map(([pattern]) => pattern);
     expect(new Set(patterns).size).toBe(patterns.length);

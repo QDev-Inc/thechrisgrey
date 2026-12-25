@@ -64,33 +64,33 @@ export function isRetryableSanityError(kind: SanityErrorKind): boolean {
 }
 
 /**
- * Message shapes that mean "the request never reached Sanity". `get-it` (the
- * transport under @sanity/client) picks its XHR adapter whenever XMLHttpRequest
- * exists — i.e. always, in a browser — and raises `Request error while attempting
- * to reach <url>` or `Unknown XHR error`. Neither contains any of the words the
- * original network regex looked for, so every genuinely offline visitor was
- * classified `unknown` and shown "Something went wrong" instead of "Check your
- * connection", while `unknown` — the bucket an operator triages as a NOVEL
- * failure — filled up with ordinary outages.
+ * Message shapes that mean "the request never reached Sanity", for an error that
+ * arrives without the `isNetworkError` flag client.ts sets: its own wording
+ * (`Request error while attempting to reach <origin>`, which it shares with
+ * @sanity/client's transport), that transport's `Unknown XHR error`, and what
+ * browsers and Node say. An offline visitor must not land in `unknown`: they
+ * would read "Something went wrong" instead of "Check your connection", and
+ * `unknown` — the bucket an operator triages as a NOVEL failure — would fill up
+ * with ordinary outages.
  */
 const NETWORK_MESSAGE =
   /network|fetch|failed to fetch|enotfound|econn|dns|request error while attempting to reach|unknown xhr error/i;
 
-/** Non-standard properties the transport sets that are more reliable than its message text. */
+/** Non-standard properties client.ts sets that are more reliable than its message text. */
 function errorSignal(err: Error): { isNetworkError?: unknown; code?: unknown } {
   return err as unknown as { isNetworkError?: unknown; code?: unknown };
 }
 
 /**
  * Turn an unknown thrown value (or a manual signal) into a typed SanityError.
- * Accepts AbortError (timeout), @sanity/client HTTP errors (statusCode),
+ * Accepts AbortError (timeout), client.ts's HTTP errors (statusCode),
  * JSON/parse failures (malformed), and network-shaped errors.
  */
 export function classifySanityError(err: unknown, context?: string): SanityError {
   if (err instanceof Error) {
     if (err.name === 'AbortError') return build('timeout', context, err);
 
-    // @sanity/client throws ClientError/ServerError carrying a numeric statusCode.
+    // client.ts puts the response's numeric status on the error it throws.
     const statusCode =
       typeof err === 'object' && err !== null && 'statusCode' in err
         ? Number((err as { statusCode?: unknown }).statusCode)
@@ -98,16 +98,16 @@ export function classifySanityError(err: unknown, context?: string): SanityError
     if (statusCode === 404) return build('not_found', context, err);
     if (statusCode !== undefined && statusCode >= 500) return build('network', context, err);
 
-    // Structural signals before message sniffing: get-it sets `isNetworkError`
-    // explicitly on a connectivity failure and `code` on a socket timeout, and
+    // Structural signals before message sniffing: client.ts sets
+    // `isNetworkError` on a connectivity failure and `code` on a timeout, and
     // the classifier already reads the equally non-standard `statusCode` above.
     const signal = errorSignal(err);
     if (signal.isNetworkError === true) return build('network', context, err);
     if (signal.code === 'ETIMEDOUT' || signal.code === 'ESOCKETTIMEDOUT') return build('timeout', context, err);
 
     const msg = err.message || '';
-    // Network is tested BEFORE TypeError: a fetch-adapter environment (prerender,
-    // workers) throws `TypeError: Failed to fetch` for a transport failure, and
+    // Network is tested BEFORE TypeError: a bare fetch throws
+    // `TypeError: Failed to fetch` for a transport failure, and
     // filing that as 'malformed' makes an outage indistinguishable from real CMS
     // schema drift — the one signal 'malformed' exists to raise.
     if (NETWORK_MESSAGE.test(msg)) return build('network', context, err);

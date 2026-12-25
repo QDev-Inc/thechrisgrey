@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { typography } from '../utils/typography';
 import Icon from './icons/Icon';
 
@@ -25,7 +24,8 @@ interface ErrorPosterProps {
 /**
  * Shared layout for every error state: a left-aligned display headline with a
  * mono "Error" caption, the message, the recovery actions, and a red block
- * carrying the icon. Error boundaries keep plain `<Link>` (no view transition).
+ * carrying the icon. "Go Home" is a plain `<a>`, a full page load: after a deploy
+ * an open tab's page chunks are gone, and only a new document finds the new ones.
  */
 function ErrorPoster({ icon, title, message, children, className = 'min-h-screen' }: ErrorPosterProps) {
   return (
@@ -71,9 +71,9 @@ export function BlogErrorFallback({ onRetry }: ErrorFallbackProps) {
         Try Again
         <Icon name="refresh" className="text-base" />
       </button>
-      <Link to="/" className={HOME_LINK}>
+      <a href="/" className={HOME_LINK}>
         Go Home
-      </Link>
+      </a>
     </ErrorPoster>
   );
 }
@@ -116,9 +116,9 @@ export function GenericPageErrorFallback({
         <Icon name="refresh" className="text-base" />
       </button>
       {showHomeButton && (
-        <Link to="/" className={HOME_LINK}>
+        <a href="/" className={HOME_LINK}>
           Go Home
-        </Link>
+        </a>
       )}
     </ErrorPoster>
   );

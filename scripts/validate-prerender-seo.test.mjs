@@ -5,6 +5,7 @@ import {
   diagramTextViolations,
   episodeRowId,
   headingInLinkViolations,
+  homeChunkPreloadViolations,
   isBareShell,
   mainContent,
   notFoundPageViolations,
@@ -234,6 +235,20 @@ describe('schemaViolations', () => {
     const html = graphFixture([website, { '@type': 'Person', '@id': '/#person', worksFor: [{ '@id': 'not a url' }] }]);
     const v = schemaViolations(html, '/about');
     expect(v.filter((x) => x.includes('not a clean absolute https URL'))).toHaveLength(2);
+  });
+
+  it('flags a breadcrumb trail named after anything but its own page', () => {
+    const trail = (id) => ({ '@type': 'BreadcrumbList', '@id': id, itemListElement: [] });
+    const page = (id) => ({ '@type': 'WebPage', breadcrumb: { '@id': id } });
+    const violations = (...nodes) =>
+      schemaViolations(graphFixture(nodes), '/privacy').filter((x) => x.includes('breadcrumb trail'));
+    const own = 'https://thechrisgrey.com/privacy/#breadcrumb';
+    const shared = 'https://thechrisgrey.com/#breadcrumb';
+
+    expect(violations(trail(own), page(own))).toEqual([]);
+    expect(violations(trail(shared), page(shared))).toHaveLength(2);
+    // A page node pointing at another trail than the one the page carries.
+    expect(violations(trail(own), page(shared))).toEqual([expect.stringContaining('WebPage')]);
   });
 
   it('flags missing EducationalOccupationalCredential and FAQPage on /aws (VAL-SD-006, VAL-SD-007)', () => {
@@ -515,39 +530,38 @@ describe('seoMetaViolations', () => {
     expect(v.some((x) => x.includes('og:type is "profile"'))).toBe(true);
   });
 
-  it('flags a Person.image that does not match og:image (VAL-SD-010)', () => {
-    const graph = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Person',
-          '@id': 'https://thechrisgrey.com/#person',
-          name: 'Christian Perez',
-          image: 'https://thechrisgrey.com/og/christian-perez-poster.jpg',
-        },
-      ],
-    };
-    const html = seoFixture() + `<script type="application/ld+json">${JSON.stringify(graph)}</script>`;
-    const v = seoMetaViolations(html, '/about');
+  /** seoFixture() (og:image: the /about card) with a JSON-LD graph of these nodes. */
+  const withGraph = (...nodes) =>
+    `${seoFixture()}<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes })}</script>`;
+  const personWith = (image) => ({
+    '@type': 'Person',
+    '@id': 'https://thechrisgrey.com/#person',
+    name: 'Christian Perez',
+    image,
+  });
+  const SITE_CARD = 'https://thechrisgrey.com/og/christian-perez-poster.jpg';
+  const ABOUT_CARD = 'https://thechrisgrey.com/og/about-poster.jpg';
+
+  it('flags a Person.image that is not the site card, even when it is the og:image (VAL-SD-010)', () => {
+    const v = seoMetaViolations(withGraph(personWith(ABOUT_CARD)), '/about');
     expect(v.some((x) => x.includes('Person.image') && x.includes('VAL-SD-010'))).toBe(true);
   });
 
-  it('does not flag when Person.image matches og:image (VAL-SD-010)', () => {
-    const graph = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Person',
-          '@id': 'https://thechrisgrey.com/#person',
-          name: 'Christian Perez',
-          image: 'https://thechrisgrey.com/og/about-poster.jpg',
-        },
-      ],
-    };
-    const html = seoFixture() + `<script type="application/ld+json">${JSON.stringify(graph)}</script>`;
-    const v = seoMetaViolations(html, '/about');
+  it('accepts the site card as Person.image whatever the og:image is (VAL-SD-010)', () => {
+    const v = seoMetaViolations(withGraph(personWith(SITE_CARD)), '/about');
     expect(v.filter((x) => x.includes('VAL-SD-010'))).toEqual([]);
   });
+
+  it.each(['BlogPosting', 'PodcastSeries', 'WebPage', 'CollectionPage', 'ProfilePage'])(
+    'holds a %s image to the og:image, and does not ask for one (VAL-SD-010)',
+    (type) => {
+      const matches = (node) =>
+        seoMetaViolations(withGraph(personWith(SITE_CARD), node), '/about').filter((x) => x.includes('VAL-SD-010'));
+      expect(matches({ '@type': type, image: SITE_CARD })).toEqual([expect.stringContaining(`${type}.image`)]);
+      expect(matches({ '@type': type, image: ABOUT_CARD })).toEqual([]);
+      expect(matches({ '@type': type })).toEqual([]);
+    },
+  );
 
   // The prerendered blog posts are part of the checked route set, and they are
   // the one route kind that is genuinely an article.
@@ -575,22 +589,10 @@ describe('seoMetaViolations', () => {
   // Comparing them raw reported every blog post as a mismatch.
   it('does not flag an og:image whose only difference is HTML entity encoding (VAL-SD-010)', () => {
     const imageUrl = 'https://cdn.sanity.io/images/k5950b3w/production/abc-1200x675.png?w=1200&h=630&q=85';
-    const graph = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Person',
-          '@id': 'https://thechrisgrey.com/#person',
-          name: 'Christian Perez',
-          image: imageUrl,
-        },
-      ],
-    };
-    const html =
-      seoFixture().replace(
-        '<meta property="og:image" content="https://thechrisgrey.com/og/about-poster.jpg" />',
-        `<meta property="og:image" content="${imageUrl.replace(/&/g, '&amp;')}" />`,
-      ) + `<script type="application/ld+json">${JSON.stringify(graph)}</script>`;
+    const html = withGraph(personWith(SITE_CARD), { '@type': 'BlogPosting', image: imageUrl }).replace(
+      `<meta property="og:image" content="${ABOUT_CARD}" />`,
+      `<meta property="og:image" content="${imageUrl.replace(/&/g, '&amp;')}" />`,
+    );
     const v = seoMetaViolations(html, '/blog/some-post');
     expect(v.filter((x) => x.includes('VAL-SD-010'))).toEqual([]);
   });
@@ -662,6 +664,35 @@ describe('prerenderChunkViolations', () => {
   it('refuses to pass when it cannot find the prerender chunk', () => {
     expect(prerenderChunkViolations(['index-Ab12.js'], [{ file: 'dist/index.html', html: head('') }])).toEqual([
       expect.stringMatching(/no renderStatic chunk/),
+    ]);
+  });
+});
+
+describe('homeChunkPreloadViolations (always fatal)', () => {
+  const assets = ['index-Ab12.js', 'Home-C_d-34xY.js', 'HomeHelper.css', 'About-Ef56.js'];
+  const page = (links) =>
+    `<!doctype html><html><head>${links}</head><body><div id="root"><h1>x</h1></div></body></html>`;
+
+  it('passes a homepage that preloads the Home chunk, whatever the attribute order', () => {
+    const asSaved = '<link rel="modulepreload" as="script" crossorigin="" href="/assets/Home-C_d-34xY.js">';
+    const reordered = '<link href="/assets/Home-C_d-34xY.js" rel="modulepreload">';
+    expect(homeChunkPreloadViolations(assets, page(asSaved))).toEqual([]);
+    expect(homeChunkPreloadViolations(assets, page(reordered))).toEqual([]);
+  });
+
+  it('reports a homepage that preloads only the other chunks, or only prefetches Home', () => {
+    const others = '<link rel="modulepreload" href="/assets/About-Ef56.js">';
+    const prefetch = '<link rel="prefetch" href="/assets/Home-C_d-34xY.js">';
+    for (const links of [others, prefetch, '']) {
+      expect(homeChunkPreloadViolations(assets, page(links))).toEqual([
+        'dist/index.html does not modulepreload the Home chunk (Home-C_d-34xY.js)',
+      ]);
+    }
+  });
+
+  it('refuses to pass when Home has no chunk of its own', () => {
+    expect(homeChunkPreloadViolations(['index-Ab12.js'], page(''))).toEqual([
+      expect.stringMatching(/no Home chunk in dist\/assets/),
     ]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
-import { ROUTES_BY_PATH } from '../routes';
+import { HOME_CONTEXT, ROUTES_BY_PATH } from '../routes';
 import {
   COMMIT_BUDGET_MS,
   PRELOAD_BUDGET_MS,
@@ -127,9 +127,23 @@ describe('useViewTransitionNavigate', () => {
     expect(location.current).toBe('/contact');
   });
 
-  it('starts at once for a path with no lazy page', async () => {
+  it('loads Home the same way: it is a lazy page too', async () => {
+    let finishLoading!: () => void;
+    preloadPage.mockReturnValue(new Promise<void>((resolve) => (finishLoading = resolve)));
     const { result } = renderNavigate();
+
     act(() => result.current('/'));
+    await flush();
+    expect(preloadPage).toHaveBeenCalledWith(HOME_CONTEXT.importer);
+    expect(startViewTransition).not.toHaveBeenCalled();
+
+    await act(async () => finishLoading());
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts at once for a target on the current page, which needs no chunk', async () => {
+    const { result } = renderNavigate();
+    act(() => result.current('?series=selection'));
     await flush();
     expect(preloadPage).not.toHaveBeenCalled();
     expect(startViewTransition).toHaveBeenCalledTimes(1);

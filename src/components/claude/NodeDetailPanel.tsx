@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react';
-import gsap from 'gsap';
+import { gsap } from '../../utils/gsap';
 import type { PipelineNodeData } from '../../data/architectureNodes';
 import Icon from '../icons/Icon';
 

@@ -95,17 +95,15 @@ describe('SEO', () => {
     });
   });
 
-  it('aligns Person.image with the per-route og:image (VAL-SD-010)', async () => {
-    renderSEO({ title: 'About', description: 'desc', url: 'https://thechrisgrey.com/about' });
+  it('keeps Person.image the site card whatever image the page shares (VAL-SD-010)', async () => {
+    const cover = 'https://cdn.sanity.io/images/p/d/abc-1200x630.jpg';
+    renderSEO({ title: 'Post', description: 'desc', url: 'https://thechrisgrey.com/blog/post', image: cover });
     await waitFor(() => {
-      const og = document.querySelector('meta[property="og:image"]');
-      expect(og).toBeTruthy();
-      const ogImage = og?.getAttribute('content');
+      expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute('content', cover);
       const script = document.querySelector('script[type="application/ld+json"]');
-      expect(script).toBeTruthy();
       const graph = JSON.parse(script!.textContent!);
       const person = graph['@graph'].find((n: Record<string, unknown>) => n['@type'] === 'Person');
-      expect(person.image).toBe(ogImage);
+      expect(person.image).toBe(OG_FALLBACK_IMAGE);
     });
   });
 
@@ -154,11 +152,13 @@ describe('SEO', () => {
       { name: 'Home', url: 'https://thechrisgrey.com' },
       { name: 'Blog', url: 'https://thechrisgrey.com/blog' },
     ];
-    renderSEO({ title: 'Blog', description: 'desc', breadcrumbs });
+    renderSEO({ title: 'Blog', description: 'desc', url: 'https://thechrisgrey.com/blog', breadcrumbs });
     await waitFor(() => {
       const script = document.querySelector('script[type="application/ld+json"]');
-      const content = script?.textContent || '';
-      expect(content).toContain('BreadcrumbList');
+      const graph = JSON.parse(script?.textContent || '{"@graph":[]}');
+      const trail = graph['@graph'].find((n: Record<string, unknown>) => n['@type'] === 'BreadcrumbList');
+      // Named after the page, so no two pages give one @id to different trails.
+      expect(trail?.['@id']).toBe('https://thechrisgrey.com/blog/#breadcrumb');
     });
   });
 

@@ -252,6 +252,9 @@ describe('Podcast Page Integration', () => {
     });
 
     it('shows a guest added since the build and re-measures the scroll triggers', async () => {
+      // The page brings GSAP in after hydration. A guest that lands before it needs
+      // no refresh (the triggers do not exist yet), so this is the other order.
+      await import('../../utils/gsap');
       mockFetch.mockResolvedValue([...builtGuests, guest('c', 'A Newer Guest', 3)]);
       renderPodcast();
 

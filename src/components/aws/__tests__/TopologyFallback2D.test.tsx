@@ -8,10 +8,12 @@ import { axeViolations } from '../../../test/axe';
 // Mock GSAP
 vi.mock('gsap', () => ({
   default: {
+    registerPlugin: vi.fn(),
     from: vi.fn(),
     to: vi.fn(),
   },
 }));
+vi.mock('gsap/ScrollTrigger', async () => (await import('../../../test/gsapMock')).createScrollTriggerMock());
 
 // Mock useFocusTrap
 vi.mock('../../../hooks/useFocusTrap', () => ({
