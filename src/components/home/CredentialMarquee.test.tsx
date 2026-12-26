@@ -184,6 +184,26 @@ describe('CredentialMarquee', () => {
     expect(revert).toHaveBeenCalled();
   });
 
+  it('draws every other credential in outline, and each word of the line is its own item', () => {
+    render(<CredentialMarquee />);
+    const [run] = screen.getAllByRole('list');
+    const words = [...run.querySelectorAll('li > span:first-child')];
+    expect(words.length).toBeGreaterThan(3);
+    words.forEach((word, index) =>
+      expect(word.classList.contains('type-outline'), word.textContent ?? '').toBe(index % 2 === 1),
+    );
+  });
+
+  it('marks the running line and the toggle for the print stylesheet', () => {
+    const { container } = render(<CredentialMarquee />);
+    const track = container.querySelector('[data-credential-track]');
+    // On paper only the copy that is read prints; the repeats are aria-hidden.
+    expect(track?.querySelectorAll('ul:not([aria-hidden="true"])')).toHaveLength(1);
+    expect(track?.querySelectorAll('ul[aria-hidden="true"]').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /credential/i }).closest('[data-print="hide"]')).not.toBeNull();
+    expect(track?.closest('[data-print="hide"]')).toBeNull();
+  });
+
   it('stays still, wrapped and without a toggle when the visitor prefers reduced motion', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
       matches: query === '(prefers-reduced-motion: reduce)',

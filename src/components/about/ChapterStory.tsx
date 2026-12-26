@@ -175,9 +175,11 @@ export const ChapterStory = ({ chapters, className = '' }: ChapterStoryProps) =>
                 position={chapter.photo.position}
               />
             ) : (
-              // Decorative: the chapter's heading names the place.
+              // Decorative: the chapter's heading names the place. Not on
+              // paper, where the red field is white and the word a repeat.
               <div
                 aria-hidden="true"
+                data-print="hide"
                 data-chapter-placeholder
                 className="band-signal relative aspect-[4/5] overflow-hidden"
               >

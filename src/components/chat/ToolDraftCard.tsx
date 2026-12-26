@@ -1,9 +1,10 @@
 import { memo, useState } from 'react';
+import type { NavigateOptions } from 'react-router-dom';
 import { typography } from '../../utils/typography';
 import { useViewTransitionNavigate } from '../../hooks/useViewTransitionNavigate';
 import { isInternalPath, isSafeBlogSlug, isTrustedVideoUrl } from '../../utils/chatLinks';
 import type { DraftAction } from '../../utils/chatEvents';
-import { contactIntentLabel } from '../../data/contactIntents';
+import { CONTACT_FORM_HREF, contactIntentLabel } from '../../data/contactIntents';
 import NewsletterForm from '../NewsletterForm';
 import Icon from '../icons/Icon';
 
@@ -11,6 +12,12 @@ interface ToolDraftCardProps {
   action: DraftAction;
   onDismiss?: () => void;
   onAccept?: () => void;
+  /**
+   * Called once the card has sent the visitor to another page of the site, so
+   * the surface it is drawn in can get out of that page's way (the widget
+   * panel, on a phone). Not called for a link that opens in a new tab.
+   */
+  onNavigate?: () => void;
 }
 
 function IconButton({
@@ -45,7 +52,7 @@ function IconButton({
   );
 }
 
-const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept }: ToolDraftCardProps) {
+const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept, onNavigate }: ToolDraftCardProps) {
   // useViewTransitionNavigate, not raw useNavigate: agent-driven navigations
   // crossfade like every ViewTransitionLink on the site, and the hook already
   // handles reduced-motion and browsers without startViewTransition.
@@ -62,6 +69,13 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
   const accepted = () => {
     setDismissed(true);
     onAccept?.();
+  };
+
+  /** Every in-site destination a card offers goes through here. */
+  const goTo = (to: string, options?: NavigateOptions) => {
+    navigate(to, options);
+    accepted();
+    onNavigate?.();
   };
 
   if (action.action === 'navigate') {
@@ -86,16 +100,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
           {action.reason}
         </p>
         <div className="flex gap-2">
-          {canOpen ? (
-            <IconButton
-              icon="arrow_forward"
-              label="Take me there"
-              onClick={() => {
-                navigate(action.path);
-                accepted();
-              }}
-            />
-          ) : null}
+          {canOpen ? <IconButton icon="arrow_forward" label="Take me there" onClick={() => goTo(action.path)} /> : null}
           <IconButton icon="close" label="Dismiss" variant="ghost" onClick={dismiss} />
         </div>
       </div>
@@ -103,12 +108,10 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
   }
 
   if (action.action === 'contact') {
-    const openContact = () => {
-      navigate('/contact', {
+    const openContact = () =>
+      goTo(CONTACT_FORM_HREF, {
         state: { draft: { subject: action.subject, message: action.body, intent: action.intent } },
       });
-      accepted();
-    };
     return (
       <div
         className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
@@ -163,10 +166,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
 
   if (action.action === 'citation') {
     const canOpen = isSafeBlogSlug(action.slug);
-    const openPost = () => {
-      navigate(`/blog/${action.slug}`);
-      accepted();
-    };
+    const openPost = () => goTo(`/blog/${action.slug}`);
     return (
       <div
         className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"
@@ -240,10 +240,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
   if (action.action === 'blog_search_results') {
     const results = action.results.filter((r) => isSafeBlogSlug(r.slug));
     if (results.length === 0) return null;
-    const openPost = (slug: string) => {
-      navigate(`/blog/${slug}`);
-      accepted();
-    };
+    const openPost = (slug: string) => goTo(`/blog/${slug}`);
     return (
       <div
         className="max-w-[90%] md:max-w-[80%] px-5 py-4 bg-surface border border-ink/20 border-t-2 border-t-accent animate-fade-in"

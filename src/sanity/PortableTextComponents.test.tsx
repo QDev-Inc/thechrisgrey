@@ -2,8 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PortableText } from '@portabletext/react';
-import { bodyHeadingLevels, portableTextComponents, portableTextComponentsFor } from './PortableTextComponents';
-import type { SanityBlock } from './types';
+import {
+  bodyHeadingLevels,
+  codeBlockSource,
+  portableTextComponents,
+  portableTextComponentsFor,
+} from './PortableTextComponents';
+import type { CodeBlock, SanityBlock } from './types';
 import { axeViolations } from '../test/axe';
 
 vi.mock('../utils/routeManifest', () => ({
@@ -24,18 +29,32 @@ vi.mock('../components/SanityResponsiveImage', () => ({
   ),
 }));
 
+// The highlighter loads Shiki, which jsdom does not need: a stub that shows
+// what the renderer handed it.
+vi.mock('../components/HighlightedCodeBlock', () => ({
+  default: ({ code, language, filename }: { code: string; language?: string; filename?: string }) => (
+    <pre data-testid="code-block" data-language={language ?? ''} data-filename={filename ?? ''}>
+      {code}
+    </pre>
+  ),
+}));
+
 // The Portable Text `link` mark renderer is a React component stored on
 // `portableTextComponents.marks.link`. Render it directly with a mock `value`
 // (the Sanity mark object) and children to exercise its branching logic.
+// `text` is the mark's plain text, which the library passes beside the children.
 const renderLink = (value: { href?: string; openInNewTab?: boolean }, children = 'link text') => {
   const LinkMark = portableTextComponents.marks!.link as unknown as (props: {
     children: React.ReactNode;
     value: typeof value;
+    text: string;
   }) => React.ReactElement;
 
   return render(
     <MemoryRouter>
-      <LinkMark value={value}>{children}</LinkMark>
+      <LinkMark value={value} text={children}>
+        {children}
+      </LinkMark>
     </MemoryRouter>,
   );
 };
@@ -92,6 +111,17 @@ describe('PortableText link mark', () => {
     expect(link).toHaveAttribute('href', 'https://example.com/page');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  // Print follows an essay's outbound link with its address (src/print.css).
+  it('marks a link whose text is its own address, so print does not set the address twice', () => {
+    renderLink({ href: 'https://partyrock.aws/' }, 'https://partyrock.aws/');
+    expect(screen.getByRole('link')).toHaveAttribute('data-print', 'plain');
+  });
+
+  it('leaves a link with words for its text unmarked, so print follows it with where it goes', () => {
+    renderLink({ href: 'https://example.com/page' });
+    expect(screen.getByRole('link', { name: /link text/i })).not.toHaveAttribute('data-print');
   });
 
   it('does NOT SPA-navigate when an external link is clicked', () => {
@@ -245,6 +275,69 @@ const renderBody = (body: SanityBlock[]) =>
 
 const headingLevels = () =>
   screen.getAllByRole('heading').map((heading) => [heading.tagName.toLowerCase(), heading.textContent]);
+
+describe('codeBlockSource', () => {
+  // Keep these cases in step with the same block in scripts/lib/portable-text.test.mjs:
+  // the two readers must agree on every stored shape.
+  it('reads the nested shape the Studio stores', () => {
+    const block: CodeBlock = {
+      _type: 'codeBlock',
+      _key: 'a',
+      code: { _type: 'code', code: 'print("hi")', language: 'python', filename: 'hello.py' },
+    };
+    expect(codeBlockSource(block)).toEqual({ code: 'print("hi")', language: 'python', filename: 'hello.py' });
+  });
+
+  it('reads the flat shape, with the source and language on the block itself', () => {
+    const block: CodeBlock = { _type: 'codeBlock', _key: 'b', code: 'kiro-cli --version', language: 'bash' };
+    expect(codeBlockSource(block)).toEqual({ code: 'kiro-cli --version', language: 'bash', filename: undefined });
+  });
+
+  it('takes the block’s own filename ahead of the nested one, in either shape', () => {
+    expect(
+      codeBlockSource({
+        _type: 'codeBlock',
+        _key: 'c',
+        filename: 'run.sh',
+        code: { _type: 'code', code: 'ls', filename: 'other.sh' },
+      }).filename,
+    ).toBe('run.sh');
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'd', filename: 'run.sh', code: 'ls' }).filename).toBe('run.sh');
+  });
+
+  it('gives an empty source, never a throw, for a block that stores none', () => {
+    const empty = { code: '', language: undefined, filename: undefined };
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'e' })).toEqual(empty);
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'f', code: null } as unknown as CodeBlock)).toEqual(empty);
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'g', code: { _type: 'code' } } as unknown as CodeBlock)).toEqual(
+      empty,
+    );
+  });
+});
+
+describe('PortableText codeBlock', () => {
+  const renderBody = (blocks: CodeBlock[]) =>
+    render(
+      <MemoryRouter>
+        <PortableText value={blocks} components={portableTextComponents} />
+      </MemoryRouter>,
+    );
+
+  it('renders the source of both stored shapes, with language and filename', () => {
+    renderBody([
+      { _type: 'codeBlock', _key: 'n', code: { _type: 'code', code: 'x = 1', language: 'python', filename: 'x.py' } },
+      { _type: 'codeBlock', _key: 'f', code: 'curl -fsSL https://cli.kiro.dev/install | bash', language: 'bash' },
+    ]);
+
+    const [nested, flat] = screen.getAllByTestId('code-block');
+    expect(nested).toHaveTextContent('x = 1');
+    expect(nested).toHaveAttribute('data-language', 'python');
+    expect(nested).toHaveAttribute('data-filename', 'x.py');
+    expect(flat).toHaveTextContent('curl -fsSL https://cli.kiro.dev/install | bash');
+    expect(flat).toHaveAttribute('data-language', 'bash');
+    expect(flat).toHaveAttribute('data-filename', '');
+  });
+});
 
 describe('bodyHeadingLevels', () => {
   it('renders the shallowest style used as h2 and closes up the levels below it', () => {

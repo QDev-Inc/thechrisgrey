@@ -35,7 +35,8 @@ describe('WORK_TRAVEL_QUERY', () => {
     const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8');
     const block = css.slice(
       css.indexOf(`@media screen and ${WORK_TRAVEL_QUERY} {`),
-      css.indexOf('@media print {\n  [data-work-viewport]'),
+      // The block runs to the next section of the stylesheet.
+      css.indexOf('/* ── ChapterStory'),
     );
     const phone = block.slice(block.indexOf('@media (width < 48rem) {'));
     const wide = block.slice(block.indexOf('@media (width >= 48rem) {'), block.indexOf('@media (width < 48rem) {'));

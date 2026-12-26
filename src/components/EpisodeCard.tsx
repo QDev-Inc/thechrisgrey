@@ -29,17 +29,26 @@ const LISTEN_LINK =
   'label-mono inline-flex min-h-11 items-center gap-2 border border-ink/25 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent';
 
 /**
- * One row of the "All episodes" list on /podcast: number, title, duration and
- * date, opening to the description and the listen links.
+ * One row of the "All episodes" list on /podcast: number, title, date and
+ * duration, opening to the description and the listen links.
  *
- * The panel (description, date, duration and listen links) is always in the
- * markup, closed or open, so the server render and the prerendered HTML carry
- * every episode's notes and links for readers and agents that do not click,
- * and the toggle's aria-controls always names an element. A closed panel is
- * `hidden`; after mount it becomes `hidden="until-found"`, so find-in-page
- * reaches the text and opens the row (`beforematch`). React 19 writes
- * `hidden="until-found"` as a bare `hidden` in the server render, so the
- * first render keeps the plain attribute and the effect upgrades it.
+ * The title is never cut: it wraps to as many lines as it needs. Below lg the
+ * row is stacked, a caption line (number, date, duration) over the title, with
+ * the transcript link and the plus beside the title; from lg it is one line of
+ * fixed columns (number, title, date, duration, transcript, plus), so the
+ * titles wrap at one width and the columns line up down the list, everything
+ * on the title's first line. The markup is in the reading order (number,
+ * title, date, duration, transcript); the phone's caption line is grid
+ * placement, and from lg the duration is drawn ahead of the date (`order`).
+ *
+ * The panel (description and listen links) is always in the markup, closed or
+ * open, so the server render and the prerendered HTML carry every episode's
+ * notes and links for readers and agents that do not click, and the toggle's
+ * aria-controls always names an element. A closed panel is `hidden`; after
+ * mount it becomes `hidden="until-found"`, so find-in-page reaches the text
+ * and opens the row (`beforematch`). React 19 writes `hidden="until-found"` as
+ * a bare `hidden` in the server render, so the first render keeps the plain
+ * attribute and the effect upgrades it.
  *
  * The row is the fragment target of every link to the episode
  * (`/podcast#episode-9`, episodeAnchorId). Hovering it, or focusing it from
@@ -79,6 +88,7 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
   const transcript = transcriptPathFor(episode);
   const panelId = `${anchor}-panel`;
   const titleId = `${anchor}-title`;
+  const hasNumber = Boolean(episode.episodeNumber);
 
   return (
     <article ref={ref} id={anchor} data-row-reveal className="border-b border-ink/15">
@@ -92,24 +102,47 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
           aria-hidden="true"
           className={`absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ${FLOOD_EASE} group-hover:scale-y-100 group-has-focus-visible:scale-y-100 motion-reduce:transition-none`}
         />
-        <div className="relative flex min-h-16 items-center justify-between gap-4 px-3 py-4 sm:gap-8 sm:px-4">
-          <div className="flex min-w-0 flex-1 items-baseline gap-4 sm:gap-8">
-            {/* Episode number */}
-            <span className={`label-mono w-12 shrink-0 whitespace-nowrap text-accent ${ON_FLOOD}`}>
-              {episode.episodeNumber ? `Ep ${episode.episodeNumber}` : ''}
+        {/* The spaces between the pieces are not drawn (a grid or flex row
+            drops them), but extraction keeps them: "February 20, 2026 40:12",
+            not "202640:12". */}
+        <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 px-3 py-4 sm:gap-x-4 sm:px-4 lg:flex lg:items-baseline lg:gap-6 xl:gap-8">
+          {/* Episode number. Without one the phone's caption starts at the
+              date; from lg the column stays, so the titles keep their line. */}
+          <span
+            className={`label-mono col-start-1 row-start-1 whitespace-nowrap text-accent lg:w-12 lg:shrink-0 ${hasNumber ? '' : 'hidden lg:block'} ${ON_FLOOD}`}
+          >
+            {hasNumber ? `Ep ${episode.episodeNumber}` : ''}
+          </span>{' '}
+          {/* Title, whole: no clamp, and a word longer than the column breaks.
+              Its id is the row's, so it is slug-form and never a title slug
+              the hero's heading for the latest episode already holds. From lg
+              its padding makes a one-line title as tall as the actions, whose
+              box then centres on the first line of a longer one. */}
+          <h3
+            id={titleId}
+            className={`col-span-2 col-start-1 row-start-2 min-w-0 self-center text-pretty wrap-anywhere text-base font-semibold tracking-[-0.01em] text-ink transition-[color,translate] duration-500 ${FLOOD_EASE} group-hover:translate-x-2 group-hover:text-on-accent group-has-focus-visible:text-on-accent motion-reduce:transition-none sm:text-lg lg:flex-1 lg:self-auto lg:py-2`}
+          >
+            {episode.title}
+          </h3>{' '}
+          {/* Date and duration: the rest of the phone's caption line (a 320px
+              screen wraps the duration under the date). From lg two columns,
+              the duration first and set right, so the two meet at one gutter;
+              an episode without a duration keeps its column there. */}
+          <div
+            className={`label-mono row-start-1 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-muted ${hasNumber ? 'col-span-2 col-start-2' : 'col-span-3 col-start-1'} sm:gap-x-4 lg:shrink-0 lg:flex-nowrap lg:items-baseline lg:gap-6 xl:gap-8 ${ON_FLOOD}`}
+          >
+            <time dateTime={episode.publishedAt} className="lg:w-38">
+              {formatDate(episode.publishedAt)}
+            </time>{' '}
+            <span className={`lg:order-first lg:w-16 lg:text-right ${episode.duration ? '' : 'hidden lg:block'}`}>
+              {episode.duration}
             </span>
-
-            {/* Title. Its id is the row's, so it is slug-form and never a title
-                slug the hero's heading for the latest episode already holds. */}
-            <h3
-              id={titleId}
-              className={`min-w-0 line-clamp-2 text-base font-semibold tracking-[-0.01em] text-ink transition-[color,translate] duration-500 ${FLOOD_EASE} group-hover:translate-x-2 group-hover:text-on-accent group-has-focus-visible:text-on-accent motion-reduce:transition-none sm:text-lg md:line-clamp-1`}
-            >
-              {episode.title}
-            </h3>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-6">
+          </div>{' '}
+          {/* The actions, beside the title. From lg their box sits on the
+              title's first line, lowered 2px so the transcript's caption
+              shares the date's baseline (`top`, not a transform: a transform
+              here would trap the link's z-index under the row's button). */}
+          <div className="col-start-3 row-start-2 flex min-h-11 shrink-0 items-center gap-2 self-center sm:gap-4 lg:relative lg:top-0.5 lg:gap-6 lg:self-start xl:gap-8">
             {/* The transcript. In the row, not the panel, so it is in the
                 markup whether or not the row is open. A plain link (a text
                 file, not a route), lifted above the row's button, named by
@@ -117,30 +150,26 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
                 phone shows the icon alone). Its focus
                 ring takes the flood's text colour: focusing it floods the row,
                 and an accent ring would vanish into the accent. The inline
-                style is what outranks the site-wide ring colour. */}
-            {transcript && (
+                style is what outranks the site-wide ring colour. A row
+                without one keeps the column from lg. */}
+            {transcript ? (
               <a
                 href={transcript}
                 type="text/plain"
-                className={`label-mono relative z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-muted underline-offset-4 hover:underline sm:justify-start ${ON_FLOOD}`}
+                className={`label-mono relative z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-muted underline-offset-4 hover:underline sm:justify-start lg:w-26 ${ON_FLOOD}`}
                 style={{ outlineColor: 'var(--color-on-accent)' }}
                 aria-label={`Transcript of ${episode.title}`}
               >
                 <Icon name="article" className="text-base" />
                 <span className="hidden sm:inline">Transcript</span>
               </a>
+            ) : (
+              <span aria-hidden="true" className="hidden lg:block lg:w-26" />
             )}
-            {/* Duration */}
-            <span className={`label-mono hidden text-muted sm:block ${ON_FLOOD}`}>{episode.duration}</span>{' '}
-            {/* Date. The space before it is not drawn (a flex row drops it), but
-                extraction keeps it: "40:12 February 20, 2026", not "40:12February". */}
-            <span className={`label-mono hidden text-muted md:block ${ON_FLOOD}`}>
-              {formatDate(episode.publishedAt)}
-            </span>
             {/* Expand icon */}
             <Icon
               name="add"
-              className={`text-xl text-ink transition-[color,rotate] duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent motion-reduce:transition-none ${isExpanded ? 'rotate-45' : ''}`}
+              className={`shrink-0 text-xl text-ink transition-[color,rotate] duration-300 group-hover:text-on-accent group-has-focus-visible:text-on-accent motion-reduce:transition-none ${isExpanded ? 'rotate-45' : ''}`}
             />
           </div>
         </div>
@@ -152,37 +181,29 @@ const CompactEpisode = ({ episode, landed = false }: { episode: PodcastEpisode; 
           aria-controls={panelId}
           aria-labelledby={titleId}
         />
-      </div>
-
+      </div>{' '}
       {/* The panel. It carries no box of its own (the padding is on the
           inner block), so a closed `hidden="until-found"` panel, which the
-          browser lays out as an empty box, takes no room. */}
+          browser lays out as an empty box, takes no room. Its text starts
+          under the title: the row's edge below lg, past the number from lg. */}
       <div ref={panelRef} id={panelId} hidden={!isExpanded}>
-        <div className="max-w-[46em] px-3 pb-6 pt-2 sm:pl-24 sm:pr-4">
-          {/* Mobile meta: the row shows duration and date from sm */}
-          <div className="label-mono mb-4 flex flex-wrap items-center gap-3 text-muted sm:hidden">
-            <span>{episode.duration}</span>
-            <span className="text-muted">|</span>
-            <span>{formatDate(episode.publishedAt)}</span>
-          </div>
-
-          {/* Description */}
-          <p className="text-muted text-sm mb-4 leading-relaxed">{episode.description}</p>
-
-          {/* Listen Links */}
+        <div className="max-w-[46em] px-3 pb-6 pt-2 sm:px-4 lg:pl-22 xl:pl-24">
+          {/* The description, then the listen links. As in the row, the spaces
+              between the pieces are not drawn but extraction keeps them. */}
+          <p className="text-muted text-sm mb-4 leading-relaxed">{episode.description}</p>{' '}
           <div className="flex flex-wrap gap-2">
             {episode.links.youtube && (
               <a href={episode.links.youtube} target="_blank" rel="noopener noreferrer" className={LISTEN_LINK}>
                 <YouTubeIcon className="w-3.5 h-3.5" />
                 YouTube
               </a>
-            )}
+            )}{' '}
             {episode.links.spotify && (
               <a href={episode.links.spotify} target="_blank" rel="noopener noreferrer" className={LISTEN_LINK}>
                 <SpotifyIcon className="w-3.5 h-3.5" />
                 Spotify
               </a>
-            )}
+            )}{' '}
             {episode.links.apple && (
               <a href={episode.links.apple} target="_blank" rel="noopener noreferrer" className={LISTEN_LINK}>
                 <ApplePodcastIcon className="w-3.5 h-3.5" />

@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CSS = readFileSync(resolve(HERE, 'index.css'), 'utf8');
+/** The print stylesheet: a file of its own, linked media="print" (vite-plugins/print-stylesheet.ts). */
+const PRINT = readFileSync(resolve(HERE, 'print.css'), 'utf8');
 
 /** Every file under a directory, recursively. */
 const filesUnder = (dir: string): string[] =>
@@ -119,5 +121,167 @@ describe('design system', () => {
       const module = MODULES.find((entry) => entry.file === file);
       expect(repeats(module?.source ?? ''), `${file} no longer needs its entry`).not.toEqual([]);
     }
+  });
+
+  it('draws outlined type in the band ink, never in its own transparent colour', () => {
+    const outline = CSS.match(/@utility type-outline\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(outline).toMatch(/color:\s*transparent;/);
+    // currentColor would be the transparent fill: the word would be a blank gap.
+    expect(outline).not.toMatch(/currentcolor/i);
+    expect(outline).toMatch(/-webkit-text-stroke:\s*[\d.]+px var\(--outline-color, var\(--color-ink\)\);/);
+    // No caller may bring currentColor back through the custom property.
+    const callers = [...CSS.matchAll(/--outline-color:\s*([^;]+);/g)].map(([, value]) => value.trim());
+    expect(callers.length).toBeGreaterThan(0);
+    for (const value of callers) expect(value).not.toMatch(/currentcolor|transparent/i);
+  });
+});
+
+describe('print', () => {
+  it('is one block in a stylesheet of its own, and nowhere else', () => {
+    // The whole file is the block: a rule outside it would apply on screen
+    // too if the file were ever linked without its media.
+    const rules = PRINT.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    expect(rules.startsWith('@media print {\n')).toBe(true);
+    expect(rules.endsWith('\n}')).toBe(true);
+    expect(rules.slice(0, -2)).not.toMatch(/^\}$/m);
+    expect([...rules.matchAll(/@media print\b/g)]).toHaveLength(1);
+    // The site's stylesheet, which every visit waits on, carries none of it.
+    expect(CSS).not.toMatch(/@media[^{]*\bprint\b/);
+    // Tailwind's print: variant would be a second place to look.
+    const variants = MODULES.filter(({ source }) => /(?<![\w-])print:[\w[-]/.test(source)).map(({ file }) => file);
+    expect(variants).toEqual([]);
+    // Plain CSS: the build copies the file without the Tailwind pipeline.
+    expect(rules).not.toMatch(/@(import|apply|theme|utility|reference|layer)\b|theme\(/);
+  });
+
+  it('sets the paper roles for the page and inside every band and tone', () => {
+    const rule = PRINT.match(/([^{}]*)\{\s*color-scheme: light;([^}]*)\}/);
+    const selectors = (rule?.[1] ?? '')
+      .split('*/')
+      .pop()!
+      .split(',')
+      .map((selector) => selector.trim());
+    // Every class that re-declares the roles on screen must do so on paper.
+    const redeclaring = new Set(
+      [...CSS.matchAll(/^([^{}@/]+)\{[^}]*--color-ink:/gm)].flatMap(([, list]) =>
+        [...list.matchAll(/\.(band|tone)-[\w-]+/g)].map(([name]) => name),
+      ),
+    );
+    expect([...redeclaring].sort()).toEqual([
+      '.band-ink',
+      '.band-inverse',
+      '.band-paper',
+      '.band-signal',
+      '.tone-ink',
+      '.tone-signal',
+    ]);
+    for (const name of redeclaring) expect(selectors, name).toContain(name);
+    // Over the light theme's own .band-inverse rule, whichever theme is set.
+    expect(selectors).toEqual(
+      expect.arrayContaining([':root', ':root[data-theme]', ':root[data-theme] .band-inverse']),
+    );
+    const roles = Object.fromEntries(
+      [...(rule?.[2] ?? '').matchAll(/--color-([\w-]+):\s*(#[0-9a-f]{6});/g)].map(([, name, value]) => [name, value]),
+    );
+    expect(Object.keys(roles).sort()).toEqual([
+      'accent',
+      'canvas',
+      'edge',
+      'ink',
+      'muted',
+      'on-accent',
+      'raised',
+      'surface',
+    ]);
+    expect(roles.canvas).toBe('#ffffff');
+    expect(roles.ink).toBe('#0a0a0a');
+  });
+
+  it('leaves out what only works on a screen, and prints nothing mid-motion', () => {
+    for (const hook of [
+      "[data-print='hide']",
+      "nav[data-vt-persist='navigation']",
+      "footer[data-vt-persist='footer']",
+      '[data-chat-landmark]',
+      'form',
+      'canvas',
+    ]) {
+      expect(PRINT, hook).toContain(`  ${hook},\n`);
+    }
+    // By name, so nothing a component sets beside it (a delay, a duration) can restart one.
+    expect(PRINT).toMatch(/animation-name: none !important;\s*transition-property: none !important;/);
+    expect(PRINT).toMatch(/\[data-enter\] \{\s*opacity: 1 !important;/);
+    expect(PRINT).not.toMatch(/^\s*(animation|transition):/m);
+    // Nothing printed stays pinned, whichever breakpoint pins it on screen.
+    expect(PRINT).toMatch(/\[class~='sticky'\],\s*\[class\*=':sticky'\] \{\s*position: relative;\s*top: auto;/);
+  });
+
+  it('prints whole what a screen cuts short or keeps closed', () => {
+    // One line with an ellipsis wraps, as text clamped to a number of lines does.
+    expect(PRINT).toMatch(/\[class\*='line-clamp-'\] \{[^}]*-webkit-line-clamp: none;/);
+    expect(PRINT).toMatch(
+      /\[class~='truncate'\],\s*\[class\*=':truncate'\] \{[^}]*text-overflow: clip;\s*white-space: normal;/,
+    );
+    // MobileCollapse's box: a sheet narrower than md has no button to press.
+    expect(PRINT).toMatch(/\[data-mobile-collapse\] \{\s*max-height: none;\s*overflow: visible;/);
+    // A diagram's text version is a closed <details>. Its toggle is dropped
+    // only where the browser can show its content: one that cannot would
+    // otherwise print neither.
+    const guarded = PRINT.match(/@supports selector\(::details-content\) \{\n([\s\S]*?)\n {2}\}\n/)?.[1] ?? '';
+    expect(guarded).toMatch(/\[data-diagram-text\]::details-content \{[^}]*content-visibility: visible !important;/);
+    expect(guarded).toMatch(/\[data-diagram-text\] > summary \{\s*display: none;/);
+    expect(PRINT.replace(guarded, '')).not.toMatch(/summary[^{}]*\{\s*display: none/);
+  });
+
+  it('names only hooks that the components still render', () => {
+    // Every data attribute the block selects on, so a renamed or removed hook
+    // fails here instead of printing a nav, a form or a pinned stage again.
+    const hooks = [...new Set([...PRINT.matchAll(/\[(data-[\w-]+)/g)].map(([, name]) => name))];
+    expect(hooks.length).toBeGreaterThan(20);
+    // As an attribute a component sets (`data-x`, `data-x=`, `'data-x':`, or
+    // the constant an attribute name is held in), not a mention in a comment
+    // or the start of a longer name.
+    const code = MODULES.map(({ source }) => source.replace(/\/\*[\s\S]*?\*\/|(?<![:\w])\/\/.*$/gm, ''));
+    for (const hook of hooks) {
+      const rendered = new RegExp(`(?<![\\w-])${hook}(?![\\w-])\\s*(=|[\\s/>'"\`]|$)`, 'm');
+      expect(
+        code.some((source) => rendered.test(source)),
+        hook,
+      ).toBe(true);
+    }
+    // Every value of data-print the stylesheet acts on is one a component sets.
+    const values = [...new Set([...PRINT.matchAll(/\[data-print='([\w-]+)'\]/g)].map(([, value]) => value))];
+    expect(values.sort()).toEqual(['columns', 'hide', 'keep-next', 'plain', 'stack']);
+    for (const value of values) {
+      expect(
+        code.some((source) => source.includes(`data-print="${value}"`) || source.includes(`'${value}'`)),
+        value,
+      ).toBe(true);
+    }
+  });
+
+  it('is told what to leave out by the components, not by their structure', () => {
+    // Each of these is on screen only: it carries data-print="hide" itself.
+    for (const file of [
+      'components/ConsentBanner.tsx',
+      'components/ReadingProgressBar.tsx',
+      'components/NewsletterForm.tsx',
+      'components/page/NextChapter.tsx',
+      'components/podcast/AskTheVector.tsx',
+      'components/SpotifyFacade.tsx',
+      'components/YouTubeFacade.tsx',
+      'components/MobileCollapse.tsx',
+      'components/home/CredentialMarquee.tsx',
+      'pages/Contact.tsx',
+    ]) {
+      const source = MODULES.find((module) => module.file === file)?.source ?? '';
+      expect(source, file).toContain('data-print="hide"');
+    }
+    // No selector reaches into a component by its labels or test ids, or by
+    // the form it holds, to hide it. (The stylesheet itself drops what no
+    // component has to mark: forms, canvases, iframes and tooltips, by tag or
+    // role. Layout and page-break rules do name a utility where the utility
+    // is the thing undone: sticky, min-h-screen.)
+    expect(PRINT).not.toMatch(/aria-label|data-testid|:has\([^)]*form/);
   });
 });

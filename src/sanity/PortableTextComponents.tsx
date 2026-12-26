@@ -1,10 +1,19 @@
 import type { PortableTextBlockComponent, PortableTextComponents } from '@portabletext/react';
-import type { CodeBlock, Callout, YouTube, Divider, PullQuote, BookReference, SanityBlock } from './types';
+import type {
+  CodeBlock,
+  CodeBlockSource,
+  Callout,
+  YouTube,
+  Divider,
+  PullQuote,
+  BookReference,
+  SanityBlock,
+} from './types';
 import { isRenderableImageSource } from './guards';
 // Authored-href policy (scheme allowlist + internal-path resolution) now lives
 // in its own module so BlogPost's `pdfUrl` — the third CMS-supplied href — is
 // held to the same standard as the link mark and the bookReference card.
-import { isAllowedHref, resolveInternalPath } from './href';
+import { isAllowedHref, namesItsAddress, resolveInternalPath } from './href';
 import { imageAspectRatio } from './imageMeta';
 import YouTubeFacade from '../components/YouTubeFacade';
 import HighlightedCodeBlock from '../components/HighlightedCodeBlock';
@@ -29,6 +38,25 @@ const FIGCAPTION = 'label-mono mt-3 border-t border-ink/20 pt-3 text-muted';
 
 /** In-article headings take the display voice without uppercase, like the article title. */
 const BODY_HEADING = { ...typography.sectionHeader, textTransform: 'none', lineHeight: 1 } as const;
+
+const nonEmptyString = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+
+/**
+ * The source, language and filename of a code block in either stored shape
+ * (see `CodeBlock`). Reading only the nested one rendered every block of a
+ * flat-shaped essay as an empty frame. `codeBlockSource` in
+ * scripts/lib/portable-text.js is the build scripts' copy (they cannot import
+ * TypeScript): the two must behave alike, and each side tests both shapes.
+ */
+export function codeBlockSource(block: CodeBlock): CodeBlockSource {
+  const stored = block.code;
+  const nested = typeof stored === 'object' && stored !== null ? stored : undefined;
+  return {
+    code: nonEmptyString(nested ? nested.code : stored) ?? '',
+    language: nonEmptyString(nested?.language) ?? nonEmptyString(block.language),
+    filename: nonEmptyString(block.filename) ?? nonEmptyString(nested?.filename),
+  };
+}
 
 type HeadingStyle = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 type HeadingTag = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
@@ -149,9 +177,10 @@ export const portableTextComponents: PortableTextComponents = {
     },
 
     // Code blocks with syntax highlighting
-    codeBlock: ({ value }: { value: CodeBlock }) => (
-      <HighlightedCodeBlock code={value.code?.code || ''} language={value.code?.language} filename={value.filename} />
-    ),
+    // A block whose source cannot be read still draws its (empty) frame: the
+    // build fails on one (validate-prerender-seo.mjs), where leaving it out
+    // would hide a stored shape this reader does not know.
+    codeBlock: ({ value }: { value: CodeBlock }) => <HighlightedCodeBlock {...codeBlockSource(value)} />,
 
     // Callout boxes (Note, Tip, Warning, Important)
     callout: ({ value }: { value: Callout }) => {
@@ -298,7 +327,7 @@ export const portableTextComponents: PortableTextComponents = {
       </code>
     ),
     // Links
-    link: ({ children, value }) => {
+    link: ({ children, value, text }) => {
       const href = value?.href || '';
       // A scheme outside the allowlist never becomes a live anchor — render the
       // text and drop the href rather than emitting `javascript:`/`data:` into
@@ -327,6 +356,8 @@ export const portableTextComponents: PortableTextComponents = {
       return (
         <a
           href={href}
+          // Print follows a link with its address (src/print.css), unless its text is that address.
+          data-print={namesItsAddress(text, href) ? 'plain' : undefined}
           target={opensInNewTab ? '_blank' : undefined}
           rel={opensInNewTab ? 'noopener noreferrer' : undefined}
           className="text-accent hover:text-ink underline underline-offset-4 decoration-1 transition-colors"

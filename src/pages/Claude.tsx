@@ -250,7 +250,7 @@ const Claude = () => {
 
       {/* Focus Areas: numbered full-width rows */}
       <section className="border-t border-ink/15 bg-canvas pt-14 md:pt-24">
-        <div className={`${PAGE_CONTAINER} mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12`}>
+        <div data-print="keep-next" className={`${PAGE_CONTAINER} mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12`}>
           <SectionHeading keyword="Focus" className="lg:col-span-8">
             What does Christian build with Claude?
           </SectionHeading>
@@ -303,7 +303,7 @@ const Claude = () => {
             How does Christian work with Claude?
           </SectionHeading>
 
-          <div className="grid border-t border-ink/20 md:grid-cols-3">
+          <div data-print="stack" className="grid border-t border-ink/20 md:grid-cols-3">
             {principles.map((principle, index) => (
               <div
                 key={principle.question}
@@ -333,7 +333,7 @@ const Claude = () => {
 
       {/* Anthropic Academy */}
       <section className="bg-canvas pt-14 md:pt-24">
-        <div className={`${PAGE_CONTAINER} grid items-end gap-8 pb-12 md:pb-16 lg:grid-cols-12`}>
+        <div data-print="keep-next" className={`${PAGE_CONTAINER} grid items-end gap-8 pb-12 md:pb-16 lg:grid-cols-12`}>
           <div className="lg:col-span-9">
             <SectionHeading eyebrow="Anthropic's training program" keyword="Certified">
               What Anthropic Academy certifications does Christian hold?
@@ -351,7 +351,10 @@ const Claude = () => {
 
         {/* Featured Certification: the page's one red field */}
         <div className="band-signal relative overflow-hidden">
-          <div className={`${PAGE_CONTAINER} grid items-center gap-10 py-14 md:py-20 lg:grid-cols-12 lg:gap-14`}>
+          <div
+            data-print="columns"
+            className={`${PAGE_CONTAINER} grid items-center gap-10 py-14 md:py-20 lg:grid-cols-12 lg:gap-14`}
+          >
             <div className="relative lg:col-span-5">
               <div
                 aria-hidden="true"

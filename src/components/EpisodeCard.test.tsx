@@ -124,6 +124,112 @@ describe('EpisodeCard', () => {
       expect(screen.getByText('Ep 1')).toBeInTheDocument();
     });
 
+    describe('row layout', () => {
+      const LONG_TITLE =
+        'Service Beyond the Military: Brittinie Wick on Women Veterans, AI in Defense & the Power of Purpose, with a Second Guest Named at the End';
+      const row = (container: HTMLElement) => container.querySelector('article > .group > div')!;
+
+      it('never cuts the title: no clamp or truncation, and a long word can break', () => {
+        const episode = { ...baseEpisode, title: `${LONG_TITLE} Pneumonoultramicroscopicsilicovolcanoconiosis` };
+        render(<EpisodeCard episode={episode} variant="compact" />);
+        const heading = screen.getByRole('heading', { level: 3 });
+        expect(heading).toHaveTextContent(episode.title);
+        expect(heading.className).not.toMatch(/line-clamp|truncate|text-ellipsis|overflow-hidden|whitespace-nowrap/);
+        // A flex or grid item only wraps a long word if it may shrink below it.
+        expect(heading).toHaveClass('min-w-0', 'wrap-anywhere');
+      });
+
+      // Where each piece is drawn is the browser check's to hold (verify:rendering).
+      it('holds number, title, date and duration, then the actions, in reading order at every width', () => {
+        const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        const [number, heading, meta, actions] = [...row(container).children];
+
+        expect(number).toHaveTextContent('Ep 1');
+        expect(heading).toBe(screen.getByRole('heading', { level: 3 }));
+        expect([...meta.children].map((piece) => piece.textContent)).toEqual(['January 10, 2026', '45:00']);
+        // Shown at every width: nothing in the caption waits for a breakpoint.
+        for (const piece of [number, meta, ...meta.children]) {
+          expect(piece.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+        }
+        // The plus closes the row.
+        expect(actions.lastElementChild!.tagName.toLowerCase()).toBe('svg');
+      });
+
+      it('prints the date once per row, as a time element, and the duration once', () => {
+        const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        const dates = screen.getAllByText('January 10, 2026');
+        expect(dates).toHaveLength(1);
+        expect(dates[0].tagName).toBe('TIME');
+        expect(dates[0]).toHaveAttribute('datetime', '2026-01-10');
+        // In the row, not the closed panel.
+        expect(dates[0].closest('[hidden]')).toBeNull();
+        expect(row(container)).toContainElement(dates[0]);
+        expect(screen.getAllByText('45:00')).toHaveLength(1);
+        expect(row(container)).toContainElement(screen.getByText('45:00'));
+      });
+
+      it('keeps a space between every piece in the extracted text', () => {
+        const { container } = render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        expect(row(container).textContent).toBe('Ep 1 Test Episode January 10, 2026 45:00 ');
+        // The row, its notes and each listen link stay apart too.
+        const transcribed: PodcastEpisode = { ...baseEpisode, id: TRANSCRIBED_ID };
+        const whole = renderToString(<EpisodeCard episode={transcribed} variant="compact" />)
+          .replace(/<[^>]+>/g, '')
+          .replace(/\s+/g, ' ');
+        expect(whole).toContain('Transcript A test episode description YouTube Spotify');
+        const html = renderToString(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        expect(html.replace(/<!-- -->/g, '')).toMatch(/January 10, 2026<\/time> <span[^>]*>45:00</);
+      });
+
+      it('turns every piece of the row to the on-accent colour on the flood', () => {
+        const transcribed: PodcastEpisode = { ...baseEpisode, id: TRANSCRIBED_ID };
+        const { container } = render(<EpisodeCard episode={transcribed} variant="compact" />);
+        const [number, heading, meta, actions] = [...row(container).children];
+        for (const piece of [
+          number,
+          heading,
+          meta,
+          actions.querySelector('a')!,
+          actions.querySelector(':scope > svg')!,
+        ]) {
+          expect(piece).toHaveClass('group-hover:text-on-accent', 'group-has-focus-visible:text-on-accent');
+        }
+        // The date and the duration take the caption's colour.
+        for (const piece of meta.children) expect(piece.className).not.toMatch(/text-(muted|ink|accent)/);
+      });
+
+      it('lays out an episode without a number, a duration or a transcript', async () => {
+        const episode: PodcastEpisode = { ...baseEpisode, episodeNumber: undefined, duration: '' };
+        const { container } = render(<EpisodeCard episode={episode} variant="compact" />);
+        const [number, heading, meta, actions] = [...row(container).children];
+
+        // The number and duration columns stay from lg, so the titles and dates
+        // keep their lines; below lg the caption starts at the date.
+        expect(number).toBeEmptyDOMElement();
+        expect(meta).toHaveTextContent(/^January 10, 2026$/);
+        const duration = meta.querySelector('span')!;
+        expect(duration).toBeEmptyDOMElement();
+        // So does the transcript's, empty and out of the accessibility tree.
+        const placeholder = actions.firstElementChild!;
+        expect(placeholder).toBeEmptyDOMElement();
+        expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.queryByRole('link', { name: /^Transcript/ })).not.toBeInTheDocument();
+
+        expect(container.querySelector('article')).toHaveAttribute('id', 'episode-test-episode');
+        const button = screen.getByRole('button', { name: 'Test Episode' });
+        expect(button).toHaveAttribute('aria-labelledby', heading.id);
+        expect(button.parentElement!.lastElementChild).toBe(button);
+        expect(await axeViolations(container)).toEqual([]);
+      });
+
+      it('prints the date and the duration in the row only, not again in the notes', () => {
+        render(<EpisodeCard episode={baseEpisode} variant="compact" />);
+        const notes = screen.getByText('A test episode description').parentElement!;
+        expect(notes).not.toHaveTextContent('45:00');
+        expect(notes).not.toHaveTextContent('January 10, 2026');
+      });
+    });
+
     it('keeps the closed panel in the markup, hidden, and shows it on click', async () => {
       const user = userEvent.setup();
       render(<EpisodeCard episode={baseEpisode} variant="compact" />);
@@ -278,6 +384,11 @@ describe('EpisodeCard', () => {
         // A text file, not a route: no new tab, no router.
         expect(link).not.toHaveAttribute('target');
         expect(link).toHaveClass('relative', 'z-10', 'min-h-11', 'min-w-11');
+        // No ancestor inside the row may make a stacking context (a transform,
+        // a z-index), or the link's z-10 would sit under the row's button.
+        for (let box = link.parentElement!; !box.classList.contains('group'); box = box.parentElement!) {
+          expect(box.className).not.toMatch(/(^|[\s:])(-?translate-|scale-|rotate-|z-\d|isolate|opacity-)/);
+        }
         // Its ring stays visible on the accent flood its own focus raises.
         expect(link).toHaveStyle({ outlineColor: 'var(--color-on-accent)' });
         // The button stays last, the layer over the row, and the heading stays out of the link.
@@ -351,14 +462,10 @@ describe('EpisodeCard', () => {
     it('shows the intended calendar date in the compact variant (collapsed + expanded)', async () => {
       const user = userEvent.setup();
       render(<EpisodeCard episode={baseEpisode} variant="compact" />);
-      // The row's date span (md:block, no real CSS in jsdom) and the closed
-      // panel's phone date are both in the DOM; only the row's shows.
-      const dates = screen.getAllByText('January 10, 2026');
-      expect(dates).toHaveLength(2);
-      expect(dates.filter((date) => date.closest('[hidden]') === null)).toHaveLength(1);
-      // Expanded: the panel's phone date shows too.
+      // One copy, in the row, so it shows whether the row is closed or open.
+      expect(screen.getByText('January 10, 2026')).toBeVisible();
       await user.click(screen.getByRole('button'));
-      expect(screen.getAllByText('January 10, 2026').every((date) => date.closest('[hidden]') === null)).toBe(true);
+      expect(screen.getByText('January 10, 2026')).toBeVisible();
     });
   });
 });

@@ -9,6 +9,7 @@ import Icon from '../icons/Icon';
 import { PAGE_CONTAINER } from '../page/pageContainer';
 import VerificationFailedMessage from '../VerificationFailedMessage';
 import { VERIFICATION_OUTCOMES } from '../../utils/verificationFallback';
+import { useLauncherClearance } from '../chat/launcherClearance';
 
 const PODCAST_ASK_STORAGE_KEY = 'podcast-ask-messages';
 
@@ -72,6 +73,30 @@ function deriveTurn(messages: Message[]): AskTurn {
 }
 
 /**
+ * An example question. On a phone each one runs the width of the screen, so it
+ * passes under the chat launcher's corner; the launcher steps aside for it (the
+ * attribute covers the launcher's first measurement, before the effect runs).
+ * Each registers its own box, not the row: on a wide screen the row reaches
+ * the corner where no button does.
+ */
+const ExamplePrompt = ({ prompt, onPick }: { prompt: string; onPick: (prompt: string) => void }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLauncherClearance(ref);
+  return (
+    <button
+      ref={ref}
+      data-launcher-clearance=""
+      type="button"
+      onClick={() => onPick(prompt)}
+      className="min-h-11 text-left px-3 py-2 border border-ink/20 text-muted hover:border-accent hover:text-ink transition-colors duration-200 touch-manipulation"
+      style={typography.smallText}
+    >
+      {prompt}
+    </button>
+  );
+};
+
+/**
  * "Ask The Vector" — a focused, semantic search surface for the podcast. It reuses
  * the Strands-backed streaming chat engine (useChatEngine) with its own session
  * store, so the transcript here never mixes into the main Alti conversation. The
@@ -89,6 +114,10 @@ function deriveTurn(messages: Message[]): AskTurn {
 const AskTheVector = () => {
   const [input, setInput] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  // The Ask button sits at the row's right end, where the chat launcher is
+  // fixed; the launcher steps aside while the form is under it.
+  const formRef = useRef<HTMLFormElement>(null);
+  useLauncherClearance(formRef);
   const pageContext = usePageContext();
 
   const { messages, isTyping, isStreaming, streamingMessageId, handleSend } = useChatEngine(pageContext, {
@@ -139,7 +168,7 @@ const AskTheVector = () => {
   };
 
   return (
-    <section className="band-ink py-16 md:py-24">
+    <section data-print="hide" className="band-ink py-16 md:py-24">
       <div className={`${PAGE_CONTAINER} grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12`}>
         <div className="lg:col-span-5">
           {/* Heading */}
@@ -159,7 +188,7 @@ const AskTheVector = () => {
         </div>
         <div className="lg:col-span-7 lg:pt-10">
           {/* Input */}
-          <form onSubmit={onSubmit} className="flex items-stretch gap-2">
+          <form ref={formRef} data-launcher-clearance="" onSubmit={onSubmit} className="flex items-stretch gap-2">
             <label htmlFor="ask-the-vector-input" className="sr-only">
               Ask a question about The Vector Podcast
             </label>
@@ -199,15 +228,7 @@ const AskTheVector = () => {
               <p className="label-mono mb-3 text-muted">Try asking</p>
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                 {EXAMPLE_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => submit(prompt)}
-                    className="min-h-11 text-left px-3 py-2 border border-ink/20 text-muted hover:border-accent hover:text-ink transition-colors duration-200 touch-manipulation"
-                    style={typography.smallText}
-                  >
-                    {prompt}
-                  </button>
+                  <ExamplePrompt key={prompt} prompt={prompt} onPick={submit} />
                 ))}
               </div>
             </div>

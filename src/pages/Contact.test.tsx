@@ -17,6 +17,8 @@ import { HelmetProvider } from 'react-helmet-async';
 import Contact from './Contact';
 import { LATEST_EPISODE, LATEST_ESSAY } from '../data/latestContent';
 import { VerificationError } from '../utils/turnstile';
+import { CONTACT_FORM_ANCHOR, contactHref } from '../data/contactIntents';
+import { launcherClearanceRegions } from '../components/chat/launcherClearance';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -385,5 +387,44 @@ describe('Contact when the browser cannot be verified', () => {
     renderContactAt('/contact');
     expect(screen.getByLabelText(/name \*/i)).toHaveAttribute('autocomplete', 'name');
     expect(screen.getByLabelText(/email \*/i)).toHaveAttribute('autocomplete', 'email');
+  });
+});
+
+describe('Contact form anchor', () => {
+  it("gives the form's heading the id contactHref links land on", () => {
+    renderContactAt(contactHref('project'));
+
+    const heading = screen.getByRole('heading', { level: 2, name: 'Send a Message' });
+    expect(heading).toHaveAttribute('id', CONTACT_FORM_ANCHOR);
+    expect(contactHref('project').endsWith(`#${heading.id}`)).toBe(true);
+    // The page's anchor line (scroll-padding-top) places it; a margin would add to that.
+    expect(heading.className).not.toMatch(/scroll-m/);
+    expect(screen.getByLabelText(/reaching out about/i)).toHaveValue('project');
+  });
+});
+
+describe('Contact chat launcher clearance', () => {
+  // Below lg the fields span the screen and pass under the launcher's corner;
+  // the launcher steps aside for a registered region.
+  it('reserves the corner for the form alone, speaking fields included', async () => {
+    const user = setupUser();
+    const { container, unmount } = renderContactAt('/contact');
+    const form = screen.getByRole('button', { name: /send message/i }).closest('form')!;
+
+    expect(launcherClearanceRegions()).toEqual([form]);
+    // In the markup too, for the launcher's first measurement on a hydrating load.
+    expect(form).toHaveAttribute('data-launcher-clearance');
+    expect(container.querySelectorAll('[data-launcher-clearance]')).toHaveLength(1);
+    // Not the section: its heading and the direct channels stay outside.
+    expect(form).not.toContainElement(screen.getByRole('heading', { name: 'Send a Message' }));
+    expect(form).not.toContainElement(screen.getByRole('heading', { name: 'Other Ways to Connect' }));
+
+    // The fields a speaking request adds grow the same region.
+    await user.selectOptions(screen.getByLabelText(/reaching out about/i), 'speaking');
+    expect(form).toContainElement(screen.getByLabelText(/organization/i));
+    expect(launcherClearanceRegions()).toEqual([form]);
+
+    unmount();
+    expect(launcherClearanceRegions()).toEqual([]);
   });
 });

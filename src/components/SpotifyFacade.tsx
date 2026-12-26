@@ -28,6 +28,7 @@ const SpotifyFacade = ({ embedUrl, title }: SpotifyFacadeProps) => {
     <button
       type="button"
       onClick={() => setIsLoaded(true)}
+      data-print="hide"
       className="relative w-full h-[352px] bg-linear-to-br from-surface to-raised overflow-hidden group cursor-pointer border border-ink/10 hover:border-accent/50 transition-all duration-300"
     >
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">

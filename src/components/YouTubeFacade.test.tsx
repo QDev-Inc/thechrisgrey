@@ -81,6 +81,18 @@ describe('YouTubeFacade', () => {
       renderFacade(defaultProps);
       expect(screen.getByAltText('Test Video').className).not.toMatch(/grayscale/);
     });
+
+    // Paper keeps the picture; the scrim and the play button are a screen's.
+    it('leaves its scrim and play button out of print, and keeps the thumbnail', () => {
+      renderFacade(defaultProps);
+      const button = screen.getByRole('button', { name: 'Play Test Video' });
+      const overlays = [...button.querySelectorAll('[data-print="hide"]')];
+      expect(overlays).toHaveLength(2);
+      for (const overlay of overlays) expect(overlay).toHaveAttribute('aria-hidden', 'true');
+      expect(button.querySelector('svg')?.closest('[data-print="hide"]')).not.toBeNull();
+      expect(screen.getByAltText('Test Video').closest('[data-print="hide"]')).toBeNull();
+      expect(button).not.toHaveAttribute('data-print');
+    });
   });
 
   describe('thumbnail fallback', () => {

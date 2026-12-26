@@ -40,10 +40,18 @@ interface SectionBandProps {
   className?: string;
   /** Skip the page container, for sections that manage their own width. */
   bare?: boolean;
+  /** Leave the band off paper: one that only holds a player, a form or a control. */
+  screenOnly?: boolean;
 }
 
-export const SectionBand = ({ children, tone = 'dark', className = '', bare = false }: SectionBandProps) => (
-  <section className={`py-14 md:py-24 ${BAND_TONES[tone]} ${className}`}>
+export const SectionBand = ({
+  children,
+  tone = 'dark',
+  className = '',
+  bare = false,
+  screenOnly = false,
+}: SectionBandProps) => (
+  <section data-print={screenOnly ? 'hide' : undefined} className={`py-14 md:py-24 ${BAND_TONES[tone]} ${className}`}>
     {bare ? children : <div className={PAGE_CONTAINER}>{children}</div>}
   </section>
 );
@@ -260,7 +268,11 @@ const CompactHero = ({
   edgeLabel,
   below,
 }: CompactHeroProps) => (
-  <section data-hero-intro className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16">
+  <section
+    data-hero-intro
+    data-nav-clear
+    className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16"
+  >
     <span
       aria-hidden="true"
       className="vertical-label label-mono absolute bottom-16 left-4 hidden text-muted min-[100rem]:block"

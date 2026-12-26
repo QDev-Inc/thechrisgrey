@@ -130,6 +130,17 @@ describe('LatestBand', () => {
     expect(screen.queryByText('Essay')).not.toBeInTheDocument();
   });
 
+  // Print sets two entries side by side (data-latest-grid in src/print.css);
+  // one entry in that grid would take half the sheet beside an empty column.
+  it('asks print for two columns only when it holds two entries', () => {
+    const both = renderBand(LATEST);
+    expect(both.container.querySelectorAll('[data-latest-grid]')).toHaveLength(1);
+    both.unmount();
+
+    const one = renderBand({ ...LATEST, episode: null });
+    expect(one.container.querySelector('[data-latest-grid]')).toBeNull();
+  });
+
   it('renders nothing at all when there is nothing to show', () => {
     const { container } = renderBand({ essay: null, episode: null });
     expect(container).toBeEmptyDOMElement();

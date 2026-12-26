@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { typography } from '../../utils/typography';
 import { isValidEmail } from '../../utils/validators';
 import { withTraceId } from '../../utils/traceId';
@@ -6,6 +6,7 @@ import { getTurnstileToken, isVerificationError } from '../../utils/turnstile';
 import Icon from '../icons/Icon';
 import VerificationFailedMessage from '../VerificationFailedMessage';
 import { VERIFICATION_OUTCOMES } from '../../utils/verificationFallback';
+import { useLauncherClearance } from '../chat/launcherClearance';
 
 interface WaitlistProps {
   heading?: string;
@@ -30,6 +31,10 @@ export function Waitlist({
 }: WaitlistProps) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  // On a phone the field and the button span the screen, under the chat
+  // launcher's corner as the page scrolls: the launcher steps aside for them.
+  const formRef = useRef<HTMLFormElement>(null);
+  useLauncherClearance(formRef);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -139,7 +144,12 @@ export function Waitlist({
             <span>Check your inbox and confirm your email to join the Blueprint waitlist.</span>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:flex-row">
+          <form
+            ref={formRef}
+            data-launcher-clearance=""
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-2.5 sm:flex-row"
+          >
             <label htmlFor="blueprint-waitlist-email" className="sr-only">
               Email address
             </label>

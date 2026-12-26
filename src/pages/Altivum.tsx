@@ -262,7 +262,7 @@ const Altivum = () => {
       {/* Company structure: HQ, then its three divisions as numbered rows. */}
       <section className="band-inverse py-16 md:py-28">
         <div className={PAGE_CONTAINER}>
-          <div className="mb-10 grid gap-6 md:mb-16 lg:grid-cols-12 lg:items-end">
+          <div data-print="keep-next" className="mb-10 grid gap-6 md:mb-16 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
               <SectionHeading keyword="Structure">What is the Altivum ecosystem?</SectionHeading>
             </div>

@@ -1,0 +1,511 @@
+/* ── Print ──────────────────────────────────────────────────────────────────
+   Paper and "Save as PDF". A stylesheet of its own, linked with media="print"
+   after the site's (vite-plugins/print-stylesheet.ts): no screen visit waits
+   on it, and it has the final word over every rule there. The printed page is
+   the paper theme whatever the visitor's theme: ink on white in every band,
+   red kept as the accent.
+
+   In order: the sheet, and the layouts that hold or pin on a screen; every
+   colour role; what only works on a screen is left out; nothing prints hidden
+   or part-way through its motion; page breaks; the essay index and the essay.
+
+   A component speaks to paper through data-print: "hide" leaves it out,
+   "keep-next" holds a label to the block after it, "columns" sets a hero's
+   picture beside its copy, "stack" runs a row of cards down the page, "plain"
+   marks a link whose text is its address.
+   Layout rules select the components' own data attributes, and a utility by
+   name only where the utility is the thing undone (min-h-screen, sticky,
+   a band's padding, line-clamp, truncate, aspect-*).
+
+   Break rules are written for Chrome, which most "Save as PDF" goes through.
+   It keeps two blocks together only when it finds a better place to break
+   before them: a rule that asks for too much (every heading in every row)
+   leaves it none, and it then breaks anywhere. */
+@media print {
+  /* One margin in every browser, so a sheet lays out the same in each. */
+  @page {
+    margin: 15mm 14mm 16mm;
+  }
+
+  /* The fixed nav is not printed, so nothing has to clear it: the token, and
+     the top padding of each hero that opens a page (data-nav-clear). */
+  :root {
+    --nav-height: 0rem;
+  }
+  [data-nav-clear] {
+    padding-top: 0;
+  }
+  /* The consent strip's room under the page (ConsentBanner sets it inline). */
+  body {
+    padding-bottom: 0 !important;
+  }
+  /* A viewport is a sheet of paper here: a band as tall as the screen would
+     take a whole page, or push what follows onto the next. */
+  [class*='min-h-screen'],
+  [class*='min-h-svh'],
+  [data-hero-root],
+  [data-hero-variant='poster'] > .band-signal {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  /* Pinned on a screen, in the flow on paper. Still positioned: what is placed
+     against it (a corner block, a dot grid) must not land on the page's. */
+  [class~='sticky'],
+  [class*=':sticky'] {
+    position: relative;
+    top: auto;
+  }
+  /* A band's breathing room is a screen's: on paper it left sheets half
+     empty. The band's own padding, and its container's. */
+  main section:not([data-nav-clear]):is([class*='py-'], [class*='pt-']),
+  main section > div[class*='py-'],
+  main section > [class*='band-'] > div[class*='py-'] {
+    padding-top: 1.75rem;
+  }
+  main section:is([class*='py-'], [class*='pb-']),
+  main section > div[class*='py-'],
+  main section > [class*='band-'] > div[class*='py-'] {
+    padding-bottom: 1.75rem;
+  }
+
+  /* The Work index: every panel on the page, two to a row with shared
+     hairlines (four on a sheet turned on its side). The eight stay on one
+     sheet under their heading, so they are short: a row pushed to the next
+     sheet, of a grid as of a wrapped flex row, is drawn cut off. A panel is its
+     title and role; the number and the arrow are a screen's. */
+  [data-work-viewport] {
+    overflow: visible;
+  }
+  [data-work-track] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: auto;
+    padding-bottom: 1px;
+    break-inside: avoid;
+  }
+  [data-work-panel] {
+    width: auto;
+    height: 10.5rem;
+    margin: 0 -1px -1px 0;
+    border-right-width: 1px;
+  }
+  [data-work-cue],
+  [data-work-number],
+  [data-work-arrow] {
+    display: none;
+  }
+  [data-work-heading] {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  /* The homepage poster is never cut in two. From lg it is composed inside a
+     stage as tall as the screen with the introduction over its corner; a
+     sheet that wide (landscape, A3) keeps a stage in the sheet's proportions,
+     with the introduction under it as on a phone and its actions side by
+     side, so the poster and its introduction share the first sheet. */
+  [data-hero-root] {
+    break-inside: avoid;
+  }
+  @media (width >= 64rem) {
+    [data-work-track] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    [data-hero-stage] {
+      min-height: 34vw;
+    }
+    [data-hero-introduction] {
+      position: static;
+      width: auto;
+    }
+    [data-hero-actions] {
+      flex-direction: row;
+    }
+    /* A sheet on its side is short: each newest entry sets its picture
+       beside its text, so the pair stays on the sheet with its heading. */
+    [data-latest-grid] > * {
+      flex-direction: row;
+    }
+    [data-latest-grid] [class*='aspect-'] {
+      flex: 0 0 40%;
+      align-self: flex-start;
+    }
+  }
+  /* A picture that goes above or under its copy below lg (a hero's, a featured
+     certificate) is set beside the copy instead: stacked, the two are taller
+     than a sheet. */
+  [data-print='columns'] {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+  [data-print='columns'] > * {
+    grid-column: auto;
+  }
+  /* The newest essay and episode sit side by side, as on a wide screen:
+     stacked, each cover takes most of a sheet. The homepage profile and its
+     portrait do the same (from lg they already are). */
+  [data-latest-grid] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1.5rem;
+  }
+  :has(+ [data-latest-grid]) {
+    padding-top: 0;
+  }
+  [data-latest-grid] > * {
+    padding-block: 1.5rem;
+  }
+  [data-latest-grid] [class*='aspect-'] {
+    aspect-ratio: 21 / 9;
+  }
+  [data-profile-grid] {
+    padding-block: 0;
+  }
+  @media (width < 64rem) {
+    [data-profile-grid] {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: start;
+    }
+  }
+  /* A site on /links: tighter tracks, or the sheet leaves its name a column
+     narrower than its longest word. */
+  [data-site-row] {
+    grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 13rem) auto;
+    column-gap: 1rem;
+  }
+  /* The podcast's guests three to a row, so a row of portraits fits the sheet
+     the episode list ends on. */
+  [data-guest-grid] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* The About chapters: each photograph beside its text at a size the page
+     can hold, as from md on screen, and no stage, marker or rail. */
+  [data-chapter-story] {
+    display: block;
+  }
+  [data-chapter-stage] {
+    display: none;
+  }
+  [data-chapter] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  [data-chapter-photo] {
+    display: block;
+  }
+  /* The credential line stands still and wraps, once, on one sheet. */
+  [data-credential-track] {
+    display: block;
+    width: auto;
+    padding-inline: 1.25rem;
+    white-space: normal;
+    transform: none !important;
+    break-inside: avoid;
+  }
+  [data-credential-track] > ul,
+  .motion-ok [data-still-run] > ul {
+    width: auto;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+    white-space: normal;
+  }
+  [data-credential-track] > ul[aria-hidden='true'] {
+    display: none;
+  }
+  /* A diagram wider than its frame scrolls on a screen; on paper it is drawn
+     at the frame's width. */
+  svg[role='group'] {
+    min-width: 0 !important;
+  }
+
+  /* Colour. The paper theme's roles on a white sheet, for the page and inside
+     every band and tone, so ink is ink wherever a component sits. Fills that
+     carry text (an accent button, an ink chip) and the scrims under captions
+     must print for that text to be read, so colours are printed as set. */
+  :root,
+  :root[data-theme],
+  .band-ink,
+  .band-paper,
+  .band-inverse,
+  .band-signal,
+  .tone-ink,
+  .tone-signal,
+  :root[data-theme] .band-inverse {
+    color-scheme: light;
+    --color-canvas: #ffffff;
+    --color-surface: #e8e7e2;
+    --color-raised: #d9d8d2;
+    --color-edge: #8c8c88;
+    --color-muted: #55554f;
+    --color-ink: #0a0a0a;
+    --color-accent: #cc1709;
+    --color-on-accent: #ffffff;
+  }
+  :root {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* The homepage poster sets its name in literal white on the red field. On
+     paper the word behind the portrait is ink and the one across it red,
+     which reads over the white sheet and the dark jacket alike; the poster
+     heroes' front line crosses a photograph the same way. */
+  [data-hero-root] [class*='text-white'] {
+    color: var(--color-ink);
+  }
+  [data-hero-root] [data-hero-front],
+  [data-poster-front] {
+    color: var(--color-accent);
+  }
+  /* Code is set in ink: its highlighting is a dark theme's. */
+  pre,
+  pre span {
+    background-color: transparent !important;
+    color: var(--color-ink) !important;
+  }
+
+  /* Left out: navigation, the footer, chat, every form, and anything that only
+     draws or only responds. (The footer's copyright line cannot be held to
+     the page's last block: past the first sheet Chrome does not keep a block
+     with one nested in the block before it, so one time in twenty it printed
+     alone on a sheet.) A component leaves itself out with data-print="hide": the
+     consent strip, the progress bar, the share buttons, a control that asks a
+     server, and with a form the block it is the point of (the heading over
+     the contact form, a newsletter or search band, the band that leads to the
+     next page). */
+  [data-print='hide'],
+  nav[data-vt-persist='navigation'],
+  footer[data-vt-persist='footer'],
+  [data-chat-landmark],
+  [role='tooltip'],
+  form,
+  canvas,
+  iframe {
+    display: none !important;
+  }
+  /* Nothing hidden, nothing mid-motion. Entrances end at the element's own
+     style and reveals at their shown state, so no animation or transition
+     runs: a transition would also print a colour part-way to its paper value. */
+  *,
+  *::before,
+  *::after {
+    animation-name: none !important;
+    transition-property: none !important;
+  }
+  [data-enter] {
+    opacity: 1 !important;
+    clip-path: none !important;
+    scale: none !important;
+    translate: none !important;
+  }
+  [data-frame-reveal] img {
+    scale: none !important;
+  }
+  /* Whatever GSAP has written inline: unplayed SplitReveal words, and the
+     scroll drift on a hero, a poster, a Parallax picture or a ScrubDrift. */
+  [style*='transform'] {
+    transform: none !important;
+  }
+  .cv-below-fold {
+    content-visibility: visible;
+  }
+  /* Text cut to a number of lines on a screen is printed whole, and text cut
+     to one line with an ellipsis wraps instead. */
+  [class*='line-clamp-'] {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: none;
+  }
+  [class~='truncate'],
+  [class*=':truncate'] {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  /* What a narrow screen clips behind a "show more" button (MobileCollapse)
+     is printed whole: a sheet can be as narrow as a phone, and has no button
+     to press. The fade and the button leave themselves out. */
+  [data-mobile-collapse] {
+    max-height: none;
+    overflow: visible;
+  }
+  /* A diagram's text version is a closed <details> on screen. Paper cannot
+     open it, so its content is printed and its toggle is not. Only where the
+     browser lets a closed one's content be shown: one that does not keeps
+     the toggle's row, so the sheet still says the text exists. */
+  @supports selector(::details-content) {
+    [data-diagram-text]::details-content {
+      display: block !important;
+      content-visibility: visible !important;
+    }
+    [data-diagram-text] > summary {
+      display: none;
+    }
+  }
+
+  /* Page breaks: a heading stays with what follows, and a picture, a quote, a
+     code block, a card or a row is not cut in two. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    break-after: avoid;
+  }
+  /* Not inside a row or a card: the row is kept whole, so there is nothing
+     for a heading or a caption in it to hold, and beside its text in a grid
+     row the rule passes to the row, then to the list, and chains everything
+     after it onto one sheet. The essay is an <article> too, and its headings
+     do hold. */
+  :is(li, a, summary, figure, article) :is(h2, h3, h4, h5, h6) {
+    break-after: auto;
+  }
+  [data-essay-body] :is(h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  figure,
+  img,
+  picture,
+  svg,
+  pre,
+  [data-code-block],
+  blockquote,
+  tr,
+  li,
+  summary,
+  a,
+  article:not(:has([data-essay-body])),
+  [data-chapter-photo],
+  [data-keyword-scope],
+  [class*='aspect-'] {
+    break-inside: avoid;
+  }
+  /* A list item that holds a passage (paragraphs, a list of its own) is not a
+     row: it parts like any text, and its headings hold again. */
+  li:has(p + p + p, li) {
+    break-inside: auto;
+  }
+  li:has(p + p + p, li) :is(h2, h3, h4, h5, h6):not(:last-child) {
+    break-after: avoid;
+  }
+  /* Cards set side by side in tall narrow columns (data-print="stack") run
+     one under another: a row taller than the sheet has left is cut across all
+     its cards, or leaves its heading behind. */
+  [data-print='stack'] {
+    display: block;
+  }
+  [data-print='stack'] > * {
+    border-left-width: 0;
+    padding-inline: 0;
+    break-inside: avoid;
+  }
+  /* A framed picture and the block set behind its corner move together. The
+     block stands above the frame's top edge: at the top of a sheet that strip
+     would print at the foot of the sheet before, so the frame makes room for
+     it instead. */
+  div:has(> [aria-hidden='true'][class~='absolute']):has(> :is(figure, picture, img)) {
+    break-inside: avoid;
+  }
+  :has(> [aria-hidden='true'][class~='absolute'][class*='-top-']) {
+    padding-top: 1rem;
+  }
+  [aria-hidden='true'][class~='absolute'][class*='-top-'] {
+    top: 0;
+  }
+  /* A heading set in a grid with its text (above it, below lg) is held to
+     that text only as blocks: grid rows can part at a sheet's end whatever
+     the heading asks. The FAQ's heading and list are blocks at every width,
+     so the list runs on from sheet to sheet. */
+  [data-aio-faq] > div > div {
+    display: block;
+  }
+  [data-aio-faq] h2 {
+    margin-bottom: 2rem;
+  }
+  @media (width < 64rem) {
+    .grid:has(> :is(h2, h3, [data-keyword-scope], [data-print='keep-next']):first-child),
+    .grid:has(> :first-child > :is(h2, h3, [data-keyword-scope]):last-child) {
+      display: block;
+    }
+    .grid:has(> :is(h2, h3, [data-keyword-scope], [data-print='keep-next']):first-child) > * + *,
+    .grid:has(> :first-child > :is(h2, h3, [data-keyword-scope]):last-child) > * + * {
+      margin-top: 1.25rem;
+    }
+  }
+  /* An eyebrow, a row's number, a heading set beside a count
+     (data-print="keep-next") and a block that ends in its heading stay with
+     what follows. */
+  [data-print='keep-next'] {
+    display: block;
+  }
+  [data-print='keep-next'] > * + * {
+    margin-top: 0.75rem;
+  }
+  [data-print='keep-next'],
+  :where(p.label-mono:not(:last-child, :is(li, a, summary, figure, article) *)),
+  :has(> p + [data-rule-draw]),
+  section > div:has(> :is(h1, h2, h3):last-child) {
+    break-after: avoid;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  /* Code wraps instead of scrolling. A framed code block is kept whole as
+     one piece, frame and caption included: a <pre> that moved to the next
+     sheet alone would leave its empty frame behind. */
+  pre {
+    width: auto !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-code-block] pre {
+    break-inside: auto;
+  }
+
+  /* The essay index: each entry is its number and caption on one line, the
+     title across the sheet and the whole excerpt. Its cover and tags leave
+     themselves out; the leading essay keeps its cover, beside its text. */
+  [data-post-row] {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+    padding-block: 1.25rem;
+  }
+  [data-post-row] > :not(:first-child) {
+    grid-column: 2;
+  }
+  [data-post-row] > p {
+    flex-direction: row;
+  }
+  [data-post-row='lead'] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  /* The essay. Its cover is a band across the page, short enough to share the
+     first sheet with the title, and an outbound link in the text is followed
+     by where it goes, unless its text is that address. (Its way back to the
+     index and its share buttons leave themselves out, which leaves the
+     address.) */
+  [data-essay-cover] {
+    aspect-ratio: 21 / 9;
+  }
+  [data-essay-body] :is(p, li, blockquote, figcaption) > a[href^='http']:not([data-print='plain'])::after {
+    content: ' (' attr(href) ')';
+    color: var(--color-muted);
+    font-size: 0.85em;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+}

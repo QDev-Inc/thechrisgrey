@@ -183,6 +183,16 @@ jobs:
       - name: Verify agents can click every homepage work link
         run: npm run verify:agent-clicks
 
+      # What a visitor sees and jsdom cannot: computed colours, clipped text,
+      # one fixed layer over another as the page scrolls, where a link lands,
+      # and the printed page. Each check is a bug that shipped with green unit
+      # tests: outlined type drawn in a transparent colour, episode titles cut
+      # off, the chat launcher over form fields on a phone, a "Discuss a
+      # project" link that opened /contact a screen above its form, and a
+      # print with the nav bar, black bands and half-revealed content.
+      - name: Verify what visitors see (outlines, titles, launcher, anchors, print)
+        run: npm run verify:rendering
+
       # Production React does not report an attribute that differs between the
       # server markup and the first client render, and it never repairs one.
       # The development build reports it, so the check runs again on that build.

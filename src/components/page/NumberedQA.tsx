@@ -33,7 +33,7 @@ const NumberedQA = ({ index, question, keyword, children }: NumberedQAProps) => 
   <div>
     <RuleDraw />
     <div className="grid gap-x-8 gap-y-5 py-10 md:py-14 lg:grid-cols-12">
-      <span aria-hidden="true" className="label-mono text-accent lg:col-span-1 lg:pt-2">
+      <span aria-hidden="true" data-print="keep-next" className="label-mono text-accent lg:col-span-1 lg:pt-2">
         {String(index + 1).padStart(2, '0')}
       </span>
       {keyword ? (

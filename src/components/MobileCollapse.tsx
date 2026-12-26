@@ -37,6 +37,11 @@ const FADES = {
  * Tabbing into clipped content expands it: an `overflow: hidden` box would
  * otherwise scroll itself to reveal the focused element and leave the fade
  * covering it.
+ *
+ * Paper has no button to press, and a sheet is often narrower than `md` (A5,
+ * or A4 at a larger scale), so print shows the content whole: the box is
+ * unclipped through `data-mobile-collapse` in src/print.css, and the fade and
+ * the button leave themselves out.
  */
 const MobileCollapse = ({ children, label, size = 'medium', fade = 'dark', className = '' }: MobileCollapseProps) => {
   const [expanded, setExpanded] = useState(false);
@@ -46,6 +51,7 @@ const MobileCollapse = ({ children, label, size = 'medium', fade = 'dark', class
     <div className={className}>
       <div
         id={contentId}
+        data-mobile-collapse
         className={expanded ? '' : `relative max-md:overflow-hidden ${HEIGHTS[size]}`}
         onFocus={expanded ? undefined : () => setExpanded(true)}
       >
@@ -53,12 +59,13 @@ const MobileCollapse = ({ children, label, size = 'medium', fade = 'dark', class
         {!expanded && (
           <div
             aria-hidden="true"
+            data-print="hide"
             className={`pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t ${FADES[fade]} to-transparent md:hidden`}
           />
         )}
       </div>
       {!expanded && (
-        <div className="mt-3 text-center md:hidden">
+        <div data-print="hide" className="mt-3 text-center md:hidden">
           <button
             type="button"
             aria-expanded={false}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   absoluteHref,
+  codeBlockSource,
   escapeMarkdown,
   headingShift,
   portableTextToHtml,
@@ -126,8 +127,63 @@ describe('portableTextToMarkdown', () => {
     );
   });
 
+  it('writes a fence for a code block stored flat, as for one stored nested', () => {
+    const nested = { _type: 'codeBlock', _key: 'n', code: { _type: 'code', code: 'x = 1\n', language: 'python' } };
+    const flat = { _type: 'codeBlock', _key: 'f', code: 'kiro-cli --version', language: 'bash' };
+    const named = { _type: 'codeBlock', _key: 'm', code: { _type: 'code', code: 'ls', filename: 'run.sh' } };
+    expect(md([nested, flat, named])).toBe(
+      ['```python\nx = 1\n```', '```bash\nkiro-cli --version\n```', '`run.sh`\n\n```\nls\n```'].join('\n\n'),
+    );
+  });
+
+  it('leaves out a code block that stores no source', () => {
+    expect(
+      md([
+        { _type: 'codeBlock', _key: 'e' },
+        { _type: 'codeBlock', _key: 'w', code: '  \n' },
+      ]),
+    ).toBe('');
+  });
+
   it('returns nothing for a missing body', () => {
     expect(portableTextToMarkdown(undefined)).toBe('');
+  });
+});
+
+describe('codeBlockSource', () => {
+  // Keep these cases in step with the same block in src/sanity/PortableTextComponents.test.tsx:
+  // the two readers must agree on every stored shape.
+  it('reads the nested shape the Studio stores', () => {
+    const block = {
+      _type: 'codeBlock',
+      _key: 'a',
+      code: { _type: 'code', code: 'print("hi")', language: 'python', filename: 'hello.py' },
+    };
+    expect(codeBlockSource(block)).toEqual({ code: 'print("hi")', language: 'python', filename: 'hello.py' });
+  });
+
+  it('reads the flat shape, with the source and language on the block itself', () => {
+    const block = { _type: 'codeBlock', _key: 'b', code: 'kiro-cli --version', language: 'bash' };
+    expect(codeBlockSource(block)).toEqual({ code: 'kiro-cli --version', language: 'bash', filename: undefined });
+  });
+
+  it('takes the block’s own filename ahead of the nested one, in either shape', () => {
+    expect(
+      codeBlockSource({
+        _type: 'codeBlock',
+        _key: 'c',
+        filename: 'run.sh',
+        code: { _type: 'code', code: 'ls', filename: 'other.sh' },
+      }).filename,
+    ).toBe('run.sh');
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'd', filename: 'run.sh', code: 'ls' }).filename).toBe('run.sh');
+  });
+
+  it('gives an empty source, never a throw, for a block that stores none', () => {
+    const empty = { code: '', language: undefined, filename: undefined };
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'e' })).toEqual(empty);
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'f', code: null })).toEqual(empty);
+    expect(codeBlockSource({ _type: 'codeBlock', _key: 'g', code: { _type: 'code' } })).toEqual(empty);
   });
 });
 
@@ -161,6 +217,18 @@ describe('portableTextToHtml', () => {
     expect(out).toBe(
       '<figure><img src="https://cdn.sanity.io/i.png" alt="A &quot;chart&quot;"></figure>\n' +
         '<pre><code class="language-html">&lt;b&gt;&amp;&lt;/b&gt;</code></pre>',
+    );
+  });
+
+  it('renders a code block stored flat, as one stored nested', () => {
+    const out = html([
+      { _type: 'codeBlock', _key: 'f', code: 'echo "a" > b\n', language: 'bash' },
+      { _type: 'codeBlock', _key: 'n', code: { _type: 'code', code: 'ls', filename: 'run.sh' } },
+      { _type: 'codeBlock', _key: 'e' },
+    ]);
+    expect(out).toBe(
+      '<pre><code class="language-bash">echo &quot;a&quot; &gt; b</code></pre>\n' +
+        '<p><code>run.sh</code></p><pre><code>ls</code></pre>',
     );
   });
 });

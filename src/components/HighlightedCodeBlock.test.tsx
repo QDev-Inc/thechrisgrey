@@ -52,6 +52,18 @@ describe('HighlightedCodeBlock', () => {
     expect(mockEnsureLanguage).toHaveBeenCalledWith('javascript');
   });
 
+  it('draws the highlighted code on the ink band, not on the theme’s own background', async () => {
+    // shikiHighlighter.test.ts holds every token colour to 4.5:1 on band-ink's
+    // canvas; that is the ground only while the frame is that band and the
+    // <pre> Shiki paints is made transparent.
+    const { container } = render(<HighlightedCodeBlock code="const x = 1;" language="javascript" />);
+    await flushHighlight(container);
+
+    const frame = container.querySelector('[data-code-block]');
+    expect(frame).toHaveClass('band-ink');
+    expect(container.querySelector('pre.shiki')?.parentElement).toHaveClass('[&>pre]:bg-transparent!');
+  });
+
   it('should load only the grammar the block needs', async () => {
     render(<HighlightedCodeBlock code="echo hi" language="bash" />);
 

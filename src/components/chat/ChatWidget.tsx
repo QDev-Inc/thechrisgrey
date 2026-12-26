@@ -85,8 +85,13 @@ const ChatWidget = () => {
     setIsOpen(false);
   };
 
+  // The wrapper takes the launcher's level itself. Its view-transition-name
+  // makes it a stacking context, and one left at `auto` paints under any
+  // z-indexed link in the page (an episode row's transcript link), whatever
+  // level the launcher inside it has: the link drew over the launcher and took
+  // the tap.
   return (
-    <div data-vt-persist="chat-widget">
+    <div data-vt-persist="chat-widget" className="relative z-40">
       {isOpen && (
         // The widget is the app's only subtree outside the route boundary in
         // App.tsx, so before this an unresolved chunk or a throw in

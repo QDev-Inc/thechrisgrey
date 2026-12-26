@@ -24,6 +24,7 @@ vi.mock('../../hooks', () => ({
 }));
 
 import AskTheVector from './AskTheVector';
+import { launcherClearanceRegions } from '../chat/launcherClearance';
 
 const CITATION = {
   kind: 'draft_action',
@@ -237,6 +238,50 @@ describe('AskTheVector', () => {
   it('caps the question at the length the chat Lambda accepts', () => {
     setup();
     expect(screen.getByPlaceholderText(/Ask about a topic/i)).toHaveAttribute('maxlength', '4000');
+  });
+
+  describe('chat launcher clearance', () => {
+    // On a phone the Ask button and the prompts reach the right edge, under
+    // the launcher's corner; the launcher steps aside for a registered region.
+    it('reserves the corner for the form and for each example prompt, nothing wider', () => {
+      const { container, unmount } = setup();
+      const form = screen.getByPlaceholderText(/Ask about a topic/i).closest('form')!;
+      const prompts = screen.getAllByRole('button').filter((button) => !form.contains(button));
+
+      expect(prompts).toHaveLength(3);
+      expect(new Set(launcherClearanceRegions())).toEqual(new Set([form, ...prompts]));
+      expect(form).toContainElement(screen.getByRole('button', { name: 'Ask the podcast' }));
+      // In the markup too, for the launcher's first measurement on a hydrating load.
+      expect(new Set(container.querySelectorAll('[data-launcher-clearance]'))).toEqual(new Set([form, ...prompts]));
+
+      unmount();
+      expect(launcherClearanceRegions()).toEqual([]);
+    });
+
+    it('lets go of the prompts once a question replaces them, and never holds the answer', () => {
+      const { rerender } = setup();
+      expect(launcherClearanceRegions()).toHaveLength(4);
+
+      mocks.state.messages = [
+        { id: 'u1', role: 'user', content: 'What about women veterans?', timestamp: new Date() },
+        {
+          id: 'a1',
+          role: 'assistant',
+          content: 'Brittinie Wick talked about it.',
+          timestamp: new Date(),
+          drafts: [CITATION],
+        },
+      ];
+      rerender(
+        <MemoryRouter>
+          <AskTheVector />
+        </MemoryRouter>,
+      );
+
+      const form = screen.getByPlaceholderText(/Ask about a topic/i).closest('form')!;
+      expect(launcherClearanceRegions()).toEqual([form]);
+      expect(form).not.toContainElement(screen.getByText('Brittinie Wick talked about it.'));
+    });
   });
 
   it('discloses a visitor-memory write on this surface', () => {

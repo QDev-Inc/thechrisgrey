@@ -12,6 +12,7 @@ import { PageHero, BUTTON_SOLID, BUTTON_OUTLINE } from '../components/page/PageP
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import FAQSection from '../components/aeo/FAQSection';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
+import { CONTACT_FORM_HREF } from '../data/contactIntents';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
 import { useLauncherClearance } from '../components/chat/launcherClearance';
@@ -172,7 +173,7 @@ const StartHere = () => {
 
 /** Section title in the display voice, with a mono count on the right. */
 const IndexHeading = ({ children, count, label }: { children: string; count: number; label: string }) => (
-  <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-12">
+  <div data-print="keep-next" className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-12">
     <h2
       id={slugify(children)}
       className="type-display text-balance text-[clamp(2.5rem,1rem+6.5vw,7rem)] text-ink"
@@ -364,7 +365,7 @@ const Links = () => {
 
       {/* Websites: full-width numbered rows. */}
       <section className="bg-canvas pt-16 md:pt-24">
-        <div className={PAGE_CONTAINER}>
+        <div data-print="keep-next" className={PAGE_CONTAINER}>
           <IndexHeading count={websites.length} label="Sites">
             Websites & Projects
           </IndexHeading>
@@ -376,6 +377,7 @@ const Links = () => {
               <div className="group relative isolate">
                 <span aria-hidden="true" className={ROW_FLOOD} />
                 <div
+                  data-site-row=""
                   className={`${PAGE_CONTAINER} grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-5 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,19rem)_auto] md:gap-x-8 md:py-7`}
                 >
                   <span
@@ -445,7 +447,7 @@ const Links = () => {
       </section>
 
       {/* Newsletter: the page's one red moment, after the links a visitor came for. */}
-      <section className="band-signal relative overflow-hidden">
+      <section data-print="hide" className="band-signal relative overflow-hidden">
         <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
           <div className="lg:col-span-7">
             <p className="label-mono mb-6 flex items-center gap-3 text-ink">
@@ -540,7 +542,7 @@ const Links = () => {
               Whether you're interested in cloud services, AI integration, or veteran programs, let's connect.
             </p>
             <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col xl:flex-row">
-              <ViewTransitionLink to="/contact" className={`${BUTTON_SOLID} justify-between`}>
+              <ViewTransitionLink to={CONTACT_FORM_HREF} className={`${BUTTON_SOLID} justify-between`}>
                 Get in Touch
                 <Icon name="arrow_forward" className="text-base" />
               </ViewTransitionLink>

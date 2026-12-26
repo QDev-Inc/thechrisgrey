@@ -116,16 +116,35 @@ export interface SanityBlock {
   [key: string]: unknown;
 }
 
+/** What the Studio's code input stores: the source and its language in a nested `code` object. */
+interface NestedCode {
+  _type: 'code';
+  language?: string;
+  filename?: string;
+  code: string;
+  highlightedLines?: number[];
+}
+
+/**
+ * A code block in a post body. The dataset holds two shapes: the Studio's,
+ * with the source nested (`code.code`, `code.language`), and a flat one written
+ * by an import, with the source and language on the block itself (`code` is the
+ * string). Read either through `codeBlockSource` (PortableTextComponents.tsx),
+ * never field by field.
+ */
 export interface CodeBlock {
   _type: 'codeBlock';
   _key: string;
   filename?: string;
-  code: {
-    _type: 'code';
-    language?: string;
-    code: string;
-    highlightedLines?: number[];
-  };
+  language?: string;
+  code?: NestedCode | string;
+}
+
+/** A code block's source, whichever shape stored it. */
+export interface CodeBlockSource {
+  code: string;
+  language?: string;
+  filename?: string;
 }
 
 export interface Callout {

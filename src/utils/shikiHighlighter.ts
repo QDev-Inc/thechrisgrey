@@ -1,4 +1,4 @@
-import type { HighlighterCore, LanguageRegistration } from 'shiki/core';
+import type { HighlighterCore, LanguageRegistration, ThemeRegistration } from 'shiki/core';
 
 const SUPPORTED_LANGUAGES = [
   'typescript',
@@ -49,6 +49,37 @@ const LANGUAGE_LOADERS: Record<SupportedLanguage, GrammarLoader> = {
   jsx: () => import('@shikijs/langs/jsx'),
 };
 
+/**
+ * github-dark token colours that are under 4.5:1 on the ground a code block is
+ * drawn on (`band-ink`'s canvas, #0a0a0a, in both site themes; the theme was
+ * made for #24292e), and what each is drawn in instead. Keys are lower case.
+ *
+ * The comment grey (4.11:1) takes the lighter grey of GitHub's later dark
+ * theme. The other two are near-black text meant for a coloured token
+ * background, which Shiki does not draw for grammar tokens: each takes the
+ * colour of the background it was meant for, so the token still stands out.
+ */
+export const READABLE_TOKEN_COLORS: Readonly<Record<string, string>> = {
+  '#6a737d': '#8b949e', // comments
+  '#24292e': '#f97583', // carriage-return
+  '#2f363d': '#79b8ff', // markup.ignored, markup.untracked
+};
+
+/**
+ * `theme` with every token foreground in READABLE_TOKEN_COLORS replaced. Only
+ * token rules are rewritten: Shiki's own `colorReplacements` would also swap
+ * the theme's background, which is one of these colours.
+ */
+export function withReadableTokenColors(theme: ThemeRegistration): ThemeRegistration {
+  return {
+    ...theme,
+    tokenColors: theme.tokenColors?.map((rule) => {
+      const readable = READABLE_TOKEN_COLORS[rule.settings.foreground?.toLowerCase() ?? ''];
+      return readable ? { ...rule, settings: { ...rule.settings, foreground: readable } } : rule;
+    }),
+  };
+}
+
 let highlighterPromise: Promise<HighlighterCore> | null = null;
 const languagePromises = new Map<SupportedLanguage, Promise<void>>();
 
@@ -56,7 +87,7 @@ function createHighlighterInstance(): Promise<HighlighterCore> {
   return import('shiki/core').then(({ createHighlighterCore }) =>
     import('shiki/engine/javascript').then(({ createJavaScriptRegexEngine }) =>
       createHighlighterCore({
-        themes: [import('@shikijs/themes/github-dark')],
+        themes: [import('@shikijs/themes/github-dark').then((theme) => withReadableTokenColors(theme.default))],
         // Empty on purpose — grammars are registered by ensureLanguage().
         langs: [],
         engine: createJavaScriptRegexEngine(),

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { SEO } from '../components/SEO';
 import { typography } from '../utils/typography';
 import { contactFAQs, buildContactPageSchema } from '../utils/schemas';
@@ -14,7 +15,7 @@ import ResponsiveImage from '../components/ResponsiveImage';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { slugify } from '../utils/slugify';
 import Icon from '../components/icons/Icon';
-import { CONTACT_INTENTS, type ContactIntent } from '../data/contactIntents';
+import { CONTACT_FORM_ANCHOR, CONTACT_INTENTS, type ContactIntent } from '../data/contactIntents';
 import {
   AUDIENCE_SIZES,
   AVAILABILITY,
@@ -27,6 +28,7 @@ import { CONTACT_FIELD_LIMITS, useContactForm } from '../hooks/useContactForm';
 import { VERIFICATION_OUTCOMES } from '../utils/verificationFallback';
 import VerificationFailedMessage from '../components/VerificationFailedMessage';
 import ContactSuccessDialog from '../components/contact/ContactSuccessDialog';
+import { useLauncherClearance } from '../components/chat/launcherClearance';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
@@ -62,6 +64,12 @@ const Contact = () => {
     handleEventDetailChange,
     handleSubmit,
   } = useContactForm();
+  // Below lg the fields run the width of the screen, so each passes under the
+  // chat launcher's corner as the form scrolls; the launcher steps aside for
+  // the form (the attribute covers its first measurement, before this effect
+  // runs). From lg the form's column ends left of the launcher, which stays.
+  const formRef = useRef<HTMLFormElement>(null);
+  useLauncherClearance(formRef);
 
   return (
     <div className="min-h-screen">
@@ -101,19 +109,20 @@ const Contact = () => {
       <section className="band-inverse relative overflow-hidden">
         <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-16 py-16 md:py-24 lg:grid-cols-12`}>
           {/* Contact Form */}
-          <div className="lg:col-span-7">
+          <div data-print="hide" className="lg:col-span-7">
             <p aria-hidden="true" className="label-mono mb-5 flex items-center gap-3 text-accent">
               <span className="h-px w-8 bg-accent" />
               01
             </p>
+            {/* contactHref() links land here, on the form, not on the hero. */}
             <h2
-              id={slugify('Send a Message')}
+              id={CONTACT_FORM_ANCHOR}
               className="type-display mb-10 text-[clamp(2.75rem,1rem+7vw,7rem)] text-ink md:mb-14"
               style={{ lineHeight: 0.84 }}
             >
               Send a Message
             </h2>
-            <form className="space-y-8" onSubmit={handleSubmit} noValidate>
+            <form ref={formRef} data-launcher-clearance="" className="space-y-8" onSubmit={handleSubmit} noValidate>
               <div>
                 <label htmlFor="intent" className={LABEL_CLASS}>
                   I'm Reaching Out About
@@ -473,7 +482,7 @@ const Contact = () => {
       {/* Speaking & Media Section */}
       <section className="relative overflow-hidden bg-canvas">
         <div className={`${PAGE_CONTAINER} py-16 md:py-24`}>
-          <div className="mb-10 grid gap-6 md:mb-14 lg:grid-cols-12 lg:items-end">
+          <div data-print="keep-next" className="mb-10 grid gap-6 md:mb-14 lg:grid-cols-12 lg:items-end">
             <h2
               id={slugify('Speaking & Media')}
               className="type-display text-[clamp(3rem,1rem+9.5vw,10rem)] text-ink lg:col-span-8"
@@ -566,7 +575,10 @@ const Contact = () => {
           {/* On the record: the latest talk's opening slides, in their own colours. */}
           {RECENT_TALK && (
             <div className="mt-14 border-t border-ink/20 pt-8 md:mt-20 md:pt-10">
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 md:mb-8">
+              <div
+                data-print="keep-next"
+                className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 md:mb-8"
+              >
                 <div className="min-w-0">
                   <p className={`${EYEBROW_CLASS} mb-3`}>
                     Recent talk · {RECENT_TALK.audience} · {RECENT_TALK.year}

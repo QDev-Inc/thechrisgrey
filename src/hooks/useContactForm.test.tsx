@@ -14,6 +14,7 @@ import {
 } from './useContactForm';
 import { VerificationError } from '../utils/turnstile';
 import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verificationFallback';
+import { CONTACT_FORM_ANCHOR, contactHref } from '../data/contactIntents';
 
 const { mockGetTurnstileToken, mockTrackEvent } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -175,6 +176,23 @@ describe('useContactForm', () => {
     const { result } = renderContactForm('/contact?intent=project');
     expect(result.current.form.intent).toBe('project');
     expect(result.current.location.search).toBe('?intent=project');
+  });
+
+  it("reads the intent from contactHref's link and leaves its form anchor in the URL", () => {
+    const { result } = renderContactForm(contactHref('consulting'));
+    expect(result.current.form.intent).toBe('consulting');
+    expect(result.current.location.search).toBe('?intent=consulting');
+    expect(result.current.location.hash).toBe(`#${CONTACT_FORM_ANCHOR}`);
+  });
+
+  it('keeps the fragment when it drops subject and message, so the visit stays on the form', () => {
+    const { result } = renderContactForm(
+      `/contact?subject=Hi&message=Hello%20there&intent=speaking#${CONTACT_FORM_ANCHOR}`,
+    );
+    expect(result.current.form.formData.subject).toBe('Hi');
+    expect(result.current.form.intent).toBe('speaking');
+    expect(result.current.location.search).toBe('');
+    expect(result.current.location.hash).toBe(`#${CONTACT_FORM_ANCHOR}`);
   });
 
   it("prefills from Alti's draft in router state", () => {

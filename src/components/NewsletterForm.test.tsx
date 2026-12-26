@@ -3,9 +3,11 @@ vi.mock('../utils/analytics', () => ({ trackEvent: vi.fn() }));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToStaticMarkup } from 'react-dom/server';
 import NewsletterForm from './NewsletterForm';
 import { VerificationError } from '../utils/turnstile';
 import { axeViolations } from '../test/axe';
+import { launcherClearanceRegions } from './chat/launcherClearance';
 
 const { mockGetTurnstileToken } = vi.hoisted(() => ({
   mockGetTurnstileToken: vi.fn(),
@@ -253,6 +255,42 @@ describe('NewsletterForm', () => {
       );
       expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
       expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('chat launcher clearance', () => {
+    // On a phone the field and button span the screen and pass under the
+    // launcher's corner; the launcher steps aside for a registered region.
+    it.each(['full', 'compact'] as const)('reserves the corner for the %s form alone', (variant) => {
+      const { container, unmount } = render(<NewsletterForm variant={variant} />);
+      const form = container.querySelector('form')!;
+
+      expect(launcherClearanceRegions()).toEqual([form]);
+      // In the markup too, for the launcher's first measurement on a hydrating load.
+      expect(form).toHaveAttribute('data-launcher-clearance');
+      // The form is the smallest box holding both controls; nothing around it is marked.
+      expect(form).toContainElement(screen.getByLabelText('Email address'));
+      expect(form).toContainElement(screen.getByRole('button', { name: /subscribe/i }));
+      expect(container.querySelectorAll('[data-launcher-clearance]')).toHaveLength(1);
+
+      unmount();
+      expect(launcherClearanceRegions()).toEqual([]);
+    });
+
+    it('marks the form in the server markup, where the launcher first measures a hydrating page', () => {
+      expect(renderToStaticMarkup(<NewsletterForm variant="compact" />)).toMatch(/<form data-launcher-clearance=""/);
+      expect(renderToStaticMarkup(<NewsletterForm variant="compact" confirmation="inline" />)).not.toContain(
+        'data-launcher-clearance',
+      );
+    });
+
+    it('reserves nothing inside a dialog, which already covers the launcher', () => {
+      // Inline confirmation is how the /contact success dialog mounts the form.
+      const { container } = render(<NewsletterForm variant="compact" confirmation="inline" />);
+
+      expect(container.querySelector('form')).not.toBeNull();
+      expect(launcherClearanceRegions()).toEqual([]);
+      expect(container.querySelector('[data-launcher-clearance]')).toBeNull();
     });
   });
 

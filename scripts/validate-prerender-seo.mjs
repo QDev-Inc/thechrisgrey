@@ -25,11 +25,12 @@
  * Every HTML file in dist/ is also checked for a reference to the
  * prerender-only react-dom/server chunk and for a heading inside a link, a
  * prerendered /blog for a card link to every post of the build-time listing,
- * a prerendered /podcast for every episode's row, notes and YouTube link, and
- * the prerendered /aws and /claude for the text version of their diagram.
+ * a prerendered /podcast for every episode's row, notes and YouTube link, the
+ * prerendered /aws and /claude for the text version of their diagram, and
+ * every prerendered essay for a code block without its source.
  * Those checks are always fatal (see prerenderChunkViolations,
- * headingInLinkViolations, blogListingLinkViolations, podcastEpisodeViolations
- * and diagramTextViolations).
+ * headingInLinkViolations, blogListingLinkViolations, podcastEpisodeViolations,
+ * diagramTextViolations and emptyCodeBlockViolations).
  *
  * #1 SAFETY CONSTRAINT (mirrors prerender.js): the SEO checks are NON-FATAL by
  * default. A route that degraded to a CSR shell (no prerendered file) is
@@ -1311,6 +1312,59 @@ async function checkDiagramTextPrerendered() {
   process.exit(1);
 }
 
+// --- Code blocks with their source in prerendered essays (always fatal) ------
+//
+// An essay's code blocks are drawn by HighlightedCodeBlock, whose frame carries
+// `data-code-block`. The dataset stores a code block in two shapes
+// (`codeBlockSource` in src/sanity/PortableTextComponents.tsx reads both); when
+// the page read only one, an essay stored in the other shipped eight empty
+// frames, on screen, on paper and in its Markdown, and nothing failed. A frame
+// without source is a defect in what ships (a stored shape the reader does not
+// know, or a block published empty), not a crawl that degraded, so it fails the
+// build whatever STRICT_* says.
+
+/** The opening of a frame's tag, up to its `data-code-block` attribute. */
+const CODE_BLOCK_FRAME = /<[a-z][\w-]*\b[^>]*?\sdata-code-block(?=[\s=>/])/gi;
+
+/**
+ * Violations for a prerendered page with a code block frame (`data-code-block`)
+ * whose <code> holds no text, or that holds no <code> at all. Script contents
+ * (the embedded post, JSON-LD) are skipped.
+ *
+ * @param {string} html a prerendered page
+ * @returns {string[]}
+ */
+export function emptyCodeBlockViolations(html) {
+  const page = html.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+  const frames = [...page.matchAll(CODE_BLOCK_FRAME)].map((match) => match.index);
+  const empty = frames.filter((start, index) => {
+    // A frame's markup runs to the next frame: code blocks do not nest.
+    const frame = page.slice(start, frames[index + 1]);
+    const code = frame.match(/<code\b[^>]*>([\s\S]*?)<\/code>/i);
+    return !code || !decodeHtml(code[1].replace(/<[^>]*>/g, '')).trim();
+  });
+  if (empty.length === 0) return [];
+  const which = empty.map((start) => frames.indexOf(start) + 1).join(', ');
+  return [`${empty.length} of ${frames.length} code blocks have no source (block ${which} in page order)`];
+}
+
+function checkCodeBlocksHaveSource() {
+  const violations = [];
+  for (const route of prerenderedBlogRoutes()) {
+    for (const v of emptyCodeBlockViolations(readFileSync(fileForRoute(route), 'utf-8'))) {
+      violations.push(`${route}: ${v}`);
+    }
+  }
+  if (violations.length === 0) return;
+  for (const v of violations) console.error(`  [seo-gate] ${v}`);
+  console.error(
+    '[seo-gate] an essay must not ship an empty code block: exiting 1. ' +
+      'Check the block in Sanity, and that codeBlockSource (src/sanity/PortableTextComponents.tsx and ' +
+      'scripts/lib/portable-text.js) reads the shape it is stored in.',
+  );
+  process.exit(1);
+}
+
 async function main() {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.warn('[seo-gate] dist/index.html not found — skipping (run the build first). Non-fatal.');
@@ -1324,6 +1378,7 @@ async function main() {
   checkTranscriptLinksResolve();
   checkPodcastEpisodesPrerendered();
   await checkDiagramTextPrerendered();
+  checkCodeBlocksHaveSource();
   checkNotFoundShippable();
 
   const blogRoutes = prerenderedBlogRoutes();
