@@ -162,6 +162,7 @@ function LatestEntry({
         )}
         <span
           aria-hidden="true"
+          data-print="hide"
           className="label-mono mt-2 inline-flex min-h-11 items-center gap-2 self-start border-b border-ink text-ink transition-colors group-hover:border-accent group-hover:text-accent"
         >
           {cta}
@@ -263,6 +264,8 @@ export default function LatestBand({ latest = generatedHomeLatest as HomeLatest 
         </div>
       </div>
       <div
+        // Two entries sit side by side on paper too (src/print.css); one keeps the full width.
+        data-latest-grid={entries.length > 1 ? '' : undefined}
         className={`mt-10 grid border-t border-ink/20 md:mt-14 ${
           entries.length > 1 ? 'lg:grid-cols-2 lg:divide-x lg:divide-ink/20 max-lg:divide-y max-lg:divide-ink/20' : ''
         }`}

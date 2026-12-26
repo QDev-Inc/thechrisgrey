@@ -67,7 +67,7 @@ const HighlightedCodeBlock = memo(({ code, language, filename }: HighlightedCode
   // Always on black, whatever the page theme: the highlighter's palette is a dark
   // one. A hairline frame, a caption bar when there is something to caption.
   return (
-    <div className="band-ink my-8 border border-ink/20">
+    <div data-code-block className="band-ink my-8 border border-ink/20">
       {(filename || language) && (
         <div className="label-mono flex items-center justify-between gap-4 border-b border-ink/20 px-4 py-2.5 text-muted">
           {filename ? <span className="normal-case tracking-normal text-ink">{filename}</span> : <span />}

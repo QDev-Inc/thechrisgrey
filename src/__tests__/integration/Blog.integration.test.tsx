@@ -68,6 +68,7 @@ vi.mock('../../utils/prerender', () => ({ isPrerender: mockIsPrerender }));
 vi.mock('gsap/ScrollTrigger', async () => (await import('../../test/gsapMock')).createScrollTriggerMock());
 
 import Blog from '../../pages/Blog';
+import { launcherClearanceRegions } from '../../components/chat/launcherClearance';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const mockPosts = [
@@ -759,6 +760,19 @@ describe('Blog Page Integration', () => {
         Array.from(form.querySelectorAll<HTMLInputElement>('input[type="hidden"]')).map((i) => [i.name, i.value]),
       );
       expect(hidden).toEqual({ category: 'Technology', series: 'cloud-architecture' });
+    });
+
+    // On a phone the field spans the screen and passes under the launcher's corner.
+    it('keeps the chat launcher off the search field', async () => {
+      const { unmount } = renderBlog('/blog');
+
+      const form = await screen.findByRole('search');
+      expect(launcherClearanceRegions()).toContain(form);
+      // In the markup too, for the launcher's first measurement on a hydrating load.
+      expect(form).toHaveAttribute('data-launcher-clearance');
+
+      unmount();
+      expect(launcherClearanceRegions()).not.toContain(form);
     });
 
     it('gives every filter control at least a 44px tap target', async () => {

@@ -69,7 +69,9 @@ const MASCOT_IDLE_FALLBACK_MS = 500;
  * scroll and resize, the launcher's own box moves when the consent strip
  * changes the body's padding (--consent-bottom), and a region moves when its
  * entrance animation ends; a ResizeObserver on <body> and an animationend
- * listener catch those.
+ * listener catch those. The observer also watches each region, so one that
+ * grows where it stands (the /contact form gaining its speaking fields) is
+ * measured without a scroll.
  */
 function useCoversReservedRegion(anchorRef: RefObject<HTMLElement | null>): boolean | null {
   const [covers, setCovers] = useState<boolean | null>(null);
@@ -119,7 +121,9 @@ function useCoversReservedRegion(anchorRef: RefObject<HTMLElement | null>): bool
       watch(regions.length > 0);
       if (resizeObserver && regions.length > 0) {
         resizeObserver.disconnect();
-        resizeObserver.observe(document.body);
+        // The border box: the consent strip changes only the body's padding,
+        // which leaves the content box (the default) as it was.
+        resizeObserver.observe(document.body, { box: 'border-box' });
         regions.forEach((region) => resizeObserver.observe(region));
       }
       schedule();

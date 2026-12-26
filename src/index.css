@@ -497,10 +497,13 @@
   text-transform: uppercase;
 }
 
-/* Outlined display type, for the copy of a headline that sits over a photo. */
+/* Outlined display type: the letters are drawn by their stroke alone. The
+   stroke is the band's ink unless a caller sets --outline-color. Never
+   currentColor: the fill is transparent, so currentColor is too, and the word
+   would be a blank gap. */
 @utility type-outline {
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--outline-color, currentColor);
+  -webkit-text-stroke: 1.5px var(--outline-color, var(--color-ink));
 }
 
 /* Reads top-to-bottom along a section's edge. */
@@ -1435,17 +1438,6 @@ select:focus:not(:focus-visible) {
   }
 }
 
-/* On paper every panel is on the page: the track wraps instead of scrolling. */
-@media print {
-  [data-work-viewport] {
-    overflow: visible;
-  }
-  [data-work-track] {
-    width: auto;
-    flex-wrap: wrap;
-  }
-}
-
 /* ── ChapterStory: the About biography ─────────────────────────────────────
    src/components/about/ChapterStory.tsx. The markup is one column of chapters,
    each photograph above its text on phones and beside it from md: what reduced
@@ -1532,15 +1524,6 @@ select:focus:not(:focus-visible) {
   }
   .motion-ok [data-chapter-rail-fill] {
     scale: 1 var(--story-progress, 0);
-  }
-}
-
-/* SplitReveal (src/components/SplitReveal.tsx) hides a line that has not played
-   yet with an inline GSAP transform on each word; a printed page shows every
-   word in place. */
-@media print {
-  .split-word-inner {
-    transform: none !important;
   }
 }
 

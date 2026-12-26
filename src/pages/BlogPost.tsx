@@ -413,7 +413,7 @@ const BlogPost = () => {
       </PageHead>
 
       {/* Hero: caption row, the title as the graphic, then summary and tags under a rule. */}
-      <section className="relative overflow-hidden pt-24 md:pt-28">
+      <section data-nav-clear className="relative overflow-hidden pt-24 md:pt-28">
         <div className={PAGE_CONTAINER}>
           {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD
               emitted by <SEO> above. Ancestors are SPA-transition links; the
@@ -423,6 +423,7 @@ const BlogPost = () => {
           {/* Back link */}
           <ViewTransitionLink
             to="/blog"
+            data-print="hide"
             className="label-mono group mb-8 inline-flex min-h-11 items-center gap-2 text-muted transition-colors hover:text-accent touch-manipulation md:mb-12"
           >
             <Icon name="arrow_back" className="text-base transition-transform group-hover:-translate-x-1" />
@@ -488,7 +489,7 @@ const BlogPost = () => {
                 aria-hidden="true"
                 className="plus-grid absolute -bottom-8 -right-8 left-2/3 top-1/2 hidden md:block"
               />
-              <figure className="relative aspect-video overflow-hidden bg-surface md:aspect-[21/9]">
+              <figure data-essay-cover className="relative aspect-video overflow-hidden bg-surface md:aspect-[21/9]">
                 <SanityResponsiveImage
                   source={coverImage}
                   alt={coverImage.alt || post.title}
@@ -511,17 +512,20 @@ const BlogPost = () => {
           {/* Share buttons */}
           <div className="lg:col-span-3">
             <div className="flex flex-wrap items-center gap-2 border-b border-ink/20 pb-6 lg:sticky lg:top-28 lg:flex-col lg:items-start lg:border-b-0 lg:pb-0">
-              <span className="label-mono mr-2 text-muted lg:mb-2">Share:</span>
+              <span data-print="hide" className="label-mono mr-2 text-muted lg:mb-2">
+                Share:
+              </span>
               <button
                 type="button"
                 onClick={copyToClipboard}
+                data-print="hide"
                 className={`label-mono px-4 ${SHARE_BUTTON}`}
                 title="Copy link"
               >
                 <Icon name={copied ? 'check' : 'link'} className="text-base" />
                 {copied ? 'Copied!' : 'Copy link'}
               </button>
-              <div className="flex gap-2">
+              <div data-print="hide" className="flex gap-2">
                 <a
                   href={share.x}
                   target="_blank"
@@ -552,7 +556,7 @@ const BlogPost = () => {
             </div>
           </div>
 
-          <div className="min-w-0 lg:col-span-9">
+          <div data-essay-body className="min-w-0 lg:col-span-9">
             {/* The measure: about 68 characters of readingText. */}
             <div className="max-w-[42rem]">
               {post.body ? (
@@ -649,7 +653,7 @@ const BlogPost = () => {
         {/* Author Bio Section */}
         <section className="py-12 md:py-20">
           <div className={`${PAGE_CONTAINER} grid gap-8 lg:grid-cols-12 lg:items-start`}>
-            <div className="lg:col-span-3">
+            <div data-print="keep-next" className="lg:col-span-3">
               <div className="relative inline-block">
                 <div aria-hidden="true" className="absolute -left-2 -top-2 size-12 bg-accent" />
                 <ResponsiveImage
@@ -706,7 +710,7 @@ const BlogPost = () => {
       )}
 
       {/* Newsletter & CTA: the page's one red field. */}
-      <section className="band-signal mt-14 md:mt-24">
+      <section data-print="hide" className="band-signal mt-14 md:mt-24">
         <div className={`${PAGE_CONTAINER} grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:items-end`}>
           <h3
             id={slugify('Enjoyed this article?')}

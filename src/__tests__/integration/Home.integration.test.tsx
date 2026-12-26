@@ -45,7 +45,7 @@ describe('Home Page Integration', () => {
       expect(screen.getByRole('link', { name: /the story/i })).toHaveAttribute('href', '/about');
       expect(screen.getByRole('link', { name: /discuss a project/i })).toHaveAttribute(
         'href',
-        '/contact?intent=project',
+        '/contact?intent=project#send-a-message',
       );
     });
 

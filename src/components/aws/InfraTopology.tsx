@@ -99,7 +99,7 @@ export function InfraTopology() {
   return (
     <section className="relative overflow-hidden border-t border-ink/15 bg-canvas pt-14 md:pt-24">
       <div className={PAGE_CONTAINER}>
-        <div className="mb-8 grid items-end gap-8 md:mb-12 lg:grid-cols-12">
+        <div data-print="keep-next" className="mb-8 grid items-end gap-8 md:mb-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <p className="label-mono mb-5 flex items-center gap-3 text-accent">
               <span aria-hidden="true" className="h-px w-8 bg-accent" />
@@ -134,6 +134,7 @@ export function InfraTopology() {
           {/* Full-bleed stage: the canvas runs edge to edge between two hairlines. */}
           <div
             ref={stageRef}
+            data-print="hide"
             className="relative h-[min(72vh,46rem)] min-h-[26rem] border-y border-ink/15"
             onPointerDown={() => setHintVisible(false)}
           >

@@ -10,6 +10,7 @@ import { VERIFICATION_OUTCOMES, verificationFailedText } from '../utils/verifica
 import { slugify } from '../utils/slugify';
 import Icon from './icons/Icon';
 import VerificationFailedMessage from './VerificationFailedMessage';
+import { LAUNCHER_CLEARANCE_ATTRIBUTE, useLauncherClearance } from './chat/launcherClearance';
 
 const log = createLogger('NewsletterForm');
 
@@ -64,6 +65,16 @@ const NewsletterForm = ({
   }>({ type: 'idle', message: '' });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const { containerRef: modalRef, handleKeyDown: handleModalKeyDown } = useFocusTrap(showSuccessModal);
+  // On a phone the field and Subscribe span the screen, so they pass under the
+  // chat launcher's corner as the page scrolls (on wide screens the button
+  // alone, where the row runs to the right edge): the launcher steps aside for
+  // the form, and only the form. The attribute covers the launcher's first
+  // measurement, before the effect runs. Not with inline confirmation, which
+  // means the form sits in a dialog that already covers the launcher.
+  const formRef = useRef<HTMLFormElement>(null);
+  useLauncherClearance(formRef);
+  const launcherClearance =
+    confirmation === 'inline' ? undefined : { ref: formRef, [LAUNCHER_CLEARANCE_ATTRIBUTE]: '' };
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -156,7 +167,7 @@ const NewsletterForm = ({
   return (
     <>
       {variant === 'full' ? (
-        <section className="band-signal">
+        <section data-print="hide" className="band-signal">
           <div className="grid gap-10 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-12 lg:items-end lg:px-12">
             <div className="lg:col-span-7">
               <p className="label-mono mb-6 flex items-center gap-3 text-ink">
@@ -177,7 +188,7 @@ const NewsletterForm = ({
                 technology, and growth.
               </p>
 
-              <form className="mb-6 flex flex-col gap-3 sm:flex-row" onSubmit={handleSubscribe}>
+              <form {...launcherClearance} className="mb-6 flex flex-col gap-3 sm:flex-row" onSubmit={handleSubscribe}>
                 <div className="flex-1 relative group">
                   <label htmlFor={inputId} className="sr-only">
                     Email address
@@ -253,8 +264,12 @@ const NewsletterForm = ({
           <span>Check your inbox. Open the confirmation email to finish subscribing.</span>
         </p>
       ) : (
-        <div>
-          <form className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto" onSubmit={handleSubscribe}>
+        <div data-print="hide">
+          <form
+            {...launcherClearance}
+            className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto"
+            onSubmit={handleSubscribe}
+          >
             <div className="flex-1">
               <label htmlFor={inputId} className="sr-only">
                 Email address

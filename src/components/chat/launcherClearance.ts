@@ -5,10 +5,13 @@ import { useEffect, type RefObject } from 'react';
  *
  * The launcher is fixed to the bottom-right corner of every page. Where a page
  * puts its own primary actions in that corner (the home hero's CTAs, on phones
- * and on desktop alike), the launcher sat on top of them. A page registers
- * those elements here with `useLauncherClearance`; ChatWidgetButton steps
- * aside while its box overlaps any of them and comes back once they have
- * scrolled away.
+ * and on desktop alike), the launcher sat on top of them, and on a phone every
+ * full-width form passes through that corner as it scrolls (the newsletter
+ * row, the /contact form, Ask The Vector). A page registers those elements
+ * here with `useLauncherClearance`; ChatWidgetButton steps aside while its box
+ * overlaps any of them and comes back once they have scrolled away. Register
+ * the smallest element that holds the controls, never a whole section, so the
+ * launcher is back for the copy around them.
  *
  * Module state, not React context: the launcher lives outside the route tree
  * (App.tsx), so a page cannot reach it through a provider without lifting the

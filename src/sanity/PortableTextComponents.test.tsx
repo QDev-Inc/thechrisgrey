@@ -27,15 +27,19 @@ vi.mock('../components/SanityResponsiveImage', () => ({
 // The Portable Text `link` mark renderer is a React component stored on
 // `portableTextComponents.marks.link`. Render it directly with a mock `value`
 // (the Sanity mark object) and children to exercise its branching logic.
+// `text` is the mark's plain text, which the library passes beside the children.
 const renderLink = (value: { href?: string; openInNewTab?: boolean }, children = 'link text') => {
   const LinkMark = portableTextComponents.marks!.link as unknown as (props: {
     children: React.ReactNode;
     value: typeof value;
+    text: string;
   }) => React.ReactElement;
 
   return render(
     <MemoryRouter>
-      <LinkMark value={value}>{children}</LinkMark>
+      <LinkMark value={value} text={children}>
+        {children}
+      </LinkMark>
     </MemoryRouter>,
   );
 };
@@ -92,6 +96,17 @@ describe('PortableText link mark', () => {
     expect(link).toHaveAttribute('href', 'https://example.com/page');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  // Print follows an essay's outbound link with its address (src/print.css).
+  it('marks a link whose text is its own address, so print does not set the address twice', () => {
+    renderLink({ href: 'https://partyrock.aws/' }, 'https://partyrock.aws/');
+    expect(screen.getByRole('link')).toHaveAttribute('data-print', 'plain');
+  });
+
+  it('leaves a link with words for its text unmarked, so print follows it with where it goes', () => {
+    renderLink({ href: 'https://example.com/page' });
+    expect(screen.getByRole('link', { name: /link text/i })).not.toHaveAttribute('data-print');
   });
 
   it('does NOT SPA-navigate when an external link is clicked', () => {

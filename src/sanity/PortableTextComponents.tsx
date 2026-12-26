@@ -4,7 +4,7 @@ import { isRenderableImageSource } from './guards';
 // Authored-href policy (scheme allowlist + internal-path resolution) now lives
 // in its own module so BlogPost's `pdfUrl` — the third CMS-supplied href — is
 // held to the same standard as the link mark and the bookReference card.
-import { isAllowedHref, resolveInternalPath } from './href';
+import { isAllowedHref, namesItsAddress, resolveInternalPath } from './href';
 import { imageAspectRatio } from './imageMeta';
 import YouTubeFacade from '../components/YouTubeFacade';
 import HighlightedCodeBlock from '../components/HighlightedCodeBlock';
@@ -298,7 +298,7 @@ export const portableTextComponents: PortableTextComponents = {
       </code>
     ),
     // Links
-    link: ({ children, value }) => {
+    link: ({ children, value, text }) => {
       const href = value?.href || '';
       // A scheme outside the allowlist never becomes a live anchor — render the
       // text and drop the href rather than emitting `javascript:`/`data:` into
@@ -327,6 +327,8 @@ export const portableTextComponents: PortableTextComponents = {
       return (
         <a
           href={href}
+          // Print follows a link with its address (src/print.css), unless its text is that address.
+          data-print={namesItsAddress(text, href) ? 'plain' : undefined}
           target={opensInNewTab ? '_blank' : undefined}
           rel={opensInNewTab ? 'noopener noreferrer' : undefined}
           className="text-accent hover:text-ink underline underline-offset-4 decoration-1 transition-colors"

@@ -7,6 +7,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { responsiveImagesPlugin } from './vite-plugins/responsive-images';
 import { preloadFontsPlugin } from './vite-plugins/preload-fonts';
+import { printStylesheetPlugin } from './vite-plugins/print-stylesheet';
 import { serverRendererGuardPlugin, skipPrerenderChunkPreload } from './vite-plugins/server-renderer-guard';
 import { envKeyGuardPlugin } from './vite-plugins/env-key-guard';
 
@@ -85,6 +86,8 @@ export default defineConfig({
       'jetbrains-mono-latin-wght-normal',
       'instrument-serif-latin-400-italic',
     ]),
+    // The print rules, off the render path: their own file, linked media="print".
+    printStylesheetPlugin('src/print.css'),
     serverRendererGuardPlugin(),
     envKeyGuardPlugin(),
     ViteImageOptimizer({

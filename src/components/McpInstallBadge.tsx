@@ -62,6 +62,7 @@ function CopyButton({ value, label }: CopyButtonProps) {
   return (
     <button
       type="button"
+      data-print="hide"
       onClick={handleCopy}
       className="label-mono inline-flex min-h-11 shrink-0 items-center gap-2 border border-ink/30 px-4 text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent active:scale-[0.98] touch-manipulation"
       aria-label={buttonLabel}
@@ -172,6 +173,7 @@ export function McpInstallBadge() {
                 ) : (
                   <button
                     type="button"
+                    data-print="hide"
                     disabled={busy}
                     onClick={() => void generateConfig()}
                     className="label-mono inline-flex min-h-11 items-center border border-accent bg-accent px-4 text-on-accent transition-colors hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] disabled:opacity-50 touch-manipulation"

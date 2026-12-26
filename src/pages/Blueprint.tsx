@@ -44,7 +44,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Poster hero: the product name as a caption, the promise as full-width display type. */
 function BlueprintHero() {
   return (
-    <section className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16">
+    <section data-nav-clear className="relative overflow-hidden border-b border-ink/15 pt-24 pb-10 md:pt-28 md:pb-16">
       <span
         aria-hidden="true"
         className="vertical-label label-mono absolute bottom-16 left-4 hidden text-muted min-[100rem]:block"
@@ -116,7 +116,7 @@ function WaitlistPlaceholder() {
       <BlueprintHero />
       <Highlights />
       {/* The one call to action, on the red field. */}
-      <section className="band-signal py-14 md:py-20">
+      <section data-print="hide" className="band-signal py-14 md:py-20">
         <div className={PAGE_CONTAINER}>
           <Waitlist
             heading="Be first when Blueprint goes live."

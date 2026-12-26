@@ -263,6 +263,142 @@ describe('ScrollToTop with a URL fragment', () => {
     expect(document.activeElement).toBe(target);
   });
 
+  describe('when the next page renders after the location commits', () => {
+    // A page whose chunk is still loading commits on the loading fallback:
+    // the fragment names nothing until the page renders.
+    function LinkToLatePage() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <ScrollToTop />
+          <main />
+          <button onClick={() => navigate('/contact#send-a-message')}>Discuss a project</button>
+        </>
+      );
+    }
+    const arrive = async () => {
+      const heading = document.createElement('h2');
+      heading.id = 'send-a-message';
+      await act(async () => {
+        document.body.appendChild(heading);
+        // MutationObserver callbacks are microtasks.
+        await Promise.resolve();
+      });
+      return heading;
+    };
+    let late: HTMLElement | undefined;
+    afterEach(() => late?.remove());
+
+    it('starts at the top, then lands and focuses the target once it is rendered', async () => {
+      render(
+        <MemoryRouter initialEntries={firstVisit('/')}>
+          <LinkToLatePage />
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByText('Discuss a project'));
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
+      expect(document.activeElement).toBe(document.querySelector('main'));
+
+      late = await arrive();
+
+      expect(scrollIntoView.mock.contexts.at(-1)).toBe(late);
+      expect(document.activeElement).toBe(late);
+    });
+
+    it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])(
+      'leaves the page alone if the visitor has taken over (%s)',
+      async (type) => {
+        render(
+          <MemoryRouter initialEntries={firstVisit('/')}>
+            <LinkToLatePage />
+          </MemoryRouter>,
+        );
+        fireEvent.click(screen.getByText('Discuss a project'));
+        fireEvent(window, new Event(type));
+
+        late = await arrive();
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        expect(document.activeElement).not.toBe(late);
+      },
+    );
+
+    it('does not pull focus back from where the visitor moved it', async () => {
+      render(
+        <MemoryRouter initialEntries={firstVisit('/')}>
+          <LinkToLatePage />
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByText('Discuss a project'));
+      // Focus moved without a key or pointer event this hook hears, as a
+      // script or assistive technology moves it.
+      screen.getByText('Discuss a project').focus();
+
+      late = await arrive();
+
+      expect(scrollIntoView.mock.contexts.at(-1)).toBe(late);
+      expect(document.activeElement).toBe(screen.getByText('Discuss a project'));
+    });
+
+    it('stops waiting when the visitor navigates on', async () => {
+      function TwoLinks() {
+        const navigate = useNavigate();
+        return (
+          <>
+            <ScrollToTop />
+            <button onClick={() => navigate('/contact#send-a-message')}>Discuss a project</button>
+            <button onClick={() => navigate('/blog')}>Blog</button>
+          </>
+        );
+      }
+      render(
+        <MemoryRouter initialEntries={firstVisit('/')}>
+          <TwoLinks />
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByText('Discuss a project'));
+      fireEvent.click(screen.getByText('Blog'));
+
+      late = await arrive();
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('gives up after its budget, so a late id cannot move a page the visitor is reading', async () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <MemoryRouter initialEntries={firstVisit('/')}>
+            <LinkToLatePage />
+          </MemoryRouter>,
+        );
+        fireEvent.click(screen.getByText('Discuss a project'));
+        act(() => {
+          vi.advanceTimersByTime(8000);
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+
+      late = await arrive();
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('does not wait on the first load, which keeps the place the browser gave it', async () => {
+      render(
+        <MemoryRouter initialEntries={firstVisit('/contact#send-a-message')}>
+          <ScrollToTop />
+        </MemoryRouter>,
+      );
+
+      late = await arrive();
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(window.scrollTo).not.toHaveBeenCalled();
+    });
+  });
+
   it('restores a remembered position on back, ahead of the fragment', () => {
     function History() {
       const navigate = useNavigate();

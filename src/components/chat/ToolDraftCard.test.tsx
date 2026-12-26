@@ -82,13 +82,14 @@ describe('ToolDraftCard — contact', () => {
     expect(screen.getByText(/Long body text/)).toBeInTheDocument();
   });
 
-  it('navigates to contact without private draft content in the URL', () => {
+  it('opens the contact form itself, without private draft content in the URL', () => {
     let current = '/';
     renderWithRouter(<ToolDraftCard action={baseAction} />, (loc) => {
       current = loc;
     });
     fireEvent.click(screen.getByRole('button', { name: /Review & send/i }));
-    expect(current).toBe('/contact');
+    // The form's heading, not the page's hero: the draft is waiting in the form.
+    expect(current).toBe('/contact#send-a-message');
   });
 
   it('labels a project draft with the contact form intent it hands off to', () => {

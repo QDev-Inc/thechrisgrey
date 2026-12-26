@@ -33,7 +33,7 @@ const Certifications = ({ certifications = AWS_CERTIFICATIONS }: CertificationsP
       aria-labelledby={slugify(CERTIFICATIONS_HEADING)}
     >
       <div className={PAGE_CONTAINER}>
-        <div className="mb-10 grid items-end gap-8 md:mb-16 lg:grid-cols-12">
+        <div data-print="keep-next" className="mb-10 grid items-end gap-8 md:mb-16 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <p className="label-mono mb-5 flex items-center gap-3 text-accent">
               <span aria-hidden="true" className="h-px w-8 bg-accent" />

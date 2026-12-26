@@ -520,6 +520,112 @@ describe('ChatWidgetButton', () => {
       expect(isHidden()).toBe(false);
     });
 
+    it('steps aside for a form that mounts after it, such as a section that renders late', async () => {
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      await nextFrame();
+      expect(isHidden()).toBe(false);
+
+      // No scroll and no resize: the registration itself asks for a measurement.
+      await act(async () => reserve(UNDER_LAUNCHER));
+      await nextFrame();
+      expect(isHidden()).toBe(true);
+    });
+
+    it('sees a region marked in the markup before its page has registered it', async () => {
+      // A hydrating page: the attribute is in the prerendered HTML, the
+      // registration waits for the page's effects.
+      const region = document.createElement('form');
+      region.setAttribute('data-launcher-clearance', '');
+      vi.spyOn(region, 'getBoundingClientRect').mockReturnValue(UNDER_LAUNCHER);
+      document.body.appendChild(region);
+      cleanups.push(() => region.remove());
+
+      render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+      await nextFrame();
+      expect(isHidden()).toBe(true);
+    });
+
+    describe('when a region changes size without a scroll', () => {
+      // jsdom has no ResizeObserver; this one records what is observed and
+      // lets the test report a resize.
+      let observed: Element[] = [];
+      let observedBoxes = new Map<Element, string | undefined>();
+      let reportResize: () => void = () => {};
+
+      beforeEach(() => {
+        observed = [];
+        observedBoxes = new Map();
+        vi.stubGlobal(
+          'ResizeObserver',
+          class {
+            constructor(callback: () => void) {
+              reportResize = callback;
+            }
+            observe(element: Element, options?: ResizeObserverOptions) {
+              observed.push(element);
+              observedBoxes.set(element, options?.box);
+            }
+            unobserve() {}
+            disconnect() {
+              observed = [];
+            }
+          },
+        );
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('measures again, as when the /contact form grows by its speaking fields', async () => {
+        const region = document.createElement('form');
+        const box = vi.spyOn(region, 'getBoundingClientRect').mockReturnValue(SCROLLED_AWAY);
+        document.body.appendChild(region);
+        const remove = await act(async () => addLauncherClearance(region));
+        cleanups.push(() => {
+          remove();
+          region.remove();
+        });
+        render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+        // The region and the body (the launcher's own box moves with its padding).
+        expect(observed).toEqual(expect.arrayContaining([region, document.body]));
+
+        // The form now reaches down into the launcher's corner.
+        box.mockReturnValue(new DOMRect(20, 100, 350, 640));
+        act(() => reportResize());
+        await nextFrame();
+        expect(isHidden()).toBe(true);
+      });
+
+      it('watches the body by its border box, which the consent strip’s padding changes', async () => {
+        // The strip raises the launcher by padding <body>: the content box,
+        // which a ResizeObserver reports by default, stays as it was.
+        await act(async () => reserve(SCROLLED_AWAY));
+        render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        await nextFrame();
+
+        expect(observedBoxes.get(document.body)).toBe('border-box');
+      });
+
+      it('watches a region that registers after the launcher mounted', async () => {
+        render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
+        await nextFrame();
+        expect(observed).toEqual([]);
+
+        const region = document.createElement('form');
+        vi.spyOn(region, 'getBoundingClientRect').mockReturnValue(SCROLLED_AWAY);
+        document.body.appendChild(region);
+        const remove = await act(async () => addLauncherClearance(region));
+        cleanups.push(() => {
+          remove();
+          region.remove();
+        });
+        expect(observed).toEqual(expect.arrayContaining([region, document.body]));
+      });
+    });
+
     it('stays put while the panel is open, as the close control', async () => {
       await act(async () => reserve(UNDER_LAUNCHER));
       render(<ChatWidgetButton isOpen onClick={vi.fn()} />);

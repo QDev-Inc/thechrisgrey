@@ -12,6 +12,7 @@ import { revokeRumCookies } from '../utils/rum';
 import { disableSentry } from '../utils/sentry';
 import { isPrerender } from '../utils/prerender';
 import { slugify } from '../utils/slugify';
+import { CONTACT_FORM_HREF } from '../data/contactIntents';
 import Icon from '../components/icons/Icon';
 
 const breadcrumbs = [
@@ -157,7 +158,10 @@ const Privacy = () => {
 
       {/* Hero. The breadcrumb trail mirrors the BreadcrumbList JSON-LD emitted
           by <SEO> above; the current page carries aria-current="page". */}
-      <section className="relative overflow-hidden border-b border-ink/15 bg-canvas pt-24 pb-10 md:pt-28 md:pb-16">
+      <section
+        data-nav-clear
+        className="relative overflow-hidden border-b border-ink/15 bg-canvas pt-24 pb-10 md:pt-28 md:pb-16"
+      >
         <div className={PAGE_CONTAINER}>
           <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
           <div className="grid items-end gap-8 lg:grid-cols-12">
@@ -406,7 +410,7 @@ const Privacy = () => {
                   </p>
                   <p className="mt-2 text-muted" style={typography.readingText}>
                     Or use our{' '}
-                    <ViewTransitionLink to="/contact" className={INLINE_LINK}>
+                    <ViewTransitionLink to={CONTACT_FORM_HREF} className={INLINE_LINK}>
                       contact form
                     </ViewTransitionLink>
                     .

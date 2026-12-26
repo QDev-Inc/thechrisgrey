@@ -157,6 +157,10 @@ function PostMeta({ post }: { post: SanityPostPreview }) {
  * the heading is never inside a link, and the cover, meta and excerpt are part
  * of the same target. The tags under an entry sit outside the stretched box,
  * so each stays its own link.
+ *
+ * On paper an index entry is its caption, title and whole excerpt
+ * (`data-post-row`, src/print.css); a row's cover and every entry's tags leave
+ * themselves out.
  */
 const BlogPostCard = ({
   post,
@@ -231,7 +235,10 @@ const BlogPostCard = ({
     return (
       <article className="group relative border-b border-ink/20" {...hover}>
         {/* The box the title's stretched link covers: cover, meta, title and excerpt. */}
-        <div className="relative grid gap-8 px-5 pb-6 pt-10 sm:px-8 lg:grid-cols-12 lg:items-end lg:gap-12 lg:px-12 lg:pt-14">
+        <div
+          data-post-row="lead"
+          className="relative grid gap-8 px-5 pb-6 pt-10 sm:px-8 lg:grid-cols-12 lg:items-end lg:gap-12 lg:px-12 lg:pt-14"
+        >
           <div className="relative lg:col-span-7">
             {/* Red corner block behind the cover, as on the homepage portrait. */}
             <div
@@ -272,7 +279,7 @@ const BlogPostCard = ({
             </p>
           </div>
         </div>
-        <div className="grid gap-x-12 px-5 pb-10 sm:px-8 lg:grid-cols-12 lg:px-12 lg:pb-14">
+        <div data-print="hide" className="grid gap-x-12 px-5 pb-10 sm:px-8 lg:grid-cols-12 lg:px-12 lg:pb-14">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:col-span-5 lg:col-start-8">
             {tags}
             {/* Same href as the entry link above, so to assistive tech it is a
@@ -302,7 +309,7 @@ const BlogPostCard = ({
     >
       <span aria-hidden="true" className={FLOOD} />
       {/* The box the title's stretched link covers: number, meta, title, excerpt and cover. */}
-      <div className={`relative ${ROW_GRID} pb-3 pt-6 md:pt-8`}>
+      <div data-post-row="" className={`relative ${ROW_GRID} pb-3 pt-6 md:pt-8`}>
         <span aria-hidden="true" className={`label-mono pt-0.5 text-accent ${ON_FLOOD}`}>
           {number(index)}
         </span>
@@ -332,11 +339,11 @@ const BlogPostCard = ({
             {post.excerpt}
           </p>
         </div>
-        <div className="relative hidden aspect-video self-start overflow-hidden bg-surface md:block">
+        <div data-print="hide" className="relative hidden aspect-video self-start overflow-hidden bg-surface md:block">
           <CardCover post={post} widths={[208, 320, 480]} sizes={ROW_COVER_SIZES} iconClassName="text-3xl text-muted" />
         </div>
       </div>
-      <div className={`relative ${ROW_GRID} items-center pb-6 md:pb-8`}>
+      <div data-print="hide" className={`relative ${ROW_GRID} items-center pb-6 md:pb-8`}>
         <div className="col-start-2 flex flex-wrap items-center gap-x-6 gap-y-2 md:col-span-2 md:col-start-3 md:justify-between">
           {tags ?? <span aria-hidden="true" className="max-md:hidden" />}
           {/* Duplicate of the entry link, kept as the pointer affordance only (see the lead entry). */}

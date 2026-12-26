@@ -60,7 +60,7 @@ const NextChapter = ({ from, newsletter, related = [] }: NextChapterProps) => {
   const others = related.filter((page) => page.to !== next?.chapter.path && page.to !== from);
 
   return (
-    <section className="band-signal relative overflow-hidden">
+    <section data-print="hide" className="band-signal relative overflow-hidden">
       <div className={`${PAGE_CONTAINER} grid gap-x-10 gap-y-6 py-12 md:py-16 lg:grid-cols-12 lg:items-end`}>
         <div className="lg:col-span-5">
           <p className="label-mono mb-4 flex items-center gap-3 text-ink">

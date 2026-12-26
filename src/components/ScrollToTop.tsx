@@ -15,6 +15,44 @@ function fragmentTarget(hash: string): HTMLElement | null {
 }
 
 /**
+ * Longest a navigation waits for its fragment's target to be rendered: a slow
+ * connection's page chunk. After it the page stays where it is.
+ */
+const TARGET_WAIT_MS = 8000;
+
+/** Input that means the visitor has taken over: landing a late target would pull the page from under them. */
+const VISITOR_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+/**
+ * Calls `onArrive` once the fragment's target is in the document, unless the
+ * visitor scrolls, taps or types first, or the wait runs out. Returns its
+ * cancel.
+ */
+function whenFragmentTargetArrives(hash: string, onArrive: () => void): () => void {
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    VISITOR_INPUT.forEach((type) => window.removeEventListener(type, stop));
+  };
+  const observer = new MutationObserver(() => {
+    if (!fragmentTarget(hash)) return;
+    stop();
+    onArrive();
+  });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+  const timer = setTimeout(stop, TARGET_WAIT_MS);
+  VISITOR_INPUT.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+  return stop;
+}
+
+/** Moves keyboard focus to `element` without scrolling, making it focusable if it is not. */
+function focusWithoutScroll(element: Element | null) {
+  if (!(element instanceof HTMLElement)) return;
+  if (!element.matches(FOCUSABLE)) element.setAttribute('tabindex', '-1');
+  element.focus({ preventScroll: true });
+}
+
+/**
  * Sets the scroll position for each location: back and forward restore the
  * position the visitor left that entry at; otherwise a URL with a fragment
  * lands its target on the page's anchor line (`scroll-padding-top` in
@@ -22,6 +60,12 @@ function fragmentTarget(hash: string): HTMLElement | null {
  * honour), the same place an in-page link lands it; anything else starts at
  * the top. That covers a shared or reloaded `/about#boston` (the first load is
  * a POP with no remembered position) and a link to another page's fragment.
+ *
+ * A link to another page can commit before that page is on screen: its chunk
+ * is still loading (reduced motion and browsers without View Transitions
+ * navigate at once; a transition waits only so long), so the location lands on
+ * the loading fallback, where the fragment names nothing. The navigation
+ * starts at the top and lands the target when the page renders it.
  *
  * The document's own first load without a fragment target is the exception: the
  * browser has already placed the page (the top on a new visit, the old position
@@ -79,17 +123,29 @@ const ScrollToTop = () => {
       if (positions.size > 100) positions.delete(positions.keys().next().value!);
     };
     window.addEventListener('scroll', remember, { passive: true });
-    if (navigationType === 'PUSH') {
-      // Keyboard users continue from the new page, or from the fragment's
-      // target, as a native fragment navigation would leave them.
-      const focusTarget = landed ?? document.querySelector('main');
-      if (focusTarget && !focusTarget.matches(FOCUSABLE)) {
-        focusTarget.setAttribute('tabindex', '-1');
-      }
-      focusTarget?.focus({ preventScroll: true });
-    }
+    // Keyboard users continue from the new page, or from the fragment's
+    // target, as a native fragment navigation would leave them.
+    const focusStart = navigationType === 'PUSH' ? (landed ?? document.querySelector('main')) : null;
+    focusWithoutScroll(focusStart);
+    // The fragment's target is not on the page yet (see above): land it when
+    // it is. Not on the document's first load, which keeps its place.
+    const awaitsTarget = !keepPlace && remembered === undefined && hash.length > 1 && !landed;
+    let lateFrame: number | null = null;
+    const stopWaiting = awaitsTarget
+      ? whenFragmentTargetArrives(hash, () => {
+          const target = restore();
+          lateFrame = requestAnimationFrame(restore);
+          // Focus follows only if it is still where this navigation left it.
+          const active = document.activeElement;
+          if (navigationType === 'PUSH' && (active === focusStart || active === document.body || !active)) {
+            focusWithoutScroll(target);
+          }
+        })
+      : null;
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
+      if (lateFrame !== null) cancelAnimationFrame(lateFrame);
+      stopWaiting?.();
       window.removeEventListener('scroll', remember);
     };
   }, [pathname, hash, key, navigationType]);

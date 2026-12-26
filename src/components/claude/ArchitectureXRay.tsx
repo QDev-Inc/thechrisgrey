@@ -367,7 +367,7 @@ export function ArchitectureXRay() {
     <section className="border-t border-ink/15 bg-canvas py-14 md:py-24">
       <div className={PAGE_CONTAINER}>
         {/* Section header */}
-        <div className="mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12">
+        <div data-print="keep-next" className="mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-12">
           <div className="lg:col-span-9">
             <p className="label-mono mb-5 flex items-center gap-3 text-accent">
               <span aria-hidden="true" className="h-px w-8 bg-accent" />

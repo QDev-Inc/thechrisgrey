@@ -166,9 +166,11 @@ export function useContactForm() {
 
   useEffect(() => {
     if (location.search.includes('subject=') || location.search.includes('message=')) {
-      navigate('/contact', { replace: true, state: location.state });
+      // The fragment stays: without it this replace would scroll a visit that
+      // landed on the form (contactHref's anchor) back to the top of the page.
+      navigate({ pathname: '/contact', hash: location.hash }, { replace: true, state: location.state });
     }
-  }, [location.search, location.state, navigate]);
+  }, [location.search, location.hash, location.state, navigate]);
 
   const isDirty = !!(
     formData.name.trim() ||

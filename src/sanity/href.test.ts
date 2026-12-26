@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isAllowedHref, resolveInternalPath } from './href';
+import { isAllowedHref, namesItsAddress, resolveInternalPath } from './href';
 
 describe('isAllowedHref', () => {
   it.each(['https://example.com/x', 'http://example.com/x', 'mailto:someone@example.com', 'tel:+15551234567'])(
@@ -56,5 +56,19 @@ describe('resolveInternalPath', () => {
     ['an empty href', ''],
   ])('returns null for %s', (_label, href) => {
     expect(resolveInternalPath(href)).toBeNull();
+  });
+});
+
+describe('namesItsAddress', () => {
+  it('is true when the text is the address, whatever its scheme or closing slash', () => {
+    expect(namesItsAddress('https://partyrock.aws/', 'https://partyrock.aws/')).toBe(true);
+    expect(namesItsAddress('partyrock.aws', 'https://partyrock.aws/')).toBe(true);
+    expect(namesItsAddress(' HTTPS://PartyRock.aws ', 'https://partyrock.aws/')).toBe(true);
+  });
+
+  it('is false for a link named in words, and for an empty one', () => {
+    expect(namesItsAddress('PartyRock', 'https://partyrock.aws/')).toBe(false);
+    expect(namesItsAddress('https://partyrock.aws/guide', 'https://partyrock.aws/')).toBe(false);
+    expect(namesItsAddress('', '')).toBe(false);
   });
 });

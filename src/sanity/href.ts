@@ -71,3 +71,18 @@ export function resolveInternalPath(href: string): string | null {
   }
   return null;
 }
+
+/**
+ * Whether a link's text is its own address ("https://partyrock.aws/"), give or
+ * take the scheme and a closing slash. Print follows a link with its address,
+ * which would set such a link's twice.
+ */
+export function namesItsAddress(text: string, href: string): boolean {
+  const bare = (value: string) =>
+    value
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/$/, '')
+      .toLowerCase();
+  return bare(text) !== '' && bare(text) === bare(href);
+}

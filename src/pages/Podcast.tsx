@@ -315,7 +315,7 @@ const Podcast = () => {
       <AskTheVector />
 
       {/* Spotify player */}
-      <SectionBand tone="inverse" className="!py-12 md:!py-16">
+      <SectionBand tone="inverse" className="!py-12 md:!py-16" screenOnly>
         <div className="max-w-4xl overflow-hidden">
           <SpotifyFacade embedUrl={SPOTIFY_EMBED_URL} title="The Vector Podcast" />
         </div>
@@ -349,7 +349,7 @@ const Podcast = () => {
             Featured veterans
           </SectionHeading>
           {/* Column widths: GUEST_PORTRAIT_SIZES (src/components/guestPortrait.ts). */}
-          <div className="grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3">
+          <div data-guest-grid className="grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3">
             {guests.map((guest) => (
               <GuestCard key={guest._id} guest={guest} />
             ))}

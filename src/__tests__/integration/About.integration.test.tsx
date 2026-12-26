@@ -89,7 +89,11 @@ describe('About Page Integration', () => {
     it('has one gold call to action, linking to contact', () => {
       const { container } = renderAbout();
       expect(container.querySelectorAll('a.bg-accent')).toHaveLength(1);
-      expect(screen.getByRole('link', { name: /start a conversation/i })).toHaveAttribute('href', '/contact');
+      // The card promises a conversation, so it lands on the form, not the page's hero.
+      expect(screen.getByRole('link', { name: /start a conversation/i })).toHaveAttribute(
+        'href',
+        '/contact#send-a-message',
+      );
     });
   });
 

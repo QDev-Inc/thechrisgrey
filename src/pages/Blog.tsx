@@ -53,6 +53,7 @@ import { createLogger } from '../utils/logger';
 import { captureError } from '../utils/rum';
 import Icon from '../components/icons/Icon';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
+import { useLauncherClearance } from '../components/chat/launcherClearance';
 import { BUTTON_OUTLINE, BUTTON_SOLID, EYEBROW_CLASS } from '../components/page/PagePrimitives';
 import { HeroIntro } from '../components/page/ScrollMotion';
 import { staggerStyle } from '../utils/motion';
@@ -493,6 +494,10 @@ const Blog = () => {
   const seriesHeading = activeSeries ? filteredPosts[0]?.series : undefined;
 
   // Prefetch blog post chunk + data on card hover
+  // The search field crosses the chat launcher's corner on a phone.
+  const searchFormRef = useRef<HTMLFormElement>(null);
+  useLauncherClearance(searchFormRef);
+
   const prefetchedSlugs = useRef<Set<string>>(new Set());
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -605,7 +610,7 @@ const Blog = () => {
           HeroIntro plays the CSS hero entrance from the first paint: the h1
           wipes up, the summary rises, then the edge label. */}
       <HeroIntro>
-        <section className="relative overflow-hidden pt-24 pb-12 md:pt-28 md:pb-20">
+        <section data-nav-clear className="relative overflow-hidden pt-24 pb-12 md:pt-28 md:pb-20">
           <span
             aria-hidden="true"
             data-intro
@@ -644,7 +649,7 @@ const Blog = () => {
       {/* The index sits on the opposite ground from the hero, like a printed contents page. */}
       <div className="band-inverse">
         {/* Search and Categories */}
-        <section className="border-b border-ink/20 py-6 md:py-8">
+        <section data-print="hide" className="border-b border-ink/20 py-6 md:py-8">
           <div className={`${PAGE_CONTAINER} flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between`}>
             {/* Search Input — the visible search box that justifies the WebSite
                 SearchAction in the JSON-LD (VAL-SD-009). Wrapped in a
@@ -656,6 +661,8 @@ const Blog = () => {
                 the visitor types and submitting changes nothing more. The
                 filters already chosen ride along as hidden fields. */}
             <form
+              ref={searchFormRef}
+              data-launcher-clearance=""
               role="search"
               action="/blog"
               method="get"

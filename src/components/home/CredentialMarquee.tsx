@@ -52,7 +52,8 @@ type Holds = { offscreen: boolean; hover: boolean; focus: boolean; chosen: boole
  * focus hold: the line then runs or stops as the toggle says, even while the
  * toggle keeps focus. Still (and wrapped, with no toggle)
  * when motion is disabled; the repeated runs are hidden from assistive
- * technology.
+ * technology. Every other credential is drawn in outline (type-outline), in
+ * the band's ink.
  */
 export default function CredentialMarquee() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -146,7 +147,13 @@ export default function CredentialMarquee() {
         </div>
       ) : (
         <>
-          <div ref={trackRef} className="flex w-max whitespace-nowrap text-ink will-change-transform">
+          {/* On paper the line stands still and wraps once (data-credential-track
+              and data-print in src/print.css). */}
+          <div
+            ref={trackRef}
+            data-credential-track
+            className="flex w-max whitespace-nowrap text-ink will-change-transform"
+          >
             <Run />
             <Run hidden />
             <Run hidden />
@@ -159,7 +166,10 @@ export default function CredentialMarquee() {
               mouse on it does not count as hovering the line. Docked on its
               own panel, so the running type stops at a straight hairline
               instead of showing through beside the button. */}
-          <div className="absolute inset-y-0 right-0 flex items-center border-l border-ink/15 bg-canvas px-3 sm:px-5">
+          <div
+            data-print="hide"
+            className="absolute inset-y-0 right-0 flex items-center border-l border-ink/15 bg-canvas px-3 sm:px-5"
+          >
             <button
               type="button"
               aria-label="Pause the credential line"

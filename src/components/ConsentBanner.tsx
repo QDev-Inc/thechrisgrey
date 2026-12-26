@@ -120,6 +120,7 @@ const ConsentBanner = () => {
       ref={bannerRef}
       role="region"
       aria-label="Analytics consent"
+      data-print="hide"
       className="fixed inset-x-0 bottom-0 z-[60] border-t border-ink/15 bg-surface"
     >
       <div className={`${PAGE_CONTAINER} flex items-center gap-3 py-2 sm:gap-6`}>

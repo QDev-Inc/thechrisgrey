@@ -107,7 +107,10 @@ const Foundation = () => {
 
       {/* Hero */}
       <HeroIntro>
-        <section className="relative overflow-hidden border-b border-ink/15 pb-12 pt-24 md:pb-20 md:pt-28">
+        <section
+          data-nav-clear
+          className="relative overflow-hidden border-b border-ink/15 pb-12 pt-24 md:pb-20 md:pt-28"
+        >
           <span
             aria-hidden="true"
             className="vertical-label label-mono absolute bottom-16 left-4 hidden text-muted min-[100rem]:block"
@@ -117,7 +120,8 @@ const Foundation = () => {
           <div className={PAGE_CONTAINER}>
             {/* Visible breadcrumb trail, mirroring the BreadcrumbList JSON-LD from <SEO>. */}
             <Breadcrumbs items={breadcrumbs} className="mb-6 md:mb-10" />
-            <div className="grid items-end gap-x-10 gap-y-12 lg:grid-cols-12">
+            {/* On paper the photograph sits beside the copy, as from lg (src/print.css). */}
+            <div data-print="columns" className="grid items-end gap-x-10 gap-y-12 lg:grid-cols-12">
               <div className="flex min-w-0 flex-col items-start gap-6 lg:col-span-8">
                 <Eyebrow>The Altivum Foundation</Eyebrow>
                 <h1 className="type-display text-balance text-[clamp(2.5rem,0.9rem+5.6vw,6.25rem)] text-ink">
@@ -210,7 +214,7 @@ const Foundation = () => {
       {/* Focus Areas */}
       <section className="bg-canvas py-16 md:py-28">
         <div className={PAGE_CONTAINER}>
-          <div className="mb-10 grid gap-6 md:mb-16 lg:grid-cols-12 lg:items-end">
+          <div data-print="keep-next" className="mb-10 grid gap-6 md:mb-16 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
               <SectionHeading keyword="Fields">What fields does the Foundation fund?</SectionHeading>
             </div>

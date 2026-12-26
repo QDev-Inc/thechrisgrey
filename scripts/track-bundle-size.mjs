@@ -21,6 +21,10 @@
  * are preloaded on every page, so a font that grows (or a second subset that
  * starts shipping) costs every first visit.
  *
+ * `totalCssGzipKB` is the CSS a page waits on. The print stylesheet
+ * (vite-plugins/print-stylesheet.ts) is linked `media="print"`, so it blocks
+ * no render: it is left out of that total and budgeted as a chunk of its own.
+ *
  * Per-route boot JavaScript is a separate check, scripts/check-route-js-budget.mjs,
  * which reads the `routeJs` block of the same file.
  *
@@ -71,6 +75,9 @@ function formatKB(bytes) {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
+/** The stylesheet linked media="print": in the per-file list and its own chunk budget, not in the CSS total. */
+const isPrintStylesheet = (name) => /^print-[\w-]+\.css$/.test(name);
+
 function measure() {
   if (!existsSync(DIST_ASSETS)) {
     console.error(`dist/assets not found at ${DIST_ASSETS}. Run \`npm run build\` (or \`vite build\`) first.`);
@@ -89,6 +96,7 @@ function measure() {
     const gzip = gzipSync(buf, { level: 9 }).length;
     const ext = name.endsWith('.css') ? 'css' : 'js';
     perFile.push({ name, ext, rawBytes: buf.length, gzipBytes: gzip });
+    if (isPrintStylesheet(name)) continue;
     if (ext === 'css') {
       totalCssRaw += buf.length;
       totalCssGzip += gzip;

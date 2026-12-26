@@ -29,5 +29,23 @@ export const isContactIntent = (value: unknown): value is ContactIntent =>
 export const contactIntentLabel = (value: unknown): string | undefined =>
   CONTACT_INTENTS.find((intent) => intent.value === value)?.label;
 
-/** The /contact URL with `intent` preselected in the form. */
-export const contactHref = (intent: ContactIntent): string => `/contact?intent=${intent}`;
+/**
+ * The id of the /contact form's heading, "Send a Message". Fixed here, not
+ * slugged from the heading's text, because links depend on it.
+ */
+export const CONTACT_FORM_ANCHOR = 'send-a-message';
+
+/**
+ * The /contact URL with `intent` preselected, landing on the form: the form
+ * starts more than a screen below the page's hero, and a CTA that says
+ * "Discuss a project" should arrive where the project is discussed.
+ */
+export const contactHref = (intent: ContactIntent): string => `/contact?intent=${intent}#${CONTACT_FORM_ANCHOR}`;
+
+/**
+ * The /contact form itself, with no topic chosen: for a link that brings its
+ * own draft (Alti's, in router state) and for a CTA that promises the form
+ * without naming one topic (the privacy policy's "contact form", /about's
+ * connect card, /links' "Get in Touch").
+ */
+export const CONTACT_FORM_HREF = `/contact#${CONTACT_FORM_ANCHOR}`;

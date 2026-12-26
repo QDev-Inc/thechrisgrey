@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PAGE_SUGGESTIONS } from '../../utils/pageContext';
+import { useLauncherClearance } from '../chat/launcherClearance';
 
 interface TraceInputProps {
   onTrace: (message: string) => void;
@@ -8,8 +9,31 @@ interface TraceInputProps {
 
 const suggestions = PAGE_SUGGESTIONS['/claude'];
 
+/**
+ * A question to trace. On a phone the chips reach the right edge, under the
+ * chat launcher's corner; each registers its own box (not the wrapping row,
+ * which spans the page where no chip does) and the launcher steps aside.
+ */
+function Suggestion({ text, onPick }: { text: string; onPick: (text: string) => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLauncherClearance(ref);
+  return (
+    <button
+      ref={ref}
+      data-launcher-clearance=""
+      onClick={() => onPick(text)}
+      className="label-mono min-h-11 border border-ink/20 px-3.5 text-left text-muted transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-on-accent touch-manipulation"
+    >
+      {text}
+    </button>
+  );
+}
+
 export function TraceInput({ onTrace, disabled }: TraceInputProps) {
   const [input, setInput] = useState('');
+  // The field and "Trace It" pass under the chat launcher as the page scrolls.
+  const rowRef = useRef<HTMLDivElement>(null);
+  useLauncherClearance(rowRef);
 
   function handleSubmit() {
     const trimmed = input.trim();
@@ -33,8 +57,8 @@ export function TraceInput({ onTrace, disabled }: TraceInputProps) {
   const isEmpty = input.trim().length === 0;
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-col gap-2.5 sm:flex-row">
+    <div data-print="hide" className="mt-6">
+      <div ref={rowRef} data-launcher-clearance="" className="flex flex-col gap-2.5 sm:flex-row">
         <input
           type="text"
           value={input}
@@ -56,13 +80,7 @@ export function TraceInput({ onTrace, disabled }: TraceInputProps) {
       {isEmpty && !disabled && suggestions && (
         <div className="mt-4 flex flex-wrap gap-2">
           {suggestions.map((suggestion) => (
-            <button
-              key={suggestion}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="label-mono min-h-11 border border-ink/20 px-3.5 text-left text-muted transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-on-accent touch-manipulation"
-            >
-              {suggestion}
-            </button>
+            <Suggestion key={suggestion} text={suggestion} onPick={handleSuggestionClick} />
           ))}
         </div>
       )}

@@ -44,7 +44,10 @@ const Home = () => {
           first in DOM order ahead of the first H2 (VAL-AEO-001, VAL-AEO-002),
           which is what the build-time [seo-gate] and AI answer engines read. */}
       <section className="band-paper relative overflow-hidden">
-        <div className="mx-auto grid max-w-[100rem] gap-x-10 gap-y-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-12 lg:px-12 lg:py-32">
+        <div
+          data-profile-grid
+          className="mx-auto grid max-w-[100rem] gap-x-10 gap-y-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-12 lg:px-12 lg:py-32"
+        >
           <div aria-hidden="true" className="hidden lg:col-span-1 lg:flex lg:flex-col lg:items-center lg:gap-5">
             <span className="h-14 w-px bg-accent" />
             <span className="vertical-label label-mono text-ink">thechrisgrey</span>
@@ -112,7 +115,7 @@ const Home = () => {
 
       {/* CTA Section. Below-fold: content-visibility: auto skips render until
           scrolled near (VAL-PERF-010). */}
-      <section className="band-signal cv-below-fold relative overflow-hidden">
+      <section data-print="hide" className="band-signal cv-below-fold relative overflow-hidden">
         <div className="grid gap-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-12 lg:gap-10 lg:px-12">
           <div className="lg:col-span-7">
             <p className="label-mono mb-6 flex items-center gap-3 text-ink">

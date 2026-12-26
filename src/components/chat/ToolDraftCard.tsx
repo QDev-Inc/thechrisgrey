@@ -3,7 +3,7 @@ import { typography } from '../../utils/typography';
 import { useViewTransitionNavigate } from '../../hooks/useViewTransitionNavigate';
 import { isInternalPath, isSafeBlogSlug, isTrustedVideoUrl } from '../../utils/chatLinks';
 import type { DraftAction } from '../../utils/chatEvents';
-import { contactIntentLabel } from '../../data/contactIntents';
+import { CONTACT_FORM_HREF, contactIntentLabel } from '../../data/contactIntents';
 import NewsletterForm from '../NewsletterForm';
 import Icon from '../icons/Icon';
 
@@ -104,7 +104,7 @@ const ToolDraftCard = memo(function ToolDraftCard({ action, onDismiss, onAccept 
 
   if (action.action === 'contact') {
     const openContact = () => {
-      navigate('/contact', {
+      navigate(CONTACT_FORM_HREF, {
         state: { draft: { subject: action.subject, message: action.body, intent: action.intent } },
       });
       accepted();
