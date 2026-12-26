@@ -8,12 +8,15 @@ import { SITE_ORIGIN } from "lambda-shared/sanityQueries";
  * from the sender's own mail or browser, under their own name.
  *
  * The values mirror the site and are held to it by __tests__/contact.test.mjs:
- * the channels in src/data/contact.ts, the intents in
+ * the channels in src/data/contact.ts, the intents and the form's anchor in
  * src/data/contactIntents.ts, the field limits in src/hooks/useContactForm.ts
  * (CONTACT_FIELD_LIMITS) and the prefill parameters readContactPrefill reads.
  */
 
 const CONTACT_PAGE_URL = `${SITE_ORIGIN}/contact`;
+/** The form heading's id (CONTACT_FORM_ANCHOR): a link without it opens at the hero, a screen above the form. */
+export const CONTACT_FORM_ANCHOR = "send-a-message";
+const CONTACT_FORM_URL = `${CONTACT_PAGE_URL}#${CONTACT_FORM_ANCHOR}`;
 export const DIRECT_EMAIL = "christian.perez@altivum.ai";
 export const PHONE_DISPLAY = "(615) 219-9425";
 export const PHONE_E164 = "+16152199425";
@@ -69,7 +72,7 @@ function cleanText(/** @type {unknown} */ value, /** @type {boolean} */ multilin
  */
 export function buildContactLinks({ intent, subject, message }) {
   const params = new URLSearchParams({ intent, subject, message });
-  const formUrl = `${CONTACT_PAGE_URL}?${params.toString()}`;
+  const formUrl = `${CONTACT_PAGE_URL}?${params.toString()}#${CONTACT_FORM_ANCHOR}`;
   const mailto = `mailto:${DIRECT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
   return { formUrl, mailto: mailto.length <= MAILTO_MAX_CHARS ? mailto : null };
 }
@@ -92,7 +95,7 @@ export function buildGetContactOptionsMcpTool({ metrics } = /** @type {{ metrics
         "",
         ...CONTACT_CHANNELS.map((channel) => `- ${channel.label}: ${channel.value}`),
         "",
-        `Contact form: ${CONTACT_PAGE_URL} (a person completes a human-verification step to send it).`,
+        `Contact form: ${CONTACT_FORM_URL} (a person completes a human-verification step to send it).`,
         `Reasons to write: ${CONTACT_INTENTS.map((intent) => `${intent.value} (${intent.label})`).join(", ")}.`,
         `Form limits: subject up to ${CONTACT_LIMITS.subjectMax} characters, message ${CONTACT_LIMITS.messageMin}-${CONTACT_LIMITS.messageMax} characters.`,
         `He usually replies within ${REPLY_WINDOW}.`,
@@ -104,7 +107,7 @@ export function buildGetContactOptionsMcpTool({ metrics } = /** @type {{ metrics
         structuredContent: {
           name: "Christian Perez",
           channels: CONTACT_CHANNELS,
-          contactForm: { url: CONTACT_PAGE_URL, humanVerification: true, limits: CONTACT_LIMITS },
+          contactForm: { url: CONTACT_FORM_URL, humanVerification: true, limits: CONTACT_LIMITS },
           intents: CONTACT_INTENTS,
           replyWindow: REPLY_WINDOW,
         },

@@ -42,6 +42,7 @@ const MANUAL = {
     channels: [{ title: "Email", detail: "someone@example.test", href: "mailto:someone@example.test" }],
     intents: [{ value: "general", label: "General" }],
     prefillUrl: `${SITE}/contact`,
+    formAnchor: "send-a-message",
     limits: { subject: { max: 100 }, message: { min: 10, max: 1000 } },
     replyWindow: "24-48 hours",
     newsletterUrl: `${SITE}/`,

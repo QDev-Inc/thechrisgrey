@@ -12,6 +12,7 @@ import {
   MCP_TRANSPORT,
 } from './agentAccess';
 import { CONTACT_FIELD_LIMITS } from '../hooks/useContactForm';
+import { CONTACT_FORM_HREF } from './contactIntents';
 import { ROUTES } from '../routes';
 
 const ROOT = join(__dirname, '..', '..');
@@ -89,6 +90,10 @@ describe('agentAccess: contact', () => {
   it('states the form limits the form itself enforces', () => {
     expect(CONTACT_PREFILL.limits.subject.max).toBe(CONTACT_FIELD_LIMITS.subject.max);
     expect(CONTACT_PREFILL.limits.message).toEqual(CONTACT_FIELD_LIMITS.message);
+  });
+
+  it('names the form itself, as the links on the pages do', () => {
+    expect(`${CONTACT_PREFILL.path}#${CONTACT_PREFILL.anchor}`).toBe(CONTACT_FORM_HREF);
   });
 
   it('lists the phone number and the email addresses /contact shows', () => {

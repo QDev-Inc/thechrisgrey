@@ -37,7 +37,9 @@
  *               reduced motion while the page's chunk is still loading (the
  *               location then commits on the loading fallback, which the visit
  *               asserts, and ScrollToTop lands the heading when the page
- *               renders). A direct load of the same URL lands there too. A
+ *               renders). A direct load of the same URL lands there too, and
+ *               so does the prefilled link llms.txt gives AI agents as its
+ *               example, with its subject and message in the fields. A
  *               fragment added to /contact once it is open (location.hash, or
  *               a goto of the same URL) was scrolled straight back to the
  *               top: it lands the heading on the line as well.
@@ -59,7 +61,7 @@
  * Usage: node scripts/verify-rendering.mjs [--only=outline,episodes,...]
  *        (after npm run build)
  */
-import { existsSync, readdirSync } from 'fs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { DIST, startDistServer } from './lib/serve-dist.mjs';
 
@@ -541,6 +543,8 @@ function contactLanding(formId) {
     navBottom: nav ? nav.getBoundingClientRect().bottom : 0,
     anchorLine: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
     intent: document.getElementById('intent')?.value ?? null,
+    subject: document.getElementById('subject')?.value ?? null,
+    message: document.getElementById('message')?.value ?? null,
     viewport: window.innerHeight,
   };
 }
@@ -652,6 +656,35 @@ async function checkContact(browser, base) {
   failures.push(...landingFailures('direct load, phone', await page.evaluate(contactLanding, CONTACT_FORM_ID)));
   if (errors.length) failures.push(`direct load: the page threw: ${errors.join('; ')}`);
   await page.close();
+
+  // The example link in the published agent manual, followed as written: an
+  // agent hands a person one like it. The form drops the draft from the URL
+  // once it holds it, which is a navigation of its own that must not move the
+  // page off the form.
+  const example = readFileSync(join(DIST, 'llms.txt'), 'utf8').match(/\(for example (https:\S+\/contact\?\S+)\)/)?.[1];
+  if (!example) {
+    failures.push('dist/llms.txt gives no example of a prefilled contact link: the visit tested nothing');
+  } else {
+    const link = new URL(example);
+    const label = "llms.txt's prefilled link, phone";
+    const tab = await openTab(browser, { viewport: PHONE });
+    await open(tab.page, `${base}${link.pathname}${link.search}${link.hash}`);
+    const landing = await tab.page.evaluate(contactLanding, CONTACT_FORM_ID);
+    failures.push(
+      ...landingFailures(label, landing, {
+        url: `/contact#${CONTACT_FORM_ID}`,
+        intent: link.searchParams.get('intent'),
+      }),
+    );
+    for (const field of ['subject', 'message']) {
+      const sent = link.searchParams.get(field);
+      if (!sent || landing[field] !== sent) {
+        failures.push(`${label}: the ${field} field reads "${landing[field]}", expected "${sent}"`);
+      }
+    }
+    if (tab.errors.length) failures.push(`${label}: the page threw: ${tab.errors.join('; ')}`);
+    await tab.page.close();
+  }
 
   // The fragment added to the page already open: the browser's own navigation
   // (a new history entry and a jump to the target), which this app handles no

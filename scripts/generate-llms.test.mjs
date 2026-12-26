@@ -27,7 +27,7 @@ import { BLOG_POSTS_FILTER, STATIC_ROUTES } from './generate-sitemap.js';
 import { HOME_CONTEXT, ROUTES } from '../src/routes';
 import { AEO_SUMMARIES } from '../src/data/aeoSummaries';
 import * as agentAccess from '../src/data/agentAccess';
-import { CONTACT_INTENTS } from '../src/data/contactIntents';
+import { CONTACT_FORM_ANCHOR, CONTACT_FORM_HREF, CONTACT_INTENTS } from '../src/data/contactIntents';
 import { PODCAST_EPISODES } from '../src/data/podcastEpisodes';
 import { episodeHref } from '../src/utils/episodeAnchor';
 import { SOCIAL_LINKS } from '../src/constants/links';
@@ -170,11 +170,27 @@ describe('contactSection', () => {
   });
 
   it('documents the prefill URL, its limits and the reply window', () => {
-    expect(section).toContain(`${SITE}/contact?intent=<intent>&subject=<subject>&message=<message>`);
-    expect(section).toContain(`${SITE}/contact?intent=speaking&subject=Keynote%20request&message=`);
+    expect(section).toContain(`The contact form is ${SITE}${CONTACT_FORM_HREF}.`);
+    expect(section).toContain(
+      `\`${SITE}/contact?intent=<intent>&subject=<subject>&message=<message>#${CONTACT_FORM_ANCHOR}\``,
+    );
     expect(section).toContain('up to 200 characters and the message 10 to 5,000');
     expect(section).toContain('Replies come within 24-48 hours.');
     expect(section).toContain("browser's human-verification check");
+  });
+
+  it('gives an example link that fills the form in and opens at it', () => {
+    const [, example] = section.match(/\(for example (\S+)\)\. /);
+    const url = new URL(example);
+    expect(url.origin + url.pathname).toBe(`${SITE}/contact`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      intent: 'speaking',
+      subject: 'Keynote request',
+      message: 'Event, date and audience',
+    });
+    expect(url.hash).toBe(`#${CONTACT_FORM_ANCHOR}`);
+    // Viewers that link bare URLs stop at trailing punctuation.
+    expect(url.search).toMatch(/[a-z]$/);
   });
 
   it('lists every intent the /contact form accepts, and no other', () => {
@@ -191,7 +207,8 @@ describe('contactSection', () => {
     expect(section).toContain(`${SITE}/chat`);
   });
 
-  it('fails the build without intents or channels', () => {
+  it('fails the build without intents, channels or the form anchor', () => {
+    expect(() => contactSection({ ...realManual().contact, formAnchor: undefined })).toThrow(/no contact form anchor/);
     expect(() => contactSection({ ...realManual().contact, intents: [] })).toThrow(/no contact intents/);
     expect(() => contactSection({ ...realManual().contact, channels: [] })).toThrow(/no direct contact channels/);
   });
