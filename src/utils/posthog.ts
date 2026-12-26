@@ -1,4 +1,5 @@
 import type { PostHog } from 'posthog-js';
+import { getConsent } from './consent';
 
 /**
  * Consent-gated PostHog loader.
@@ -43,6 +44,8 @@ export async function enablePostHog(): Promise<void> {
   loading = true;
   try {
     const { default: posthog } = await import('posthog-js');
+    // Consent can be withdrawn while the library loads.
+    if (getConsent() !== 'granted') return;
     posthog.init(POSTHOG_KEY as string, {
       api_host: POSTHOG_HOST,
       capture_pageview: false, // captured manually per SPA route change (see App.tsx)
@@ -51,8 +54,16 @@ export async function enablePostHog(): Promise<void> {
       persistence: 'localStorage+cookie',
       // Session replay never records form-field values (newsletter/contact emails, etc.).
       disable_session_recording: true,
+      // /privacy lists what PostHog records. Left unset, each of these is decided
+      // by a switch in the PostHog project, which that page cannot follow.
+      capture_heatmaps: false,
+      capture_performance: false,
+      capture_exceptions: false,
+      capture_dead_clicks: false,
+      rageclick: false,
+      disable_surveys: true,
       before_send: (event) => {
-        if (!event || window.location.pathname === '/admin') return null;
+        if (!event || getConsent() !== 'granted' || window.location.pathname === '/admin') return null;
         for (const key of Object.keys(event.properties)) {
           if (!/url|referrer/i.test(key) || typeof event.properties[key] !== 'string') continue;
           try {
@@ -79,15 +90,59 @@ export async function enablePostHog(): Promise<void> {
   }
 }
 
-/** Withdraw consent: stop capturing and forget the visitor. */
-export function disablePostHog(): void {
-  if (!instance) return;
-  try {
-    instance.opt_out_capturing();
-    instance.reset();
-  } catch {
-    // No-op.
+/** Every storage and cookie name PostHog derives from this project's key (`ph_<key>_...`, `__ph_opt_in_out_<key>`). */
+const isPostHogName = (name: string) => Boolean(POSTHOG_KEY) && /^_*ph_/.test(name) && name.includes(POSTHOG_KEY!);
+
+/**
+ * Deletes what PostHog left in the browser: its year-long cookie (set on the
+ * registrable domain, so each parent domain is tried) and its storage entries.
+ * PostHog's own reset() keeps both, with the same device ID. Safe to call when
+ * there is nothing to delete.
+ */
+export function purgePostHogStorage(): void {
+  if (!isPostHogConfigured()) return;
+  for (const area of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      const store = window[area];
+      Object.keys(store)
+        .filter(isPostHogName)
+        .forEach((name) => store.removeItem(name));
+    } catch {
+      // Storage is blocked: nothing was stored either.
+    }
   }
+  const labels = window.location.hostname.split('.');
+  const domains = labels.map((_, i) => `; domain=.${labels.slice(i).join('.')}`);
+  document.cookie
+    .split('; ')
+    .map((pair) => pair.split('=')[0])
+    .filter(isPostHogName)
+    .forEach((name) => {
+      for (const domain of ['', ...domains]) document.cookie = `${name}=; path=/; max-age=0${domain}`;
+    });
+}
+
+/** Withdraw consent: stop capturing and delete PostHog's identifiers from the browser. */
+export function disablePostHog(): void {
+  if (instance) {
+    try {
+      // Without persistence the library cannot write its identifiers back.
+      instance.set_config({ disable_persistence: true });
+      // Nor hand them, still in memory, to a later acceptance on this page.
+      instance.persistence?.clear();
+      instance.sessionPersistence?.clear();
+      // Every request it makes first checks this flag. Its own opt-out covers new
+      // events only: those already queued go out as the page closes, and it goes on
+      // asking for its settings every five minutes. reset() keeps the device ID and
+      // sends it once more. Clearing the flag also lets a later acceptance start
+      // afresh. posthog.test.ts holds the real library to all of this.
+      instance.__loaded = false;
+    } catch {
+      // No-op.
+    }
+  }
+  purgePostHogStorage();
+  if (!instance) return;
   instance = null;
   // Flags are no longer available; let consumers fall back to env/defaults.
   notifyFlagListeners();

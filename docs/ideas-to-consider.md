@@ -63,7 +63,7 @@ Added gold progress bar to blog posts:
 Added security.txt for vulnerability reporting:
 
 - Location: `/.well-known/security.txt`
-- Contact: admin@altivum.ai
+- Contact: christian.perez@altivum.ai
 - Expires: January 18, 2027
 
 ---

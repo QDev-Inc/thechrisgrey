@@ -18,6 +18,7 @@ import {
   RSS_POSTS_QUERY,
 } from './generate-rss.js';
 import { BLOG_POSTS_FILTER, BLOG_SLUGS_QUERY } from './generate-sitemap.js';
+import { SOCIAL_LINKS } from '../src/constants/links';
 import { NOT_SCHEDULED } from '../src/sanity/queries';
 import { NOT_SCHEDULED as LAMBDA_NOT_SCHEDULED } from '../lambda/shared/sanityQueries.mjs';
 
@@ -60,6 +61,15 @@ describe('escapeXml', () => {
   it('returns an empty string for missing text', () => {
     expect(escapeXml(undefined)).toBe('');
     expect(escapeXml(null)).toBe('');
+  });
+});
+
+describe('buildRssFeed', () => {
+  it('gives readers the address /contact gives for Christian', () => {
+    const feed = buildRssFeed([], 'Wed, 01 May 2024 12:00:00 GMT');
+    const contact = `${SOCIAL_LINKS.email.replace('mailto:', '')} (Christian Perez)`;
+    expect(feed).toContain(`<managingEditor>${contact}</managingEditor>`);
+    expect(feed).toContain(`<webMaster>${contact}</webMaster>`);
   });
 });
 

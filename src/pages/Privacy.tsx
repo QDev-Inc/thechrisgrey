@@ -6,12 +6,13 @@ import { BUTTON_OUTLINE } from '../components/page/PagePrimitives';
 import { typography } from '../utils/typography';
 import ViewTransitionLink from '../components/ViewTransitionLink';
 import { buildWebPageSchema } from '../utils/schemas';
-import { clearConsent, getConsent } from '../utils/consent';
+import { clearConsent, getConsent, subscribeToConsent } from '../utils/consent';
 import { disablePostHog, isPostHogConfigured } from '../utils/posthog';
 import { revokeRumCookies } from '../utils/rum';
 import { disableSentry } from '../utils/sentry';
 import { isPrerender } from '../utils/prerender';
 import { slugify } from '../utils/slugify';
+import { SOCIAL_LINKS } from '../constants/links';
 import { CONTACT_FORM_HREF } from '../data/contactIntents';
 import Icon from '../components/icons/Icon';
 
@@ -115,17 +116,17 @@ const useActiveSection = (): string => {
   return active;
 };
 
-const subscribeNever = () => () => {};
-const hasGrantedAnalytics = () => !isPrerender() && isPostHogConfigured() && getConsent() === 'granted';
+const hasChosenAnalytics = () => !isPrerender() && isPostHogConfigured() && getConsent() !== null;
 
 const Privacy = () => {
-  const lastUpdated = 'December 17, 2026';
+  const lastUpdated = 'December 26, 2026';
 
-  // The reset control is only meaningful once the visitor has actually opted in
-  // to PostHog. Absent on the server render and while hydrating (the prerendered
-  // markup has no button), then the visitor's stored choice; isPrerender()
-  // short-circuits before any localStorage access. Same pattern as ConsentBanner.
-  const showResetPreference = useSyncExternalStore(subscribeNever, hasGrantedAnalytics, () => false);
+  // The reset control appears once the visitor has chosen either way, also when
+  // they choose on the strip while reading this page, so a decline is as easy to
+  // change as an acceptance. Absent on the server render and while hydrating (the
+  // prerendered markup has no button); isPrerender() short-circuits before any
+  // localStorage access.
+  const showResetPreference = useSyncExternalStore(subscribeToConsent, hasChosenAnalytics, () => false);
 
   const resetAnalyticsPreference = () => {
     clearConsent();
@@ -142,7 +143,7 @@ const Privacy = () => {
     <div className="min-h-screen">
       <SEO
         title="Privacy Policy"
-        description="Privacy policy for thechrisgrey.com: what data is collected, how it is used and protected, the cookie-free analytics in use, and the choices available to you."
+        description="Privacy policy for thechrisgrey.com: what is collected, who handles it, what Alti remembers, how long it is kept, and the choices available to you."
         url="https://thechrisgrey.com/privacy"
         breadcrumbs={breadcrumbs}
         structuredData={[
@@ -215,9 +216,8 @@ const Privacy = () => {
             {/* Introduction */}
             <PolicySection title="Introduction">
               <Paragraph>
-                This Privacy Policy explains how Christian Perez and Altivum Inc. ("we," "us," or "our") collect, use,
-                and protect your personal information when you visit thechrisgrey.com (the "Site"). We are committed to
-                protecting your privacy and being transparent about our data practices.
+                This policy explains what Christian Perez and Altivum Inc. ("we," "us," or "our") collect when you visit
+                thechrisgrey.com (the "Site"), why we collect it, which companies handle it, and how long it is kept.
               </Paragraph>
             </PolicySection>
 
@@ -228,24 +228,75 @@ const Privacy = () => {
                   <Subheading>Information You Provide</Subheading>
                   <BulletList>
                     <Bullet>
-                      <Term>Contact Form:</Term> Name, email address, subject, and message content when you reach out to
-                      us.
+                      <Term>Contact form:</Term> Your name, email address, subject, message and reason for writing. For
+                      a speaking request, also the organization, date, audience size and format you give.
                     </Bullet>
                     <Bullet>
-                      <Term>Newsletter:</Term> Email address if you subscribe to updates.
+                      <Term>Newsletter and Blueprint waitlist:</Term> Your email address.
                     </Bullet>
                     <Bullet>
-                      <Term>AI Chat:</Term> Messages you send when using the chat feature. These are processed to
-                      generate responses but are not permanently stored.
+                      <Term>AI chat:</Term> The messages you send to Alti, to the question box on the podcast page, and
+                      to the demo on the Claude page. Messages to Alti and the podcast question box also carry the page
+                      you are on and a list of up to 20 pages from that tab: the podcast page, the chat page, and any
+                      page you viewed with the chat window open.
                     </Bullet>
                   </BulletList>
                 </div>
                 <div>
-                  <Subheading>Information Collected Automatically</Subheading>
+                  <Subheading>What Alti Remembers</Subheading>
                   <Paragraph>
-                    When you visit the Site, we may automatically collect standard web server log information, including
-                    your IP address, browser type, device information, and pages visited. This information helps us
-                    understand how visitors use the Site and improve its functionality.
+                    When you tell Alti something about yourself, it may save a short fact so it can recall it on your
+                    next visit. The chat tells you when it does. Each fact is kept for 90 days and is linked to a random
+                    ID that the Site stores in your browser on your first visit.
+                  </Paragraph>
+                  <Paragraph className="mt-5">
+                    Our server refuses to save a fact that contains an email address or a phone number of 10 or more
+                    digits. It cannot recognize every personal detail, so please do not tell Alti anything sensitive.
+                  </Paragraph>
+                  <Paragraph className="mt-5">
+                    To erase what Alti saved, press <Term>Forget me</Term> at the top of the chat, in the same browser
+                    you used before. In the small chat window and on a phone, that button is a trash can icon. The{' '}
+                    <Term>Clear</Term> button only empties the conversation on your screen.{' '}
+                  </Paragraph>
+                  <Paragraph className="mt-5">
+                    Press it before you clear your browser data. Clearing your browser data removes the random ID and
+                    leaves the facts, and without the ID neither you nor we can find them. They then stay until their 90
+                    days end.
+                  </Paragraph>
+                </div>
+                <div>
+                  <Subheading>Information Collected Automatically</Subheading>
+                  <BulletList>
+                    <Bullet>
+                      <Term>Page requests:</Term> Cloudflare, which hosts the Site, receives your IP address, browser
+                      type and the address of each page you open.
+                    </Bullet>
+                    <Bullet>
+                      <Term>Speed measurements:</Term> How quickly each page loads and responds. These are sent for
+                      every visitor, whatever you choose for analytics, and contain no page address and nothing that
+                      identifies you.
+                    </Bullet>
+                    <Bullet>
+                      <Term>Abuse protection:</Term> Our servers use your IP address to limit how many requests one
+                      visitor can make. The counter stores it as a hash (a scrambled version). Chat logs also keep its
+                      first eight characters, which can be all of a short address. When you send a form or start a chat,
+                      Cloudflare Turnstile receives your IP address and checks that you are a person.
+                    </Bullet>
+                    <Bullet>
+                      <Term>Security reports:</Term> If your browser blocks something on a page, it tells us what was
+                      blocked and on which page. We keep only what was blocked.
+                    </Bullet>
+                  </BulletList>
+                </div>
+                <div>
+                  <Subheading>If You Use an AI Agent</Subheading>
+                  <Paragraph>
+                    AI agents can read the Site and, through our MCP server, search it and ask Alti questions. Those
+                    questions are processed like chat messages, and nothing from them is saved to Alti's memory.{' '}
+                  </Paragraph>
+                  <Paragraph className="mt-5">
+                    If an agent uses our MCP server to send us a message or sign you up for the newsletter, we hold the
+                    request for up to 24 hours and email you to confirm. Nothing is sent or subscribed until you do.
                   </Paragraph>
                 </div>
               </div>
@@ -254,52 +305,91 @@ const Privacy = () => {
             {/* How We Use Your Information */}
             <PolicySection title="How We Use Your Information">
               <BulletList>
-                <Bullet>Respond to your inquiries and messages</Bullet>
-                <Bullet>Send newsletter updates if you have subscribed</Bullet>
-                <Bullet>Provide AI-powered chat responses about my background and work</Bullet>
-                <Bullet>Improve the Site's functionality and user experience</Bullet>
-                <Bullet>Protect against spam and abuse</Bullet>
+                <Bullet>Reply to your messages</Bullet>
+                <Bullet>Send the newsletter or waitlist news you signed up for</Bullet>
+                <Bullet>Answer your questions in the AI chat</Bullet>
+                <Bullet>Check how fast the Site loads and keep it working</Bullet>
+                <Bullet>Learn which pages people use, if you accept analytics</Bullet>
+                <Bullet>Block spam and abuse</Bullet>
               </BulletList>
             </PolicySection>
 
             {/* Third-Party Services */}
             <PolicySection title="Third-Party Services">
-              <Paragraph className="mb-6">We use the following third-party services to operate the Site:</Paragraph>
+              <Paragraph className="mb-6">These companies handle data for the Site:</Paragraph>
               <BulletList>
                 <Bullet>
-                  <Term>Amazon Web Services (AWS):</Term> Serverless functions and AI safety checks via Amazon Bedrock.
+                  <Term>Cloudflare:</Term> Hosts the Site, manages its domain, checks for bots, and runs AI models.
                 </Bullet>
                 <Bullet>
-                  <Term>Sanity.io:</Term> Content management system for blog content.
+                  <Term>Amazon Web Services (AWS):</Term> Runs our forms, chat and speed measurements, stores what Alti
+                  remembers, and checks chat messages and replies for safety with Amazon Bedrock.
                 </Bullet>
                 <Bullet>
-                  <Term>Cloudflare:</Term> Website hosting, DNS, bot protection, and AI processing through Workers AI.
-                  Chat messages and relevant conversation context may be sent to Cloudflare to generate responses using
-                  the configured model.
+                  <Term>Resend:</Term> Delivers contact messages and confirmation emails, and holds our newsletter and
+                  waitlist addresses.
+                </Bullet>
+                <Bullet>
+                  <Term>Sanity:</Term> Supplies essays, podcast guest profiles and their images straight to your
+                  browser. When Alti or an AI agent searches the blog, the search words go to Sanity.
+                </Bullet>
+                <Bullet>
+                  <Term>YouTube (Google):</Term> Supplies video thumbnails on the podcast page and in some essays. If
+                  you play a video, Google can set its own cookies, including for advertising, whatever you chose for
+                  analytics.
+                </Bullet>
+                <Bullet>
+                  <Term>Spotify:</Term> Supplies the podcast player, only after you press the button to load it. Spotify
+                  can then set its own cookies.
+                </Bullet>
+                <Bullet>
+                  <Term>PostHog:</Term> Provides analytics, only if you accept them.
                 </Bullet>
               </BulletList>
               <Paragraph className="mt-6">
-                These services have their own privacy policies governing how they handle data. We encourage you to
-                review their policies for more information.
+                Your browser loads essays, images and video thumbnails straight from Sanity and Google. Both receive
+                your IP address and browser type when you open those pages, whatever you chose for analytics.
               </Paragraph>
+              <Paragraph className="mt-5">
+                {' '}
+                Chat replies are written by an AI model running on Cloudflare Workers AI or Amazon Bedrock. The model
+                receives your recent messages (up to 20), the list of pages described above, and any facts Alti has
+                saved about you.
+              </Paragraph>
+              <Paragraph className="mt-5">Each company has its own privacy policy for the data it handles.</Paragraph>
             </PolicySection>
 
             {/* Cookies & Tracking */}
             <PolicySection title="Cookies & Tracking">
-              <Paragraph className="mb-5">
-                This Site uses minimal cookies necessary for basic functionality. We do not use third-party advertising
-                trackers or sell your data to advertisers.
+              <Paragraph className="mb-6">
+                The Site itself sets no cookies unless you accept analytics. YouTube and Spotify can set theirs if you
+                play a video or load the podcast player. We run no advertising and do not sell your data. The Site does
+                keep a few things in your browser's storage:
               </Paragraph>
-              <Paragraph>
-                Performance measurements are sent to our AWS monitoring service. They contain timing data and page
-                paths, not message content. Optional error reports are sent to Sentry only with analytics consent.
-                Session recording is disabled.
+              <BulletList>
+                <Bullet>
+                  <Term>Alti's random ID:</Term> Until you press Forget me or clear the Site's data in your browser. A
+                  new one is created the next time you load a page or message Alti.
+                </Bullet>
+                <Bullet>
+                  <Term>Your light or dark theme and your analytics choice:</Term> Until you clear the Site's data.
+                </Bullet>
+                <Bullet>
+                  <Term>Chat conversations and the list of pages sent with them:</Term> Until you close the tab.
+                </Bullet>
+              </BulletList>
+              <Paragraph className="mt-6">
+                If you accept analytics, <Term>PostHog</Term> records the pages you view, how long you stay on each, how
+                far you scroll, and four actions: requesting the newsletter, opening the chat, sending a contact
+                message, and following the book's Amazon link. It also records your browser, device, language, time
+                zone, the full address of the first page you opened, and the link that brought you here, and it receives
+                your IP address. It keeps a random ID in your browser's storage and in a cookie that lasts up to a year.
+                It does not record what you type or replay your visit.
               </Paragraph>
               <Paragraph className="mt-5">
-                With your consent, we use <Term>PostHog</Term> for product analytics that help us improve the Site.
-                PostHog uses cookies and is enabled <em>only</em> if you accept it on the consent banner &mdash;
-                declining disables optional analytics cookies. Form fields you enter (such as your email) are never
-                recorded. You can withdraw your consent at any time.
+                If you decline, PostHog never loads. Once you have chosen, a button here lets you change your mind.
+                Pressing it stops PostHog and deletes its cookie and stored data from your browser. It does not delete
+                what PostHog has already received.
               </Paragraph>
               {showResetPreference && (
                 <button
@@ -317,23 +407,39 @@ const Privacy = () => {
             <PolicySection title="Data Retention">
               <BulletList>
                 <Bullet>
-                  Pending newsletter confirmations expire after 24 hours and are queued for automatic deletion.
-                  Newsletter and Blueprint waitlist consent are stored separately. A confirmation link is required
-                  before either subscription becomes active.
+                  <Term>Contact messages:</Term> Delivered to us by email. Our servers keep no copy after that. Messages
+                  stay in our inbox and in Resend's records, with no fixed end date.
                 </Bullet>
                 <Bullet>
-                  <Term>Contact submissions:</Term> Retained for business communication purposes.
+                  <Term>Newsletter and waitlist signups:</Term> The link we email you to confirm expires after 24 hours.
+                  That email stays in Resend's records even if you never confirm. Once you confirm, your address stays
+                  on the list until you unsubscribe. To have it deleted as well, email us.
                 </Bullet>
                 <Bullet>
-                  <Term>Newsletter subscriptions:</Term> Retained until you unsubscribe.
+                  <Term>Facts Alti remembers:</Term> 90 days from when each one is saved, or until you press Forget me.
                 </Bullet>
                 <Bullet>
-                  <Term>AI chat messages:</Term> Processed in real-time and not permanently stored.
+                  <Term>Chat conversations:</Term> Not stored on our servers.
                 </Bullet>
                 <Bullet>
-                  <Term>Server logs:</Term> Retained according to standard AWS practices.
+                  <Term>Server logs:</Term> 30 days. They do not contain your messages.
+                </Bullet>
+                <Bullet>
+                  <Term>Hashed IP addresses:</Term> Used for up to about two hours, then deleted as described below.
+                </Bullet>
+                <Bullet>
+                  <Term>Speed measurements:</Term> Up to 15 months.
+                </Bullet>
+                <Bullet>
+                  <Term>Analytics:</Term> Held by PostHog in the United States for the period our PostHog plan sets. The
+                  records carry a random ID and no name, so we usually cannot tell which ones are yours.
                 </Bullet>
               </BulletList>
+              <Paragraph className="mt-6">
+                Our own copies of expired signups, facts and hashed IP addresses are deleted automatically, usually
+                within a few days of expiring. Backups can hold deleted facts and hashed IP addresses for up to 35 more
+                days.
+              </Paragraph>
             </PolicySection>
 
             {/* Your Rights */}
@@ -352,20 +458,20 @@ const Privacy = () => {
                   <Term>Correction:</Term> Request that we correct inaccurate data.
                 </Bullet>
                 <Bullet>
-                  <Term>Opt-out:</Term> Unsubscribe from marketing communications at any time.
+                  <Term>Opt-out:</Term> Stop newsletter and waitlist emails at any time by emailing us.
                 </Bullet>
               </BulletList>
               <Paragraph className="mt-6">
-                To exercise any of these rights, please contact us using the information below.
+                To use any of these rights, contact us at the address below. We cannot look up what Alti remembers by
+                name or email address, so use Forget me in the chat to erase it.
               </Paragraph>
             </PolicySection>
 
             {/* Data Security */}
             <PolicySection title="Data Security">
               <Paragraph>
-                We take reasonable measures to protect your personal information. The Site uses HTTPS encryption for all
-                data transmission. Our infrastructure is hosted on AWS, which maintains robust security certifications
-                and practices. However, no method of transmission over the internet is 100% secure, and we cannot
+                The Site uses HTTPS for all traffic. Its pages are hosted on Cloudflare, and our server functions and
+                databases run on AWS. No way of sending data over the internet is completely secure, so we cannot
                 guarantee absolute security.
               </Paragraph>
               <Paragraph className="mt-5">
@@ -404,8 +510,8 @@ const Privacy = () => {
                   </p>
                   <p className="mt-4 text-muted" style={typography.readingText}>
                     Email:{' '}
-                    <a href="mailto:admin@altivum.ai" className={INLINE_LINK}>
-                      admin@altivum.ai
+                    <a href={SOCIAL_LINKS.email} className={INLINE_LINK}>
+                      {SOCIAL_LINKS.email.replace('mailto:', '')}
                     </a>
                   </p>
                   <p className="mt-2 text-muted" style={typography.readingText}>
