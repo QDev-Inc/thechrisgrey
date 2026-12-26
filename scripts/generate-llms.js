@@ -286,7 +286,7 @@ export function agentAccessSection(access) {
  * @param {{
  *   channels: readonly { title: string, detail: string, href: string }[],
  *   intents: readonly { value: string, label: string }[],
- *   prefillUrl: string,
+ *   prefillUrl: string, formAnchor: string,
  *   limits: { subject: { max: number }, message: { min: number, max: number } },
  *   replyWindow: string, newsletterUrl: string, chatUrl: string, blueprintUrl: string,
  * }} contact
@@ -294,9 +294,14 @@ export function agentAccessSection(access) {
 export function contactSection(contact) {
   const channels = requireEntries(contact.channels, 'direct contact channels');
   const intents = requireEntries(contact.intents, 'contact intents');
+  if (!contact.formAnchor)
+    throw new Error('generate-llms: no contact form anchor, so the prefilled link would miss it');
+  const formFragment = `#${contact.formAnchor}`;
+  // No punctuation at the end of the message: a Markdown viewer that links bare
+  // URLs can stop at it, and would cut the fragment off.
   const example =
     `${contact.prefillUrl}?intent=${encodeURIComponent(intents.find((i) => i.value === 'speaking')?.value ?? intents[0].value)}` +
-    `&subject=${encodeURIComponent('Keynote request')}&message=${encodeURIComponent('Event, date and audience...')}`;
+    `&subject=${encodeURIComponent('Keynote request')}&message=${encodeURIComponent('Event, date and audience')}${formFragment}`;
   const number = (n) => n.toLocaleString('en-US');
   return [
     '## Contact and actions',
@@ -305,9 +310,10 @@ export function contactSection(contact) {
     '',
     ...channels.map((channel) => `- ${oneLine(channel.title)}: [${linkLabel(channel.detail)}](${channel.href})`),
     '',
-    `The contact form is ${contact.prefillUrl}. An agent can hand a person the form already filled in: ` +
-      `${contact.prefillUrl}?intent=<intent>&subject=<subject>&message=<message>, each value URL-encoded ` +
-      `(for example ${example}). The subject takes up to ${number(contact.limits.subject.max)} characters and the message ` +
+    `The contact form is ${contact.prefillUrl}${formFragment}. An agent can hand a person the form already filled in: ` +
+      // In backticks: a viewer reads a bare <intent> as an HTML tag and drops it.
+      `\`${contact.prefillUrl}?intent=<intent>&subject=<subject>&message=<message>${formFragment}\`, each value URL-encoded ` +
+      `(for example ${example}). Keep \`${formFragment}\` last, after the query: it opens the page at the form, and anything after it is not read. The subject takes up to ${number(contact.limits.subject.max)} characters and the message ` +
       `${number(contact.limits.message.min)} to ${number(contact.limits.message.max)}. ` +
       "The person adds their name and email, passes the browser's human-verification check and sends it. " +
       `Replies come within ${contact.replyWindow}.`,
@@ -725,6 +731,7 @@ export function assembleManual({ agent, intents, episodes, episodeHref, links, b
       channels: agent.DIRECT_CHANNELS,
       intents,
       prefillUrl: pageUrl(agent.CONTACT_PREFILL.path),
+      formAnchor: agent.CONTACT_PREFILL.anchor,
       limits: agent.CONTACT_PREFILL.limits,
       replyWindow: agent.CONTACT_REPLY_WINDOW,
       newsletterUrl: pageUrl(agent.NEWSLETTER_PATH),

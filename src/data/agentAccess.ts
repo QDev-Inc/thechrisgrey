@@ -23,6 +23,7 @@
  * Vite's module runner), so knip.json names it as a production entry.
  */
 import { CONTACT_CHANNELS, type ContactChannel } from './contact';
+import { CONTACT_FORM_ANCHOR } from './contactIntents';
 
 /** The MCP server's URL (mcpEndpoint.ts, which the /claude install badge also reads). */
 export { MCP_ENDPOINT } from './mcpEndpoint';
@@ -90,10 +91,13 @@ export const DIRECT_CHANNELS: readonly ContactChannel[] = CONTACT_CHANNELS.filte
 
 /**
  * The /contact form's prefill: `?intent=&subject=&message=` (readContactPrefill
- * in src/hooks/useContactForm.ts). The intents are CONTACT_INTENTS.
+ * in src/hooks/useContactForm.ts). The intents are CONTACT_INTENTS. `anchor` is
+ * the fragment that opens the page at the form: a link without it opens at the
+ * hero, a screen above the fields it filled in.
  */
 export const CONTACT_PREFILL = {
   path: '/contact',
+  anchor: CONTACT_FORM_ANCHOR,
   limits: {
     subject: { max: 200 },
     message: { min: 10, max: 5000 },

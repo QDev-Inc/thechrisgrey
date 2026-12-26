@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   CONTACT_CHANNELS,
+  CONTACT_FORM_ANCHOR,
   CONTACT_INTENTS,
   CONTACT_LIMITS,
   DIRECT_EMAIL,
@@ -28,6 +29,11 @@ describe("matches the site", () => {
     }));
     assert.ok(formIntents.length >= 6, `parsed ${formIntents.length} intents`);
     assert.deepEqual([...CONTACT_INTENTS], formIntents);
+  });
+
+  it("opens the page at the form's own anchor", () => {
+    const [, anchor] = read("src/data/contactIntents.ts").match(/CONTACT_FORM_ANCHOR = '([^']+)'/) ?? [];
+    assert.equal(CONTACT_FORM_ANCHOR, anchor);
   });
 
   it("lists the channels the contact page lists", () => {
@@ -62,10 +68,23 @@ describe("buildContactLinks", () => {
     assert.equal(url.searchParams.get("intent"), draft.intent);
     assert.equal(url.searchParams.get("subject"), draft.subject);
     assert.equal(url.searchParams.get("message"), draft.message);
+    assert.equal(url.hash, `#${CONTACT_FORM_ANCHOR}`);
     assert.equal(
       mailto,
       `mailto:${DIRECT_EMAIL}?subject=Keynote%20%26%20panel&body=Line%20one%0ALine%20two%3A%2050%25%20sure%3F`,
     );
+  });
+
+  it("keeps a # in the draft out of the fragment", () => {
+    const { formUrl } = buildContactLinks({
+      intent: "general",
+      subject: "Issue #7",
+      message: "See #7 and #8, please.",
+    });
+    const url = new URL(formUrl);
+    assert.equal(url.searchParams.get("subject"), "Issue #7");
+    assert.equal(url.searchParams.get("message"), "See #7 and #8, please.");
+    assert.equal(url.hash, `#${CONTACT_FORM_ANCHOR}`);
   });
 
   it("drops the mailto link when it would be too long for mail clients", () => {
@@ -118,6 +137,9 @@ describe("get_contact_options", () => {
     assert.match(text, /\(615\) 219-9425/);
     assert.match(text, /24-48 hours/);
     assert.equal(result.structuredContent.contactForm.humanVerification, true);
+    const formUrl = `https://thechrisgrey.com/contact#${CONTACT_FORM_ANCHOR}`;
+    assert.equal(result.structuredContent.contactForm.url, formUrl);
+    assert.ok(text.includes(`Contact form: ${formUrl} (`));
     assert.equal(result.structuredContent.intents.length, CONTACT_INTENTS.length);
   });
 });
