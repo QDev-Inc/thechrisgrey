@@ -1,4 +1,4 @@
-Contact: mailto:admin@altivum.ai
+Contact: mailto:christian.perez@altivum.ai
 Expires: 2027-11-21T00:00:00.000Z
 Preferred-Languages: en
 Canonical: https://thechrisgrey.com/.well-known/security.txt

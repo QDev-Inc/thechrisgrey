@@ -4,6 +4,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Privacy from './Privacy';
+import { SOCIAL_LINKS } from '../constants/links';
 import { setConsent, clearConsent } from '../utils/consent';
 
 vi.mock('../utils/posthog', async (original) => ({
@@ -62,6 +63,14 @@ describe('/privacy', () => {
     const retention = [...template.matchAll(/RetentionInDays: (\d+)/g)].map(([, days]) => days);
     expect(new Set(retention)).toEqual(new Set(['30']));
     expect(text).toContain('Server logs: 30 days');
+  });
+
+  it('gives the address /contact gives for Christian, and no other', () => {
+    show();
+    const address = SOCIAL_LINKS.email.replace('mailto:', '');
+    expect(screen.getByRole('link', { name: address })).toHaveAttribute('href', SOCIAL_LINKS.email);
+    const mailLinks = [...document.querySelectorAll('a[href^="mailto:"]')].map((link) => link.getAttribute('href'));
+    expect(mailLinks).toEqual([SOCIAL_LINKS.email]);
   });
 
   it('names every company the site sends visitor data to', () => {

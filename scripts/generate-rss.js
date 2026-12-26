@@ -25,7 +25,7 @@ const FEED_TITLE = 'Christian Perez - Blog';
 const FEED_DESCRIPTION =
   'Thoughts on leadership, technology, veteran entrepreneurship, and building Altivum Inc. By Christian Perez (@thechrisgrey).';
 const FEED_AUTHOR = 'Christian Perez';
-const FEED_EMAIL = 'admin@altivum.ai';
+const FEED_EMAIL = 'christian.perez@altivum.ai';
 
 /**
  * The feed's post set is BLOG_POSTS_FILTER — the same filter + ordering the

@@ -12,6 +12,7 @@ import { revokeRumCookies } from '../utils/rum';
 import { disableSentry } from '../utils/sentry';
 import { isPrerender } from '../utils/prerender';
 import { slugify } from '../utils/slugify';
+import { SOCIAL_LINKS } from '../constants/links';
 import { CONTACT_FORM_HREF } from '../data/contactIntents';
 import Icon from '../components/icons/Icon';
 
@@ -509,8 +510,8 @@ const Privacy = () => {
                   </p>
                   <p className="mt-4 text-muted" style={typography.readingText}>
                     Email:{' '}
-                    <a href="mailto:admin@altivum.ai" className={INLINE_LINK}>
-                      admin@altivum.ai
+                    <a href={SOCIAL_LINKS.email} className={INLINE_LINK}>
+                      {SOCIAL_LINKS.email.replace('mailto:', '')}
                     </a>
                   </p>
                   <p className="mt-2 text-muted" style={typography.readingText}>
