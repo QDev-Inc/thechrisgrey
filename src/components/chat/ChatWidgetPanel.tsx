@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useFocusTrap, useChatEngine, usePageContext } from '../../hooks';
 import { useViewTransitionNavigate } from '../../hooks/useViewTransitionNavigate';
 // Imported from the hook module rather than the barrel: the confirmation copy
@@ -35,6 +35,13 @@ const COARSE_POINTER_QUERY = '(pointer: coarse)';
 const focusDialogOnTouch = (container: HTMLElement): HTMLElement | null =>
   window.matchMedia(COARSE_POINTER_QUERY).matches ? container : null;
 
+/**
+ * From this width the panel is a 400x560 box in the corner with the page in
+ * view beside it; below it the panel and its backdrop take the screen. The
+ * `sm:` variants on the panel's container and backdrop are the same line.
+ */
+const PANEL_BOX_QUERY = '(min-width: 40rem)';
+
 const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
   // useViewTransitionNavigate, not raw useNavigate: expanding into /chat is the
   // one navigation this panel owns, and it should crossfade like every other
@@ -69,6 +76,15 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
     onClose();
     navigate('/chat');
   };
+
+  // A draft card has sent the visitor to another page ("Review & send" goes to
+  // the contact form with the draft in it). On a phone the panel covers that
+  // page, so it closes: the destination is what they see, and focus lands
+  // where ScrollToTop puts it. The desktop box leaves the page in view, so the
+  // conversation stays open there. Read in the click, never while rendering.
+  const handleDraftNavigate = useCallback(() => {
+    if (!window.matchMedia(PANEL_BOX_QUERY).matches) onClose();
+  }, [onClose]);
 
   const handlePanelKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -181,6 +197,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
                   toolActivity={message.toolActivity}
                   memoryEvents={message.memoryEvents}
                   surface="widget"
+                  onDraftNavigate={handleDraftNavigate}
                 />
               ))}
               {isTyping && <TypingIndicator />}

@@ -389,6 +389,44 @@ describe('ChatMessage', () => {
     });
   });
 
+  describe('a draft card that navigates', () => {
+    const contactDraft: DraftAction = {
+      kind: 'draft_action',
+      action: 'contact',
+      subject: 'Hello',
+      body: 'A message.',
+      intent: 'general',
+    };
+
+    it('tells its surface, so the widget panel can get out of the way on a phone', () => {
+      const onDraftNavigate = vi.fn();
+      render(
+        <MemoryRouter>
+          <ChatMessage
+            role="assistant"
+            content="Here is a draft."
+            drafts={[contactDraft]}
+            onDraftNavigate={onDraftNavigate}
+          />
+        </MemoryRouter>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Review & send/i }));
+      expect(onDraftNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('needs no handler: /chat has no panel to close', () => {
+      render(
+        <MemoryRouter>
+          <ChatMessage role="assistant" content="Here is a draft." drafts={[contactDraft]} surface="page" />
+        </MemoryRouter>,
+      );
+
+      expect(() => fireEvent.click(screen.getByRole('button', { name: /Review & send/i }))).not.toThrow();
+      expect(screen.queryByRole('group', { name: /message draft/i })).not.toBeInTheDocument();
+    });
+  });
+
   describe('generative UI surface gating', () => {
     const statBlock: UiBlock = {
       type: 'stat_row',

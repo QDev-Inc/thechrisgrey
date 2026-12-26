@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Plugin } from 'vite';
+import type { HtmlTagDescriptor, Plugin } from 'vite';
 
 /**
  * Ships the print stylesheet as a file of its own, linked with `media="print"`
@@ -7,9 +7,9 @@ import type { Plugin } from 'vite';
  *
  * As part of the main stylesheet it was a tenth of the render-blocking CSS that
  * every visit downloads and parses and almost none uses. A `media="print"`
- * link does not block rendering, and coming last in `<head>` its rules still
- * have the final word, which the print rules rely on (they are unlayered, like
- * the band classes they re-declare).
+ * link does not block rendering, and coming after the site's stylesheet its
+ * rules still have the final word, which the print rules rely on (they are
+ * unlayered, like the band classes they re-declare).
  *
  * The source is plain CSS (no Tailwind, no imports), so it does not go through
  * the CSS pipeline: Vite copies a `<link media="print">` stylesheet verbatim.
@@ -31,11 +31,26 @@ export function printStylesheetPlugin(source: string): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(_html, ctx) {
-        const href = ctx.bundle ? builtHref(Object.keys(ctx.bundle)) : `/${source}`;
-        // 'head' appends, so the link follows the main stylesheet Vite has already placed.
-        return [{ tag: 'link', attrs: { rel: 'stylesheet', media: 'print', href }, injectTo: 'head' }];
+        return [printLink(source, ctx.bundle ? Object.keys(ctx.bundle) : null)];
       },
     },
+  };
+}
+
+/**
+ * The link to the print stylesheet, placed after the site's stylesheet.
+ *
+ * A build has put that stylesheet in `<head>` as a link, so the end of `<head>`
+ * follows it. The dev server (no bundle) has not: it adds the site's styles to
+ * `<head>` as `<style>` elements once the page's scripts run, after anything
+ * the HTML holds there, and the band classes then outrank the print rules. A
+ * link at the end of `<body>` comes after every one of them.
+ */
+export function printLink(source: string, bundleFiles: readonly string[] | null): HtmlTagDescriptor {
+  return {
+    tag: 'link',
+    attrs: { rel: 'stylesheet', media: 'print', href: bundleFiles ? builtHref(bundleFiles) : `/${source}` },
+    injectTo: bundleFiles ? 'head' : 'body',
   };
 }
 

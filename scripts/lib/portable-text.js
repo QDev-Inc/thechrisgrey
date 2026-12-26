@@ -52,6 +52,31 @@ export function absoluteHref(href, base = `${SITE_ORIGIN}/`) {
   }
 }
 
+const nonEmptyString = (value) => (typeof value === 'string' && value ? value : undefined);
+
+/**
+ * The source, language and filename of a codeBlock. The dataset holds two
+ * shapes: the Studio's, with the source nested (`code.code`, `code.language`),
+ * and a flat one written by an import, with the source and language on the
+ * block itself (`code` is the string). Reading only the nested one left every
+ * code block of a flat-shaped essay out of its Markdown, the feed and
+ * llms-full.txt. This is the build scripts' copy of `codeBlockSource` in
+ * src/sanity/PortableTextComponents.tsx (scripts cannot import TypeScript): the
+ * two must behave alike, and each side tests both shapes.
+ *
+ * @param {any} block
+ * @returns {{ code: string, language: string | undefined, filename: string | undefined }}
+ */
+export function codeBlockSource(block) {
+  const stored = block?.code;
+  const nested = typeof stored === 'object' && stored !== null ? stored : undefined;
+  return {
+    code: nonEmptyString(nested ? nested.code : stored) ?? '',
+    language: nonEmptyString(nested?.language) ?? nonEmptyString(block?.language),
+    filename: nonEmptyString(block?.filename) ?? nonEmptyString(nested?.filename),
+  };
+}
+
 /**
  * How far the body's headings move so the first level present lands on h2.
  *
@@ -303,10 +328,10 @@ function markdownBlock(block, base, shift) {
       return block.caption ? `${image}\n\n*${escapeMarkdown(oneLine(block.caption))}*` : image;
     }
     case 'codeBlock': {
-      const code = typeof block.code?.code === 'string' ? block.code.code : '';
+      const { code, language, filename } = codeBlockSource(block);
       if (!code.trim()) return '';
-      const fence = markdownFence(code, block.code?.language);
-      return block.filename ? `${markdownCode(oneLine(block.filename))}\n\n${fence}` : fence;
+      const fence = markdownFence(code, language);
+      return filename ? `${markdownCode(oneLine(filename))}\n\n${fence}` : fence;
     }
     case 'callout': {
       const text = oneLine(block.text);
@@ -445,13 +470,13 @@ function htmlBlock(block, base, shift) {
       return `<figure>${image}${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`;
     }
     case 'codeBlock': {
-      const code = typeof block.code?.code === 'string' ? block.code.code : '';
-      if (!code.trim()) return '';
-      const language = /^[\w+#.-]+$/.test(block.code?.language ?? '') ? block.code.language : '';
-      const filename = oneLine(block.filename);
+      const source = codeBlockSource(block);
+      if (!source.code.trim()) return '';
+      const language = /^[\w+#.-]+$/.test(source.language ?? '') ? source.language : '';
+      const filename = oneLine(source.filename);
       return (
         (filename ? `<p><code>${escapeHtml(filename)}</code></p>` : '') +
-        `<pre><code${language ? ` class="language-${escapeHtml(language)}"` : ''}>${escapeHtml(code.replace(/\n+$/, ''))}</code></pre>`
+        `<pre><code${language ? ` class="language-${escapeHtml(language)}"` : ''}>${escapeHtml(source.code.replace(/\n+$/, ''))}</code></pre>`
       );
     }
     case 'callout': {

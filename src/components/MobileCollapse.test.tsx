@@ -38,6 +38,19 @@ describe('MobileCollapse', () => {
     expect(region.className).not.toContain('max-md:overflow-hidden');
   });
 
+  // A sheet narrower than md has no button to press: src/print.css unclips the
+  // box by its data attribute, and the fade and the button leave themselves out.
+  it('marks the clip box for print, and leaves its fade and button out of it', () => {
+    renderCollapse();
+    const button = screen.getByRole('button', { name: /show full timeline/i });
+    const region = document.getElementById(button.getAttribute('aria-controls')!)!;
+    expect(region).toHaveAttribute('data-mobile-collapse');
+    expect(button.parentElement).toHaveAttribute('data-print', 'hide');
+    const fade = region.querySelector('[aria-hidden="true"]');
+    expect(fade).toHaveAttribute('data-print', 'hide');
+    expect(fade).not.toContainElement(screen.getByText('First entry'));
+  });
+
   it('expands when keyboard focus moves into clipped content', () => {
     renderCollapse();
     fireEvent.focus(screen.getByRole('link', { name: 'Later entry' }));

@@ -126,11 +126,13 @@ const YouTubeFacade = ({ videoId, title, embedParams = '', startSeconds, priorit
             </span>
           </span>
         )}
+        {/* The scrim and the play button are a screen's: paper keeps the picture. */}
         <span
+          data-print="hide"
           className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors duration-200"
           aria-hidden="true"
         />
-        <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <span data-print="hide" className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
           <span className="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center rounded-full bg-accent/90 group-hover:bg-accent transition-colors duration-200 shadow-lg">
             <Icon name="play_arrow" className="text-canvas text-3xl sm:text-4xl ml-1" />
           </span>

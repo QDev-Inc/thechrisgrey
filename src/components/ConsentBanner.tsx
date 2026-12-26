@@ -8,6 +8,7 @@ import { isPrerender } from '../utils/prerender';
 import ViewTransitionLink from './ViewTransitionLink';
 import { PAGE_CONTAINER } from './page/pageContainer';
 import { isFullscreenPath } from '../routes';
+import { focusRingBox, keyboardFocusedControl } from '../utils/keyboardFocus';
 
 // Square label-mono buttons, equal in weight so declining is as easy as accepting.
 const CONSENT_BUTTON =
@@ -29,7 +30,9 @@ const CONSENT_BUTTON =
  * behind the strip (WCAG 2.4.11), and pads the body by it so the end of the page
  * can scroll out from under it. App-shell pages (`fullscreen` routes) get no
  * body padding: they already fit the viewport, and padding would only make the
- * whole shell scroll.
+ * whole shell scroll. The padding only guides the browser's next scroll, so a
+ * control that already has the keyboard's focus where the strip comes up is
+ * scrolled clear of it then (`clearFocusedControl`).
  *
  * Timing: it waits for the visitor's first scroll, or CONSENT_REVEAL_DELAY_MS,
  * whichever comes first. On a phone the hero's calls to action sit at the
@@ -40,6 +43,25 @@ const CONSENT_BUTTON =
  * counts too. Nothing is recorded before consent either way.
  */
 export const CONSENT_REVEAL_DELAY_MS = 6000;
+
+/**
+ * Scrolls the control the keyboard is on clear of the strip, when the strip
+ * has come up, or grown, over it. The browser keeps a control out of the
+ * scroll padding only as it focuses it, and the strip arrives after that: it
+ * waits for the first scroll, which for a keyboard visitor is Tab bringing a
+ * control up to the bottom edge, exactly where the strip then lands and hid
+ * the control whole (WCAG 2.4.11). `nearest` moves the page by no more than
+ * the padding asks, and not at all for a control the strip does not touch.
+ */
+function clearFocusedControl(strip: HTMLElement) {
+  const control = keyboardFocusedControl();
+  if (!control || strip.contains(control)) return;
+  const ring = focusRingBox(control);
+  const box = ring.getBoundingClientRect();
+  const cover = strip.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0 || box.bottom <= cover.top || box.top >= cover.bottom) return;
+  ring.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+}
 
 const subscribeNever = () => () => {};
 const isUndecided = () => !isPrerender() && isPostHogConfigured() && getConsent() === null;
@@ -67,16 +89,32 @@ const ConsentBanner = () => {
     };
   }, [undecided, revealed]);
 
+  // Ahead of the effect that measures the strip: a focused control at the very
+  // end of the page can be scrolled clear only once the body has this padding.
+  useEffect(() => {
+    if (!visible || !padPage) return;
+    const { body } = document;
+    body.style.paddingBottom = 'var(--consent-bottom)';
+    return () => {
+      body.style.removeProperty('padding-bottom');
+    };
+  }, [visible, padPage]);
+
   const bannerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!visible) return;
     const root = document.documentElement;
+    let height = 0;
     const update = () => {
-      const height = bannerRef.current?.getBoundingClientRect().height || 0;
-      root.style.setProperty('--consent-bottom', `${height}px`);
+      const strip = bannerRef.current;
+      const measured = strip?.getBoundingClientRect().height || 0;
+      root.style.setProperty('--consent-bottom', `${measured}px`);
+      // Up, or taller than it was: it may now stand over the focused control.
+      if (strip && measured > height) clearFocusedControl(strip);
+      height = measured;
     };
-    update();
     root.style.scrollPaddingBottom = 'var(--consent-bottom)';
+    update();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     if (bannerRef.current) observer?.observe(bannerRef.current);
     window.addEventListener('resize', update);
@@ -87,15 +125,6 @@ const ConsentBanner = () => {
       root.style.removeProperty('scroll-padding-bottom');
     };
   }, [visible]);
-
-  useEffect(() => {
-    if (!visible || !padPage) return;
-    const { body } = document;
-    body.style.paddingBottom = 'var(--consent-bottom)';
-    return () => {
-      body.style.removeProperty('padding-bottom');
-    };
-  }, [visible, padPage]);
 
   if (!visible) return null;
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+import { DiagramAsText } from './DiagramAsText';
 import { TopologyText } from '../aws/TopologyText';
 import { PipelineText } from '../claude/PipelineText';
 import { clusters } from '../../data/infrastructureTopology';
@@ -69,5 +70,23 @@ describe('PipelineText', () => {
     expect(container.querySelector('summary')).toHaveTextContent('Read the pipeline as text');
     expect(container.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('DiagramAsText on paper', () => {
+  // src/print.css shows a closed one's content and hides its toggle by these:
+  // [data-diagram-text]::details-content and [data-diagram-text] > summary.
+  it('carries the print hook on the <details>, with the toggle as its own child', () => {
+    const { container } = render(
+      <DiagramAsText summary="Read it as text">
+        <p>Every part</p>
+      </DiagramAsText>,
+    );
+    const details = container.querySelector('details[data-diagram-text]');
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute('open');
+    expect(details?.querySelector(':scope > summary')).toHaveTextContent('Read it as text');
+    expect(details?.querySelector(':scope > :not(summary)')).toHaveTextContent('Every part');
+    expect(details?.querySelector('[data-print]')).toBeNull();
   });
 });

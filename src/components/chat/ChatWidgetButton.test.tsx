@@ -649,6 +649,320 @@ describe('ChatWidgetButton', () => {
       act(() => screen.getByRole('button').blur());
       expect(isHidden()).toBe(true);
     });
+
+    // A page reserves its forms and corner actions. Any other link can still
+    // be parked in the launcher's corner by Tab on a phone (a /podcast
+    // transcript link was, 81% covered with its focus ring), so the control
+    // the keyboard is on is kept clear for as long as it holds focus.
+    describe('for the control the keyboard is on', () => {
+      const UNDER_CORNER = new DOMRect(286, 686, 44, 44);
+      const WHOLE_PAGE = new DOMRect(0, 0, 390, 4000);
+
+      const addElement = (element: HTMLElement, rect: DOMRect) => {
+        const box = vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(rect);
+        document.body.appendChild(element);
+        cleanups.push(() => element.remove());
+        return { element, box };
+      };
+      const addLink = (rect: DOMRect) => {
+        const link = document.createElement('a');
+        link.href = '#transcript';
+        const { box } = addElement(link, rect);
+        return { link, box };
+      };
+      // jsdom never matches :focus-visible on focus set by script, so each
+      // test says which kind of focus it is.
+      const focusRing = (control: HTMLElement, drawn: boolean) =>
+        vi.spyOn(control, 'matches').mockImplementation((selector) => drawn && selector === ':focus-visible');
+      /** Focus as Tab gives it: the browser draws the focus ring. */
+      const focusByKeyboard = (control: HTMLElement) => {
+        focusRing(control, true);
+        act(() => control.focus());
+      };
+      /** Focus as a tap or a click gives it: no focus ring. */
+      const focusByPointer = (control: HTMLElement) => {
+        focusRing(control, false);
+        act(() => control.focus());
+      };
+      const mount = async (isOpen = false) => {
+        render(<ChatWidgetButton isOpen={isOpen} onClick={vi.fn()} />);
+        await nextFrame();
+      };
+      const launcherMeasurements = () => vi.mocked(HTMLSpanElement.prototype.getBoundingClientRect).mock.calls.length;
+
+      it('steps aside while the keyboard is on a control under it', async () => {
+        const { link } = addLink(UNDER_CORNER);
+        await mount();
+        expect(isHidden()).toBe(false);
+
+        focusByKeyboard(link);
+        await nextFrame();
+        expect(launcher()).toHaveClass('invisible', 'opacity-0');
+        expect(launcher()).toHaveAttribute('data-stepped-aside');
+      });
+
+      it('sees a control that was focused before it mounted, as on a Tab into the prerendered page', async () => {
+        const { link } = addLink(UNDER_CORNER);
+        focusByKeyboard(link);
+        await mount();
+
+        expect(isHidden()).toBe(true);
+      });
+
+      it('stays for a tap or a click, whose focus draws no ring', async () => {
+        const { link } = addLink(UNDER_CORNER);
+        await mount();
+
+        focusByPointer(link);
+        await nextFrame();
+        expect(link).toHaveFocus();
+        expect(isHidden()).toBe(false);
+      });
+
+      it('steps aside once a key gives the clicked control its focus ring', async () => {
+        const { link } = addLink(UNDER_CORNER);
+        await mount();
+        focusByPointer(link);
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+
+        // The browser starts matching :focus-visible on the next key, with no
+        // focus event to announce it.
+        focusRing(link, true);
+        fireEvent.keyDown(link, { key: 'Enter' });
+        await nextFrame();
+        await nextFrame();
+        expect(isHidden()).toBe(true);
+      });
+
+      // A whole-card link (stretched-link) is ringed round its card: on a
+      // /links row the title stood clear of the launcher while the launcher was
+      // drawn over the row's arrow and the end of its focus ring.
+      it('keeps clear of the card a whole-card link is ringed round, not only its title', async () => {
+        const TITLE = new DOMRect(112, 652, 96, 26);
+        const CARD = new DOMRect(20, 638, 350, 77);
+        const card = addElement(document.createElement('article'), CARD);
+        const link = document.createElement('a');
+        link.href = '/elsewhere';
+        link.className = 'stretched-link';
+        vi.spyOn(link, 'getBoundingClientRect').mockReturnValue(TITLE);
+        // jsdom has no layout: the card is the link's positioned ancestor.
+        vi.spyOn(link, 'offsetParent', 'get').mockReturnValue(card.element);
+        card.element.appendChild(document.createElement('h3')).appendChild(link);
+        await mount();
+        expect(isHidden()).toBe(false);
+
+        focusByKeyboard(link);
+        await nextFrame();
+        expect(isHidden()).toBe(true);
+
+        // The card, not the title, decides when the launcher is back.
+        card.box.mockReturnValue(SCROLLED_AWAY);
+        window.dispatchEvent(new Event('scroll'));
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+
+        card.box.mockReturnValue(CARD);
+        window.dispatchEvent(new Event('scroll'));
+        await nextFrame();
+        expect(isHidden()).toBe(true);
+
+        // Focus leaves the link, which is what the card was held for.
+        act(() => link.blur());
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+      });
+
+      it('returns when focus moves on', async () => {
+        const { link } = addLink(UNDER_CORNER);
+        const elsewhere = addLink(SCROLLED_AWAY).link;
+        await mount();
+        focusByKeyboard(link);
+        await nextFrame();
+        expect(isHidden()).toBe(true);
+
+        focusByKeyboard(elsewhere);
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+
+        act(() => elsewhere.blur());
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+      });
+
+      it('returns when the control is scrolled clear, and measures on scroll only while it holds focus', async () => {
+        const { link, box } = addLink(UNDER_CORNER);
+        await mount();
+        focusByKeyboard(link);
+        await nextFrame();
+        expect(isHidden()).toBe(true);
+
+        box.mockReturnValue(SCROLLED_AWAY);
+        window.dispatchEvent(new Event('scroll'));
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+        expect(link).toHaveFocus();
+
+        box.mockReturnValue(UNDER_CORNER);
+        window.dispatchEvent(new Event('scroll'));
+        await nextFrame();
+        expect(isHidden()).toBe(true);
+
+        // No page reserved anything, so with the focus gone no scroll frame
+        // costs a measurement.
+        act(() => link.blur());
+        await nextFrame();
+        const measured = launcherMeasurements();
+        window.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('resize'));
+        await nextFrame();
+        expect(launcherMeasurements()).toBe(measured);
+      });
+
+      it('stays put while the panel is open, as the close control', async () => {
+        const { link } = addLink(UNDER_CORNER);
+        await mount(true);
+
+        focusByKeyboard(link);
+        await nextFrame();
+        expect(isHidden()).toBe(false);
+      });
+
+      it('ignores what a navigation focuses: <main> spans the page and is not a control', async () => {
+        // ScrollToTop moves focus to <main> (tabindex -1) after a navigation,
+        // and focus set by script after a key press is :focus-visible.
+        const main = document.createElement('main');
+        main.tabIndex = -1;
+        addElement(main, WHOLE_PAGE);
+        await mount();
+
+        focusByKeyboard(main);
+        await nextFrame();
+        expect(main).toHaveFocus();
+        expect(isHidden()).toBe(false);
+      });
+
+      it('ignores focus inside the chat widget itself', async () => {
+        const widget = document.createElement('div');
+        widget.setAttribute('data-vt-persist', 'chat-widget');
+        document.body.appendChild(widget);
+        cleanups.push(() => widget.remove());
+        const panelControl = document.createElement('a');
+        panelControl.href = '#panel';
+        vi.spyOn(panelControl, 'getBoundingClientRect').mockReturnValue(UNDER_CORNER);
+        // React empties the container it renders into, so the launcher gets
+        // one of its own beside the control.
+        widget.append(panelControl, document.createElement('div'));
+        render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />, { container: widget.lastElementChild! });
+        await nextFrame();
+
+        focusByKeyboard(panelControl);
+        await nextFrame();
+        expect(panelControl).toHaveFocus();
+        expect(isHidden()).toBe(false);
+      });
+
+      describe('when Tab leaves the control', () => {
+        // The browser picks Tab's next stop while the control still has focus,
+        // and a hidden launcher is not a stop: without this it is passed over
+        // whenever it is the control's neighbour in the tab order.
+        const isTabStop = () => launcher().classList.contains('visible');
+        const isSeen = () => !launcher().classList.contains('opacity-0');
+
+        it('is a tab stop again before the browser looks for the next one, still unseen', async () => {
+          const { link } = addLink(UNDER_CORNER);
+          await mount();
+          focusByKeyboard(link);
+          await nextFrame();
+          expect(isHidden()).toBe(true);
+
+          // No frame in between: the key's default action follows its dispatch.
+          fireEvent.keyDown(link, { key: 'Tab' });
+          expect(isTabStop()).toBe(true);
+          // Nothing is drawn over the control, or over the one focus moves to.
+          expect(isSeen()).toBe(false);
+          expect(launcher()).toHaveClass('pointer-events-none');
+          expect(launcher()).toHaveAttribute('data-stepped-aside');
+        });
+
+        it('shows when the focus lands on it', async () => {
+          const { link } = addLink(UNDER_CORNER);
+          await mount();
+          focusByKeyboard(link);
+          await nextFrame();
+
+          fireEvent.keyDown(link, { key: 'Tab' });
+          act(() => screen.getByRole('button').focus());
+          expect(launcher()).toHaveClass('visible', 'opacity-100');
+          expect(launcher()).not.toHaveClass('pointer-events-none');
+          await nextFrame();
+          await nextFrame();
+          expect(screen.getByRole('button')).toHaveFocus();
+          expect(launcher()).toHaveClass('visible', 'opacity-100');
+        });
+
+        it('works for Shift+Tab, when the launcher is the stop before the control', async () => {
+          const { link } = addLink(UNDER_CORNER);
+          await mount();
+          focusByKeyboard(link);
+          await nextFrame();
+
+          fireEvent.keyDown(link, { key: 'Tab', shiftKey: true });
+          expect(isTabStop()).toBe(true);
+        });
+
+        it('is hidden again a frame later, whether the focus moved on or stayed', async () => {
+          const { link } = addLink(UNDER_CORNER);
+          const next = addLink(new DOMRect(20, 676, 350, 150)).link;
+          await mount();
+          focusByKeyboard(link);
+          await nextFrame();
+
+          fireEvent.keyDown(link, { key: 'Tab' });
+          await nextFrame();
+          expect(link).toHaveFocus();
+          expect(isHidden()).toBe(true);
+
+          // On to another control that reaches under the launcher: it was
+          // never seen in between.
+          fireEvent.keyDown(link, { key: 'Tab' });
+          expect(isSeen()).toBe(false);
+          focusByKeyboard(next);
+          expect(isSeen()).toBe(false);
+          await nextFrame();
+          expect(isHidden()).toBe(true);
+        });
+
+        it('leaves a Tab that the page handled itself, and one that changes tabs', async () => {
+          const { link } = addLink(UNDER_CORNER);
+          link.addEventListener('keydown', (event) => {
+            if (!event.ctrlKey) event.preventDefault();
+          });
+          await mount();
+          focusByKeyboard(link);
+          await nextFrame();
+
+          fireEvent.keyDown(link, { key: 'Tab' });
+          expect(isHidden()).toBe(true);
+          fireEvent.keyDown(link, { key: 'Tab', ctrlKey: true });
+          expect(isHidden()).toBe(true);
+        });
+
+        it('stays aside for a region a page reserved, as before', async () => {
+          // The focused control is clear of the launcher; a reserved form is
+          // what it stepped aside for.
+          await act(async () => reserve(UNDER_LAUNCHER));
+          const { link } = addLink(SCROLLED_AWAY);
+          await mount();
+          focusByKeyboard(link);
+          await nextFrame();
+          expect(isHidden()).toBe(true);
+
+          fireEvent.keyDown(link, { key: 'Tab' });
+          expect(isHidden()).toBe(true);
+        });
+      });
+    });
   });
 });
 

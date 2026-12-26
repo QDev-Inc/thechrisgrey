@@ -20,6 +20,10 @@ interface DiagramAsTextProps {
  * opens it. Its first render is always closed, so hydration matches. Keep
  * headings out of the content: the list is part of the section the diagram
  * belongs to, not new sections in the page outline.
+ *
+ * Paper cannot open it, so src/print.css prints the content and leaves the
+ * toggle out, through `data-diagram-text` and the summary being the element's
+ * own child.
  */
 export function DiagramAsText({ summary = 'Read this diagram as text', children, className = '' }: DiagramAsTextProps) {
   return (

@@ -8,11 +8,13 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import SafeCanvas from '../SafeCanvas';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
 import Icon from '../icons/Icon';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { focusRingBox, keyboardFocusedControl } from '../../utils/keyboardFocus';
 import { launcherClearanceRegions, overlapsAny, subscribeLauncherClearance } from './launcherClearance';
 
 const AltiMascot = lazy(() => import('./AltiMascot'));
@@ -54,10 +56,32 @@ const CLEARANCE_GAP = 8;
 // Wait before loading the mascot after a close, where requestIdleCallback is missing.
 const MASCOT_IDLE_FALLBACK_MS = 500;
 
+/** ChatWidget's wrapper: the launcher and, while it is open, the panel. */
+const CHAT_WIDGET_SELECTOR = '[data-vt-persist="chat-widget"]';
+
 /**
- * Whether the launcher at `anchorRef` overlaps a region a page reserved with
- * useLauncherClearance (launcherClearance.ts): true or false once measured,
- * null before the first measurement.
+ * The control the keyboard is on (keyboardFocus.ts), when it is one the
+ * launcher could be drawn over: any but the chat widget's own.
+ */
+function keyboardStopOutsideWidget(anchor: HTMLElement): HTMLElement | SVGElement | null {
+  const control = keyboardFocusedControl();
+  return control && !(anchor.closest(CHAT_WIDGET_SELECTOR) ?? anchor).contains(control) ? control : null;
+}
+
+/**
+ * `covers`: whether the launcher at `anchorRef` overlaps something it must
+ * keep clear of, true or false once measured, null before the first
+ * measurement. That is a region a page reserved with useLauncherClearance
+ * (launcherClearance.ts), or the control the keyboard has focused. A page
+ * reserves its forms and corner actions; any other link or button can still be
+ * parked in the launcher's corner by Tab on a phone, or on a desktop zoomed to
+ * 400%, where the launcher covered it and its focus ring (WCAG 2.4.11). The
+ * focused control is kept clear for as long as it holds focus, like a region.
+ * What is kept clear is the box its focus ring is drawn round: for a link that
+ * covers its card (a /links row, a blog card) that is the card, not the title.
+ *
+ * `tabStop`: Tab is leaving a focused control the launcher stepped aside for,
+ * so for this frame the launcher has to be a stop again (see handleKeyDown).
  *
  * null is also the server snapshot, so the prerendered launcher and the first
  * client render agree (the hydration rule). The launcher does nothing before
@@ -65,33 +89,53 @@ const MASCOT_IDLE_FALLBACK_MS = 500;
  * the home hero's CTAs and then stepping aside.
  *
  * It listens to scroll (the page's, and any scroller's inside it) and resize
- * only while some page has a region registered, so every other page pays nothing per scroll frame. Besides
- * scroll and resize, the launcher's own box moves when the consent strip
- * changes the body's padding (--consent-bottom), and a region moves when its
- * entrance animation ends; a ResizeObserver on <body> and an animationend
- * listener catch those. The observer also watches each region, so one that
- * grows where it stands (the /contact form gaining its speaking fields) is
- * measured without a scroll.
+ * only while there is something to keep clear of, so every other page pays
+ * nothing per scroll frame. Besides scroll and resize, the launcher's own box
+ * moves when the consent strip changes the body's padding (--consent-bottom),
+ * and a region moves when its entrance animation ends; a ResizeObserver on
+ * <body> and an animationend listener catch those. The observer also watches
+ * each region, so one that grows where it stands (the /contact form gaining
+ * its speaking fields) is measured without a scroll.
  */
-function useCoversReservedRegion(anchorRef: RefObject<HTMLElement | null>): boolean | null {
+function useLauncherClearanceState(anchorRef: RefObject<HTMLElement | null>): {
+  covers: boolean | null;
+  tabStop: boolean;
+} {
   const [covers, setCovers] = useState<boolean | null>(null);
+  const [tabStop, setTabStop] = useState(false);
 
   useEffect(() => {
     const anchor = anchorRef.current;
     if (!anchor) return;
 
+    // The keyboard-focused control being kept clear, if any, and the box its
+    // focus ring is drawn round.
+    let keyboardStop: HTMLElement | SVGElement | null = null;
+    let keyboardStopBox: Element | null = null;
+    const hold = (control: HTMLElement | SVGElement | null) => {
+      keyboardStop = control;
+      keyboardStopBox = control && focusRingBox(control);
+    };
+    const reserved = () => {
+      const regions = launcherClearanceRegions();
+      return keyboardStopBox ? [...regions, keyboardStopBox] : regions;
+    };
+
     let frame = 0;
+    // Whether the focused control itself was under the launcher when last
+    // measured, for the key handler below.
+    let stopCovered = false;
     const measure = () => {
       frame = 0;
-      const regions = launcherClearanceRegions();
-      setCovers(
-        regions.length > 0 &&
-          overlapsAny(
-            anchor.getBoundingClientRect(),
-            regions.map((region) => region.getBoundingClientRect()),
-            CLEARANCE_GAP,
-          ),
-      );
+      const box = anchor.getBoundingClientRect();
+      const under = (elements: Element[]) =>
+        overlapsAny(
+          box,
+          elements.map((element) => element.getBoundingClientRect()),
+          CLEARANCE_GAP,
+        );
+      stopCovered = keyboardStopBox !== null && under([keyboardStopBox]);
+      setCovers(stopCovered || under(launcherClearanceRegions()));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -117,28 +161,73 @@ function useCoversReservedRegion(anchorRef: RefObject<HTMLElement | null>): bool
     };
 
     const sync = () => {
-      const regions = launcherClearanceRegions();
-      watch(regions.length > 0);
-      if (resizeObserver && regions.length > 0) {
+      const elements = reserved();
+      watch(elements.length > 0);
+      if (resizeObserver && elements.length > 0) {
         resizeObserver.disconnect();
         // The border box: the consent strip changes only the body's padding,
         // which leaves the content box (the default) as it was.
         resizeObserver.observe(document.body, { box: 'border-box' });
-        regions.forEach((region) => resizeObserver.observe(region));
+        elements.forEach((element) => resizeObserver.observe(element));
       }
       schedule();
     };
 
+    const keepClearOf = (control: HTMLElement | SVGElement | null) => {
+      if (control === keyboardStop) return;
+      hold(control);
+      stopCovered = false;
+      sync();
+    };
+    const handleFocusIn = () => keepClearOf(keyboardStopOutsideWidget(anchor));
+    const handleFocusOut = (event: Event) => {
+      if (event.target === keyboardStop) keepClearOf(null);
+    };
+    // Tab picks its next stop before the control loses focus, and a hidden
+    // launcher is not a stop, so it would be passed over whenever it is the
+    // control's neighbour in the tab order. For the frame in which the browser
+    // looks, the launcher is a stop again, still unseen: if focus lands on it
+    // it shows, as it always does under focus, and otherwise nothing was
+    // drawn over the control or the one after it. Tab that something else
+    // handled moves no focus, and Ctrl+Tab and the like change tabs or
+    // windows: those are left alone.
+    let recheck = 0;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const leaving =
+        event.key === 'Tab' && !event.defaultPrevented && !event.ctrlKey && !event.altKey && !event.metaKey;
+      // Committed now: the key's default action follows this handler.
+      if (leaving && stopCovered) flushSync(() => setTabStop(true));
+      // Any key can also give a control that was clicked its focus ring, with
+      // no focus event, so the focused control is looked at again.
+      if (!recheck) {
+        recheck = requestAnimationFrame(() => {
+          recheck = 0;
+          setTabStop(false);
+          handleFocusIn();
+        });
+      }
+    };
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('focusout', handleFocusOut);
+    // On window, in the bubble phase: after every handler that could cancel the key.
+    window.addEventListener('keydown', handleKeyDown);
+
     const unsubscribe = subscribeLauncherClearance(sync);
+    // Focus that arrived before this effect ran (a Tab into the prerendered page).
+    hold(keyboardStopOutsideWidget(anchor));
     sync();
     return () => {
       unsubscribe();
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('focusout', handleFocusOut);
+      window.removeEventListener('keydown', handleKeyDown);
       watch(false);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(recheck);
     };
   }, [anchorRef]);
 
-  return covers;
+  return { covers, tabStop };
 }
 
 const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
@@ -186,13 +275,14 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   const handleContextLost = useCallback(() => setContextLost(true), []);
 
   // The launcher steps aside while it would cover a page's own primary actions
-  // (the home hero's CTAs sit in the same corner) and returns once they scroll
-  // away. visibility:hidden, not just opacity, so a hidden launcher is out of
-  // the tab order and the accessibility tree instead of an invisible stop.
+  // (the home hero's CTAs sit in the same corner) or the control the keyboard
+  // is on, and returns once they scroll away or focus moves on.
+  // visibility:hidden, not just opacity, so a hidden launcher is out of the
+  // tab order and the accessibility tree instead of an invisible stop.
   // It never hides while the panel is open (it is the close control then) or
   // while it holds focus, which hiding would silently drop to <body>.
   const anchorRef = useRef<HTMLSpanElement>(null);
-  const coversReserved = useCoversReservedRegion(anchorRef);
+  const { covers: coversReserved, tabStop } = useLauncherClearanceState(anchorRef);
   const [focused, setFocused] = useState(false);
   const handleFocus = useCallback(
     (event: FocusEvent<HTMLButtonElement>) => {
@@ -227,9 +317,12 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
       ref={anchorRef}
       // Stepping aside is instant, so a region scrolling under the launcher is
       // never covered by a fading, still-tappable button; only the return fades.
+      // As a tab stop while aside it is focusable but neither seen nor tappable.
       className={`group fixed bottom-[calc(1.5rem+var(--consent-bottom,0px))] right-6 z-40 inline-flex ${
         steppedAside
-          ? 'invisible opacity-0'
+          ? tabStop
+            ? 'visible opacity-0 pointer-events-none'
+            : 'invisible opacity-0'
           : 'visible opacity-100 transition-[opacity,visibility] duration-200 motion-reduce:transition-none'
       }`}
       // Read by the "Chat landmark" CSS in src/index.css, which hides App.tsx's

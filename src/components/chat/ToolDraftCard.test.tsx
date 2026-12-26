@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import ToolDraftCard from './ToolDraftCard';
+import type { DraftAction } from '../../utils/chatEvents';
 
 function LocationSpy({ onLocation }: { onLocation: (loc: string) => void }) {
   const loc = useLocation();
@@ -320,6 +321,103 @@ describe('ToolDraftCard — podcast_citation', () => {
     expect(onDismiss).toHaveBeenCalled();
     expect(openSpy).not.toHaveBeenCalled();
     openSpy.mockRestore();
+  });
+});
+
+// The widget panel closes on a phone when a card sends the visitor to another
+// page (ChatWidgetPanel), so every in-site destination has to say so, and
+// nothing else may.
+describe('ToolDraftCard — telling its surface about a navigation', () => {
+  const navigating: Array<{ name: string; action: DraftAction; press: RegExp; lands: string }> = [
+    {
+      name: 'navigate',
+      action: { kind: 'draft_action', action: 'navigate', path: '/podcast', reason: 'Christian hosts it.' },
+      press: /Take me there/i,
+      lands: '/podcast',
+    },
+    {
+      name: 'contact',
+      action: { kind: 'draft_action', action: 'contact', subject: 'Hello', body: 'A message.', intent: 'general' },
+      press: /Review & send/i,
+      lands: '/contact#send-a-message',
+    },
+    {
+      name: 'citation',
+      action: {
+        kind: 'draft_action',
+        action: 'citation',
+        slug: 'a-post',
+        title: 'Title',
+        excerpt: '',
+        url: 'https://thechrisgrey.com/blog/a-post',
+      },
+      press: /Read the post/i,
+      lands: '/blog/a-post',
+    },
+    {
+      name: 'blog_search_results',
+      action: {
+        kind: 'draft_action',
+        action: 'blog_search_results',
+        query: 'agents',
+        results: [{ slug: 'going-agentic', title: 'Going Agentic', excerpt: '', url: '' }],
+      },
+      press: /Read this post/i,
+      lands: '/blog/going-agentic',
+    },
+  ];
+
+  it.each(navigating)('calls onNavigate once the $name card has navigated', ({ action, press, lands }) => {
+    const onNavigate = vi.fn();
+    let current = '/';
+    renderWithRouter(<ToolDraftCard action={action} onNavigate={onNavigate} />, (loc) => {
+      current = loc;
+    });
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: press }));
+    expect(current).toBe(lands);
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(navigating)('does not call it when the $name card is dismissed', ({ action }) => {
+    const onNavigate = vi.fn();
+    renderWithRouter(<ToolDraftCard action={action} onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss/i }));
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('does not call it for a recording that opens in a new tab', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const onNavigate = vi.fn();
+    renderWithRouter(
+      <ToolDraftCard
+        action={{
+          kind: 'draft_action',
+          action: 'podcast_citation',
+          videoId: 'ndX9SkIY7Mc',
+          startSeconds: 725,
+          episodeTitle: 'Brittinie Wick on Women Veterans',
+          quote: '',
+          timestampLabel: '12:05',
+          url: 'https://www.youtube.com/watch?v=ndX9SkIY7Mc&t=725s',
+        }}
+        onNavigate={onNavigate}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Play at 12:05/i }));
+    expect(openSpy).toHaveBeenCalled();
+    expect(onNavigate).not.toHaveBeenCalled();
+    openSpy.mockRestore();
+  });
+
+  it('does not call it from the newsletter card, which keeps the visitor in the conversation', () => {
+    const onNavigate = vi.fn();
+    renderWithRouter(
+      <ToolDraftCard action={{ kind: 'draft_action', action: 'newsletter', pitch: 'pitch' }} onNavigate={onNavigate} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /not now/i }));
+    expect(onNavigate).not.toHaveBeenCalled();
   });
 });
 

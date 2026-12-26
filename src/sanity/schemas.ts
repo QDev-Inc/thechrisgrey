@@ -242,7 +242,13 @@ const CODE_BLOCK_SCHEMA: SanityTypeSchema = {
   project: 'main',
   fields: [
     { name: 'filename', type: 'string', description: 'Optional filename label.' },
-    { name: 'code', type: 'object', description: 'Nested code object: language, code, highlightedLines.' },
+    {
+      name: 'code',
+      type: 'object',
+      description:
+        'Nested code object: language, code, highlightedLines. Imported posts store the source here as a plain string instead; read either shape through codeBlockSource.',
+    },
+    { name: 'language', type: 'string', description: 'Language of a block whose code is a plain string.' },
   ],
 };
 

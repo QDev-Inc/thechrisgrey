@@ -493,11 +493,11 @@ const Blog = () => {
   /** The series a ?series= filter shows, which heads the list in place of the essay index heading. */
   const seriesHeading = activeSeries ? filteredPosts[0]?.series : undefined;
 
-  // Prefetch blog post chunk + data on card hover
   // The search field crosses the chat launcher's corner on a phone.
   const searchFormRef = useRef<HTMLFormElement>(null);
   useLauncherClearance(searchFormRef);
 
+  // Prefetch blog post chunk + data on card hover
   const prefetchedSlugs = useRef<Set<string>>(new Set());
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

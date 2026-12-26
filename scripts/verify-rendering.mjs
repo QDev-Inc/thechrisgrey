@@ -18,19 +18,41 @@
  *               /contact, /altivum and /blog in steps at 390x844 (and /blog at
  *               360x640), it is never drawn over a control of any form in
  *               <main>, and it is back wherever no reserved region is near it.
+ *               Tab also parked links in that corner, under the launcher and
+ *               with their focus ring behind it: tabbing through /podcast at
+ *               390x844, the first transcript link the browser scrolls into
+ *               the corner is not under a drawn launcher. A link stretched
+ *               over its card is ringed round the card, and the launcher sat
+ *               on the end of the row while the title stood clear: tabbing
+ *               through /links, the first row whose card reaches the corner
+ *               is not under a drawn launcher either.
+ *   consent     the consent strip waits for the first scroll, and for a
+ *               keyboard visitor that scroll is Tab bringing a control up to
+ *               the bottom edge: the strip came up over it and hid it whole.
+ *               Tabbing through /podcast, /blog and /links at 390x844, the
+ *               control that has focus when the strip arrives is clear of it.
  *   contact     "Discuss a project" opened /contact at the hero, a screen and
  *               more above the form. The click lands the form's heading on the
  *               anchor line with the intent chosen: with motion, and with
  *               reduced motion while the page's chunk is still loading (the
- *               location then commits on the loading fallback, and
- *               ScrollToTop lands the heading when the page renders). A direct
- *               load of the same URL lands there too.
+ *               location then commits on the loading fallback, which the visit
+ *               asserts, and ScrollToTop lands the heading when the page
+ *               renders). A direct load of the same URL lands there too. A
+ *               fragment added to /contact once it is open (location.hash, or
+ *               a goto of the same URL) was scrolled straight back to the
+ *               top: it lands the heading on the line as well.
  *   print       a printed page came out with the nav bar, the chat launcher,
  *               black bands and content still waiting for its scroll reveal.
- *               With print media, on an essay and on /about in the dark theme:
- *               nav, footer and chat are not displayed, the page is ink on
- *               white, no text is the colour of what it sits on, and nothing
- *               in <main> that holds text is transparent or hidden.
+ *               With print media, on an essay, /about, /podcast, /altivum and
+ *               /aws in the dark theme: nav, footer and chat are not
+ *               displayed, the page is ink on white, no text is the colour of
+ *               what it sits on, and nothing in <main> that holds text is
+ *               transparent or hidden. A sheet narrower than a tablet (A5)
+ *               printed /altivum's timeline clipped under a "Show full
+ *               timeline" button nobody can press on paper, and /aws printed
+ *               the toggle of its diagram's text version without the text:
+ *               the timeline prints whole with no button, and the text
+ *               version prints its content.
  *
  * It serves dist/ the way Cloudflare Pages does and blocks every other host.
  *
@@ -46,10 +68,17 @@ const SMALL_PHONE = { ...PHONE, width: 360, height: 640 };
 const DESKTOP = { width: 1280, height: 800, deviceScaleFactor: 1, isMobile: false, hasTouch: false };
 /** US Letter at 96dpi, the sheet a print preview lays out. */
 const SHEET = { width: 816, height: 1056, deviceScaleFactor: 1, isMobile: false, hasTouch: false };
+/** A5 at 96dpi: a sheet narrower than the `md` breakpoint, like a phone. */
+const SMALL_SHEET = { ...SHEET, width: 559, height: 794 };
 
 const LAUNCHER = 'button[aria-label="Open chat with Alti"]';
 const CONTACT_CTA = 'Discuss a project';
-const CONTACT_URL = '/contact?intent=project#send-a-message';
+const CONTACT_FORM_ID = 'send-a-message';
+const CONTACT_URL = `/contact?intent=project#${CONTACT_FORM_ID}`;
+const TRANSCRIPT_LINK = 'article[data-row-reveal] a[type="text/plain"]';
+/** A link stretched over its card (index.css): its focus ring is drawn round the card. */
+const CARD_LINK = 'main a.stretched-link';
+const CONSENT_STRIP = '[role="region"][aria-label="Analytics consent"]';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -146,14 +175,14 @@ function clippedRowTitles() {
 // (z-index), and once drew over the launcher too. Read once the row's reveal
 // has ended: while it fades in, the row is a stacking context of its own and
 // holds the link under the launcher whatever the page's levels are.
-async function transcriptLinksOverLauncher(launcherSelector) {
+async function transcriptLinksOverLauncher(launcherSelector, linkSelector) {
   const frames = (count) =>
     new Promise((resolve) => {
       const tick = () => (count-- > 0 ? requestAnimationFrame(tick) : resolve());
       tick();
     });
   const launcher = document.querySelector(launcherSelector);
-  const links = [...document.querySelectorAll('article[data-row-reveal] a[type="text/plain"]')];
+  const links = [...document.querySelectorAll(linkSelector)];
   if (!launcher) return { links: links.length, over: ['(the chat launcher is not on the page)'] };
   const over = [];
   for (const link of links) {
@@ -196,7 +225,7 @@ async function checkEpisodes(browser, base) {
     if (count === 0) failures.push(`${width}px: /podcast has no episode rows`);
     for (const title of clipped) failures.push(`${width}px: the row title ${title} is cut off`);
     if (overflow > 1) failures.push(`${width}px: /podcast scrolls sideways by ${overflow}px`);
-    const { links, over } = await page.evaluate(transcriptLinksOverLauncher, LAUNCHER);
+    const { links, over } = await page.evaluate(transcriptLinksOverLauncher, LAUNCHER, TRANSCRIPT_LINK);
     if (links === 0) failures.push(`${width}px: no episode row on /podcast links a transcript`);
     for (const name of over) failures.push(`${width}px: "${name}" is drawn over the chat launcher`);
   }
@@ -325,14 +354,186 @@ async function checkLauncher(browser, base) {
     if (errors.length) failures.push(`${route}: the page threw: ${errors.join('; ')}`);
     await page.close();
   }
+  failures.push(...(await checkFocusedLink(browser, base)));
+  return failures;
+}
+
+// Runs INSIDE the page, after a Tab: whether the keyboard is on a link (one
+// matching `linkSelector`) that the browser has scrolled into the launcher's
+// corner, and if so whether the launcher is drawn there. The link's box is the
+// one its focus ring is drawn round: its card, for a link stretched over one
+// (`title` then says whether the link's own box, the title, is in the corner
+// too). Read once the launcher has measured (the frame after focus moves) and
+// the link's row has risen into place.
+async function focusedLinkUnderLauncher(launcherSelector, linkSelector) {
+  const frames = (count) =>
+    new Promise((resolve) => {
+      const tick = () => (count-- > 0 ? requestAnimationFrame(tick) : resolve());
+      tick();
+    });
+  await frames(2);
+  const active = document.activeElement;
+  if (!active || active === document.body) return { end: true };
+  const launcher = document.querySelector(launcherSelector);
+  if (!launcher) return { missing: true };
+  if (!active.matches(linkSelector)) return { parked: false };
+  const ringed = active.classList.contains('stretched-link') ? (active.offsetParent ?? active) : active;
+  const reveal = (active.closest('article') ?? ringed).getAnimations({ subtree: true });
+  await Promise.all(reveal.map((animation) => animation.finished.catch(() => {})));
+  await frames(4);
+  const a = launcher.getBoundingClientRect();
+  const b = ringed.getBoundingClientRect();
+  const left = Math.max(a.left, b.left);
+  const right = Math.min(a.right, b.right);
+  const top = Math.max(a.top, b.top);
+  const bottom = Math.min(a.bottom, b.bottom);
+  if (right - left < 2 || bottom - top < 2) return { parked: false };
+  const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+  const own = active.getBoundingClientRect();
+  return {
+    parked: true,
+    title: own.left < a.right && own.right > a.left && own.top < a.bottom && own.bottom > a.top,
+    name: active.getAttribute('aria-label') || active.textContent.trim(),
+    ring: active.matches(':focus-visible'),
+    drawn: getComputedStyle(launcher).visibility !== 'hidden',
+    onTop: !!hit && launcher.contains(hit),
+  };
+}
+
+// Tab scrolls the control it reaches just into view, which on a phone is the
+// bottom edge: a transcript link, at the right of its row, comes to rest in
+// the launcher's corner, and so does the end of a /links row, whose link is
+// ringed round the whole row. No page reserves the corner for them, so the
+// launcher has to step aside for the focused control itself.
+async function checkFocusedLink(browser, base) {
+  const failures = [];
+  // `cardOnly`: the walk goes on until a row whose card reaches the corner
+  // while its title stands clear of it, the case that measuring the link's
+  // own box could not see.
+  const walks = [
+    { path: '/podcast', selector: TRANSCRIPT_LINK, what: 'transcript link', cardOnly: false },
+    { path: '/links', selector: CARD_LINK, what: 'row', cardOnly: true },
+  ];
+  for (const { path, selector, what, cardOnly } of walks) {
+    const route = `${path} at ${PHONE.width}x${PHONE.height}, by keyboard`;
+    const { page, errors } = await openTab(browser, { viewport: PHONE });
+    await open(page, `${base}${path}`);
+    let found = false;
+    let missing = false;
+    let presses = 0;
+    // Every stop of the page is well under this; the walk ends at the first
+    // link parked the way it is looking for, or when focus leaves the document.
+    while (!found && presses < 200) {
+      await page.keyboard.press('Tab');
+      presses += 1;
+      const stop = await page.evaluate(focusedLinkUnderLauncher, LAUNCHER, selector);
+      if (stop.missing) {
+        missing = true;
+        failures.push(`${route}: the chat launcher is not on the page`);
+      }
+      if (stop.missing || stop.end) break;
+      if (!stop.parked) continue;
+      if (!stop.ring) failures.push(`${route}: "${stop.name}" took focus without a focus ring: not a keyboard stop`);
+      if (stop.drawn || stop.onTop) {
+        failures.push(`${route}: the launcher is drawn over the focused ${what} "${stop.name}" (Tab ${presses})`);
+      }
+      found = !cardOnly || !stop.title;
+    }
+    if (!missing && !found) {
+      failures.push(
+        cardOnly
+          ? `${route}: ${presses} Tab presses parked no ${what} in the launcher's corner with its title clear of it: the walk tested nothing`
+          : `${route}: ${presses} Tab presses parked no ${what} in the launcher's corner: the walk tested nothing`,
+      );
+    }
+    if (errors.length) failures.push(`${route}: the page threw: ${errors.join('; ')}`);
+    await page.close();
+  }
+  return failures;
+}
+
+/* ── consent ─────────────────────────────────────────────────────────────── */
+
+// Runs INSIDE the page, after a Tab: whether the consent strip is up and, if
+// so, how much of the focused control it covers. The strip is asked for by the
+// scroll that Tab caused and renders a moment later, so a page that has moved
+// is given time to show it; the box is read once the strip's own scroll, if
+// any, has settled. The control's box is the one its focus ring is drawn round.
+async function focusedControlUnderStrip(stripSelector, scrolledFrom) {
+  const frames = (count) =>
+    new Promise((resolve) => {
+      const tick = () => (count-- > 0 ? requestAnimationFrame(tick) : resolve());
+      tick();
+    });
+  await frames(2);
+  const active = document.activeElement;
+  if (!active || active === document.body) return { end: true };
+  const moved = Math.round(window.scrollY) !== scrolledFrom;
+  for (let waited = 0; moved && waited < 60 && !document.querySelector(stripSelector); waited += 1) await frames(1);
+  const strip = document.querySelector(stripSelector);
+  if (!strip) return { up: false };
+  await frames(6);
+  const ringed = active.classList.contains('stretched-link') ? (active.offsetParent ?? active) : active;
+  const box = ringed.getBoundingClientRect();
+  const cover = strip.getBoundingClientRect();
+  return {
+    up: true,
+    own: strip.contains(active),
+    name: active.getAttribute('aria-label') || active.textContent.trim().replace(/\s+/g, ' ').slice(0, 60),
+    ring: active.matches(':focus-visible'),
+    height: Math.round(box.height),
+    covered: Math.max(0, Math.round(Math.min(box.bottom, cover.bottom) - Math.max(box.top, cover.top))),
+  };
+}
+
+// The first Tab that has to scroll the page is also the page's first scroll,
+// which is what the strip waits for: the browser has just set the control on
+// the bottom edge, with no scroll padding yet, and the strip lands on it.
+async function checkConsent(browser, base) {
+  const failures = [];
+  for (const path of ['/podcast', '/blog', '/links']) {
+    const route = `${path} at ${PHONE.width}x${PHONE.height}, by keyboard`;
+    const { page, errors } = await openTab(browser, { viewport: PHONE });
+    await open(page, `${base}${path}`);
+    let arrival = null;
+    let presses = 0;
+    if (await page.$(CONSENT_STRIP)) {
+      failures.push(`${route}: the consent strip was up before the keyboard moved the page: the walk tested nothing`);
+    } else {
+      // The strip is up within the first screen of stops, or after 6s anyway.
+      while (!arrival && presses < 200) {
+        const scrolledFrom = await page.evaluate(() => Math.round(window.scrollY));
+        await page.keyboard.press('Tab');
+        presses += 1;
+        const stop = await page.evaluate(focusedControlUnderStrip, CONSENT_STRIP, scrolledFrom);
+        if (stop.end) break;
+        if (stop.up) arrival = stop;
+      }
+      if (!arrival) {
+        failures.push(`${route}: ${presses} Tab presses never brought the consent strip up: the walk tested nothing`);
+      } else if (!arrival.own) {
+        if (!arrival.ring) {
+          failures.push(`${route}: "${arrival.name}" took focus without a focus ring: not a keyboard stop`);
+        }
+        // A pixel of rounding is not cover.
+        if (arrival.covered > 1) {
+          failures.push(
+            `${route}: the consent strip came up over the focused "${arrival.name}", hiding ${arrival.covered}px of its ${arrival.height}px (Tab ${presses})`,
+          );
+        }
+      }
+    }
+    if (errors.length) failures.push(`${route}: the page threw: ${errors.join('; ')}`);
+    await page.close();
+  }
   return failures;
 }
 
 /* ── contact ─────────────────────────────────────────────────────────────── */
 
 // Runs INSIDE the page: where the /contact form's heading stands.
-function contactLanding() {
-  const heading = document.getElementById('send-a-message');
+function contactLanding(formId) {
+  const heading = document.getElementById(formId);
   const nav = document.querySelector('nav[data-vt-persist="navigation"]');
   return {
     url: `${location.pathname}${location.search}${location.hash}`,
@@ -344,18 +545,20 @@ function contactLanding() {
   };
 }
 
-function landingFailures(label, landing) {
+function landingFailures(label, landing, expected = { url: CONTACT_URL, intent: 'project' }) {
   const failures = [];
   const { url, headingTop, navBottom, anchorLine, intent, viewport } = landing;
-  if (url !== CONTACT_URL) failures.push(`${label}: the URL is ${url}, expected ${CONTACT_URL}`);
+  if (url !== expected.url) failures.push(`${label}: the URL is ${url}, expected ${expected.url}`);
   if (headingTop === null) {
-    failures.push(`${label}: /contact has no #send-a-message heading`);
+    failures.push(`${label}: /contact has no #${CONTACT_FORM_ID} heading`);
   } else if (headingTop < navBottom - 1 || headingTop > viewport / 2 || Math.abs(headingTop - anchorLine) > 3) {
     failures.push(
       `${label}: the form's heading is at ${Math.round(headingTop)}px, expected the anchor line at ${Math.round(anchorLine)}px (nav ends at ${Math.round(navBottom)}px)`,
     );
   }
-  if (intent !== 'project') failures.push(`${label}: the intent select reads "${intent}", expected "project"`);
+  if (intent !== expected.intent) {
+    failures.push(`${label}: the intent select reads "${intent}", expected "${expected.intent}"`);
+  }
   return failures;
 }
 
@@ -401,26 +604,44 @@ async function checkContact(browser, base) {
       viewport: DESKTOP,
       reducedMotion: true,
       delay: { test: (pathname) => /^\/assets\/Contact-.*\.js$/.test(pathname), ms: 700 },
+      commitsBeforeForm: true,
     },
   ];
-  for (const { label, ...profile } of visits) {
+  for (const { label, commitsBeforeForm = false, ...profile } of visits) {
     const { page, errors } = await openTab(browser, profile);
     await open(page, `${base}/`);
     const blocked = await clickContactCta(page);
     if (blocked) {
       failures.push(`${label}: ${blocked}`);
     } else {
-      const arrived = await page
-        .waitForFunction(() => location.pathname === '/contact' && document.getElementById('send-a-message'), {
-          timeout: 6000,
-        })
+      // The location alone, and in the same reading whether the form is
+      // there: the slow-chunk visit is only worth its name if it is not.
+      const committed = await page
+        .waitForFunction(
+          (formId) => location.pathname === '/contact' && { form: document.getElementById(formId) !== null },
+          { timeout: 6000 },
+          CONTACT_FORM_ID,
+        )
         .then(
-          () => true,
-          () => false,
+          (handle) => handle.jsonValue(),
+          () => null,
         );
-      if (!arrived) failures.push(`${label}: the click did not open /contact's form`);
+      if (!committed) {
+        failures.push(`${label}: the click did not open /contact`);
+      } else if (commitsBeforeForm && committed.form) {
+        failures.push(`${label}: the form was already rendered at commit: the slow-chunk visit tested nothing`);
+      }
+      const arrived =
+        committed &&
+        (await page
+          .waitForFunction((formId) => document.getElementById(formId), { timeout: 6000 }, CONTACT_FORM_ID)
+          .then(
+            () => true,
+            () => false,
+          ));
+      if (committed && !arrived) failures.push(`${label}: the click did not open /contact's form`);
       await wait(700);
-      failures.push(...landingFailures(label, await page.evaluate(contactLanding)));
+      failures.push(...landingFailures(label, await page.evaluate(contactLanding, CONTACT_FORM_ID)));
     }
     if (errors.length) failures.push(`${label}: the page threw: ${errors.join('; ')}`);
     await page.close();
@@ -428,9 +649,39 @@ async function checkContact(browser, base) {
 
   const { page, errors } = await openTab(browser, { viewport: PHONE });
   await open(page, `${base}${CONTACT_URL}`);
-  failures.push(...landingFailures('direct load, phone', await page.evaluate(contactLanding)));
+  failures.push(...landingFailures('direct load, phone', await page.evaluate(contactLanding, CONTACT_FORM_ID)));
   if (errors.length) failures.push(`direct load: the page threw: ${errors.join('; ')}`);
   await page.close();
+
+  // The fragment added to the page already open: the browser's own navigation
+  // (a new history entry and a jump to the target), which this app handles no
+  // click for. ScrollToTop once took it for a return to the first entry and
+  // scrolled back to the top.
+  const fragmentUrl = `/contact#${CONTACT_FORM_ID}`;
+  const additions = [
+    { by: 'location.hash', add: (tab) => tab.evaluate((id) => void (location.hash = id), CONTACT_FORM_ID) },
+    { by: 'a goto of the same URL', add: (tab) => tab.goto(`${base}${fragmentUrl}`, { timeout: 10000 }) },
+  ];
+  for (const { by, add } of additions) {
+    const label = `fragment added to the open page by ${by}, phone`;
+    const tab = await openTab(browser, { viewport: PHONE });
+    await open(tab.page, `${base}/contact`);
+    const before = await tab.page.evaluate(contactLanding, CONTACT_FORM_ID);
+    if (before.headingTop === null || before.headingTop < before.viewport) {
+      failures.push(`${label}: the form's heading is on the first screen of /contact: the visit tested nothing`);
+    }
+    await add(tab.page);
+    // Long enough for a scroll back to the top to have happened.
+    await wait(500);
+    failures.push(
+      ...landingFailures(label, await tab.page.evaluate(contactLanding, CONTACT_FORM_ID), {
+        url: fragmentUrl,
+        intent: before.intent,
+      }),
+    );
+    if (tab.errors.length) failures.push(`${label}: the page threw: ${tab.errors.join('; ')}`);
+    await tab.page.close();
+  }
   return failures;
 }
 
@@ -548,23 +799,86 @@ function printAudit() {
   };
 }
 
+// Runs INSIDE the page, on screen and again with print media: what a screen
+// cuts short or keeps closed. A MobileCollapse box (clipped below md behind a
+// "show more" button) and a diagram's text version (a closed <details>).
+function heldBack() {
+  const text = (el) => el.textContent.trim().replace(/\s+/g, ' ');
+  return {
+    collapses: [...document.querySelectorAll('[data-mobile-collapse]')].map((box) => {
+      const button = document.querySelector(`button[aria-controls="${box.id}"]`);
+      return {
+        clipped: box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== 'visible',
+        chars: text(box).length,
+        button: button?.checkVisibility() ? text(button) : null,
+      };
+    }),
+    diagrams: [...document.querySelectorAll('details[data-diagram-text]')].map((details) => {
+      const toggle = details.querySelector(':scope > summary');
+      const content = [...details.children].filter((child) => child !== toggle);
+      return {
+        open: details.open,
+        toggle: toggle?.checkVisibility() ? text(toggle) : null,
+        chars: content.reduce((sum, el) => sum + text(el).length, 0),
+        // Laid out and with a height: a closed <details> skips its content.
+        shown: content.length > 0 && content.every((el) => el.checkVisibility() && el.offsetHeight > 0),
+      };
+    }),
+  };
+}
+
+function heldBackFailures(onScreen, onPaper, { collapse = false, diagram = false }) {
+  const failures = [];
+  if (collapse) {
+    // Nothing to print whole unless the screen at this width clips something.
+    if (!onScreen.collapses.some(({ clipped, button }) => clipped && button)) {
+      failures.push('no collapsed box is clipped behind a button on a screen this wide: the visit tested nothing');
+    }
+    for (const { clipped, chars, button } of onPaper.collapses) {
+      if (button) failures.push(`the "${button}" button is printed`);
+      if (clipped) failures.push(`a collapsed box of ${chars} characters is printed clipped`);
+    }
+  }
+  if (diagram) {
+    if (onScreen.diagrams.length === 0) failures.push('the page has no text version of its diagram');
+    if (onScreen.diagrams.some(({ open, shown }) => open || shown)) {
+      failures.push("the diagram's text version is open on screen: the visit tested nothing");
+    }
+    for (const { toggle, chars, shown } of onPaper.diagrams) {
+      if (chars < 500) failures.push(`the diagram's text version holds only ${chars} characters`);
+      if (!shown) failures.push("the diagram's text version is not printed");
+      if (shown && toggle) failures.push(`the "${toggle}" toggle is printed with the text it opens`);
+    }
+  }
+  return failures;
+}
+
 async function checkPrint(browser, base) {
   const failures = [];
   const essay = readdirSync(join(DIST, 'blog'))
     .filter((file) => file.endsWith('.html'))
     .sort()[0];
   if (!essay) failures.push('dist/blog holds no prerendered essay to print');
-  // /podcast for its episode rows, the reveal that fades text in.
-  const routes = ['/about', '/podcast', ...(essay ? [`/blog/${essay.replace(/\.html$/, '')}`] : [])];
-  for (const route of routes) {
+  const visits = [
+    { route: '/about' },
+    // For its episode rows, the reveal that fades text in.
+    { route: '/podcast' },
+    ...(essay ? [{ route: `/blog/${essay.replace(/\.html$/, '')}` }] : []),
+    // A sheet narrower than md, where the timeline is behind "Show full timeline".
+    { route: '/altivum', viewport: SMALL_SHEET, collapse: true },
+    { route: '/aws', diagram: true },
+  ];
+  for (const { route, viewport = SHEET, ...held } of visits) {
     // Motion allowed and no scrolling: the reveals below the first screen are
     // still armed, which is the state a visitor prints from.
-    const { page, errors } = await openTab(browser, { viewport: SHEET, theme: 'dark' });
+    const { page, errors } = await openTab(browser, { viewport, theme: 'dark' });
     await open(page, `${base}${route}`);
+    const onScreen = await page.evaluate(heldBack);
     await page.emulateMediaType('print');
     await wait(200);
     const audit = await page.evaluate(printAudit);
     const fail = (message) => failures.push(`${route}: ${message}`);
+    heldBackFailures(onScreen, await page.evaluate(heldBack), held).forEach(fail);
     if (audit.theme !== 'dark') fail(`opened in the ${audit.theme} theme, so the dark theme was not printed`);
     if (audit.stylesheet !== 1) fail(`${audit.stylesheet} media="print" stylesheets are linked, expected one`);
     if (audit.nav) fail('the navigation bar is displayed in print');
@@ -596,6 +910,7 @@ const CHECKS = {
   outline: checkOutline,
   episodes: checkEpisodes,
   launcher: checkLauncher,
+  consent: checkConsent,
   contact: checkContact,
   print: checkPrint,
 };
@@ -637,7 +952,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    '[verify-rendering] Outlines, episode titles, launcher clearance, the contact landing and print all hold.',
+    '[verify-rendering] Outlines, episode titles, launcher clearance, the consent strip, the contact landing and print all hold.',
   );
 }
 

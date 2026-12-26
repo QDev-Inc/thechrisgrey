@@ -27,6 +27,8 @@ interface ChatMessageProps {
   memoryEvents?: MemoryEventRecord[];
   /** 'page' enables generative UI blocks; 'widget' (default) never renders them. */
   surface?: 'page' | 'widget';
+  /** A draft card has sent the visitor to another page of the site (ToolDraftCard's onNavigate). */
+  onDraftNavigate?: () => void;
 }
 
 // Every tool registered by lambda/chat-stream/tools/index.mjs needs an entry:
@@ -207,6 +209,7 @@ const ChatMessage = memo(
     toolActivity,
     memoryEvents,
     surface = 'widget',
+    onDraftNavigate,
   }: ChatMessageProps) => {
     const isUser = role === 'user';
 
@@ -314,7 +317,7 @@ const ChatMessage = memo(
           {!isUser && drafts && drafts.length > 0 ? (
             <ErrorBoundary fallback={<></>} pageName="Chat draft card">
               {drafts.map((d, idx) => (
-                <ToolDraftCard key={`draft-${idx}`} action={d} />
+                <ToolDraftCard key={`draft-${idx}`} action={d} onNavigate={onDraftNavigate} />
               ))}
             </ErrorBoundary>
           ) : null}

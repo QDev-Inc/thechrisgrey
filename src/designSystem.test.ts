@@ -216,6 +216,23 @@ describe('print', () => {
     expect(PRINT).toMatch(/\[class~='sticky'\],\s*\[class\*=':sticky'\] \{\s*position: relative;\s*top: auto;/);
   });
 
+  it('prints whole what a screen cuts short or keeps closed', () => {
+    // One line with an ellipsis wraps, as text clamped to a number of lines does.
+    expect(PRINT).toMatch(/\[class\*='line-clamp-'\] \{[^}]*-webkit-line-clamp: none;/);
+    expect(PRINT).toMatch(
+      /\[class~='truncate'\],\s*\[class\*=':truncate'\] \{[^}]*text-overflow: clip;\s*white-space: normal;/,
+    );
+    // MobileCollapse's box: a sheet narrower than md has no button to press.
+    expect(PRINT).toMatch(/\[data-mobile-collapse\] \{\s*max-height: none;\s*overflow: visible;/);
+    // A diagram's text version is a closed <details>. Its toggle is dropped
+    // only where the browser can show its content: one that cannot would
+    // otherwise print neither.
+    const guarded = PRINT.match(/@supports selector\(::details-content\) \{\n([\s\S]*?)\n {2}\}\n/)?.[1] ?? '';
+    expect(guarded).toMatch(/\[data-diagram-text\]::details-content \{[^}]*content-visibility: visible !important;/);
+    expect(guarded).toMatch(/\[data-diagram-text\] > summary \{\s*display: none;/);
+    expect(PRINT.replace(guarded, '')).not.toMatch(/summary[^{}]*\{\s*display: none/);
+  });
+
   it('names only hooks that the components still render', () => {
     // Every data attribute the block selects on, so a renamed or removed hook
     // fails here instead of printing a nav, a form or a pinned stage again.
@@ -252,6 +269,8 @@ describe('print', () => {
       'components/page/NextChapter.tsx',
       'components/podcast/AskTheVector.tsx',
       'components/SpotifyFacade.tsx',
+      'components/YouTubeFacade.tsx',
+      'components/MobileCollapse.tsx',
       'components/home/CredentialMarquee.tsx',
       'pages/Contact.tsx',
     ]) {
@@ -259,8 +278,10 @@ describe('print', () => {
       expect(source, file).toContain('data-print="hide"');
     }
     // No selector reaches into a component by its labels or test ids, or by
-    // the form it holds, to hide it. (Layout and page-break rules do name a
-    // utility where the utility is the thing undone: sticky, min-h-screen.)
+    // the form it holds, to hide it. (The stylesheet itself drops what no
+    // component has to mark: forms, canvases, iframes and tooltips, by tag or
+    // role. Layout and page-break rules do name a utility where the utility
+    // is the thing undone: sticky, min-h-screen.)
     expect(PRINT).not.toMatch(/aria-label|data-testid|:has\([^)]*form/);
   });
 });

@@ -15,7 +15,7 @@
    marks a link whose text is its address.
    Layout rules select the components' own data attributes, and a utility by
    name only where the utility is the thing undone (min-h-screen, sticky,
-   a band's padding, line-clamp, aspect-*).
+   a band's padding, line-clamp, truncate, aspect-*).
 
    Break rules are written for Chrome, which most "Save as PDF" goes through.
    It keeps two blocks together only when it finds a better place to break
@@ -310,11 +310,39 @@
   .cv-below-fold {
     content-visibility: visible;
   }
-  /* Text cut to a number of lines on a screen is printed whole. */
+  /* Text cut to a number of lines on a screen is printed whole, and text cut
+     to one line with an ellipsis wraps instead. */
   [class*='line-clamp-'] {
     display: block;
     overflow: visible;
     -webkit-line-clamp: none;
+  }
+  [class~='truncate'],
+  [class*=':truncate'] {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  /* What a narrow screen clips behind a "show more" button (MobileCollapse)
+     is printed whole: a sheet can be as narrow as a phone, and has no button
+     to press. The fade and the button leave themselves out. */
+  [data-mobile-collapse] {
+    max-height: none;
+    overflow: visible;
+  }
+  /* A diagram's text version is a closed <details> on screen. Paper cannot
+     open it, so its content is printed and its toggle is not. Only where the
+     browser lets a closed one's content be shown: one that does not keeps
+     the toggle's row, so the sheet still says the text exists. */
+  @supports selector(::details-content) {
+    [data-diagram-text]::details-content {
+      display: block !important;
+      content-visibility: visible !important;
+    }
+    [data-diagram-text] > summary {
+      display: none;
+    }
   }
 
   /* Page breaks: a heading stays with what follows, and a picture, a quote, a

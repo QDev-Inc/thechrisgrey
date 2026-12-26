@@ -3,6 +3,7 @@ import {
   aeoViolations,
   blogListingLinkViolations,
   diagramTextViolations,
+  emptyCodeBlockViolations,
   episodeRowId,
   headingInLinkViolations,
   homeChunkPreloadViolations,
@@ -854,6 +855,54 @@ describe('diagramTextViolations', () => {
 });
 
 // --- dist/404.html (the prerendered NotFound page) ---
+
+describe('emptyCodeBlockViolations (always fatal)', () => {
+  // The frame as HighlightedCodeBlock renders it into the crawl's snapshot.
+  const frame = (code, caption = '') =>
+    `<div data-code-block="true" class="band-ink my-8 border border-ink/20">${caption}` +
+    `<div class="overflow-x-auto"><pre class="w-max min-w-full p-4"><code>${code}</code></pre></div></div>`;
+  const page = (main, after = '') =>
+    `<!doctype html><html><body><div id="root"><main id="main-content"><article>${main}</article></main></div>${after}</body></html>`;
+
+  it('passes plain and highlighted code blocks, and a page with none', () => {
+    const highlighted =
+      '<div data-code-block="true"><div class="overflow-x-auto"><pre class="shiki github-dark"><code>' +
+      '<span class="line"><span style="color:#B392F0">kiro-cli</span><span style="color:#79B8FF"> --version</span></span>' +
+      '</code></pre></div></div>';
+    expect(
+      emptyCodeBlockViolations(page(frame('curl -fsSL https://cli.kiro.dev/install | bash') + highlighted)),
+    ).toEqual([]);
+    expect(
+      emptyCodeBlockViolations(page('<p>Prose with <code>inline</code> code and an empty <code></code>.</p>')),
+    ).toEqual([]);
+  });
+
+  it('reports the frames whose <code> is empty, by their place on the page', () => {
+    const caption = '<div class="label-mono"><span></span><span>bash</span></div>';
+    const html = page(frame('', caption) + '<p>Then run it.</p>' + frame('kiro-cli') + frame(''));
+    expect(emptyCodeBlockViolations(html)).toEqual(['2 of 3 code blocks have no source (block 1, 3 in page order)']);
+  });
+
+  it('counts whitespace, entities for whitespace and empty highlight spans as no source', () => {
+    expect(emptyCodeBlockViolations(page(frame(' \n ')))).toHaveLength(1);
+    expect(
+      emptyCodeBlockViolations(page(frame('<span class="line"></span>\n<span class="line"> </span>'))),
+    ).toHaveLength(1);
+    expect(emptyCodeBlockViolations(page(frame('&lt;')))).toEqual([]);
+  });
+
+  it('reports a frame that holds no <code> at all', () => {
+    expect(emptyCodeBlockViolations(page('<div data-code-block="true"><div></div></div>' + frame('ls')))).toEqual([
+      '1 of 2 code blocks have no source (block 1 in page order)',
+    ]);
+  });
+
+  it('skips the embedded post and other scripts', () => {
+    const embedded =
+      '<script type="application/json" id="__post-data" data-slug="x">{"body":"<div data-code-block=\\"true\\"><code></code></div>"}</script>';
+    expect(emptyCodeBlockViolations(page(frame('ls'), embedded))).toEqual([]);
+  });
+});
 
 describe('notFoundPageViolations', () => {
   const page = ({
