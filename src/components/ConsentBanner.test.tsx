@@ -6,10 +6,12 @@ import { getConsent, setConsent, clearConsent } from '../utils/consent';
 
 // Control PostHog config + capture the enable call without loading posthog-js.
 const enablePostHog = vi.fn();
+const disablePostHog = vi.fn();
 let configured = true;
 vi.mock('../utils/posthog', () => ({
   isPostHogConfigured: () => configured,
   enablePostHog: () => enablePostHog(),
+  disablePostHog: () => disablePostHog(),
 }));
 
 const renderBanner = (path = '/') =>
@@ -54,6 +56,7 @@ describe('ConsentBanner', () => {
     installMockLocalStorage();
     clearConsent();
     enablePostHog.mockClear();
+    disablePostHog.mockClear();
     configured = true;
   });
 
@@ -93,6 +96,7 @@ describe('ConsentBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: /decline/i }));
     expect(getConsent()).toBe('denied');
     expect(enablePostHog).not.toHaveBeenCalled();
+    expect(disablePostHog).toHaveBeenCalledTimes(1);
     expect(banner()).not.toBeInTheDocument();
   });
 

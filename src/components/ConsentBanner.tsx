@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getConsent, setConsent } from '../utils/consent';
-import { isPostHogConfigured, enablePostHog } from '../utils/posthog';
+import { isPostHogConfigured, enablePostHog, disablePostHog } from '../utils/posthog';
 import { grantRumCookies, revokeRumCookies } from '../utils/rum';
 import { enableSentry } from '../utils/sentry';
 import { isPrerender } from '../utils/prerender';
@@ -139,6 +139,8 @@ const ConsentBanner = () => {
 
   const decline = () => {
     setConsent('denied');
+    // Deletes any PostHog cookie an earlier acceptance left behind.
+    disablePostHog();
     // Ensure RUM stays cookieless and purge any cookies set this session.
     revokeRumCookies();
     setDismissed(true);

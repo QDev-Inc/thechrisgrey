@@ -7,8 +7,8 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { BlogErrorFallback } from './components/ErrorFallbacks';
 import ChatWidget from './components/chat/ChatWidget';
 import ConsentBanner from './components/ConsentBanner';
-import { getConsent } from './utils/consent';
-import { enablePostHog, capturePostHogPageview } from './utils/posthog';
+import { getConsent, subscribeToConsent } from './utils/consent';
+import { enablePostHog, disablePostHog, capturePostHogPageview, purgePostHogStorage } from './utils/posthog';
 import { isRumInitialized, recordPageView, setUserContext, addBreadcrumb } from './utils/rum';
 import { setSentryUserContext, addSentryBreadcrumb, enableSentry } from './utils/sentry';
 import { getOrCreateDeviceId } from './utils/deviceId';
@@ -76,7 +76,16 @@ function App() {
     if (getConsent() === 'granted') {
       void enablePostHog();
       enableSentry();
+    } else {
+      // A browser that withdrew consent before withdrawal deleted PostHog's
+      // cookie may still carry it.
+      purgePostHogStorage();
     }
+    // Withdrawn on /privacy in another tab: this one stops too, or its next event
+    // would write PostHog's cookie back.
+    return subscribeToConsent(() => {
+      if (getConsent() !== 'granted') disablePostHog();
+    });
   }, []);
 
   // Set anonymous user context (device hash) for error tracking correlation.

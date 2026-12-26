@@ -188,13 +188,17 @@ Architecture generator at `/blueprint`. Opus 4.6 generates blueprint from spec; 
 
 ### Biography facts
 
-`src/data/biography.ts` holds the facts Christian confirmed: Army service from 2012 to 2022, five of those years in Special Forces, and enrolled (a student, not an alumnus or faculty) at Arizona State University. The Person JSON-LD (`affiliation`, and `memberOf` as an `OrganizationRole` with its dates, so the service reads as past) and the FAQs read it; `biography.test.ts` holds the `/about` story and the essay author box to it, and `scripts/press-kit.test.mjs` the long bio. `public/press-kit/speaking-topics.pdf` states the same years and is not checked. The ten years are Army service, so never write "a decade in Special Forces".
+`src/data/biography.ts` holds the facts Christian confirmed: Army service from 2012 to 2022, five of those years in Special Forces, and enrolled (a student, not an alumnus or faculty) at Arizona State University. The Person JSON-LD (`affiliation`, and `memberOf` as an `OrganizationRole` with its dates, so the service reads as past) and the FAQs read it; `biography.test.ts` holds the `/about` story and the essay author box to it, and `scripts/press-kit.test.mjs` the long bio. The ten years are Army service, so never write "a decade in Special Forces".
 
 ### AWS page data
 
-`src/data/awsCertifications.ts` is the single list of AWS Certifications held (badge wall on `/aws`, per-certification JSON-LD). The count stated in the About credential, the `/aws` summary and the FAQ answer is asserted against it in `awsCertifications.test.ts`: add or remove a certification there and update that copy. The press kit's bios (`public/press-kit/bios/`) state the same count and lead with QDEV INC (`scripts/press-kit.test.mjs`); after changing any press kit file run `node scripts/build-press-kit-zip.mjs` and commit `public/press-kit.zip` with it (the test fails while the archive and the folder differ, and holds the README's file list and the files' plain lowercase names). The two PDFs are not checked: `christian-perez-fact-sheet.pdf` still says 7x AWS Certified and names only Altivum, until the owner replaces it. Badge artwork lives in `src/assets/aws-certs/` (400px WebP masters, issuer colours, imported with `?responsive` and served at 240 and 400px). `src/data/talks.ts` lists decks shown in the Talks section (`src/assets/talks/`).
+`src/data/awsCertifications.ts` is the single list of AWS Certifications held (badge wall on `/aws`, per-certification JSON-LD). The count stated in the About credential, the `/aws` summary and the FAQ answer is asserted against it in `awsCertifications.test.ts`: add or remove a certification there and update that copy. The press kit's bios (`public/press-kit/bios/`) state the same count and lead with QDEV INC (`scripts/press-kit.test.mjs`); after changing any press kit file run `node scripts/build-press-kit-zip.mjs` and commit `public/press-kit.zip` with it (the test fails while the archive and the folder differ, and holds the README's file list and the files' plain lowercase names). The PDFs are drawn, not edited: see PDFs below. Badge artwork lives in `src/assets/aws-certs/` (400px WebP masters, issuer colours, imported with `?responsive` and served at 240 and 400px). `src/data/talks.ts` lists decks shown in the Talks section (`src/assets/talks/`).
 
 `/aws`'s 3D topology (`InfraTopology`, desktop with WebGL only) mounts when its stage is within 600px of the viewport and runs its loop only within 200px (`active`); until the scene has loaded, the cluster buttons select through the page's own state, so a click always opens the detail panel.
+
+### PDFs
+
+Every PDF the site serves (`public/press-kit/speaking-topics.pdf`, the fact sheet, and the two essays under `public/assets/documents/`, which nothing links) is drawn by `node scripts/draw-pdfs.mjs` in headless Chrome from the site's fonts, colours and black-and-white pictures (shared with `generate-og-images.mjs`); the words are in `scripts/pdf-content/`. Never commit a PDF exported from a word processor: `scripts/pdf-documents.test.mjs` fails on any PDF under `public/` the script does not draw, on words that changed without a redraw (`scripts/pdf-content/drawn.json`), and on service years, certification count, latest talk or contact details that differ from the site's. The script refuses text that does not fit its sheet. After a redraw, look at every page (`pdftoppm -r 90 -png`), then run `node scripts/build-press-kit-zip.mjs`.
 
 ### Page imagery
 
@@ -222,7 +226,8 @@ Listing order: the most recently published `isFeatured` post leads, every other 
 
 ### Analytics & Monitoring
 
-- Cloudflare + Plausible (both cookie-free). Plausible init in `public/plausible-init.js` for CSP.
+- PostHog is the only visitor analytics, loaded only after Accept on the consent strip. Withdrawing or declining deletes its cookie and storage (`disablePostHog` in `src/utils/posthog.ts`; PostHog's own `reset()` keeps the device ID), in every open tab (`subscribeToConsent`). Sentry and CloudWatch RUM are in the code and off in production (no DSN or monitor in `deploy-pages.yml`); Plausible is not loaded.
+- `/privacy` states what is really collected, by whom and for how long. A change to a third party, a stored field, a TTL or an analytics setting changes that page in the same PR; `src/pages/Privacy.test.tsx` holds its retention figures to the Lambdas and the stack template. Its paragraph on what an AI agent sends for someone (held 24 hours, confirmed by email) is worded to be true before and after the MCP action tools are deployed.
 - Web Vitals (`src/utils/webVitals.ts`) → metrics Lambda (`thechrisgrey-metrics`, us-east-1)
   - Endpoints: POST `/vitals`, POST `/csp-report`, GET `/health` (Cognito-auth'd)
   - Namespace: `TheChrisGrey/SiteMetrics`
