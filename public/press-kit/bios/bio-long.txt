@@ -6,7 +6,7 @@ Christian holds twelve AWS certifications, including the AWS Generative AI Devel
 
 He is currently collaborating with Austin Peay State University to develop VetROI™, AI-powered software that delivers improved career pipelines for veterans. Christian is also actively building Clarksville's cloud community through the "Clarksville on the Cloud" initiative and leads the AWS User Group – Clarksville.
 
-Before founding Altivum, Christian served ten years in the US Army (2012–2022). His career was defined by his time as a Green Beret—serving as an 18D (Special Forces Medical Sergeant) with 1st Special Forces Group. His service included a deployment to Afghanistan in 2019–2020, where he earned the Bronze Star. The decisiveness, adaptability, and mission-first mindset he developed in Special Forces now drives Altivum's approach to building intelligent systems.
+Before founding Altivum, Christian served ten years in the US Army (2012–2022), five of them in Special Forces. His career was defined by his time as a Green Beret—serving as an 18D (Special Forces Medical Sergeant) with 1st Special Forces Group. His service included a deployment to Afghanistan in 2019–2020, where he earned the Bronze Star. The decisiveness, adaptability, and mission-first mindset he developed in Special Forces now drives Altivum's approach to building intelligent systems.
 
 Through his work, Christian is positioning veterans as strategic leaders in the evolution toward autonomous systems and robotics—not just as users of technology, but as architects and ethical stewards of the AI-driven future.
 

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { PRESS_KIT_DIR, PRESS_KIT_ZIP, pressKitFiles } from './build-press-kit-zip.mjs';
 import { buildZip, readZipDirectory } from './lib/zip.js';
 import { AWS_CERTIFICATIONS } from '../src/data/awsCertifications';
+import { ARMY_SERVICE } from '../src/data/biography';
 
 /**
  * The press kit is served file by file (llms.txt lists each one) and as one
@@ -78,6 +79,13 @@ describe('the press kit', () => {
       );
       expect(stated, bio).toEqual([count]);
     }
+  });
+
+  it('states the Army service the site states (biography.ts)', () => {
+    const { start, end, specialForcesYears } = ARMY_SERVICE;
+    expect(read('bios/bio-long.txt')).toContain(
+      `${NUMBER_WORDS[end - start]} years in the US Army (${start}–${end}), ${NUMBER_WORDS[specialForcesYears]} of them in Special Forces`,
+    );
   });
 
   it('leads each bio with QDEV INC, as the site does', () => {

@@ -4,6 +4,7 @@
  */
 
 import { SOCIAL_LINKS } from '../constants/links';
+import { ARMY_SERVICE, UNIVERSITY } from '../data/biography';
 import { CREDENTIALS } from '../data/credentials';
 import { episodeHref } from './episodeAnchor';
 import { OG_FALLBACK_IMAGE, ogImageForUrl } from './ogCards';
@@ -96,15 +97,24 @@ export const buildPersonSchema = () => ({
     name: c.label,
     description: c.description,
   })),
-  alumniOf: {
+  // Enrolled there, so an affiliation: `alumniOf` would say he has graduated.
+  affiliation: {
     '@type': 'CollegeOrUniversity',
-    name: 'Arizona State University',
-    url: 'https://asu.edu',
+    ...UNIVERSITY,
   },
   memberOf: [
+    // Past service, so a Role with its dates: a bare Organization here would say
+    // he is still in the Army.
     {
-      '@type': 'Organization',
-      name: '1st Special Forces Group (Airborne)',
+      '@type': 'OrganizationRole',
+      roleName: 'Soldier',
+      description: 'Served as a Special Forces Medic (18D) with 1st Special Forces Group (Airborne).',
+      startDate: String(ARMY_SERVICE.start),
+      endDate: String(ARMY_SERVICE.end),
+      memberOf: {
+        '@type': 'Organization',
+        name: 'United States Army',
+      },
     },
     // AWS Community Builder membership is derived from the shared CREDENTIALS
     // source (field === 'memberOf') so the visible Credentials & Recognition
@@ -501,8 +511,7 @@ export const homeFAQs: FAQItem[] = [
 export const aboutFAQs: FAQItem[] = [
   {
     question: "What is Christian Perez's military background?",
-    answer:
-      'Christian Perez served as a Special Forces Medic (18D) with the U.S. Army, earning his Green Beret. He was assigned to 1st Special Forces Group (Airborne) and deployed to Afghanistan with SFOD-A 1236. His military service spans from 2012 to present, combining operational experience with advanced medical and tactical training.',
+    answer: `Christian Perez served in the U.S. Army from ${ARMY_SERVICE.start} to ${ARMY_SERVICE.end}, five of those years in Special Forces. He earned his Green Beret as a Special Forces Medic (18D), was assigned to 1st Special Forces Group (Airborne) and deployed to Afghanistan with SFOD-A 1236. He received an Honorable Discharge in ${ARMY_SERVICE.end}.`,
   },
   {
     question: 'What awards did Christian Perez receive?',
@@ -704,8 +713,7 @@ export const claudeFAQs: FAQItem[] = [
 export const linksFAQs: FAQItem[] = [
   {
     question: 'Where can I find Christian Perez online?',
-    answer:
-      'Christian Perez (@thechrisgrey) is active across LinkedIn, X (Twitter), Substack, DEV Community, GitHub, Facebook, and Linktree. This links page collects every profile and project in one place, including the AWS Builder profile and Arizona State University faculty page.',
+    answer: `Christian Perez (@thechrisgrey) is active across LinkedIn, X (Twitter), Substack, DEV Community, GitHub, Facebook, and Linktree. This links page collects every profile and project in one place, including his AWS Builder profile and his profile at ${UNIVERSITY.name}, where he is an enrolled student.`,
   },
   {
     question: 'What is the AWS Builder profile?',

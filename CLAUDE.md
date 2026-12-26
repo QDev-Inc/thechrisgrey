@@ -186,6 +186,10 @@ Architecture generator at `/blueprint`. Opus 4.6 generates blueprint from spec; 
 
 **Env vars:** Lambda: `BLUEPRINT_SIGNING_KEY`, `BLUEPRINT_RATE_LIMIT_TABLE`, `SANITY_*`, `BEDROCK_OPUS_MODEL_ID`, `BEDROCK_HAIKU_MODEL_ID`, `GUARDRAIL_ID`, `GUARDRAIL_VERSION` (default to the live guardrail in code). Frontend: `VITE_BLUEPRINT_ENDPOINT`, `VITE_BLUEPRINT_SIGNING_KEY`, `VITE_BLUEPRINT_ENABLED`.
 
+### Biography facts
+
+`src/data/biography.ts` holds the facts Christian confirmed: Army service from 2012 to 2022, five of those years in Special Forces, and enrolled (a student, not an alumnus or faculty) at Arizona State University. The Person JSON-LD (`affiliation`, and `memberOf` as an `OrganizationRole` with its dates, so the service reads as past) and the FAQs read it; `biography.test.ts` holds the `/about` story and the essay author box to it, and `scripts/press-kit.test.mjs` the long bio. `public/press-kit/speaking-topics.pdf` states the same years and is not checked. The ten years are Army service, so never write "a decade in Special Forces".
+
 ### AWS page data
 
 `src/data/awsCertifications.ts` is the single list of AWS Certifications held (badge wall on `/aws`, per-certification JSON-LD). The count stated in the About credential, the `/aws` summary and the FAQ answer is asserted against it in `awsCertifications.test.ts`: add or remove a certification there and update that copy. The press kit's bios (`public/press-kit/bios/`) state the same count and lead with QDEV INC (`scripts/press-kit.test.mjs`); after changing any press kit file run `node scripts/build-press-kit-zip.mjs` and commit `public/press-kit.zip` with it (the test fails while the archive and the folder differ, and holds the README's file list and the files' plain lowercase names). The two PDFs are not checked: `christian-perez-fact-sheet.pdf` still says 7x AWS Certified and names only Altivum, until the owner replaces it. Badge artwork lives in `src/assets/aws-certs/` (400px WebP masters, issuer colours, imported with `?responsive` and served at 240 and 400px). `src/data/talks.ts` lists decks shown in the Talks section (`src/assets/talks/`).
