@@ -675,7 +675,8 @@ const BlogPost = () => {
               <p className="label-mono mb-5 text-accent">Christian Perez - Founder & CEO, QDEV INC and Altivum Inc.</p>
               <p className="mb-6 max-w-[38em] text-muted" style={typography.leadText}>
                 Former Green Beret, host of The Vector Podcast, and author of "Beyond the Assessment." Christian writes
-                about AI adoption, veteran entrepreneurship, and lessons learned from a decade in Special Operations.
+                about AI adoption, veteran entrepreneurship, and lessons learned from ten years in the Army, five of
+                them in Special Forces.
               </p>
               <ViewTransitionLink
                 to="/about"

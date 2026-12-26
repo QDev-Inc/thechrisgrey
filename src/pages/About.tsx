@@ -58,7 +58,7 @@ const CHAPTERS: readonly StoryChapter[] = [
   },
   {
     title: 'Service',
-    eyebrow: '2012 · U.S. Army Special Forces',
+    eyebrow: '2012–2022 · U.S. Army',
     marker: '2012',
     photo: SUPPORTING_IMAGERY.aboutService,
     body: (
@@ -66,8 +66,9 @@ const CHAPTERS: readonly StoryChapter[] = [
         In <span className="text-ink">2012</span>, I joined the Army and later earned my{' '}
         <span className="text-accent">Green Beret</span> as a Special Forces Medic (18D). I was then assigned to 1st
         Special Forces Group and soon thereafter deployed to <span className="text-ink">Afghanistan</span> with SFOD-A
-        1236, where I was awarded a <span className="text-accent">Bronze Star</span>. After receiving an Honorable
-        Discharge, I wrote{' '}
+        1236, where I was awarded a <span className="text-accent">Bronze Star</span>. After ten years in the Army, five
+        of them in Special Forces, I received an Honorable Discharge in <span className="text-ink">2022</span>. I then
+        wrote{' '}
         <ViewTransitionLink to="/beyond-the-assessment" className="text-accent italic link-underline">
           Beyond the Assessment
         </ViewTransitionLink>

@@ -87,17 +87,29 @@ describe('schemas', () => {
       expect(credentialNames).toContain('Special Forces Medic (18D)');
     });
 
-    it('should include alumni, membership, and sameAs links', () => {
+    it('should include the university, membership, and sameAs links', () => {
       const schema = buildPersonSchema();
-      expect(schema.alumniOf.name).toBe('Arizona State University');
+      // Enrolled, not graduated.
+      expect(schema.affiliation.name).toBe('Arizona State University');
+      expect(schema).not.toHaveProperty('alumniOf');
       expect(schema.memberOf).toHaveLength(2);
       expect(schema.sameAs.length).toBeGreaterThan(0);
+    });
+
+    it('dates the Army service, so it reads as past', () => {
+      const army = buildPersonSchema().memberOf.find((m) => m['@type'] === 'OrganizationRole');
+      expect(army).toMatchObject({
+        startDate: '2012',
+        endDate: '2022',
+        memberOf: { '@type': 'Organization', name: 'United States Army' },
+      });
+      expect(JSON.stringify(army)).toContain('1st Special Forces Group (Airborne)');
     });
 
     it('derives the AWS Community Builder memberOf from CREDENTIALS (no drift)', () => {
       const schema = buildPersonSchema();
       const memberOfCredentials = CREDENTIALS.filter((c) => c.field === 'memberOf');
-      // 1st Special Forces Group (static) + one derived memberOf credential.
+      // Army service (static) + one derived memberOf credential.
       expect(schema.memberOf).toHaveLength(1 + memberOfCredentials.length);
       const programNames = schema.memberOf
         .filter((m) => m['@type'] === 'ProgramMembership')

@@ -66,7 +66,7 @@ Two claims a neighboring personal site could not truthfully copy:
    Beret with 1st Special Forces Group (Airborne), Bronze Star recipient for a
    deployment to Afghanistan with SFOD-A 1236 — now Founder & CEO of a
    veteran-founded public benefit corporation. Born in Guatemala City;
-   Arizona State University alumnus (`src/utils/schemas.ts`,
+   enrolled at Arizona State University (`src/data/biography.ts`,
    `src/data/credentials.ts`).
 
 2. **The site is the artifact.** Most consultant sites _describe_ AI capability;
@@ -172,10 +172,13 @@ Two claims a neighboring personal site could not truthfully copy:
   Claude API, Claude Code, Model Context Protocol, AI Fluency.
 - Altivum Inc. named Veteran Business of the Month by the Clarksville Area
   Chamber of Commerce, December 2025 — with a public press URL.
-- Arizona State University alumnus, with a public ASU profile.
-- All of the above live in `src/data/credentials.ts` and are mirrored into
-  Person JSON-LD by `buildPersonSchema`, so the visible section and the
-  structured data cannot drift.
+- U.S. Army, 2012 to 2022, five of those years in Special Forces; Honorable
+  Discharge in 2022 (`src/data/biography.ts`).
+- Enrolled student at Arizona State University, with a public ASU profile.
+- All of the above live in `src/data/credentials.ts` (the Army dates and the
+  university in `src/data/biography.ts`) and are mirrored into Person JSON-LD
+  by `buildPersonSchema`, so the visible section and the structured data cannot
+  drift.
 - Published contact channels: christian.perez@altivum.ai, (615) 219-9425,
   info@altivum.ai, logic@altivum.ai.
 - Real content inventory: Sanity blog posts, YouTube podcast episodes from

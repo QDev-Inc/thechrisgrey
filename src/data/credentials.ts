@@ -52,7 +52,7 @@ export const CREDENTIALS: Credential[] = [
     id: 'green-beret',
     label: 'Green Beret',
     category: 'Military Qualification',
-    description: 'Member of U.S. Army Special Forces (1st Special Forces Group, Airborne).',
+    description: 'Served in U.S. Army Special Forces with 1st Special Forces Group (Airborne).',
     issuedBy: 'U.S. Army',
     icon: 'shield',
     field: 'hasCredential',

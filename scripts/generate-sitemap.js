@@ -50,7 +50,7 @@ export const staticPages = [
     url: '/about',
     priority: '0.8',
     changefreq: 'monthly',
-    contentFiles: ['src/pages/About.tsx', 'src/data/credentials.ts'],
+    contentFiles: ['src/pages/About.tsx', 'src/data/biography.ts', 'src/data/credentials.ts'],
   },
   { url: '/altivum', priority: '0.9', changefreq: 'weekly', contentFiles: ['src/pages/Altivum.tsx'] },
   { url: '/foundation', priority: '0.9', changefreq: 'weekly', contentFiles: ['src/pages/Foundation.tsx'] },
