@@ -15,7 +15,8 @@ export const SOCIAL_LINKS = {
   devto: 'https://dev.to/thechrisgrey',
   asu: 'https://search.asu.edu/profile/3714457',
   awsBuilder: 'https://builder.aws.com/profile',
-  email: 'mailto:christian.perez@altivum.ai',
+  /** The one address the site publishes. It forwards to Christian's inbox (Cloudflare Email Routing). */
+  email: 'mailto:contact@thechrisgrey.com',
   phone: 'tel:+16152199425',
 
   // Company Social Media
@@ -23,8 +24,6 @@ export const SOCIAL_LINKS = {
   altivumTwitter: 'https://x.com/AltivumAI',
   altivumFacebook: 'https://www.facebook.com/profile.php?id=61576915349985',
   altivumYouTube: 'https://www.youtube.com/@AltivumPress',
-  altivumEmail: 'mailto:info@altivum.ai',
-  altivumLogicEmail: 'mailto:logic@altivum.ai',
 
   // Websites
   qdev: 'https://quantumdev.io',

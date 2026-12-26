@@ -375,9 +375,9 @@ describe('Contact when the browser cannot be verified', () => {
     expect(alert).toHaveTextContent('We could not verify this browser, so your message was not sent.');
     expect(alert).not.toHaveTextContent(/network error/i);
     expect(alert.querySelector('[data-error="verification"]')).not.toBeNull();
-    expect(within(alert).getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+    expect(within(alert).getByRole('link', { name: 'contact@thechrisgrey.com' })).toHaveAttribute(
       'href',
-      'mailto:christian.perez@altivum.ai',
+      'mailto:contact@thechrisgrey.com',
     );
     expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
     expect(fetchSpy).not.toHaveBeenCalled();

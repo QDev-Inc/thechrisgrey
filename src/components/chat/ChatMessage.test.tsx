@@ -261,9 +261,9 @@ describe('ChatMessage', () => {
       );
       const notice = document.querySelector('[data-error="verification"]')!;
       expect(notice).toHaveTextContent('We could not verify this browser, so your question was not sent.');
-      expect(screen.getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'contact@thechrisgrey.com' })).toHaveAttribute(
         'href',
-        'mailto:christian.perez@altivum.ai',
+        'mailto:contact@thechrisgrey.com',
       );
       expect(screen.getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
     });

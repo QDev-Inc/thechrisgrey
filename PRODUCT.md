@@ -179,8 +179,7 @@ Two claims a neighboring personal site could not truthfully copy:
   university in `src/data/biography.ts`) and are mirrored into Person JSON-LD
   by `buildPersonSchema`, so the visible section and the structured data cannot
   drift.
-- Published contact channels: christian.perez@altivum.ai, (615) 219-9425,
-  info@altivum.ai, logic@altivum.ai.
+- Published contact channels: contact@thechrisgrey.com, (615) 219-9425.
 - Real content inventory: Sanity blog posts, YouTube podcast episodes from
   `@AltivumPress`, podcast transcripts (`podcast-transcripts/`), the press kit.
 

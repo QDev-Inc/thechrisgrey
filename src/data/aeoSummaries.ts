@@ -52,7 +52,7 @@ const links =
   'This is the single hub for every place Christian Perez (@thechrisgrey) lives online: Altivum Inc. and its divisions (Logic, Vanguard, Press), The Vector Podcast, his AWS Builder profile, and his social accounts. Use this page to connect, follow, or find the right project or platform for what you need.';
 
 const contact =
-  'Contact Christian Perez for speaking engagements, podcast appearances, media interviews, or consulting through Altivum Logic. Reach him via the form on this page, by email at christian.perez@altivum.ai, or by phone at (615) 219-9425. He typically responds within 24-48 hours and a downloadable press kit is available for event organizers.';
+  'Contact Christian Perez for speaking engagements, podcast appearances, media interviews, or consulting through Altivum Logic. Reach him via the form on this page, by email at contact@thechrisgrey.com, or by phone at (615) 219-9425. He typically responds within 24-48 hours and a downloadable press kit is available for event organizers.';
 
 export const AEO_SUMMARIES: Record<string, string> = {
   '/': home,

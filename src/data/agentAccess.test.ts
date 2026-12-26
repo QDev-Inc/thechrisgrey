@@ -98,7 +98,7 @@ describe('agentAccess: contact', () => {
 
   it('lists the phone number and the email addresses /contact shows', () => {
     const hrefs = DIRECT_CHANNELS.map((channel) => channel.href);
-    expect(hrefs).toContain('mailto:christian.perez@altivum.ai');
+    expect(hrefs).toContain('mailto:contact@thechrisgrey.com');
     expect(hrefs.some((href) => href.startsWith('tel:'))).toBe(true);
     expect(hrefs.every((href) => /^(mailto|tel):/.test(href))).toBe(true);
   });

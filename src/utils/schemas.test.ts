@@ -383,7 +383,7 @@ describe('schemas', () => {
       expect(buildPersonSchema().contactPoint).toBe(CHRISTIAN_CONTACT_POINT);
       expect(CHRISTIAN_CONTACT_POINT).toMatchObject({
         '@type': 'ContactPoint',
-        email: 'christian.perez@altivum.ai',
+        email: 'contact@thechrisgrey.com',
         telephone: '+16152199425',
         url: 'https://thechrisgrey.com/contact',
       });

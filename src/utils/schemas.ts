@@ -16,7 +16,7 @@ const ALTIVUM_URL = 'https://altivum.ai';
 const QDEV_URL = 'https://quantumdev.io';
 
 /**
- * How to reach Christian himself, as /contact lists it (the "Direct Email" and
+ * How to reach Christian himself, as /contact lists it (the "Email" and
  * "Phone" channels). Read from the same links the page renders, so the JSON-LD
  * can never give an agent a different address or number than the page does.
  * schema.org puts contactPoint on a Person, not a page, so the ContactPage
@@ -185,7 +185,7 @@ export const buildOrganizationSchema = () => ({
   },
   contactPoint: {
     '@type': 'ContactPoint',
-    email: 'info@altivum.ai',
+    email: SOCIAL_LINKS.email.replace(/^mailto:/, ''),
     telephone: '+1-615-219-9425',
     contactType: 'customer service',
     availableLanguage: ['English', 'Spanish'],
@@ -606,12 +606,12 @@ export const contactFAQs: FAQItem[] = [
   {
     question: 'How can I contact Christian Perez?',
     answer:
-      'You can reach Christian Perez through the contact form at thechrisgrey.com/contact, by email at christian.perez@altivum.ai, or by phone at +1-615-219-9425. For general Altivum inquiries, email info@altivum.ai. For business services through Altivum Logic, email logic@altivum.ai.',
+      'You can reach Christian Perez through the contact form at thechrisgrey.com/contact, by email at contact@thechrisgrey.com, or by phone at +1-615-219-9425. The same address takes speaking, media, QDEV INC and Altivum inquiries.',
   },
   {
     question: 'Is Christian Perez available for speaking engagements?',
     answer:
-      'Yes, Christian Perez is available for speaking engagements on topics including veteran entrepreneurship, AI and cloud technology, military leadership, and building mission-driven companies. Contact him through the form at thechrisgrey.com/contact or email christian.perez@altivum.ai.',
+      'Yes, Christian Perez is available for speaking engagements on topics including veteran entrepreneurship, AI and cloud technology, military leadership, and building mission-driven companies. Contact him through the form at thechrisgrey.com/contact or email contact@thechrisgrey.com.',
   },
 ];
 
@@ -728,7 +728,7 @@ export const linksFAQs: FAQItem[] = [
   {
     question: 'How can I contact Christian Perez?',
     answer:
-      'You can email Christian at christian.perez@altivum.ai, call (615) 219-9425, or use the contact form at thechrisgrey.com/contact for speaking engagements, media inquiries, or consulting through Altivum Logic. The links page also surfaces the fastest paths to each inbox.',
+      'You can email Christian at contact@thechrisgrey.com, call (615) 219-9425, or use the contact form at thechrisgrey.com/contact for speaking engagements, media inquiries, or consulting through Altivum Logic.',
   },
 ];
 

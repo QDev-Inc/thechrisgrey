@@ -165,7 +165,7 @@ describe('contactSection', () => {
   const section = text(contactSection(realManual().contact));
 
   it('gives the email addresses and phone number as plain links', () => {
-    expect(section).toContain('- Direct Email: [christian.perez@altivum.ai](mailto:christian.perez@altivum.ai)');
+    expect(section).toContain('- Email: [contact@thechrisgrey.com](mailto:contact@thechrisgrey.com)');
     expect(section).toContain('- Phone: [(615) 219-9425](tel:+16152199425)');
   });
 

@@ -14,8 +14,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const prerenderSrc = readFileSync(resolve(HERE, 'prerender.js'), 'utf8');
 
 const ROOT =
-  '<div id="root" data-ssr="hydrate"><main><p>Write to <a href="mailto:christian.perez@altivum.ai">' +
-  'christian.perez@altivum.ai</a></p><div><div></div></div></main></div>';
+  '<div id="root" data-ssr="hydrate"><main><p>Write to <a href="mailto:contact@thechrisgrey.com">' +
+  'contact@thechrisgrey.com</a></p><div><div></div></div></main></div>';
 const page = (body) => `<!DOCTYPE html><html><head><title>Contact</title></head><body>${body}</body></html>`;
 
 describe('the email_off fence around #root', () => {

@@ -5,7 +5,7 @@
  */
 
 export const CONTACT = {
-  email: 'christian.perez@altivum.ai',
+  email: 'contact@thechrisgrey.com',
   phone: '(615) 219-9425',
   tel: '+16152199425',
   handle: '@thechrisgrey',

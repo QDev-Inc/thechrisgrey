@@ -40,7 +40,7 @@ LOGOS
 
 BIOS
 - Use as provided; do not edit without approval
-- For custom bios, contact christian.perez@altivum.ai
+- For custom bios, contact contact@thechrisgrey.com
 
 NAME & HANDLE
 - Full name: Christian Perez
@@ -53,7 +53,7 @@ CONTACT
 
 For media inquiries, speaking requests, or high-resolution assets:
 
-Email:    christian.perez@altivum.ai
+Email:    contact@thechrisgrey.com
 Phone:    (615) 219-9425
 Social:   @thechrisgrey
 Personal: https://thechrisgrey.com
