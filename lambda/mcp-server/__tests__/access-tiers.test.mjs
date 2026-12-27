@@ -113,7 +113,7 @@ test("a read tool runs without a token, in the per-IP read bucket only", async (
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.body);
   assert.equal(body.result.isError, undefined);
-  assert.match(body.result.content[0].text, /christian\.perez@altivum\.ai/);
+  assert.match(body.result.content[0].text, /contact@thechrisgrey\.com/);
   assert.deepEqual(dynamoKeys, [`mcp-read-${ipKey}`]);
   assert.ok(metricNames.includes("McpAnonymousCall"));
   assert.ok(metricNames.includes("McpCall_GetContactOptions"));

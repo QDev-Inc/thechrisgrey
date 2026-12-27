@@ -92,7 +92,7 @@ Add a Privacy Policy page to thechrisgrey.com to comply with GDPR/CCPA requireme
     - Last updated date
 
 11. **Contact Information**
-    - Email: christian.perez@altivum.ai
+    - Email: contact@thechrisgrey.com
     - Link to contact page
 
 **Component Pattern:**

@@ -55,5 +55,5 @@ it('tells a reader without JavaScript (an agent, a mail preview) how to confirm,
   // A parser with scripting on reads <noscript> as text; parse its markup again.
   const fallback = new DOMParser().parseFromString(noscript!.innerHTML, 'text/html').body;
   expect(fallback.textContent).toContain('Confirming needs a web browser with JavaScript turned on');
-  expect(fallback.querySelector('a')?.getAttribute('href')).toBe('mailto:christian.perez@altivum.ai');
+  expect(fallback.querySelector('a')?.getAttribute('href')).toBe('mailto:contact@thechrisgrey.com');
 });

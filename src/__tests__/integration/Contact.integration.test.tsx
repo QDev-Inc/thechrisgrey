@@ -116,10 +116,8 @@ describe('Contact Page Integration', () => {
 
       expect(screen.getByText('Phone')).toBeInTheDocument();
       expect(screen.getByText('(615) 219-9425')).toBeInTheDocument();
-      expect(screen.getByText('General Inquiries')).toBeInTheDocument();
-      expect(screen.getByText('info@altivum.ai')).toBeInTheDocument();
-      expect(screen.getByText('Direct Email')).toBeInTheDocument();
-      expect(screen.getByText('christian.perez@altivum.ai')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Email' })).toBeInTheDocument();
+      expect(screen.getByText('contact@thechrisgrey.com')).toBeInTheDocument();
     });
   });
 
@@ -557,10 +555,7 @@ describe('Contact Page Integration', () => {
 
       expect(screen.getByRole('link', { name: /linkedin/i })).toHaveAttribute('href', SOCIAL_LINKS.linkedin);
       expect(screen.getByRole('link', { name: /github/i })).toHaveAttribute('href', SOCIAL_LINKS.github);
-      expect(screen.getByRole('link', { name: /general inquiries/i })).toHaveAttribute(
-        'href',
-        SOCIAL_LINKS.altivumEmail,
-      );
+      expect(screen.getByRole('link', { name: 'Email' })).toHaveAttribute('href', SOCIAL_LINKS.email);
     });
 
     it('opens external channels in a new tab but leaves tel/mailto in place', () => {

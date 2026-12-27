@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { SOCIAL_LINKS } from '../src/constants/links';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const securityTxt = readFileSync(resolve(HERE, '../public/.well-known/security.txt'), 'utf8');
@@ -43,9 +44,8 @@ describe('public/.well-known/security.txt (RFC 9116)', () => {
     expect(daysLeft, 'RFC 9116 asks for an Expires value less than a year away').toBeLessThanOrEqual(MAX_DAYS_LEFT);
   });
 
-  it('names a contact and its own canonical URL', () => {
-    expect(valuesOf('contact').length).toBeGreaterThan(0);
-    for (const contact of valuesOf('contact')) expect(contact).toMatch(/^(mailto:|https:\/\/)/);
+  it('names the address /contact gives for Christian, and its own canonical URL', () => {
+    expect(valuesOf('contact')).toEqual([SOCIAL_LINKS.email]);
     expect(valuesOf('canonical')).toEqual(['https://thechrisgrey.com/.well-known/security.txt']);
   });
 });

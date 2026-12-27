@@ -208,13 +208,13 @@ export const CARD_ART = {
 };
 
 /** The site's design tokens the cards use (src/index.css: band-signal, band-ink). */
-const TOKENS = {
+export const TOKENS = {
   signal: { canvas: '#e3170a', ink: '#ffffff', muted: '#fff7f5', accent: '#0a0a0a' },
   ink: { canvas: '#0a0a0a', ink: '#f4f3ef', muted: '#a8a8a4', accent: '#ff3120', edge: '#5c5c5a' },
 };
 
 /** The self-hosted font files the site ships, embedded so the card needs no network. */
-const FONTS = [
+export const FONTS = [
   {
     family: 'Archivo',
     file: 'src/fonts/archivo-latin-wdth62-100-normal.woff2',
@@ -240,12 +240,19 @@ export const titleHtml = (line) => String(line).split('&').map(escapeHtml).join(
 
 const dataUri = (mime, bytes) => `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`;
 
+/** The @font-face rules for FONTS, each file embedded. */
+export const fontFaceCss = () =>
+  FONTS.map(
+    ({ family, file, descriptors }) =>
+      `@font-face { font-family: '${family}'; src: url(${dataUri('font/woff2', readFileSync(resolve(ROOT, file)))}) format('woff2'); ${descriptors} font-display: block; }`,
+  ).join('\n');
+
 /**
  * The picture as a data URI: black and white with the site's contrast lift
  * (`grayscale contrast-[1.08]`) unless it is issuer art, PNG for the cutout
  * (its transparency is the composition), JPEG otherwise.
  */
-async function pictureUri(sharp, { file, frame, color }) {
+export async function pictureUri(sharp, { file, frame, color }) {
   let image = sharp(resolve(ROOT, file)).resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true });
   if (!color) image = image.grayscale().linear(1.08, -(128 * 0.08));
   if (frame === 'cutout') return dataUri('image/png', await image.png().toBuffer());
@@ -406,7 +413,7 @@ function layOutCard({ width: W, height: H, safe }) {
 }
 
 /** Every family in FONTS loaded in the page, or an error naming the one that did not. */
-async function assertFontsLoaded(page, file) {
+export async function assertFontsLoaded(page, file) {
   // A face loads only when text uses it, and not every card sets every voice:
   // ask for each one, so a missing file fails here rather than a later card.
   await page.evaluate(
@@ -440,10 +447,7 @@ async function drawCards(outDir = ASSETS) {
   // Imported here, not at the top: the build's copy step needs neither, and a
   // native binding that fails to load must not break the "&&"-chained build.
   const [{ default: puppeteer }, { default: sharp }] = await Promise.all([import('puppeteer'), import('sharp')]);
-  const fontFaces = FONTS.map(
-    ({ family, file, descriptors }) =>
-      `@font-face { font-family: '${family}'; src: url(${dataUri('font/woff2', readFileSync(resolve(ROOT, file)))}) format('woff2'); ${descriptors} font-display: block; }`,
-  ).join('\n');
+  const fontFaces = fontFaceCss();
   const browser = await puppeteer.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--font-render-hinting=none'],

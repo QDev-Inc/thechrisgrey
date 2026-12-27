@@ -49,27 +49,7 @@ export type ContactChannel = {
 
 export const CONTACT_CHANNELS: readonly ContactChannel[] = [
   { kind: 'icon', icon: 'phone', href: SOCIAL_LINKS.phone, title: 'Phone', detail: '(615) 219-9425' },
-  {
-    kind: 'icon',
-    icon: 'email',
-    href: SOCIAL_LINKS.altivumEmail,
-    title: 'General Inquiries',
-    detail: 'info@altivum.ai',
-  },
-  {
-    kind: 'icon',
-    icon: 'business_center',
-    href: SOCIAL_LINKS.altivumLogicEmail,
-    title: 'Altivum Logic Services',
-    detail: 'logic@altivum.ai',
-  },
-  {
-    kind: 'icon',
-    icon: 'person',
-    href: SOCIAL_LINKS.email,
-    title: 'Direct Email',
-    detail: 'christian.perez@altivum.ai',
-  },
+  { kind: 'icon', icon: 'email', href: SOCIAL_LINKS.email, title: 'Email', detail: 'contact@thechrisgrey.com' },
   {
     kind: 'svg',
     platform: 'linkedin',

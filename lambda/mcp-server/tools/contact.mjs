@@ -17,22 +17,15 @@ const CONTACT_PAGE_URL = `${SITE_ORIGIN}/contact`;
 /** The form heading's id (CONTACT_FORM_ANCHOR): a link without it opens at the hero, a screen above the form. */
 export const CONTACT_FORM_ANCHOR = "send-a-message";
 const CONTACT_FORM_URL = `${CONTACT_PAGE_URL}#${CONTACT_FORM_ANCHOR}`;
-export const DIRECT_EMAIL = "christian.perez@altivum.ai";
+export const DIRECT_EMAIL = "contact@thechrisgrey.com";
 export const PHONE_DISPLAY = "(615) 219-9425";
 export const PHONE_E164 = "+16152199425";
 const REPLY_WINDOW = "24-48 hours";
 
 /** Every direct channel the /contact page lists. */
 export const CONTACT_CHANNELS = /** @type {const} */ ([
-  { kind: "email", label: "Direct email (Christian Perez)", value: DIRECT_EMAIL, href: `mailto:${DIRECT_EMAIL}` },
+  { kind: "email", label: "Email (Christian Perez)", value: DIRECT_EMAIL, href: `mailto:${DIRECT_EMAIL}` },
   { kind: "phone", label: "Phone", value: PHONE_DISPLAY, href: `tel:${PHONE_E164}` },
-  { kind: "email", label: "General inquiries (Altivum)", value: "info@altivum.ai", href: "mailto:info@altivum.ai" },
-  {
-    kind: "email",
-    label: "Altivum Logic services",
-    value: "logic@altivum.ai",
-    href: "mailto:logic@altivum.ai",
-  },
 ]);
 
 /** The contact form's intents (src/data/contactIntents.ts), with their visible labels. */
@@ -82,7 +75,7 @@ export function buildGetContactOptionsMcpTool({ metrics } = /** @type {{ metrics
     name: "get_contact_options",
     title: "Contact options",
     description:
-      "How to reach Christian Perez: his direct email and phone, the other inboxes the contact page lists, " +
+      "How to reach Christian Perez: his email address and phone number, " +
       "the reasons a message can be about (speaking, podcast, consulting, a project with QDEV, media, ...), " +
       "the contact form's limits, and the usual reply time. Use draft_contact_message to prepare a message. " +
       "No authentication required.",

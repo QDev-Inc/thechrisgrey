@@ -179,7 +179,7 @@ export const clusters: ClusterData[] = [
         name: 'SNS',
         type: 'Notifications',
         region: 'us-east-1',
-        description: 'Alert topic for alarm notifications. Routes to chris@altivum.ai.',
+        description: 'Alert topic for alarm notifications, delivered by email.',
       },
       {
         name: 'Alarms',

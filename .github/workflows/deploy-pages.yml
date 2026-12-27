@@ -337,10 +337,10 @@ jobs:
               echo "ok   ${path} carries no obfuscated addresses"
             fi
             if [ "$path" = /contact ]; then
-              if printf '%s' "$body" | grep -qF 'mailto:christian.perez@altivum.ai'; then
-                echo "ok   /contact links mailto:christian.perez@altivum.ai"
+              if printf '%s' "$body" | grep -qF 'mailto:contact@thechrisgrey.com'; then
+                echo "ok   /contact links mailto:contact@thechrisgrey.com"
               else
-                echo "::error::${SITE_URL}/contact has no mailto:christian.perez@altivum.ai link"; fail=1
+                echo "::error::${SITE_URL}/contact has no mailto:contact@thechrisgrey.com link"; fail=1
               fi
             fi
           done

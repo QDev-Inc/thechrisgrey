@@ -261,7 +261,7 @@ const Links = () => {
     { name: 'DEV Community', handle: '@thechrisgrey', url: SOCIAL_LINKS.devto, icon: <SocialIcon platform="devto" /> },
     {
       name: 'Email',
-      handle: 'christian.perez@altivum.ai',
+      handle: 'contact@thechrisgrey.com',
       url: SOCIAL_LINKS.email,
       icon: <SocialIcon platform="email" />,
     },
@@ -292,7 +292,6 @@ const Links = () => {
       url: SOCIAL_LINKS.altivumYouTube,
       icon: <SocialIcon platform="youtube" />,
     },
-    { name: 'Email', handle: 'info@altivum.ai', url: SOCIAL_LINKS.altivumEmail, icon: <SocialIcon platform="email" /> },
   ];
 
   const sections = [

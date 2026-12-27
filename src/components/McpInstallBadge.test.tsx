@@ -135,9 +135,9 @@ describe('McpInstallBadge', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('We could not verify this browser, so no session configuration was generated.');
     expect(alert.querySelector('[data-error="verification"]')).not.toBeNull();
-    expect(within(alert).getByRole('link', { name: 'christian.perez@altivum.ai' })).toHaveAttribute(
+    expect(within(alert).getByRole('link', { name: 'contact@thechrisgrey.com' })).toHaveAttribute(
       'href',
-      'mailto:christian.perez@altivum.ai',
+      'mailto:contact@thechrisgrey.com',
     );
     expect(within(alert).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
     // The button is usable again for another try.

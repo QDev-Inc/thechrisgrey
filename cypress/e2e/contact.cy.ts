@@ -191,10 +191,7 @@ describe('Contact Page', () => {
     cy.contains('Other Ways to Connect').should('be.visible');
     cy.contains('Phone').should('be.visible');
     cy.contains('(615) 219-9425').should('be.visible');
-    cy.contains('General Inquiries').should('be.visible');
-    cy.contains('info@altivum.ai').should('be.visible');
-    cy.contains('Direct Email').should('be.visible');
-    cy.contains('christian.perez@altivum.ai').should('be.visible');
+    cy.contains('contact@thechrisgrey.com').should('be.visible');
   });
 
   it('should display availability section', () => {

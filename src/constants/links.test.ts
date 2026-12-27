@@ -65,10 +65,6 @@ describe('SOCIAL_LINKS', () => {
       it('should have altivumYouTube', () => {
         expect(SOCIAL_LINKS.altivumYouTube).toContain('youtube.com');
       });
-
-      it('should have altivumEmail as mailto:', () => {
-        expect(SOCIAL_LINKS.altivumEmail).toMatch(/^mailto:/);
-      });
     });
 
     describe('websites', () => {

@@ -28,7 +28,7 @@ const html = (blocks) => portableTextToHtml(blocks, { base: BASE });
 describe('absoluteHref', () => {
   it('keeps the schemes the page links and writes site paths as absolute URLs', () => {
     expect(absoluteHref('https://example.com/a')).toBe('https://example.com/a');
-    expect(absoluteHref('mailto:christian.perez@altivum.ai')).toBe('mailto:christian.perez@altivum.ai');
+    expect(absoluteHref('mailto:contact@thechrisgrey.com')).toBe('mailto:contact@thechrisgrey.com');
     expect(absoluteHref('tel:+16152199425')).toBe('tel:+16152199425');
     expect(absoluteHref('/blog/other', BASE)).toBe('https://thechrisgrey.com/blog/other');
     expect(absoluteHref('#part-two', BASE)).toBe(`${BASE}#part-two`);
