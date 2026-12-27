@@ -302,7 +302,7 @@ describe('primitive scroll reveals', () => {
         <Reveal as="ol">
           <li>
             <div data-reveal>
-              One <a href="https://vetroi.altivum.ai">VetROI</a>
+              One <a href="https://example.com/vetroi">VetROI</a>
             </div>
           </li>
           <li>

@@ -10,11 +10,12 @@ import FAQSection from '../components/aeo/FAQSection';
 import MobileCollapse from '../components/MobileCollapse';
 import SplitReveal from '../components/SplitReveal';
 import Icon from '../components/icons/Icon';
-import { BUTTON_OUTLINE, BUTTON_SOLID, PageHero, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
+import { BUTTON_SOLID, PageHero, PhotoFrame, SectionHeading } from '../components/page/PagePrimitives';
 import { PAGE_CONTAINER } from '../components/page/pageContainer';
 import { DisplayHeading, ROW, STATEMENT } from '../components/page/EditorialBlocks';
 import { Parallax } from '../components/page/ScrollDrift';
 import { Reveal } from '../components/page/ScrollMotion';
+import { SOCIAL_LINKS } from '../constants/links';
 import { AEO_SUMMARIES } from '../data/aeoSummaries';
 import { IMAGERY, SUPPORTING_IMAGERY } from '../data/imagery';
 import { contactHref } from '../data/contactIntents';
@@ -84,10 +85,10 @@ const DIVISIONS: { name: string; description: ReactNode; items: ReactNode[] }[] 
       </>
     ),
     items: [
-      <a href="https://vetroi.altivum.ai" target="_blank" rel="noopener noreferrer" className={EXTERNAL_LINK}>
+      <a href={SOCIAL_LINKS.vetroi} target="_blank" rel="noopener noreferrer" className={EXTERNAL_LINK}>
         VetROI™
       </a>,
-      <a href="https://elo.altivum.ai" target="_blank" rel="noopener noreferrer" className={EXTERNAL_LINK}>
+      <a href={SOCIAL_LINKS.elo} target="_blank" rel="noopener noreferrer" className={EXTERNAL_LINK}>
         Elo™
       </a>,
       'NextMission.ai on Amazon PartyRock',
@@ -424,19 +425,7 @@ const Altivum = () => {
             Want to learn more about Altivum?
           </SectionHeading>
           <div className="flex flex-col gap-3 lg:col-span-4">
-            <a
-              href="https://altivum.ai"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${BUTTON_SOLID} group justify-between`}
-            >
-              Visit Altivum.ai
-              <Icon
-                name="north_east"
-                className="text-lg transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
-              />
-            </a>
-            <ViewTransitionLink to={contactHref('consulting')} className={`${BUTTON_OUTLINE} group justify-between`}>
+            <ViewTransitionLink to={contactHref('consulting')} className={`${BUTTON_SOLID} group justify-between`}>
               Get in Touch
               <Icon
                 name="arrow_forward"

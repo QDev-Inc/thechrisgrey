@@ -197,27 +197,14 @@ const Links = () => {
       category: 'Company',
     },
     {
-      name: 'Altivum Inc.',
-      url: SOCIAL_LINKS.altivum,
-      description: 'Cloud-native AI integration for small businesses',
-      category: 'Company',
-    },
-    {
-      name: 'Altivum Logic',
-      url: SOCIAL_LINKS.altivumLogic,
-      description: 'Multicloud infrastructure & web development services',
-      category: 'Product',
-    },
-    {
       name: 'VetROI',
       url: SOCIAL_LINKS.vetroi,
       description: 'AI-powered veteran career transition tool',
       category: 'Product',
     },
     {
-      // No SOCIAL_LINKS entry for Elo \u2014 keep literal until one is added.
       name: 'Elo\u2122',
-      url: 'https://elo.altivum.ai',
+      url: SOCIAL_LINKS.elo,
       description: 'Eloquence & articulation coach for career transition',
       category: 'Product',
     },
@@ -304,7 +291,7 @@ const Links = () => {
     <div className="min-h-screen">
       <SEO
         title="Links & Resources"
-        description="Connect with Christian Perez across the web. Links to QDEV INC, Altivum Inc., The Vector Podcast, social media profiles, and featured projects."
+        description="Connect with Christian Perez across the web. Links to QDEV INC, VetROI, Elo, The Vector Podcast, social media profiles, and featured projects."
         keywords="Christian Perez links, social media, QDEV links, Altivum links, podcast links, thechrisgrey socials"
         url="https://thechrisgrey.com/links"
         imageAlt="All of Christian Perez's links — social profiles, projects, and contact"

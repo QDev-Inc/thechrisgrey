@@ -2,9 +2,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render as renderBare, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import type { ReactElement } from 'react';
 import ChatMessage from './ChatMessage';
+import { SOCIAL_LINKS } from '../../constants/links';
 import type { DraftAction } from '../../utils/chatEvents';
 import type { UiBlock } from '../../utils/uiBlocks';
 
@@ -12,6 +14,13 @@ import type { UiBlock } from '../../utils/uiBlocks';
 // `data-material-icon` attribute (no text node). This helper queries by that
 // attribute so tests can assert which icon is shown.
 const iconByName = (name: string): Element | null => document.querySelector(`[data-material-icon="${name}"]`);
+
+// Names in an answer can link to pages of this site, so every render has a router.
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MemoryRouter });
+
+function Where() {
+  return <output data-testid="path">{useLocation().pathname}</output>;
+}
 
 describe('ChatMessage', () => {
   describe('user messages', () => {
@@ -79,21 +88,21 @@ describe('ChatMessage', () => {
       render(<ChatMessage role="assistant" content="Learn more about Altivum today." />);
       const link = screen.getByRole('link', { name: 'Altivum' });
       expect(link).toBeInTheDocument();
-      expect(link).toHaveAttribute('href', 'https://altivum.ai');
+      expect(link).toHaveAttribute('href', '/altivum');
     });
 
     it('should auto-link "Altivum Inc" before "Altivum"', () => {
       render(<ChatMessage role="assistant" content="He founded Altivum Inc in 2024." />);
       const link = screen.getByRole('link', { name: 'Altivum Inc' });
       expect(link).toBeInTheDocument();
-      expect(link).toHaveAttribute('href', 'https://altivum.ai');
+      expect(link).toHaveAttribute('href', '/altivum');
     });
 
     it('should auto-link "Beyond the Assessment"', () => {
       render(<ChatMessage role="assistant" content="His book Beyond the Assessment is available now." />);
       const link = screen.getByRole('link', { name: 'Beyond the Assessment' });
       expect(link).toBeInTheDocument();
-      expect(link).toHaveAttribute('href', 'https://altivum.ai/bta');
+      expect(link).toHaveAttribute('href', '/beyond-the-assessment');
     });
 
     it('should auto-link "The Vector Podcast"', () => {
@@ -109,7 +118,7 @@ describe('ChatMessage', () => {
       render(<ChatMessage role="assistant" content="The VetROI platform helps veterans." />);
       const link = screen.getByRole('link', { name: 'VetROI' });
       expect(link).toBeInTheDocument();
-      expect(link).toHaveAttribute('href', 'https://vetroi.altivum.ai');
+      expect(link).toHaveAttribute('href', SOCIAL_LINKS.vetroi);
     });
 
     it('should auto-link multiple keywords in one message', () => {
@@ -118,9 +127,31 @@ describe('ChatMessage', () => {
       expect(links.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('should open links in a new tab', () => {
-      render(<ChatMessage role="assistant" content="Visit Altivum for details." />);
+    it('takes the visitor to a page of this site in the same tab, and says so to the panel', () => {
+      const onDraftNavigate = vi.fn();
+      render(
+        <>
+          <ChatMessage role="assistant" content="Visit Altivum for details." onDraftNavigate={onDraftNavigate} />
+          <Where />
+        </>,
+      );
       const link = screen.getByRole('link', { name: 'Altivum' });
+      expect(link).not.toHaveAttribute('target');
+      fireEvent.click(link);
+      expect(screen.getByTestId('path')).toHaveTextContent('/altivum');
+      expect(onDraftNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the panel alone when the page is opened in a new tab', () => {
+      const onDraftNavigate = vi.fn();
+      render(<ChatMessage role="assistant" content="Visit Altivum." onDraftNavigate={onDraftNavigate} />);
+      fireEvent.click(screen.getByRole('link', { name: 'Altivum' }), { ctrlKey: true });
+      expect(onDraftNavigate).not.toHaveBeenCalled();
+    });
+
+    it('should open links to other sites in a new tab', () => {
+      render(<ChatMessage role="assistant" content="Try VetROI for details." />);
+      const link = screen.getByRole('link', { name: 'VetROI' });
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });
@@ -133,6 +164,37 @@ describe('ChatMessage', () => {
   });
 
   describe('word-boundary linking', () => {
+    it.each([
+      'It is at altivum.ai today.',
+      'It is at vetroi.altivum.ai today.',
+      'It is at https://altivum.ai/bta today.',
+      'It is at altivumfoundation.org today.',
+      'It is at linkedin.com/company/altivuminc today.',
+      'It is at someone@altivum.example today.',
+    ])('links no name inside an address: %s', (content) => {
+      render(<ChatMessage role="assistant" content={content} />);
+      expect(screen.queryAllByRole('link')).toHaveLength(0);
+      expect(screen.getByText(content)).toBeInTheDocument();
+    });
+
+    it('keeps every word of an answer that links several names, one of them beside punctuation', () => {
+      const content = "Altivum's VetROI™ and Elo (both by Altivum Inc.) came after Beyond the Assessment.";
+      const { container } = render(<ChatMessage role="assistant" content={content} />);
+      expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+        'Altivum',
+        'VetROI',
+        'Elo',
+        'Altivum Inc',
+        'Beyond the Assessment',
+      ]);
+      expect(container.querySelector('p')).toHaveTextContent(content);
+    });
+
+    it('falls back to the shorter name when the longer one runs on', () => {
+      render(<ChatMessage role="assistant" content="Altivum Incorporated was the first name." />);
+      expect(screen.getByRole('link').textContent).toBe('Altivum');
+    });
+
     it('does NOT link "Elo" inside the word "developed"', () => {
       render(<ChatMessage role="assistant" content="Christian developed several products." />);
       expect(screen.queryAllByRole('link')).toHaveLength(0);
@@ -144,11 +206,11 @@ describe('ChatMessage', () => {
       expect(screen.queryAllByRole('link')).toHaveLength(0);
     });
 
-    it('still links a standalone "Elo" to elo.altivum.ai', () => {
+    it('still links a standalone "Elo" to the product', () => {
       render(<ChatMessage role="assistant" content="Try Elo for AI-assisted learning." />);
       const link = screen.getByRole('link', { name: 'Elo' });
       expect(link).toBeInTheDocument();
-      expect(link).toHaveAttribute('href', 'https://elo.altivum.ai');
+      expect(link).toHaveAttribute('href', SOCIAL_LINKS.elo);
     });
 
     it('is case-sensitive for "Elo" — lowercase "elo." standalone does not link', () => {
@@ -194,11 +256,7 @@ describe('ChatMessage', () => {
     });
 
     it('copies the raw message text (not the link-processed markup) to the clipboard', () => {
-      render(
-        <MemoryRouter>
-          <ChatMessage role="assistant" content="Learn about Altivum here." />
-        </MemoryRouter>,
-      );
+      render(<ChatMessage role="assistant" content="Learn about Altivum here." />);
       fireEvent.click(screen.getByRole('button', { name: /copy message/i }));
       expect(navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Learn about Altivum here.');
@@ -357,7 +415,7 @@ describe('ChatMessage', () => {
       expect(screen.queryAllByRole('link')).toHaveLength(0);
 
       rerender(<ChatMessage role="assistant" content="He founded Altivum Inc." />);
-      expect(screen.getByRole('link', { name: 'Altivum Inc' })).toHaveAttribute('href', 'https://altivum.ai');
+      expect(screen.getByRole('link', { name: 'Altivum Inc' })).toHaveAttribute('href', '/altivum');
     });
   });
 
@@ -372,13 +430,11 @@ describe('ChatMessage', () => {
 
       expect(() =>
         render(
-          <MemoryRouter>
-            <ChatMessage
-              role="assistant"
-              content="Here is what I found."
-              drafts={[malformed as unknown as DraftAction]}
-            />
-          </MemoryRouter>,
+          <ChatMessage
+            role="assistant"
+            content="Here is what I found."
+            drafts={[malformed as unknown as DraftAction]}
+          />,
         ),
       ).not.toThrow();
 
@@ -401,14 +457,12 @@ describe('ChatMessage', () => {
     it('tells its surface, so the widget panel can get out of the way on a phone', () => {
       const onDraftNavigate = vi.fn();
       render(
-        <MemoryRouter>
-          <ChatMessage
-            role="assistant"
-            content="Here is a draft."
-            drafts={[contactDraft]}
-            onDraftNavigate={onDraftNavigate}
-          />
-        </MemoryRouter>,
+        <ChatMessage
+          role="assistant"
+          content="Here is a draft."
+          drafts={[contactDraft]}
+          onDraftNavigate={onDraftNavigate}
+        />,
       );
 
       fireEvent.click(screen.getByRole('button', { name: /Review & send/i }));
@@ -416,11 +470,7 @@ describe('ChatMessage', () => {
     });
 
     it('needs no handler: /chat has no panel to close', () => {
-      render(
-        <MemoryRouter>
-          <ChatMessage role="assistant" content="Here is a draft." drafts={[contactDraft]} surface="page" />
-        </MemoryRouter>,
-      );
+      render(<ChatMessage role="assistant" content="Here is a draft." drafts={[contactDraft]} surface="page" />);
 
       expect(() => fireEvent.click(screen.getByRole('button', { name: /Review & send/i }))).not.toThrow();
       expect(screen.queryByRole('group', { name: /message draft/i })).not.toBeInTheDocument();
@@ -437,29 +487,17 @@ describe('ChatMessage', () => {
     };
 
     it('renders generative blocks on the dedicated page surface', () => {
-      render(
-        <MemoryRouter>
-          <ChatMessage role="assistant" content="Here are the numbers." uiBlocks={[statBlock]} surface="page" />
-        </MemoryRouter>,
-      );
+      render(<ChatMessage role="assistant" content="Here are the numbers." uiBlocks={[statBlock]} surface="page" />);
       expect(screen.getByText('Episodes')).toBeInTheDocument();
     });
 
     it('does NOT render generative blocks in the widget surface', () => {
-      render(
-        <MemoryRouter>
-          <ChatMessage role="assistant" content="Here are the numbers." uiBlocks={[statBlock]} surface="widget" />
-        </MemoryRouter>,
-      );
+      render(<ChatMessage role="assistant" content="Here are the numbers." uiBlocks={[statBlock]} surface="widget" />);
       expect(screen.queryByText('Episodes')).not.toBeInTheDocument();
     });
 
     it('defaults to the widget surface (no blocks) when surface is unset', () => {
-      render(
-        <MemoryRouter>
-          <ChatMessage role="assistant" content="Here are the numbers." uiBlocks={[statBlock]} />
-        </MemoryRouter>,
-      );
+      render(<ChatMessage role="assistant" content="Here are the numbers." uiBlocks={[statBlock]} />);
       expect(screen.queryByText('Episodes')).not.toBeInTheDocument();
     });
   });

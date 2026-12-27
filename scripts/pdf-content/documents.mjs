@@ -87,7 +87,7 @@ export const FACT_SHEET = {
     },
     {
       title: 'Altivum® Inc.',
-      url: 'altivum.ai',
+      url: 'thechrisgrey.com/altivum',
       body: 'Tennessee-based public benefit corporation and AWS Partner, with three branches.',
       rows: [
         ['Vanguard', 'Software for veterans, students and career starters: VetROI™ and Elo™'],

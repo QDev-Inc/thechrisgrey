@@ -130,7 +130,7 @@ describe('schemas', () => {
     it('should return a Corporation schema with correct type and id', () => {
       const schema = buildOrganizationSchema();
       expect(schema['@type']).toBe('Corporation');
-      expect(schema['@id']).toBe('https://altivum.ai/#organization');
+      expect(schema['@id']).toBe('https://thechrisgrey.com/altivum/#organization');
     });
 
     it('should include legal name and founding info', () => {
@@ -342,7 +342,7 @@ describe('schemas', () => {
       });
       expect(schema['@type']).toBe('Service');
       expect(schema.name).toBe('Test Service');
-      expect(schema.provider['@id']).toBe('https://altivum.ai/#organization');
+      expect(schema.provider['@id']).toBe('https://thechrisgrey.com/altivum/#organization');
       expect(schema.url).toBe('https://example.com');
     });
 
@@ -470,7 +470,7 @@ describe('schemas', () => {
       expect(schema.datePublished).toBe('2026-01-01');
       expect(schema.dateModified).toBe('2026-01-02');
       expect(schema.author['@id']).toBe('https://thechrisgrey.com/#person');
-      expect(schema.publisher['@id']).toBe('https://altivum.ai/#organization');
+      expect(schema.publisher['@id']).toBe('https://thechrisgrey.com/altivum/#organization');
       expect(schema.image).toBe('https://thechrisgrey.com/og/christian-perez-poster.jpg');
       expect(schema.mainEntityOfPage['@id']).toBe('https://thechrisgrey.com/blog/test');
       expect(schema.articleSection).toBe('AI');
