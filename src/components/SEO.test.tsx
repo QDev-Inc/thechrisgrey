@@ -276,7 +276,7 @@ describe('SEO', () => {
         '@id': 'https://thechrisgrey.com/blog/x/#article',
         headline: 'X',
         author: { '@id': 'https://thechrisgrey.com/#person' },
-        publisher: { '@id': 'https://altivum.ai/#organization' },
+        publisher: { '@id': 'https://thechrisgrey.com/altivum/#organization' },
       },
     ];
     renderSEO({

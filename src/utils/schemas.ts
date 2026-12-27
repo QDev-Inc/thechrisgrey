@@ -12,7 +12,9 @@ import { getYouTubeId } from './youtube';
 
 // Base URLs
 const SITE_URL = 'https://thechrisgrey.com';
-const ALTIVUM_URL = 'https://altivum.ai';
+// The company's page on this site: its own domain is not linked anywhere.
+const ALTIVUM_URL = `${SITE_URL}/altivum`;
+const ALTIVUM_LOGO = `${SITE_URL}/press-kit/logos/altivum-logo-black.png`;
 const QDEV_URL = 'https://quantumdev.io';
 
 /**
@@ -146,7 +148,6 @@ export const buildPersonSchema = () => ({
     'https://www.facebook.com/thechrisgrey',
     'https://linktr.ee/thechrisgrey',
     'https://search.asu.edu/profile/3714457',
-    'https://logic.altivum.ai',
     'https://claude.ai/u/christianperez',
   ],
 });
@@ -160,8 +161,8 @@ export const buildOrganizationSchema = () => ({
   name: 'Altivum Inc.',
   legalName: 'Altivum Inc.',
   url: ALTIVUM_URL,
-  logo: `${ALTIVUM_URL}/logo.png`,
-  image: `${ALTIVUM_URL}/logo.png`,
+  logo: ALTIVUM_LOGO,
+  image: ALTIVUM_LOGO,
   description:
     'A veteran-founded public benefit corporation building intelligent, cloud-native architectures that integrate AI at the core of operations.',
   slogan: 'Intelligence. Structure. Impact.',
@@ -205,7 +206,7 @@ export const buildOrganizationSchema = () => ({
     description: c.description,
     ...(c.url ? { url: c.url } : {}),
   })),
-  sameAs: [SOCIAL_LINKS.altivumLinkedIn, SOCIAL_LINKS.github, SOCIAL_LINKS.altivumLogic],
+  sameAs: [SOCIAL_LINKS.altivumLinkedIn, SOCIAL_LINKS.github],
 });
 
 /**
@@ -334,7 +335,6 @@ export const buildBookSchema = () => ({
   publisher: {
     '@type': 'Organization',
     name: 'Altivum Press',
-    url: 'https://press.altivum.ai',
   },
   offers: {
     '@type': 'Offer',
@@ -399,21 +399,21 @@ export const buildAltivumServicesSchemas = () => [
     description:
       'AI-powered veteran career transition services. VetROI helps veterans translate their military experience into civilian career opportunities through intelligent skill mapping and job matching.',
     serviceType: ['Veteran Career Services', 'AI Career Tools', 'Skills Translation'],
-    url: 'https://vanguard.altivum.ai',
+    url: ALTIVUM_URL,
   }),
   buildServiceSchema({
     name: 'Altivum Logic',
     description:
       'Cloud migration, AI integration, web development, and SEO/AEO services for small businesses. We build intelligent, scalable digital solutions.',
     serviceType: ['Web Development', 'SEO', 'AEO', 'Cloud Migration', 'AI Integration'],
-    url: 'https://logic.altivum.ai',
+    url: ALTIVUM_URL,
   }),
   buildServiceSchema({
     name: 'Altivum Press',
     description:
       'Media and publishing division producing The Vector Podcast, social media content, and publications focused on veteran entrepreneurship and technology.',
     serviceType: ['Podcast Production', 'Social Media', 'Publishing', 'Content Creation'],
-    url: 'https://press.altivum.ai',
+    url: ALTIVUM_URL,
   }),
 ];
 
@@ -557,7 +557,7 @@ export const podcastFAQs: FAQItem[] = [
   {
     question: 'Where can I listen to The Vector Podcast?',
     answer:
-      'The Vector Podcast is available on all major podcast platforms including Spotify, Apple Podcasts, YouTube, and directly at vector.altivum.ai. You can also subscribe via the RSS feed.',
+      'The Vector Podcast is available on all major podcast platforms including Spotify, Apple Podcasts, YouTube, and on this site at thechrisgrey.com/podcast. You can also subscribe via the RSS feed.',
   },
   {
     question: 'How often are new episodes released?',
@@ -723,7 +723,7 @@ export const linksFAQs: FAQItem[] = [
   {
     question: 'What websites and projects does Christian Perez run?',
     answer:
-      'Christian runs Altivum Inc. (the parent company), Altivum Logic (multicloud infrastructure and web development services), and VetROI (an AI-powered veteran career transition tool). Each is linked from the Websites & Projects section of the links page.',
+      'Christian runs QDEV INC (software for quantum computing developers) and Altivum Inc., whose products include VetROI (an AI-powered veteran career transition tool) and Elo (an eloquence and articulation coach). QDEV INC, VetROI and Elo are linked from the Websites & Projects section of the links page, and Altivum Inc. has a page at thechrisgrey.com/altivum.',
   },
   {
     question: 'How can I contact Christian Perez?',

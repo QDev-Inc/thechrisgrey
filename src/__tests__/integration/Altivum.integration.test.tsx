@@ -92,17 +92,14 @@ describe('Altivum Page Integration', () => {
     expect(screen.getAllByText(/Position veterans as strategic leaders/)).toHaveLength(2);
   });
 
-  it('applies the standard button recipe to the learn-more CTAs', () => {
+  it('applies the standard button recipe to the learn-more CTA', () => {
     renderAltivum();
-    const visitCta = screen.getByRole('link', { name: 'Visit Altivum.ai' });
-    // 48px tap target: the shared button recipe spells it `min-h-12`.
-    expect(visitCta.className).toContain('min-h-12');
-    expect(visitCta.className).toContain('touch-manipulation');
-    expect(visitCta.className).toContain('active:scale-[0.98]');
-
     const contactCta = screen.getByRole('link', { name: 'Get in Touch' });
     expect(contactCta).toHaveAttribute('href', '/contact?intent=consulting#send-a-message');
+    // 48px tap target: the shared button recipe spells it `min-h-12`.
     expect(contactCta.className).toContain('min-h-12');
+    expect(contactCta.className).toContain('touch-manipulation');
+    expect(contactCta.className).toContain('active:scale-[0.98]');
   });
 
   describe('Ending: newsletter and next chapter', () => {

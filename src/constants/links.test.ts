@@ -68,16 +68,9 @@ describe('SOCIAL_LINKS', () => {
     });
 
     describe('websites', () => {
-      it('should have altivum website', () => {
-        expect(SOCIAL_LINKS.altivum).toContain('altivum.ai');
-      });
-
-      it('should have altivumLogic website', () => {
-        expect(SOCIAL_LINKS.altivumLogic).toContain('logic.altivum.ai');
-      });
-
-      it('should have vetroi website', () => {
-        expect(SOCIAL_LINKS.vetroi).toContain('vetroi.altivum.ai');
+      it('should link the two products over https', () => {
+        expect(SOCIAL_LINKS.vetroi).toMatch(/^https:\/\/[^/]+$/);
+        expect(SOCIAL_LINKS.elo).toMatch(/^https:\/\/[^/]+$/);
       });
     });
 

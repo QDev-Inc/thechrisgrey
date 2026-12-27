@@ -27,9 +27,11 @@ export const SOCIAL_LINKS = {
 
   // Websites
   qdev: 'https://quantumdev.io',
-  altivum: 'https://altivum.ai',
-  altivumLogic: 'https://logic.altivum.ai',
+  // VetROI and Elo are moving off the Altivum domain, which the site otherwise never
+  // links (scripts/altivum-links.test.mjs). These two lines are the only copies
+  // of their addresses: change them here when the products have moved.
   vetroi: 'https://vetroi.altivum.ai',
+  elo: 'https://elo.altivum.ai',
 
   // Public Claude profile: the artifacts Christian publishes with Claude.
   claudeProfile: 'https://claude.ai/u/christianperez',

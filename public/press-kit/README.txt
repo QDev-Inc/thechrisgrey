@@ -57,7 +57,8 @@ Email:    contact@thechrisgrey.com
 Phone:    (615) 219-9425
 Social:   @thechrisgrey
 Personal: https://thechrisgrey.com
-Company:  https://altivum.ai
+QDEV INC: https://quantumdev.io
+Altivum:  https://thechrisgrey.com/altivum
 
 
 © 2026 Altivum® Inc.

@@ -284,7 +284,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     suggestions: [
       'Where can I follow him?',
       'What platforms is he on?',
-      "What's Altivum's website?",
+      'What does Altivum do?',
       "Where's the podcast?",
     ],
   },

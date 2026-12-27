@@ -6,6 +6,8 @@ import ToolDraftCard from './ToolDraftCard';
 import GenerativeBlocks from './GenerativeBlocks';
 import ErrorBoundary from '../ErrorBoundary';
 import Icon from '../icons/Icon';
+import ViewTransitionLink from '../ViewTransitionLink';
+import { SOCIAL_LINKS } from '../../constants/links';
 import VerificationFailedMessage from '../VerificationFailedMessage';
 import { VERIFICATION_OUTCOMES } from '../../utils/verificationFallback';
 
@@ -27,7 +29,7 @@ interface ChatMessageProps {
   memoryEvents?: MemoryEventRecord[];
   /** 'page' enables generative UI blocks; 'widget' (default) never renders them. */
   surface?: 'page' | 'widget';
-  /** A draft card has sent the visitor to another page of the site (ToolDraftCard's onNavigate). */
+  /** A draft card or a linked name has sent the visitor to another page of the site. */
   onDraftNavigate?: () => void;
 }
 
@@ -113,87 +115,59 @@ function CopyMessageButton({ text }: { text: string }) {
   );
 }
 
-// Map of keywords to their URLs (ordered by length desc to match longer phrases first).
-// `wholeWord: true` requires \b...\b boundaries AND case-sensitive matching — use it for
-// short, dictionary-substring product names like "Elo" to avoid linking "developed"/"below".
-const linkMap: { keyword: string; url: string; wholeWord?: boolean }[] = [
-  { keyword: 'Beyond the Assessment', url: 'https://altivum.ai/bta' },
-  { keyword: 'The Vector Podcast', url: 'https://www.youtube.com/@thevectorpodcast' },
-  { keyword: 'Vector Podcast', url: 'https://www.youtube.com/@thevectorpodcast' },
-  { keyword: 'Altivum Inc', url: 'https://altivum.ai' },
-  { keyword: 'Altivum', url: 'https://altivum.ai' },
-  { keyword: 'VetROI', url: 'https://vetroi.altivum.ai' },
-  { keyword: 'Elo', url: 'https://elo.altivum.ai', wholeWord: true },
+// Names an answer links, and where they lead: `to` is a page of this site, `url`
+// another site. Longer names come first, so "Altivum Inc" wins over "Altivum".
+// `exactCase` is for a name that is also a run of ordinary letters ("Elo").
+type NameTarget = { to: string; url?: never } | { url: string; to?: never };
+const LINKED_NAMES: ({ name: string; exactCase?: boolean } & NameTarget)[] = [
+  { name: 'Beyond the Assessment', to: '/beyond-the-assessment' },
+  { name: 'The Vector Podcast', url: 'https://www.youtube.com/@thevectorpodcast' },
+  { name: 'Vector Podcast', url: 'https://www.youtube.com/@thevectorpodcast' },
+  { name: 'Altivum Inc', to: '/altivum' },
+  { name: 'Altivum', to: '/altivum' },
+  { name: 'VetROI', url: SOCIAL_LINKS.vetroi },
+  { name: 'Elo', url: SOCIAL_LINKS.elo, exactCase: true },
 ];
 
-// Lowercased needles and compiled word-boundary patterns, built once. The scan
-// below walks every entry on every iteration of its while loop, so doing this
-// work inline re-lowered each keyword and recompiled the RegExp thousands of
-// times for a single answer.
-const linkMatchers = linkMap.map(({ keyword, url, wholeWord }) => ({
-  keyword,
-  url,
-  lower: keyword.toLowerCase(),
-  pattern: wholeWord ? new RegExp(`\\b${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`) : null,
-}));
+// A name counts only as a word of its own, never inside another word or a web or
+// email address ("vetroi.example.com", "/company/altivuminc"). The lookahead
+// guards what follows it; what comes before is checked by hand, because older
+// Safari cannot parse a lookbehind.
+const NAME_PATTERN = new RegExp(`(?:${LINKED_NAMES.map(({ name }) => name).join('|')})(?!\\w|[.@/]\\w)`, 'gi');
+const JOINED_TO_NAME = /[\w.@/]/;
+
+const NAME_LINK = 'underline decoration-accent underline-offset-4 hover:text-accent transition-colors';
 
 /**
- * Process text content and replace keywords with hyperlinks
+ * Process text content and link the names in it. `onNavigate` runs when one of
+ * them takes the visitor to another page of the site in this tab.
  */
-function processContentWithLinks(content: string): ReactNode[] {
+function linkNames(content: string, onNavigate?: () => void): ReactNode[] {
   const result: ReactNode[] = [];
-  let remainingText = content;
-  let keyIndex = 0;
+  let done = 0;
 
-  while (remainingText.length > 0) {
-    // Find the earliest match among all keywords
-    let earliestMatch: { index: number; keyword: string; url: string } | null = null;
-    const remainingLower = remainingText.toLowerCase();
+  for (const match of content.matchAll(NAME_PATTERN)) {
+    const [text] = match;
+    const target = LINKED_NAMES.find(({ name }) => name.toLowerCase() === text.toLowerCase());
+    if (!target || (target.exactCase && text !== target.name)) continue;
+    if (match.index > 0 && JOINED_TO_NAME.test(content[match.index - 1])) continue;
 
-    for (const { keyword, url, lower, pattern } of linkMatchers) {
-      let index: number;
-      if (pattern) {
-        // Case-sensitive, boundary-anchored match (e.g. "Elo" must not match "developed").
-        const match = pattern.exec(remainingText);
-        index = match ? match.index : -1;
-      } else {
-        index = remainingLower.indexOf(lower);
-      }
-      if (index !== -1 && (earliestMatch === null || index < earliestMatch.index)) {
-        // Get the actual text from the content (preserves original casing)
-        const actualKeyword = remainingText.substring(index, index + keyword.length);
-        earliestMatch = { index, keyword: actualKeyword, url };
-      }
-    }
-
-    if (earliestMatch) {
-      // Add text before the match
-      if (earliestMatch.index > 0) {
-        result.push(remainingText.substring(0, earliestMatch.index));
-      }
-
-      // Add the link
-      result.push(
-        <a
-          key={`link-${keyIndex++}`}
-          href={earliestMatch.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline decoration-accent underline-offset-4 hover:text-accent transition-colors"
-        >
-          {earliestMatch.keyword}
-        </a>,
-      );
-
-      // Continue with remaining text
-      remainingText = remainingText.substring(earliestMatch.index + earliestMatch.keyword.length);
-    } else {
-      // No more matches, add the rest of the text
-      result.push(remainingText);
-      break;
-    }
+    if (match.index > done) result.push(content.slice(done, match.index));
+    result.push(
+      target.to ? (
+        <ViewTransitionLink key={match.index} to={target.to} onClick={onNavigate} className={NAME_LINK}>
+          {text}
+        </ViewTransitionLink>
+      ) : (
+        <a key={match.index} href={target.url} target="_blank" rel="noopener noreferrer" className={NAME_LINK}>
+          {text}
+        </a>
+      ),
+    );
+    done = match.index + text.length;
   }
 
+  if (done < content.length) result.push(content.slice(done));
   return result;
 }
 
@@ -219,8 +193,8 @@ const ChatMessage = memo(
     // straddling a chunk boundary cannot be matched mid-stream anyway — and the
     // links appear the moment isStreaming flips false.
     const displayContent = useMemo(
-      () => (isUser || isSystem || isStreaming ? content : processContentWithLinks(content)),
-      [content, isUser, isSystem, isStreaming],
+      () => (isUser || isSystem || isStreaming ? content : linkNames(content, onDraftNavigate)),
+      [content, isUser, isSystem, isStreaming, onDraftNavigate],
     );
 
     if (isSystem) {

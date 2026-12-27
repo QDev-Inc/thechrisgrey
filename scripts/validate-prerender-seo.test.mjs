@@ -163,7 +163,7 @@ describe('schemaViolations', () => {
   it('returns no violations when all expected per-route types are present', () => {
     const html = graphFixture([
       { '@type': 'Person', '@id': 'https://thechrisgrey.com/#person', name: 'Christian Perez' },
-      { '@type': 'Corporation', '@id': 'https://altivum.ai/#organization', name: 'Altivum Inc.' },
+      { '@type': 'Corporation', '@id': 'https://thechrisgrey.com/altivum/#organization', name: 'Altivum Inc.' },
       website,
       {
         '@type': 'CollectionPage',

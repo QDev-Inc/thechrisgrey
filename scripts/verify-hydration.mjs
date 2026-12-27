@@ -120,10 +120,10 @@ const DEAD_LINK = '/no-such-page';
 const APP_ROUTE_WITHOUT_FILE = '/admin';
 const PAGE_NOT_FOUND_TITLE = /^Page Not Found\b/;
 
-// Links an agent must find on the page at load, without scrolling to them
+// Links an agent must find by name on the page at load, without scrolling to them
 // (ScrollMotion's Reveal once hid them with visibility: hidden).
 const REACHABLE_AT_LOAD = {
-  '/altivum': ['a[href="https://vetroi.altivum.ai"]'],
+  '/altivum': ['VetROI™', 'Elo™'],
 };
 
 // The scroll checks: hydrated pages, to which main() adds one essay.
@@ -336,15 +336,15 @@ async function visit(browser, base, route, profile, { hydrates = true, reach = f
     const repeated = await page.evaluate(repeatedHeadTags);
     if (repeated.length) problems.push(`duplicate head tags: ${repeated.join(', ')}`);
     if (reach) {
-      for (const selector of REACHABLE_AT_LOAD[route] ?? []) {
+      for (const name of REACHABLE_AT_LOAD[route] ?? []) {
         const reachable = await page.evaluate(
-          (sel) =>
-            [...document.querySelectorAll(`main ${sel}`)].some((el) =>
-              el.checkVisibility({ visibilityProperty: true }),
+          (text) =>
+            [...document.querySelectorAll('main a[href]')].some(
+              (el) => el.textContent.trim() === text && el.checkVisibility({ visibilityProperty: true }),
             ),
-          selector,
+          name,
         );
-        if (!reachable) problems.push(`no visible link matching ${selector} in <main> at load`);
+        if (!reachable) problems.push(`no visible link named ${name} in <main> at load`);
       }
       await page.evaluate(rememberHiddenInMain);
       await page.evaluate(scrollThroughPage);

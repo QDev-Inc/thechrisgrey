@@ -49,7 +49,7 @@ const blog =
   "Christian Perez's blog features long-form essays and reflections on leadership, technology, philosophy, history, and lessons from a life of service, drawing on his journey from Green Beret to tech founder. Subscribe to receive new articles on AI and cloud architecture, military-to-civilian transition, and veteran entrepreneurship delivered to your inbox.";
 
 const links =
-  'This is the single hub for every place Christian Perez (@thechrisgrey) lives online: Altivum Inc. and its divisions (Logic, Vanguard, Press), The Vector Podcast, his AWS Builder profile, and his social accounts. Use this page to connect, follow, or find the right project or platform for what you need.';
+  'This is the single hub for every place Christian Perez (@thechrisgrey) lives online: QDEV INC, the VetROI and Elo products from Altivum Inc., The Vector Podcast, his AWS Builder profile, and his social accounts. Use this page to connect, follow, or find the right project or platform for what you need.';
 
 const contact =
   'Contact Christian Perez for speaking engagements, podcast appearances, media interviews, or consulting through Altivum Logic. Reach him via the form on this page, by email at contact@thechrisgrey.com, or by phone at (615) 219-9425. He typically responds within 24-48 hours and a downloadable press kit is available for event organizers.';
