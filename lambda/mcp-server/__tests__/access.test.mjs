@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accessFor, accessLimits, describeAccess, secondsUntilWindowEnds } from "../access.mjs";
+import { accessFor, accessLimits, describeAccess, resolveToolName, secondsUntilWindowEnds } from "../access.mjs";
 
-test("defaults: reads 120/hour, anonymous ask_alti 10/hour, token ask_alti 60/hour", () => {
+test("defaults: reads 120/hour, anonymous ask_smee 10/hour, token ask_smee 60/hour", () => {
   const limits = accessLimits({});
   assert.equal(limits.read.maxRequests, 120);
   assert.equal(limits.askAnonymous.maxRequests, 10);
@@ -22,13 +22,20 @@ test("environment overrides take positive integers only", () => {
   assert.equal(limits.askToken.maxRequests, 60);
 });
 
-test("only ask_alti has a cost budget; unknown tools count as reads", () => {
+test("only ask_smee has a cost budget; unknown tools count as reads", () => {
   const limits = accessLimits({});
   assert.equal(accessFor("search_blog", "anonymous", limits).budget, null);
   assert.equal(accessFor("search_blog", "token", limits).bucket.prefix, "mcp-read-");
   assert.equal(accessFor("not_a_tool", "anonymous", limits).kind, "read");
-  assert.equal(accessFor("ask_alti", "anonymous", limits).budget?.service, "mcp-anon");
-  assert.equal(accessFor("ask_alti", "token", limits).bucket.prefix, "mcp-");
+  assert.equal(accessFor("ask_smee", "anonymous", limits).budget?.service, "mcp-anon");
+  assert.equal(accessFor("ask_smee", "token", limits).bucket.prefix, "mcp-");
+});
+
+test("the agent's former tool name resolves to the current one, and nothing else changes", () => {
+  assert.equal(resolveToolName("ask_alti"), "ask_smee");
+  for (const name of ["ask_smee", "search_blog", "not_a_tool", "constructor"]) {
+    assert.equal(resolveToolName(name), name);
+  }
 });
 
 test("the action tools share the read bucket and carry no cost budget", () => {

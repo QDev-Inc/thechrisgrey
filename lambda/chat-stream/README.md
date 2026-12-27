@@ -1,6 +1,6 @@
 # chat-stream Lambda
 
-Streaming Lambda for the Alti chat widget. Orchestrates HMAC verification, rate limiting, input validation, Bedrock Knowledge Base retrieval, and Bedrock ConverseStream with guardrails.
+Streaming Lambda for the SMEE chat widget. Orchestrates HMAC verification, rate limiting, input validation, Bedrock Knowledge Base retrieval, and Bedrock ConverseStream with guardrails.
 
 ## Module Layout
 

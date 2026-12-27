@@ -1,7 +1,7 @@
 import { BACKEND_POST_URL } from '../support/endpoints';
 import { stubTurnstile } from '../support/turnstile';
 
-describe('Alti Chat Page', () => {
+describe('SMEE Chat Page', () => {
   beforeEach(() => {
     // Clear sessionStorage before each test to start fresh
     cy.window().then((win) => {
@@ -17,15 +17,15 @@ describe('Alti Chat Page', () => {
   });
 
   it('should display the page heading', () => {
-    cy.contains('h1', 'Alti').should('be.visible');
+    cy.contains('h1', 'SMEE').should('be.visible');
   });
 
   it('should display the subheading with instructions', () => {
-    cy.contains('Ask me anything about Christian, his work, the podcast, or his book.').should('be.visible');
+    cy.contains('The name stands for subject matter expert entity, and the subject is Christian.').should('be.visible');
   });
 
   it('should have correct SEO meta tags', () => {
-    cy.verifySEO('Alti');
+    cy.verifySEO('SMEE');
   });
 
   it('should display the welcome message from the assistant', () => {
@@ -146,7 +146,7 @@ describe('Alti Chat Page', () => {
   });
 
   it('should not display the chat widget FAB on the chat page', () => {
-    cy.get('button[aria-label="Open chat with Alti"]').should('not.exist');
+    cy.get('button[aria-label="Open chat with SMEE"]').should('not.exist');
   });
 
   it('should not display the footer on the chat page', () => {
@@ -164,12 +164,12 @@ describe('Alti Chat Page', () => {
 
   it('should be responsive on mobile viewport', () => {
     cy.viewport('iphone-x');
-    cy.contains('h1', 'Alti').should('be.visible');
+    cy.contains('h1', 'SMEE').should('be.visible');
     cy.get('textarea[aria-label="Type a message"]').should('be.visible');
   });
 });
 
-describe('Alti Chat Page - Error Handling', () => {
+describe('SMEE Chat Page - Error Handling', () => {
   beforeEach(() => {
     cy.window().then((win) => {
       win.sessionStorage.clear();

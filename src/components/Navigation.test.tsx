@@ -68,7 +68,7 @@ const renderNav = (path = '/about') =>
         <footer data-vt-persist="footer">
           <a href="#y">Footer link</a>
         </footer>
-        <aside aria-label="Chat with Alti">
+        <aside aria-label="Chat with SMEE">
           <div data-vt-persist="chat-widget">
             <button type="button">Open chat</button>
           </div>
@@ -177,9 +177,9 @@ describe('Navigation: mobile sheet', () => {
 
   it('makes the chat launcher inert while open, since it sits outside <main> and the footer', () => {
     renderNav();
-    // The whole landmark goes inert, so no empty "Chat with Alti" landmark is
+    // The whole landmark goes inert, so no empty "Chat with SMEE" landmark is
     // left in the accessibility tree beside the sheet.
-    const landmark = screen.getByRole('complementary', { name: 'Chat with Alti' });
+    const landmark = screen.getByRole('complementary', { name: 'Chat with SMEE' });
     expect(landmark).not.toHaveAttribute('inert');
 
     openMenu();

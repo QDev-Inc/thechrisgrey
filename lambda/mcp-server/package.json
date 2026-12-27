@@ -2,7 +2,7 @@
   "name": "thechrisgrey-mcp-server",
   "version": "1.0.0",
   "type": "module",
-  "description": "Public MCP (Model Context Protocol) server exposing Alti's blog search and ask_alti capabilities to external AI clients",
+  "description": "Public MCP (Model Context Protocol) server exposing SMEE's blog search and ask_smee capabilities to external AI clients",
   "main": "index.mjs",
   "dependencies": {
     "@aws-sdk/client-bedrock-agent-runtime": "^3.1068.0",

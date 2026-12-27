@@ -41,7 +41,7 @@ const renderContactAt = (url: string) => {
   );
 };
 
-describe('Contact query-param handoff (Alti draft_message)', () => {
+describe('Contact query-param handoff (SMEE draft_message)', () => {
   let fetchSpy: MockInstance<typeof fetch>;
 
   beforeEach(() => {
@@ -232,7 +232,7 @@ describe('Contact project intent (QDEV)', () => {
     expect(within(select).getByRole('option', { name: 'Project / QDEV' })).toBeInTheDocument();
   });
 
-  it('accepts the project intent from an Alti draft handoff', () => {
+  it('accepts the project intent from a SMEE draft handoff', () => {
     render(
       <HelmetProvider>
         <MemoryRouter

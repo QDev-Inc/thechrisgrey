@@ -78,50 +78,23 @@ describe('security headers (customHttp.yml)', () => {
       const scriptSrc = csp.match(/script-src ([^;]*)/)?.[1];
       expect(scriptSrc, 'script-src directive must exist').toBeDefined();
       expect(scriptSrc).not.toMatch(/'unsafe-inline'/);
-      // Note: this must not match 'wasm-unsafe-eval', which is a distinct and far
-      // narrower token (WebAssembly compilation only, no string-to-code path).
-      // The leading quote in the pattern is what keeps the two apart.
       expect(scriptSrc).not.toMatch(/'unsafe-eval'/);
     });
 
-    // Regression guard. The 3D mascot (public/alti.glb) declares
-    // EXT_meshopt_compression, and the meshopt decoder is WebAssembly. Chrome
-    // refuses to compile WASM unless script-src carries 'wasm-unsafe-eval', and
-    // the failure is quiet: the model downloads, GLTFLoader throws during decode,
-    // and the widget degrades to its static fallback icon with no console error
-    // that names CSP. Dropping this token silently removes the 3D mascot, so the
-    // requirement is pinned here rather than left to be rediscovered.
-    it("script-src allows WebAssembly ('wasm-unsafe-eval') for the meshopt GLB decoder", () => {
-      const scriptSrc = header('Content-Security-Policy').match(/script-src ([^;]*)/)?.[1];
-      expect(scriptSrc, "script-src must allow WASM compilation for alti.glb's meshopt decoder").toMatch(
-        /'wasm-unsafe-eval'/,
-      );
+    // The tokens the old .glb mascot needed (its meshopt decoder and embedded
+    // textures). SMEE is drawn from three.js primitives, so nothing uses them.
+    it('allows no WebAssembly and no blob: scripts, images or requests', () => {
+      const csp = header('Content-Security-Policy');
+      expect(csp).not.toContain("'wasm-unsafe-eval'");
+      for (const name of ['script-src', 'img-src', 'connect-src']) {
+        const directive = csp.match(new RegExp(`${name} ([^;]*)`))?.[1];
+        expect(directive, `${name} directive must exist`).toBeDefined();
+        expect(directive, name).not.toMatch(/blob:/);
+      }
     });
 
-    // Regression guard, and the sibling of the 'wasm-unsafe-eval' case above.
-    //
-    // alti.glb embeds its baked textures as glTF bufferViews, so three-stdlib's
-    // GLTFLoader (the fork drei's useGLTF imports) wraps each in a Blob and hands
-    // URL.createObjectURL(blob) to its texture loader. WHICH loader -- and
-    // therefore which CSP directive is consulted -- is decided at runtime in
-    // three-stdlib/loaders/GLTFLoader.js:1387:
-    //   TextureLoader      -> <img src=blob:>  -> img-src      (Safari any version,
-    //                                                           Firefox <98, or no
-    //                                                           createImageBitmap)
-    //   ImageBitmapLoader  -> fetch(blob:)     -> connect-src  (Chrome, Edge,
-    //                                                           Firefox >=98)
-    // Both tokens are required; allowing only one leaves the mascot untextured for
-    // roughly half the audience. This is asserted as two separate cases because the
-    // first fix for this bug added img-src only and shipped without repairing
-    // Chrome. Verified in production with securitypolicyviolation events reporting
-    // blockedURI 'blob' against BOTH effectiveDirectives.
-    it.each([
-      ['img-src', /img-src ([^;]*)/, 'the <img> path used by Safari and older Firefox'],
-      ['connect-src', /connect-src ([^;]*)/, 'the fetch() path used by Chrome, Edge and modern Firefox'],
-    ])('%s allows blob: for GLB-embedded textures', (name, pattern, why) => {
-      const directive = header('Content-Security-Policy').match(pattern)?.[1];
-      expect(directive, `${name} directive must exist`).toBeDefined();
-      expect(directive, `${name} must allow blob: — it governs ${why}`).toMatch(/blob:/);
+    it("worker-src allows blob: for the /aws topology's text layout worker", () => {
+      expect(header('Content-Security-Policy').match(/worker-src ([^;]*)/)?.[1]).toMatch(/blob:/);
     });
 
     it('CSP routes violation reports to the metrics Lambda', () => {

@@ -1,5 +1,5 @@
 /**
- * @file Canonical DynamoDB schema for the Alti visitor-memory table
+ * @file Canonical DynamoDB schema for the SMEE visitor-memory table
  * (`thechrisgrey-chat-memory`). Single source of truth for the key schema,
  * attributes, TTL, and item shape that `memory.mjs` assumes. Agents and
  * tooling can import this to understand the data model without reading prose
@@ -18,7 +18,7 @@
  */
 
 /**
- * Visitor memory table for the Alti chat agent. One row per remembered fact,
+ * Visitor memory table for the SMEE chat agent. One row per remembered fact,
  * partitioned by device hash. 90-day TTL. PII is rejected before write
  * (`memory.mjs` `sanitizeFactContent`); emails and phone-shaped digit runs
  * never reach this table. `getFacts` re-runs the same gate on read, so a row
@@ -30,7 +30,7 @@ export const CHAT_MEMORY_TABLE_SCHEMA = {
   tableName: "thechrisgrey-chat-memory",
   tableNameEnvVar: "CHAT_MEMORY_TABLE",
   description:
-    "Per-visitor remembered facts for the Alti chat agent. Partitioned by device hash, 90-day TTL, PII rejected before write.",
+    "Per-visitor remembered facts for the SMEE chat agent. Partitioned by device hash, 90-day TTL, PII rejected before write.",
   keySchema: [
     { attributeName: "deviceHash", keyType: "HASH" },
     { attributeName: "factId", keyType: "RANGE" },

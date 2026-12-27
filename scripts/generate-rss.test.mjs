@@ -281,7 +281,7 @@ describe('post-set drift with the sitemap', () => {
     // copy of NOT_SCHEDULED: a future-dated post is in none of the sitemap,
     // the prerender crawl or the feed until its date.
     expect(BLOG_POSTS_FILTER).toContain(`&& ${NOT_SCHEDULED}`);
-    // So does Alti's blog search and citation (lambda/shared/sanityQueries.mjs).
+    // So does SMEE's blog search and citation (lambda/shared/sanityQueries.mjs).
     expect(LAMBDA_NOT_SCHEDULED).toBe(NOT_SCHEDULED);
   });
 

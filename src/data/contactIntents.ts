@@ -1,9 +1,9 @@
 /**
  * What a visitor can be reaching out about: the "I'm Reaching Out About"
- * select on /contact, the label on Alti's message-draft card, and the
+ * select on /contact, the label on SMEE's message-draft card, and the
  * `?intent=` a contextual CTA preselects.
  *
- * Alti's `draft_message` tool hard-codes the same values in its zod enum
+ * SMEE's `draft_message` tool hard-codes the same values in its zod enum
  * (`lambda/chat-stream/tools/draftMessage.mjs`). The Lambda cannot import this
  * TypeScript module, so `lambda/chat-stream/__tests__/contact-intents-drift.test.mjs`
  * reads this file as text and fails if the two lists differ. Add or remove an
@@ -44,7 +44,7 @@ export const contactHref = (intent: ContactIntent): string => `/contact?intent=$
 
 /**
  * The /contact form itself, with no topic chosen: for a link that brings its
- * own draft (Alti's, in router state) and for a CTA that promises the form
+ * own draft (SMEE's, in router state) and for a CTA that promises the form
  * without naming one topic (the privacy policy's "contact form", /about's
  * connect card, /links' "Get in Touch").
  */

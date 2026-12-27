@@ -7,33 +7,20 @@ import VerificationFailedMessage from './VerificationFailedMessage';
 import { VERIFICATION_OUTCOMES } from '../utils/verificationFallback';
 import { PAGE_CONTAINER } from './page/pageContainer';
 import { useScrollableRegion } from '../hooks/useScrollableRegion';
-import { MCP_ENDPOINT as LIVE_MCP_ENDPOINT } from '../data/mcpEndpoint';
+import { MCP_ANONYMOUS_TOOL_CALLS_LIVE, MCP_ENDPOINT as LIVE_MCP_ENDPOINT } from '../data/mcpEndpoint';
+import { mcpToolsFor } from '../data/mcpTools';
 
 const MCP_ENDPOINT = import.meta.env.VITE_MCP_ENDPOINT || LIVE_MCP_ENDPOINT;
 
-const makeConfig = (token: string) => `{
+/** Without a token the bridge connects anonymously, which only the open server takes. */
+const makeConfig = (token: string | null) => `{
   "mcpServers": {
-    "alti": {
+    "smee": {
       "command": "npx",
-      "args": ["mcp-remote", "${MCP_ENDPOINT}", "--header", "Authorization:Bearer ${token}"]
+      "args": ["mcp-remote", "${MCP_ENDPOINT}"${token ? `, "--header", "Authorization:Bearer ${token}"` : ''}]
     }
   }
 }`;
-
-const TOOLS = [
-  {
-    name: 'search_blog',
-    description: "Search Christian's blog by keyword. Returns up to 5 matches with URLs.",
-  },
-  {
-    name: 'get_blog_post',
-    description: 'Retrieve the full text of a blog post by slug.',
-  },
-  {
-    name: 'ask_alti',
-    description: "Ask Alti a single question about Christian's work, podcast, or writing.",
-  },
-];
 
 type CopyState = 'idle' | 'copied' | 'error';
 
@@ -73,7 +60,12 @@ function CopyButton({ value, label }: CopyButtonProps) {
   );
 }
 
-export function McpInstallBadge() {
+/**
+ * The MCP install section. `openAccess` is whether the deployed server takes
+ * tool calls without a session token; a session then only raises the limit on
+ * questions to SMEE.
+ */
+export function McpInstallBadge({ openAccess = MCP_ANONYMOUS_TOOL_CALLS_LIVE }: { openAccess?: boolean }) {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   // 'verification': Turnstile could not verify this browser, so the alert says
@@ -97,7 +89,7 @@ export function McpInstallBadge() {
     }
     setToken(issued);
   };
-  const config = makeConfig(token || 'GENERATE_A_SESSION_BELOW');
+  const config = makeConfig(token || (openAccess ? null : 'GENERATE_A_SESSION_BELOW'));
   // The config's long lines scroll sideways on narrow screens; while they do,
   // the snippet is a named, focusable region the keyboard can scroll.
   const { ref: snippetRef, regionProps: snippetRegionProps } = useScrollableRegion<HTMLDivElement>(
@@ -117,17 +109,18 @@ export function McpInstallBadge() {
             className="type-display text-balance text-display-md text-ink"
             style={{ lineHeight: 0.9 }}
           >
-            Use Alti in Your AI Client
+            Use SMEE in Your AI Client
           </h2>
           <p className="mt-6 max-w-[34em] text-muted" style={typography.bodyText}>
-            Connect Alti to a client that supports MCP bearer headers. Verify your session below, then copy the
-            configuration to search the blog and ask about Christian’s work.
+            {openAccess
+              ? 'Copy the configuration into a client that supports MCP to search the blog and the podcast, reach Christian, and ask about his work. No sign-in is needed.'
+              : 'Connect SMEE to a client that supports MCP bearer headers. Verify your session below, then copy the configuration to search the blog and ask about Christian’s work.'}
           </p>
 
           <div className="mt-10">
             <p className="label-mono mb-3 text-muted">Exposed tools</p>
             <ul className="list-none border-t border-ink/20">
-              {TOOLS.map((tool, index) => (
+              {mcpToolsFor(openAccess).map((tool, index) => (
                 <li
                   key={tool.name}
                   className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 border-b border-ink/20 py-4"
@@ -138,14 +131,16 @@ export function McpInstallBadge() {
                   <div className="min-w-0">
                     <p className="font-mono text-[0.9375rem] font-semibold text-ink">{tool.name}</p>
                     <p className="mt-1 text-muted" style={typography.smallText}>
-                      {tool.description}
+                      {tool.summary}
                     </p>
                   </div>
                 </li>
               ))}
             </ul>
             <p className="label-mono mt-4 text-muted">
-              Verified sessions, rate-limited to 60 requests per hour per IP.
+              {openAccess
+                ? 'Limits per hour per IP: 120 calls, 10 to ask_smee (60 with a verified session), 3 to each email tool.'
+                : 'Verified sessions, rate-limited to 60 requests per hour per IP.'}
             </p>
           </div>
         </div>
@@ -168,19 +163,20 @@ export function McpInstallBadge() {
             <div className="px-5 py-5 sm:px-7">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="label-mono text-muted">Claude Desktop config</p>
-                {token ? (
-                  <CopyButton value={config} label="Copy config" />
-                ) : (
-                  <button
-                    type="button"
-                    data-print="hide"
-                    disabled={busy}
-                    onClick={() => void generateConfig()}
-                    className="label-mono inline-flex min-h-11 items-center border border-accent bg-accent px-4 text-on-accent transition-colors hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] disabled:opacity-50 touch-manipulation"
-                  >
-                    {busy ? 'Verifying…' : 'Generate session config'}
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  {(token || openAccess) && <CopyButton value={config} label="Copy config" />}
+                  {!token && (
+                    <button
+                      type="button"
+                      data-print="hide"
+                      disabled={busy}
+                      onClick={() => void generateConfig()}
+                      className="label-mono inline-flex min-h-11 items-center border border-accent bg-accent px-4 text-on-accent transition-colors hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] disabled:opacity-50 touch-manipulation"
+                    >
+                      {busy ? 'Verifying…' : 'Generate session config'}
+                    </button>
+                  )}
+                </div>
               </div>
               <div
                 ref={snippetRef}
@@ -203,9 +199,10 @@ export function McpInstallBadge() {
               )}
               <p className="mt-4 text-muted" style={typography.smallText}>
                 Claude Desktop reaches the server through <code className="font-mono text-accent">mcp-remote</code>, a
-                stdio bridge. The session expires after 30 minutes. Return here to generate a new configuration when it
-                expires. Treat the generated configuration as a temporary credential. URL-only connectors are not
-                supported.
+                stdio bridge.{' '}
+                {openAccess
+                  ? 'A session is optional: it raises the limit on questions to SMEE for 30 minutes. Treat a configuration that holds one as a temporary credential, and remove its header when the session expires.'
+                  : 'The session expires after 30 minutes. Return here to generate a new configuration when it expires. Treat the generated configuration as a temporary credential. URL-only connectors are not supported.'}
               </p>
             </div>
           </div>

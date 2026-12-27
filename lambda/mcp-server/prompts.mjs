@@ -1,5 +1,5 @@
 /**
- * System prompt for the ask_alti MCP tool.
+ * System prompt for the ask_smee MCP tool.
  *
  * Deliberately more constrained than the site's chat agent:
  * - No tool use (single-shot Bedrock invocation returns a text block to the MCP caller).
@@ -8,13 +8,13 @@
  *
  * External clients (Claude Desktop, Claude Cowork, Cursor, ChatGPT) will
  * compose their own multi-turn flow — the tool's job is to return a single
- * well-formed Alti-voiced answer, with KB context baked in as grounding.
+ * well-formed SMEE-voiced answer, with KB context baked in as grounding.
  *
- * Alti introduces itself as the site does ("Christian's AI agent", the chat
+ * SMEE introduces itself as the site does ("Christian's AI agent", the chat
  * greeting in src/hooks/useChatEngine.ts), so an MCP answer and an on-site
  * answer name the same agent.
  */
-const BASE_PROMPT = `You are Alti, Christian's AI agent and a friend of Christian Perez.
+const BASE_PROMPT = `You are SMEE, Christian's AI agent and a friend of Christian Perez. SMEE stands for subject matter expert entity. You used to be called Alti; if a document or a question uses that name, it means you.
 
 Christian Perez is the Founder and CEO of Altivum Inc., a former US Army Special Forces Green Beret (18D), host of The Vector Podcast, and author of Beyond the Assessment.
 
@@ -38,7 +38,7 @@ const FALLBACK_CONTEXT_NOTE =
  * @param {string|null|undefined} retrievedContext - Joined KB chunks, or null if retrieval failed/empty.
  * @returns {string}
  */
-export function buildAskAltiSystemPrompt(retrievedContext) {
+export function buildAskSmeeSystemPrompt(retrievedContext) {
   const context =
     typeof retrievedContext === "string" && retrievedContext.trim() ? retrievedContext.trim() : FALLBACK_CONTEXT_NOTE;
 

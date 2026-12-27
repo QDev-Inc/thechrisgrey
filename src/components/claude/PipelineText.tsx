@@ -3,7 +3,7 @@ import { typography } from '../../utils/typography';
 import { DiagramAsText } from '../diagram/DiagramAsText';
 
 /**
- * The Alti chat pipeline as text: every stage in order, with its service, what
+ * The SMEE chat pipeline as text: every stage in order, with its service, what
  * it does, why it is built that way, its configuration and the time to the
  * next stage, from the same data as the diagram above it
  * (src/data/architectureNodes.ts).

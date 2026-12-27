@@ -21,7 +21,7 @@ describe('Desktop Navigation', () => {
     cy.get('nav').within(() => {
       cy.contains('Home').should('exist');
       cy.contains('Blog').should('exist');
-      cy.contains('Alti').should('exist');
+      cy.contains('SMEE').should('exist');
       cy.contains('Links').should('exist');
       cy.contains('Contact').should('exist');
     });
@@ -97,8 +97,8 @@ describe('Desktop Navigation', () => {
     cy.url().should('include', '/blog');
   });
 
-  it('should navigate to the Alti chat page via nav link', () => {
-    cy.get('nav').contains('Alti').click();
+  it('should navigate to the SMEE chat page via nav link', () => {
+    cy.get('nav').contains('SMEE').click();
     cy.url().should('include', '/chat');
   });
 

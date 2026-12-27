@@ -401,7 +401,7 @@ export const handler = awslambda.streamifyResponse(async (event, responseStream,
       outcome = "rate_limited";
       writeSystemMessage(
         responseStream,
-        "Alti has reached today's shared usage limit. Please try again later or use the contact page.",
+        "SMEE has reached today's shared usage limit. Please try again later or use the contact page.",
       );
       return;
     }
@@ -614,7 +614,7 @@ export const handler = awslambda.streamifyResponse(async (event, responseStream,
       tools,
       systemPrompt,
       messages: history,
-      name: "Alti",
+      name: "SMEE",
     });
 
     const agentStart = Date.now();

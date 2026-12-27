@@ -143,7 +143,7 @@ const Privacy = () => {
     <div className="min-h-screen">
       <SEO
         title="Privacy Policy"
-        description="Privacy policy for thechrisgrey.com: what is collected, who handles it, what Alti remembers, how long it is kept, and the choices available to you."
+        description="Privacy policy for thechrisgrey.com: what is collected, who handles it, what SMEE remembers, how long it is kept, and the choices available to you."
         url="https://thechrisgrey.com/privacy"
         breadcrumbs={breadcrumbs}
         structuredData={[
@@ -235,26 +235,26 @@ const Privacy = () => {
                       <Term>Newsletter and Blueprint waitlist:</Term> Your email address.
                     </Bullet>
                     <Bullet>
-                      <Term>AI chat:</Term> The messages you send to Alti, to the question box on the podcast page, and
-                      to the demo on the Claude page. Messages to Alti and the podcast question box also carry the page
-                      you are on and a list of up to 20 pages from that tab: the podcast page, the chat page, and any
-                      page you viewed with the chat window open.
+                      <Term>AI chat:</Term> The messages you send to SMEE, the Site's AI agent (formerly Alti), to the
+                      question box on the podcast page, and to the demo on the Claude page. Messages to SMEE and the
+                      podcast question box also carry the page you are on and a list of up to 20 pages from that tab:
+                      the podcast page, the chat page, and any page you viewed with the chat window open.
                     </Bullet>
                   </BulletList>
                 </div>
                 <div>
-                  <Subheading>What Alti Remembers</Subheading>
+                  <Subheading>What SMEE Remembers</Subheading>
                   <Paragraph>
-                    When you tell Alti something about yourself, it may save a short fact so it can recall it on your
+                    When you tell SMEE something about yourself, it may save a short fact so it can recall it on your
                     next visit. The chat tells you when it does. Each fact is kept for 90 days and is linked to a random
                     ID that the Site stores in your browser on your first visit.
                   </Paragraph>
                   <Paragraph className="mt-5">
                     Our server refuses to save a fact that contains an email address or a phone number of 10 or more
-                    digits. It cannot recognize every personal detail, so please do not tell Alti anything sensitive.
+                    digits. It cannot recognize every personal detail, so please do not tell SMEE anything sensitive.
                   </Paragraph>
                   <Paragraph className="mt-5">
-                    To erase what Alti saved, press <Term>Forget me</Term> at the top of the chat, in the same browser
+                    To erase what SMEE saved, press <Term>Forget me</Term> at the top of the chat, in the same browser
                     you used before. In the small chat window and on a phone, that button is a trash can icon. The{' '}
                     <Term>Clear</Term> button only empties the conversation on your screen.{' '}
                   </Paragraph>
@@ -291,8 +291,8 @@ const Privacy = () => {
                 <div>
                   <Subheading>If You Use an AI Agent</Subheading>
                   <Paragraph>
-                    AI agents can read the Site and, through our MCP server, search it and ask Alti questions. Those
-                    questions are processed like chat messages, and nothing from them is saved to Alti's memory.{' '}
+                    AI agents can read the Site and, through our MCP server, search it and ask SMEE questions. Those
+                    questions are processed like chat messages, and nothing from them is saved to SMEE's memory.{' '}
                   </Paragraph>
                   <Paragraph className="mt-5">
                     If an agent uses our MCP server to send us a message or sign you up for the newsletter, we hold the
@@ -322,7 +322,7 @@ const Privacy = () => {
                   <Term>Cloudflare:</Term> Hosts the Site, manages its domain, checks for bots, and runs AI models.
                 </Bullet>
                 <Bullet>
-                  <Term>Amazon Web Services (AWS):</Term> Runs our forms, chat and speed measurements, stores what Alti
+                  <Term>Amazon Web Services (AWS):</Term> Runs our forms, chat and speed measurements, stores what SMEE
                   remembers, and checks chat messages and replies for safety with Amazon Bedrock.
                 </Bullet>
                 <Bullet>
@@ -331,7 +331,7 @@ const Privacy = () => {
                 </Bullet>
                 <Bullet>
                   <Term>Sanity:</Term> Supplies essays, podcast guest profiles and their images straight to your
-                  browser. When Alti or an AI agent searches the blog, the search words go to Sanity.
+                  browser. When SMEE or an AI agent searches the blog, the search words go to Sanity.
                 </Bullet>
                 <Bullet>
                   <Term>YouTube (Google):</Term> Supplies video thumbnails on the podcast page and in some essays. If
@@ -353,7 +353,7 @@ const Privacy = () => {
               <Paragraph className="mt-5">
                 {' '}
                 Chat replies are written by an AI model running on Cloudflare Workers AI or Amazon Bedrock. The model
-                receives your recent messages (up to 20), the list of pages described above, and any facts Alti has
+                receives your recent messages (up to 20), the list of pages described above, and any facts SMEE has
                 saved about you.
               </Paragraph>
               <Paragraph className="mt-5">Each company has its own privacy policy for the data it handles.</Paragraph>
@@ -368,8 +368,8 @@ const Privacy = () => {
               </Paragraph>
               <BulletList>
                 <Bullet>
-                  <Term>Alti's random ID:</Term> Until you press Forget me or clear the Site's data in your browser. A
-                  new one is created the next time you load a page or message Alti.
+                  <Term>SMEE's random ID:</Term> Until you press Forget me or clear the Site's data in your browser. A
+                  new one is created the next time you load a page or message SMEE.
                 </Bullet>
                 <Bullet>
                   <Term>Your light or dark theme and your analytics choice:</Term> Until you clear the Site's data.
@@ -416,7 +416,7 @@ const Privacy = () => {
                   on the list until you unsubscribe. To have it deleted as well, email us.
                 </Bullet>
                 <Bullet>
-                  <Term>Facts Alti remembers:</Term> 90 days from when each one is saved, or until you press Forget me.
+                  <Term>Facts SMEE remembers:</Term> 90 days from when each one is saved, or until you press Forget me.
                 </Bullet>
                 <Bullet>
                   <Term>Chat conversations:</Term> Not stored on our servers.
@@ -462,7 +462,7 @@ const Privacy = () => {
                 </Bullet>
               </BulletList>
               <Paragraph className="mt-6">
-                To use any of these rights, contact us at the address below. We cannot look up what Alti remembers by
+                To use any of these rights, contact us at the address below. We cannot look up what SMEE remembers by
                 name or email address, so use Forget me in the chat to erase it.
               </Paragraph>
             </PolicySection>

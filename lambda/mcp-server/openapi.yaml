@@ -1,12 +1,17 @@
 openapi: 3.1.0
 info:
-  title: Alti MCP Server
+  title: SMEE MCP Server
   version: '1.1.0'
   description: |
     Public Model Context Protocol (MCP) server for Christian Perez's site,
     over Streamable HTTP (protocol 2025-06-18). Transport is JSON-RPC 2.0 over
     a single `POST /` endpoint; a `GET /health` probe is also provided.
     Deployed as an AWS Lambda Function URL.
+
+    This describes version 1.1.0; `GET /health` gives the version that is
+    deployed. Version 1.0.0 has three tools, `search_blog`, `get_blog_post`
+    and `ask_alti` (now `ask_smee`), and needs a session token for every
+    `tools/call`. `ask_alti` works on both.
 
     Tools (`tools/list` returns each with a title, an input schema and
     annotations):
@@ -21,8 +26,10 @@ info:
       contact form takes.
     - `draft_contact_message`: a prefilled contact form link and mailto link
       for a message the user writes. It sends nothing; the user sends it.
-    - `ask_alti`: one question answered by Alti from the site's knowledge
-      base, behind the same guardrail as the site's chat.
+    - `ask_smee`: one question answered by SMEE (subject matter expert
+      entity), Christian's AI agent, from the site's knowledge base, behind
+      the same guardrail as the site's chat. SMEE was called Alti, and
+      `ask_alti`, the tool's former name, still works under the same limits.
     - `subscribe_newsletter`: starts a newsletter or Blueprint waitlist
       signup. It is double opt-in: the address is emailed a confirmation link,
       and nothing is subscribed until its owner confirms.
@@ -45,14 +52,14 @@ info:
     No authentication is required for any method or tool. A session token
     (`Authorization: Bearer <token>`, scope `mcp`, minted on
     https://thechrisgrey.com/claude after a browser check) is optional: it
-    raises the `ask_alti` limit. A token that is sent is verified, and an
+    raises the `ask_smee` limit. A token that is sent is verified, and an
     invalid or expired one is refused with 403 (code -32001) instead of being
     ignored; drop the header to continue anonymously.
 
     Limits apply to `tools/call` only, per source IP (hashed) in fixed
-    one-hour windows, in separate buckets: every tool but `ask_alti` (default 120/hour),
-    anonymous `ask_alti` (default 10/hour) and `ask_alti` with a session
-    token (default 60/hour). `ask_alti` also draws on a shared hourly and
+    one-hour windows, in separate buckets: every tool but `ask_smee` (default 120/hour),
+    anonymous `ask_smee` (default 10/hour) and `ask_smee` with a session
+    token (default 60/hour). `ask_smee` also draws on a shared hourly and
     daily allowance, separate for anonymous and token callers. A refusal is a
     429 with a `Retry-After` header and the same wait in the error's
     `data.retryAfterSeconds`. `initialize`, `tools/list`, `ping` and
@@ -87,7 +94,7 @@ paths:
         Notifications return 202 with no body.
 
         Every method and tool works without an `Authorization` header. A
-        session token is optional and raises the `ask_alti` limit; an invalid
+        session token is optional and raises the `ask_smee` limit; an invalid
         one returns 403 with a JSON-RPC error (code -32001).
       parameters:
         - name: Mcp-Protocol-Version
@@ -101,7 +108,7 @@ paths:
           description: |
             Optional `Bearer <session-token>` (scope `mcp`), minted on
             https://thechrisgrey.com/claude after a Cloudflare Turnstile
-            check. Raises the `ask_alti` limit; verified when present.
+            check. Raises the `ask_smee` limit; verified when present.
           schema:
             type: string
       requestBody:
@@ -150,7 +157,7 @@ paths:
         '429':
           description: |
             A `tools/call` over its per-IP hourly limit or over the shared
-            `ask_alti` allowance (code -32000). `data` carries
+            `ask_smee` allowance (code -32000). `data` carries
             `retryAfterSeconds`, and for a per-IP limit `limit`,
             `windowSeconds` and `tier`. The own limits of
             `subscribe_newsletter` and `send_contact_message` never answer
@@ -220,7 +227,7 @@ components:
       description: |
         Optional server-issued session token (scope `mcp`), minted on
         https://thechrisgrey.com/claude after a Cloudflare Turnstile check.
-        It raises the `ask_alti` limit; no method or tool requires it.
+        It raises the `ask_smee` limit; no method or tool requires it.
   schemas:
     JsonRpcRequest:
       type: object

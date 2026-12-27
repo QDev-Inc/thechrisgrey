@@ -49,7 +49,7 @@ try {
       if (route === '/') {
         const initialBytes = initialResources.reduce((sum, resource) => sum + resource.bytes, 0);
         const eagerHeavyResources = initialResources.filter((resource) =>
-          /three-vendor|r3f-vendor|alti\.glb|elk-|mermaid/i.test(resource.name),
+          /three-vendor|r3f-vendor|elk-|mermaid/i.test(resource.name),
         );
         if (initialBytes > 1000000 || eagerHeavyResources.length)
           throw new Error(

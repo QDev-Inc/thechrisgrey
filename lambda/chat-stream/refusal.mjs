@@ -3,7 +3,7 @@
  * status (401, 429) with a JSON body, instead of a 200 carrying a system
  * message. A browser shows `error`; an AI agent that found this endpoint gets
  * the status it can act on and a pointer to the surface built for it, the
- * public MCP server, where ask_alti runs without a session token.
+ * public MCP server, where ask_smee runs without a session token.
  *
  * The body keeps the `{ ok: false, error }` shape the /forget route already
  * answers with, so the site's forget control reads `error` from either.
@@ -14,7 +14,7 @@ export const AGENT_DOCS_URL = "https://thechrisgrey.com/claude";
 
 const AGENT_NOTE =
   "This endpoint serves the chat on thechrisgrey.com and needs a session token the site issues after a browser check. " +
-  "AI agents can ask Alti through the public MCP server instead: every tool there, ask_alti included, works without a token.";
+  "AI agents can ask SMEE through the public MCP server instead: every tool there, ask_smee included, works without a token.";
 
 /**
  * The MCP endpoint as configured (MCP_ENDPOINT, set from the stack's MCP
@@ -41,7 +41,7 @@ export function agentPointer(mcpEndpoint) {
   return {
     note: AGENT_NOTE,
     ...(mcpEndpoint ? { mcp_endpoint: mcpEndpoint } : {}),
-    tool: "ask_alti",
+    tool: "ask_smee",
     docs: AGENT_DOCS_URL,
   };
 }

@@ -2,7 +2,7 @@
  * Frontend type mirror of the render_ui block vocabulary defined in
  * lambda/chat-stream/uiBlocks.mjs (the Zod single source of truth). Kept in sync by
  * hand — both files are small and change together. Used by GenerativeBlocks.tsx to
- * render Alti's generative answer surfaces (dedicated /chat page only).
+ * render SMEE's generative answer surfaces (dedicated /chat page only).
  */
 
 export interface TimelineItem {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, cleanup } from '@testing-library/react';
-import AltiMascot from './AltiMascot';
+import SmeeMascot from './SmeeMascot';
 
 // The 3D layer is mocked wholesale (jsdom has no WebGL), following the same
 // convention as the other 3D surfaces in the repo — but here the mocks RECORD
@@ -40,10 +40,6 @@ vi.mock('@react-three/fiber', () => ({
   },
 }));
 
-vi.mock('@react-three/drei', () => ({
-  useGLTF: () => ({ scene: { isObject3D: true } }),
-}));
-
 const setReducedMotion = (matches: boolean) => {
   window.matchMedia = ((query: string) => ({
     matches,
@@ -62,20 +58,27 @@ const setDocumentHidden = (hidden: boolean) => {
 };
 
 /**
- * The R3F `<group>` renders as an unknown DOM element in jsdom, so it has no
- * three.js transform objects. Giving it stand-ins lets the captured useFrame
- * callback be invoked for real: if the `!animate` guard is ever dropped, these
- * values move under reduced motion and the test fails.
+ * R3F's `<group>` renders as an unknown DOM element in jsdom, so it has no
+ * three.js transform objects. Giving every group stand-ins lets the captured
+ * useFrame callback run for real: if the `!animate` guard is ever dropped, these
+ * values move under reduced motion and the test fails. Returns the outer group,
+ * which carries the whole figure's motion.
  */
+interface GroupTransforms {
+  position: { x: number; y: number; z: number };
+  rotation: { x: number; y: number; z: number };
+  scale: { x: number; y: number; z: number };
+}
+
 function primeGroupTransforms(container: HTMLElement) {
-  const group = container.querySelector('group') as unknown as {
-    position: { x: number; y: number; z: number };
-    rotation: { x: number; y: number; z: number };
-  } | null;
-  if (!group) throw new Error('AltiModel did not render its group');
-  group.position = { x: 0, y: 0, z: 0 };
-  group.rotation = { x: 0, y: 0, z: 0 };
-  return group;
+  const groups = [...container.querySelectorAll('group')] as unknown as GroupTransforms[];
+  if (groups.length === 0) throw new Error('SmeeModel did not render its groups');
+  for (const group of groups) {
+    group.position = { x: 0, y: 0, z: 0 };
+    group.rotation = { x: 0, y: 0, z: 0 };
+    group.scale = { x: 1, y: 1, z: 1 };
+  }
+  return groups[0];
 }
 
 const runFrame = (elapsedTime = 1.5) => {
@@ -85,7 +88,7 @@ const runFrame = (elapsedTime = 1.5) => {
   });
 };
 
-describe('AltiMascot', () => {
+describe('SmeeMascot', () => {
   let consoleError: typeof console.error;
 
   beforeEach(() => {
@@ -117,18 +120,18 @@ describe('AltiMascot', () => {
 
   describe('frameloop contract', () => {
     it('runs the loop continuously when the tab is visible and motion is allowed', () => {
-      render(<AltiMascot />);
+      render(<SmeeMascot />);
       expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'always');
     });
 
     it('renders on demand only under prefers-reduced-motion', () => {
       setReducedMotion(true);
-      render(<AltiMascot />);
+      render(<SmeeMascot />);
       expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'demand');
     });
 
     it('stops the loop while the tab is backgrounded and resumes on return', () => {
-      render(<AltiMascot />);
+      render(<SmeeMascot />);
       expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'always');
 
       setDocumentHidden(true);
@@ -145,10 +148,10 @@ describe('AltiMascot', () => {
     });
 
     it('stops the loop while the launcher is hidden and resumes when it returns', () => {
-      const { rerender } = render(<AltiMascot paused />);
+      const { rerender } = render(<SmeeMascot paused />);
       expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'never');
 
-      rerender(<AltiMascot paused={false} />);
+      rerender(<SmeeMascot paused={false} />);
       expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-frameloop', 'always');
     });
 
@@ -156,7 +159,7 @@ describe('AltiMascot', () => {
       // The visibility branch must not be allowed to override the accessibility
       // one: 'demand' wins over 'always'.
       setReducedMotion(true);
-      render(<AltiMascot />);
+      render(<SmeeMascot />);
 
       setDocumentHidden(false);
       act(() => {
@@ -168,7 +171,7 @@ describe('AltiMascot', () => {
 
   describe('idle animation', () => {
     it('animates the model on each frame when motion is allowed', () => {
-      const { container } = render(<AltiMascot />);
+      const { container } = render(<SmeeMascot />);
       const group = primeGroupTransforms(container);
 
       runFrame();
@@ -179,7 +182,7 @@ describe('AltiMascot', () => {
 
     it('leaves the model untouched under prefers-reduced-motion', () => {
       setReducedMotion(true);
-      const { container } = render(<AltiMascot />);
+      const { container } = render(<SmeeMascot />);
       const group = primeGroupTransforms(container);
 
       runFrame();
@@ -192,7 +195,7 @@ describe('AltiMascot', () => {
   describe('hover lift', () => {
     it('lifts the model while the launcher reports hover, and settles when it ends', () => {
       const hoveredRef = { current: true };
-      const { container } = render(<AltiMascot hoveredRef={hoveredRef} />);
+      const { container } = render(<SmeeMascot hoveredRef={hoveredRef} />);
       const group = primeGroupTransforms(container);
       // Same clock, so the float and sway terms match: only the lift differs.
       runFrame(0);
@@ -208,7 +211,7 @@ describe('AltiMascot', () => {
       // R3F's wrapper defaults to pointer-events: auto. If the canvas takes the
       // pointerdown, a subtree swap in the launcher mid-tap removes the target
       // and the browser drops the click (the first tap on a phone did nothing).
-      render(<AltiMascot />);
+      render(<SmeeMascot />);
       expect(screen.getByTestId('r3f-canvas')).toHaveStyle({ pointerEvents: 'none' });
       expect(screen.getByTestId('r3f-canvas').parentElement).toHaveStyle({ pointerEvents: 'none' });
     });
@@ -217,7 +220,7 @@ describe('AltiMascot', () => {
   describe('WebGL context loss', () => {
     it('tells the caller when the context is lost after mount', () => {
       const onContextLost = vi.fn();
-      render(<AltiMascot onContextLost={onContextLost} />);
+      render(<SmeeMascot onContextLost={onContextLost} />);
 
       expect(r3f.glCanvas).not.toBeNull();
       act(() => {
@@ -229,7 +232,7 @@ describe('AltiMascot', () => {
 
     it('detaches the listener on unmount', () => {
       const onContextLost = vi.fn();
-      const { unmount } = render(<AltiMascot onContextLost={onContextLost} />);
+      const { unmount } = render(<SmeeMascot onContextLost={onContextLost} />);
       const canvasEl = r3f.glCanvas!;
 
       unmount();
@@ -239,7 +242,7 @@ describe('AltiMascot', () => {
     });
 
     it('does not throw when no handler is supplied', () => {
-      render(<AltiMascot />);
+      render(<SmeeMascot />);
       expect(() => r3f.glCanvas!.dispatchEvent(new Event('webglcontextlost'))).not.toThrow();
     });
   });

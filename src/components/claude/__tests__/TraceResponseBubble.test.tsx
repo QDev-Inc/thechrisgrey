@@ -42,9 +42,9 @@ describe('TraceResponseBubble', () => {
 
   it('says whether the answer is pending, arriving or received', () => {
     const { rerender } = render(<TraceResponseBubble content="" isStreaming isSystemMessage={false} />);
-    expect(screen.getByText('Waiting for Alti')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for SMEE')).toBeInTheDocument();
     rerender(<TraceResponseBubble content="Par" isStreaming isSystemMessage={false} />);
-    expect(screen.getByText('Alti is answering')).toBeInTheDocument();
+    expect(screen.getByText('SMEE is answering')).toBeInTheDocument();
     rerender(<TraceResponseBubble content="Partial no more" isStreaming={false} isSystemMessage={false} />);
     expect(screen.getByText('Answer received')).toBeInTheDocument();
   });

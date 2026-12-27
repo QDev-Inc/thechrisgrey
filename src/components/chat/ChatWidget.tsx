@@ -10,7 +10,7 @@ import { trackEvent } from '../../utils/analytics';
 // its own chunk (VAL-PERF-013): the "chat widget shell" (the dialog UI) is a
 // separate dynamic chunk that is not in the initial critical request chain.
 // The button stays statically imported so the always-visible launcher renders
-// immediately and is prerendered. The 3D mascot (AltiMascot) and three-vendor
+// immediately and is prerendered. The 3D mascot (SmeeMascot) and three-vendor
 // library are already separate lazy chunks via ChatWidgetButton.
 const ChatWidgetPanel = lazy(() => import('./ChatWidgetPanel'));
 

@@ -13,14 +13,14 @@ export const PROTOCOL_VERSION = "2025-06-18";
  * to reach for. The handler appends the access terms (access.mjs).
  */
 export const SERVER_INSTRUCTIONS =
-  "Alti gives AI agents Christian Perez's site, thechrisgrey.com: his essays, The Vector Podcast, " +
-  "the site's pages, how to contact him, and Alti, his AI agent. " +
+  "SMEE gives AI agents Christian Perez's site, thechrisgrey.com: his essays, The Vector Podcast, " +
+  "the site's pages, how to contact him, and SMEE (subject matter expert entity), his AI agent. " +
   "search_blog finds essays and get_blog_post reads one in full. " +
   "list_podcast_episodes lists every episode and search_podcast finds what was said in them, with timestamped links. " +
   "get_page reads a page of the site (its summary and FAQ). " +
   "get_contact_options gives his email, phone and contact reasons; draft_contact_message prepares a message " +
   "as a prefilled form link and a mailto link without sending anything. " +
-  "ask_alti answers one question about Christian in Alti's voice, grounded in his published material.";
+  "ask_smee answers one question about Christian in SMEE's voice, grounded in his published material.";
 
 /**
  * What initialize adds for each action tool a deployment lists. They are
@@ -112,7 +112,7 @@ export function buildMcpServer({ tools, serverInfo, instructions }) {
           return rpcResult(id, {
             protocolVersion: PROTOCOL_VERSION,
             capabilities: { tools: {} },
-            serverInfo: serverInfo ?? { name: "alti-mcp", version: "1.0.0" },
+            serverInfo: serverInfo ?? { name: "smee-mcp", version: "1.0.0" },
             instructions: instructions ?? SERVER_INSTRUCTIONS,
           });
 

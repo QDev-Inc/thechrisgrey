@@ -16,7 +16,7 @@ interface ChatWidgetPanelProps {
   onClose: () => void;
 }
 
-// Starter chip that asks Alti to list whatever it has stored about the visitor
+// Starter chip that asks SMEE to list whatever it has stored about the visitor
 // (VAL-ENG-013). Surfaced as a distinct, always-present affordance alongside the
 // page-specific starter chips so a returning visitor can audit their stored
 // facts without typing. The backend answers from VISITOR MEMORY in the system
@@ -119,7 +119,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
         onKeyDown={handlePanelKeyDown}
         role="dialog"
         aria-modal="true"
-        aria-label="Alti - Christian's AI agent"
+        aria-label="SMEE - Christian's AI agent"
         tabIndex={-1}
         className="focus:outline-hidden fixed bottom-[calc(7rem+var(--consent-bottom,0px))] right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] h-[calc(100dvh-12rem-var(--consent-bottom,0px))] sm:w-[400px] sm:h-[560px] bg-surface border border-ink/25 shadow-2xl flex flex-col overflow-hidden animate-widget-open"
       >
@@ -127,9 +127,7 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
         <div className="flex items-center justify-between px-4 py-3 border-b border-ink/15 bg-canvas shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-accent" />
-            <span className="label-mono text-ink">
-              Alti<sup className="text-[7px]">TM</sup>
-            </span>
+            <span className="label-mono text-ink">SMEE</span>
           </div>
           <div className="flex items-center gap-1">
             {/* Forget-me (VAL-ENG-013): always present and DISTINCT from the
@@ -144,8 +142,8 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
               onClick={onForgetMe}
               disabled={isForgetting}
               className="p-1.5 text-muted hover:text-ink transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-muted"
-              aria-label="Forget me (erase what Alti remembers)"
-              title="Forget me (erase what Alti remembers)"
+              aria-label="Forget me (erase what SMEE remembers)"
+              title="Forget me (erase what SMEE remembers)"
             >
               <Icon name="delete_sweep" className="text-lg" />
             </button>
@@ -207,11 +205,11 @@ const ChatWidgetPanel = ({ onClose }: ChatWidgetPanelProps) => {
           {showSuggestions && (
             <>
               {/* Memory-inspection affordance (VAL-ENG-013): a distinct, always-
-                  present starter chip that asks Alti to list the facts it has
+                  present starter chip that asks SMEE to list the facts it has
                   stored about the visitor. Rendered above the page-specific
                   starter chips and styled with the accent so it reads as a
                   transparency/GDPR affordance rather than a topic suggestion.
-                  After /forget, Alti reports no stored facts. */}
+                  After /forget, SMEE reports no stored facts. */}
               <div className="px-4 pt-4">
                 <button
                   onClick={() => handleSuggestionSelect(MEMORY_INSPECTION_PROMPT)}

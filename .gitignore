@@ -54,7 +54,7 @@ lambda/kb-builder/package-lock.json
 # Reference materials (not deployed)
 Anthropic Academy/
 
-# Uncompressed 3D model — only public/alti.glb is shipped
+# Source of the retired 3D mascot (Alti)
 /alti.glb
 
 # Workshop/reference PDFs at repo root — keep public/**/*.pdf trackable

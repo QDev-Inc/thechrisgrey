@@ -54,7 +54,7 @@ const TRUNCATED_NOTICE = 'That answer was cut off before it finished. Please ask
  * each carrying its own literal and silently drifting apart.
  */
 export const FORGET_CONFIRMATION =
-  'Forget everything you told Alti? This deletes your saved facts and cannot be undone.';
+  'Forget everything you told SMEE? This deletes your saved facts and cannot be undone.';
 
 export interface MemoryEventRecord {
   action: 'remembered' | 'forgotten';
@@ -84,7 +84,7 @@ export interface Message {
    * The stream died after this bubble had already rendered part of an answer.
    * The half-sentence stays visible (deleting it mid-read would be worse), but
    * the history filter drops it so a truncated turn is never replayed to the
-   * model as if it were what Alti actually said.
+   * model as if it were what SMEE actually said.
    */
   truncated?: boolean;
   drafts?: DraftAction[];
@@ -105,7 +105,7 @@ export const initialWelcomeMessage: Message = {
   id: 'welcome',
   role: 'assistant',
   content:
-    'Hey there, I\'m Alti\u2122, Christian\'s AI agent. Feel free to ask about his background, Altivum\u00AE Inc, The Vector Podcast, or his book "Beyond the Assessment." What would you like to know?',
+    'Hey there, I\'m SMEE, Christian\'s AI agent. The name stands for subject matter expert entity. Feel free to ask about his background, Altivum\u00AE Inc, The Vector Podcast, or his book "Beyond the Assessment." What would you like to know?',
   timestamp: new Date(),
 };
 
@@ -204,14 +204,14 @@ export function markTruncated(messages: Message[], id: string): Message[] {
 export interface ChatEngineOptions {
   /** sessionStorage key — pass a distinct key to isolate a conversation (e.g. the podcast ask-box). */
   storageKey?: string;
-  /** Seed messages — defaults to Alti's welcome. Pass [] for a welcome-free surface. */
+  /** Seed messages — defaults to SMEE's welcome. Pass [] for a welcome-free surface. */
   initialMessages?: Message[];
   /**
    * Omit the device id from the request body, so this surface neither reads nor
    * writes the 90-day visitor memory. A distinct `storageKey` isolates the
    * transcript in the browser but NOT the server-side memory partition, which is
    * keyed on the device id alone — so without this a topic-scoped surface would
-   * quietly file facts into, and recall them from, the main Alti memory.
+   * quietly file facts into, and recall them from, the main SMEE memory.
    */
   omitDeviceId?: boolean;
 }

@@ -23,7 +23,7 @@ export function getCognitoVerifier(userPoolId, clientId) {
  *
  * Authenticating against the pool is not sufficient: any identity that exists in
  * the pool would otherwise gain full admin access (KB CRUD + S3 publish of the
- * public Alti agent's corpus). This helper additionally requires the caller's
+ * public SMEE agent's corpus). This helper additionally requires the caller's
  * verified email to be present in the `ADMIN_ALLOWLIST` env var (comma-separated).
  *
  * Fails closed: if the allowlist is empty/unset, NO caller is authorized.

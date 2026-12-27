@@ -16,7 +16,7 @@ import type {
 import Icon from '../icons/Icon';
 
 /**
- * GenerativeBlocks renders Alti's generative answer surfaces from a constrained,
+ * GenerativeBlocks renders SMEE's generative answer surfaces from a constrained,
  * design-token-locked vocabulary (see src/utils/uiBlocks.ts). Rendered ONLY on the
  * dedicated /chat page — ChatMessage gates this on surface === 'page'. Every block
  * is locked to the existing typography + altivum palette; the model never supplies

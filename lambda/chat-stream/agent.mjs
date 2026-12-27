@@ -79,7 +79,7 @@ export function buildAgent({
   systemPrompt,
   messages = [],
   windowSize = DEFAULT_WINDOW_SIZE,
-  name = "Alti",
+  name = "SMEE",
   maxModelCalls = DEFAULT_MAX_MODEL_CALLS,
   AgentClass = Agent,
 } = {}) {

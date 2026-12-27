@@ -43,11 +43,11 @@ describe('Navigation Integration', () => {
       expect(aboutButton).toBeInTheDocument();
     });
 
-    it('renders Podcast, Blog, Alti, Links, and Contact nav items', () => {
+    it('renders Podcast, Blog, SMEE, Links, and Contact nav items', () => {
       renderNavigation();
       expect(screen.getAllByText('Podcast').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Blog').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText('Alti').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('SMEE').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Links').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Contact').length).toBeGreaterThanOrEqual(1);
     });

@@ -17,7 +17,7 @@ const IS_BINARY = /\.(png|jpe?g|webp|avif|pdf|zip|woff2|glb|ico|mp[34])$/i;
 const ALLOWED = {
   // VetROI and Elo, until they move: this count drops by itself when their addresses change.
   'src/constants/links.ts': [SOCIAL_LINKS.vetroi, SOCIAL_LINKS.elo].filter((url) => url.match(ADDRESS)).length,
-  // The rule that tells Alti never to give an address there.
+  // The rule that tells SMEE never to give an address there.
   'lambda/chat-stream/prompts.mjs': 1,
   'lambda/mcp-server/prompts.mjs': 1,
 };

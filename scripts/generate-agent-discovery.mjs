@@ -200,7 +200,7 @@ export function protocolVersion(text = readFileSync(SERVER_MJS, 'utf8')) {
 export function buildServerCard({ server, endpoint, protocol }) {
   return {
     name: server.name,
-    title: 'Alti',
+    title: 'SMEE',
     description: server.description,
     version: server.version,
     websiteUrl: server.websiteUrl || SITE_URL,
@@ -224,7 +224,7 @@ export function buildApiCatalog({ endpoint }) {
       {
         anchor: catalog,
         item: [
-          { href: endpoint, title: 'Alti MCP server (Streamable HTTP, JSON-RPC 2.0)' },
+          { href: endpoint, title: 'SMEE MCP server (Streamable HTTP, JSON-RPC 2.0)' },
           { href: `${SITE_URL}/rss.xml`, type: 'application/rss+xml', title: 'Essays feed' },
           { href: `${SITE_URL}/sitemap.xml`, type: 'application/xml', title: 'Sitemap' },
         ],

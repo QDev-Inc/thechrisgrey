@@ -17,7 +17,7 @@ import { TraceResponseBubble } from './TraceResponseBubble';
 import { slugify } from '../../utils/slugify';
 import { PAGE_CONTAINER } from '../page/pageContainer';
 
-const HEADING = 'What is the architecture behind Alti?';
+const HEADING = 'What is the architecture behind SMEE?';
 
 const NODE_WIDTH = 100;
 const NODE_HEIGHT = 60;
@@ -371,7 +371,7 @@ export function ArchitectureXRay() {
           <div className="lg:col-span-9">
             <p className="label-mono mb-5 flex items-center gap-3 text-accent">
               <span aria-hidden="true" className="h-px w-8 bg-accent" />
-              How the Alti chat pipeline works
+              How the SMEE chat pipeline works
             </p>
             <h2 id={slugify(HEADING)} className="type-display text-balance text-display-lg text-ink">
               {HEADING}
@@ -393,7 +393,7 @@ export function ArchitectureXRay() {
                 // A group, not an image: role="img" makes its children
                 // presentational, which hid the stage buttons from screen readers.
                 role="group"
-                aria-label="Architecture pipeline diagram showing the Alti chat data flow"
+                aria-label="Architecture pipeline diagram showing the SMEE chat data flow"
               >
                 {/* Edges first (behind nodes) */}
                 {pipelineEdges.map((edge) => {

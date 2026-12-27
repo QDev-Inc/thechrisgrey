@@ -14,7 +14,7 @@ describe('TraceInput', () => {
   it('renders input and button', () => {
     render(<TraceInput onTrace={vi.fn()} disabled={false} />);
 
-    expect(screen.getByPlaceholderText('Ask Alti something...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Ask SMEE something...')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /trace it/i })).toBeInTheDocument();
   });
 
@@ -28,7 +28,7 @@ describe('TraceInput', () => {
     const user = userEvent.setup();
     render(<TraceInput onTrace={vi.fn()} disabled={false} />);
 
-    const input = screen.getByPlaceholderText('Ask Alti something...');
+    const input = screen.getByPlaceholderText('Ask SMEE something...');
     await user.type(input, 'Hello');
 
     expect(screen.getByRole('button', { name: /trace it/i })).toBeEnabled();
@@ -50,7 +50,7 @@ describe('TraceInput', () => {
     const user = userEvent.setup();
     render(<TraceInput onTrace={onTrace} disabled={false} />);
 
-    const input = screen.getByPlaceholderText('Ask Alti something...');
+    const input = screen.getByPlaceholderText('Ask SMEE something...');
     await user.type(input, 'Hello{Enter}');
 
     expect(onTrace).toHaveBeenCalledWith('Hello');

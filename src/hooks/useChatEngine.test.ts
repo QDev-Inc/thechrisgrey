@@ -523,7 +523,7 @@ describe('useChatEngine', () => {
       // The podcast ask box passes this. A distinct storageKey isolates only the
       // browser transcript; the 90-day server memory is partitioned by device id,
       // so without the flag an episode question would file facts into - and recall
-      // them from - the visitor's main Alti memory.
+      // them from - the visitor's main SMEE memory.
       const fetchMock = stubStreamingFetch();
       const { result } = renderHook(() =>
         useChatEngine(undefined, { storageKey: 'podcast-ask', initialMessages: [], omitDeviceId: true }),
@@ -979,7 +979,7 @@ describe('useChatEngine', () => {
       expect(result.current.messages.some((m: Message) => m.isSystem && /cut off/i.test(m.content))).toBe(true);
 
       // Next turn: neither the half-sentence nor the notice may be replayed to
-      // the model as something Alti actually said.
+      // the model as something SMEE actually said.
       const normalFetch = vi.fn().mockResolvedValue({
         ok: true,
         body: { getReader: () => ({ read: vi.fn().mockResolvedValue({ done: true, value: undefined }) }) },

@@ -5,7 +5,7 @@
  *
  * Two services search the same archive the same way:
  *   - chat-stream, where podcastKnowledge.mjs wraps it as a stand-in for the
- *     podcast Knowledge Base (KNOWLEDGE_SOURCE=sanity), so Alti's
+ *     podcast Knowledge Base (KNOWLEDGE_SOURCE=sanity), so SMEE's
  *     search_podcast tool cites the same passages either way;
  *   - mcp-server, whose search_podcast tool gives external agents those
  *     passages with no Bedrock call.

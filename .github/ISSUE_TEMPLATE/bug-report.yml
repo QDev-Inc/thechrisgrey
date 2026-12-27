@@ -26,7 +26,7 @@ body:
       description: Which part of the system is this bug in?
       options:
         - Frontend (React app / pages / components)
-        - Alti chat (chat-stream Lambda / chat UI)
+        - SMEE chat (chat-stream Lambda / chat UI)
         - Blueprint generator
         - KB Admin (/admin)
         - Lambda service (kb-builder, kb-sync, metrics, mcp-server, session-token)

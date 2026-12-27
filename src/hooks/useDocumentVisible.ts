@@ -11,7 +11,7 @@ const subscribe = (onChange: () => void) => {
  * Every rAF-driven surface needs this: a backgrounded tab keeps running the
  * render loop and burning GPU/battery off-screen unless the loop is explicitly
  * paused. Extracted so the R3F canvases stop hand-rolling the identical state +
- * listener pair (AltiMascot and TopologyScene had it byte-for-byte). The server
+ * listener pair (SmeeMascot and TopologyScene had it byte-for-byte). The server
  * render and hydration assume a visible page.
  */
 export function useDocumentVisible(): boolean {

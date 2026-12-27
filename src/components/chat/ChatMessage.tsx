@@ -34,7 +34,7 @@ interface ChatMessageProps {
 }
 
 // Every tool registered by lambda/chat-stream/tools/index.mjs needs an entry:
-// the fallback below silently ships the raw identifier to screen ("Alti is
+// the fallback below silently ships the raw identifier to screen ("SMEE is
 // render ui"), so a missing label is invisible until a visitor sees it.
 // ChatMessage.test.tsx pair-checks this map against the Lambda's tool list.
 const TOOL_LABELS: Record<string, string> = {
@@ -227,7 +227,7 @@ const ChatMessage = memo(
             >
               <p className="label-mono text-muted flex items-center gap-2">
                 <Icon name="hourglass_empty" className="text-accent text-sm animate-pulse" />
-                <span>Alti is {toolLabel(activeTool.tool)}…</span>
+                <span>SMEE is {toolLabel(activeTool.tool)}…</span>
               </p>
             </div>
           ) : null}
@@ -245,7 +245,7 @@ const ChatMessage = memo(
             >
               {/* Both speakers are set in ink: an answer several sentences long in
                   the accent colour is hard to read. The accent rule down the left
-                  edge is what marks Alti's side of the conversation. */}
+                  edge is what marks SMEE's side of the conversation. */}
               <p className="text-ink" style={typography.bodyText}>
                 {displayContent}
                 {isStreaming && (

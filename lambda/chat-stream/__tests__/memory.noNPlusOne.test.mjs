@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getFacts, putFact, forgetDevice } from "../memory.mjs";
 
-// N+1 query detection for the Alti visitor-memory table.
+// N+1 query detection for the SMEE visitor-memory table.
 //
 // getFacts reads a visitor's facts with paginated Query (pageSize = min(limit*2, 100))
 // and forgetDevice deletes them with Query + BatchWrite in 25-item batches. These

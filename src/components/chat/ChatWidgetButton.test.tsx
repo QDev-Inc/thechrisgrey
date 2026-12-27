@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ChatWidgetButton from './ChatWidgetButton';
 import { addLauncherClearance } from './launcherClearance';
 
-// Mock AltiMascot since Three.js Canvas doesn't work in jsdom. It records the
+// Mock SmeeMascot since Three.js Canvas doesn't work in jsdom. It records the
 // context-loss callback so the recovery path can be driven from a test, and
 // what the launcher last passed for `paused`.
 const mascot = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const mascot = vi.hoisted(() => ({
   hoveredRef: null as { current: boolean } | null,
   paused: undefined as boolean | undefined,
 }));
-vi.mock('./AltiMascot', () => ({
+vi.mock('./SmeeMascot', () => ({
   default: ({
     onContextLost,
     hoveredRef,
@@ -29,7 +29,7 @@ vi.mock('./AltiMascot', () => ({
     mascot.onContextLost = onContextLost ?? null;
     mascot.hoveredRef = hoveredRef ?? null;
     mascot.paused = paused;
-    return <div data-testid="alti-mascot" />;
+    return <div data-testid="smee-mascot" />;
   },
 }));
 
@@ -117,9 +117,9 @@ describe('ChatWidgetButton', () => {
     expect(button).not.toHaveAttribute('aria-describedby');
   });
 
-  it('should show a "Chat with Alti" tooltip when closed and a "Close chat" tooltip when open', () => {
+  it('should show a "Chat with SMEE" tooltip when closed and a "Close chat" tooltip when open', () => {
     const { rerender } = render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Chat with Alti');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Chat with SMEE');
 
     rerender(<ChatWidgetButton isOpen={true} onClick={vi.fn()} />);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Close chat');
@@ -144,7 +144,7 @@ describe('ChatWidgetButton', () => {
       const user = userEvent.setup();
       const { container } = render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
       await signalIntent(user);
-      await screen.findByTestId('alti-mascot');
+      await screen.findByTestId('smee-mascot');
 
       // The glow used to be React state fed by an R3F pointer event, i.e. a
       // raycast against the mesh — strictly smaller than the button the tooltip
@@ -191,7 +191,7 @@ describe('ChatWidgetButton', () => {
       const pressed = screen.getByRole('button');
 
       await user.pointer([{ target: pressed }, { keys: '[MouseLeft>]' }]);
-      expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
+      expect(await screen.findByTestId('smee-mascot')).toBeInTheDocument();
       expect(screen.getByRole('button')).toBe(pressed);
       await user.pointer({ keys: '[/MouseLeft]', target: pressed });
 
@@ -202,7 +202,7 @@ describe('ChatWidgetButton', () => {
       const user = userEvent.setup();
       render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
       await signalIntent(user);
-      await screen.findByTestId('alti-mascot');
+      await screen.findByTestId('smee-mascot');
 
       expect(mascot.hoveredRef?.current).toBe(true);
       await user.unhover(screen.getByRole('button'));
@@ -223,9 +223,9 @@ describe('ChatWidgetButton', () => {
       render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
 
       // Nothing has signalled intent and the browser has not gone idle, so the
-      // three/drei chunk and the 1.15MB GLB must not be requested yet.
-      expect(screen.getByTestId('alti-fallback')).toBeInTheDocument();
-      expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+      // three.js chunk must not be requested yet.
+      expect(screen.getByTestId('mascot-fallback')).toBeInTheDocument();
+      expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
     });
 
     it('mounts the 3D mascot once the visitor aims at the launcher', async () => {
@@ -234,8 +234,8 @@ describe('ChatWidgetButton', () => {
 
       await signalIntent(user);
 
-      expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
-      expect(screen.queryByTestId('alti-fallback')).not.toBeInTheDocument();
+      expect(await screen.findByTestId('smee-mascot')).toBeInTheDocument();
+      expect(screen.queryByTestId('mascot-fallback')).not.toBeInTheDocument();
     });
 
     it('mounts the 3D mascot on keyboard focus as well as pointer intent', async () => {
@@ -245,20 +245,20 @@ describe('ChatWidgetButton', () => {
       await user.tab();
       expect(screen.getByRole('button')).toHaveFocus();
 
-      expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
+      expect(await screen.findByTestId('smee-mascot')).toBeInTheDocument();
     });
 
     it('does not download the 3D mascot without visitor intent', async () => {
       expect(typeof window.requestIdleCallback).toBe('undefined');
       vi.useFakeTimers();
       render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
-      expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
 
       await act(async () => {
         vi.advanceTimersByTime(30000);
       });
 
-      expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
     });
 
     describe('on touch', () => {
@@ -294,15 +294,15 @@ describe('ChatWidgetButton', () => {
         tap();
         rerender(<ChatWidgetButton isOpen onClick={vi.fn()} />);
         await settle(30000);
-        expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
-        expect(screen.getByTestId('alti-fallback').querySelector('[data-material-icon="close"]')).not.toBeNull();
+        expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
+        expect(screen.getByTestId('mascot-fallback').querySelector('[data-material-icon="close"]')).not.toBeNull();
 
         const button = screen.getByRole('button');
         rerender(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
         await settle();
-        expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
         await settle(1000);
-        expect(screen.getByTestId('alti-mascot')).toBeInTheDocument();
+        expect(screen.getByTestId('smee-mascot')).toBeInTheDocument();
         expect(screen.getByRole('button')).toBe(button);
       });
 
@@ -322,7 +322,7 @@ describe('ChatWidgetButton', () => {
         rerender(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
         act(() => requestIdle.mock.lastCall![0]({ didTimeout: false, timeRemaining: () => 10 }));
         await settle();
-        expect(screen.getByTestId('alti-mascot')).toBeInTheDocument();
+        expect(screen.getByTestId('smee-mascot')).toBeInTheDocument();
       });
 
       it('drops the wait when the launcher unmounts', async () => {
@@ -341,8 +341,8 @@ describe('ChatWidgetButton', () => {
     render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
     await signalIntent(user);
 
-    expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
-    expect(screen.queryByTestId('alti-fallback')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('smee-mascot')).toBeInTheDocument();
+    expect(screen.queryByTestId('mascot-fallback')).not.toBeInTheDocument();
   });
 
   it('renders a static fallback (not the 3D mascot) when WebGL is unsupported, and stays clickable', async () => {
@@ -352,8 +352,8 @@ describe('ChatWidgetButton', () => {
     render(<ChatWidgetButton isOpen={false} onClick={onClick} />);
     await signalIntent(user);
 
-    expect(screen.getByTestId('alti-fallback')).toBeInTheDocument();
-    expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mascot-fallback')).toBeInTheDocument();
+    expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button'));
     expect(onClick).toHaveBeenCalledOnce();
@@ -366,15 +366,15 @@ describe('ChatWidgetButton', () => {
     render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
     await signalIntent(user);
 
-    expect(screen.getByTestId('alti-fallback')).toBeInTheDocument();
-    expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mascot-fallback')).toBeInTheDocument();
+    expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
   });
 
   it('falls back to the static stand-in when the WebGL context is lost after mount', async () => {
     const user = userEvent.setup();
     render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
     await signalIntent(user);
-    expect(await screen.findByTestId('alti-mascot')).toBeInTheDocument();
+    expect(await screen.findByTestId('smee-mascot')).toBeInTheDocument();
 
     // three.js preventDefaults webglcontextlost and then renders nothing, so
     // without this the launcher would just go blank with no route back.
@@ -383,32 +383,29 @@ describe('ChatWidgetButton', () => {
       mascot.onContextLost!();
     });
 
-    expect(screen.getByTestId('alti-fallback')).toBeInTheDocument();
-    expect(screen.queryByTestId('alti-mascot')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mascot-fallback')).toBeInTheDocument();
+    expect(screen.queryByTestId('smee-mascot')).not.toBeInTheDocument();
   });
 
   it('shows a close glyph in the static stand-in when the panel is open', () => {
     mockedCheckWebGL.mockReturnValue(false);
     const { rerender } = render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
-    expect(screen.getByTestId('alti-fallback').querySelector('[data-material-icon]')).toHaveAttribute(
-      'data-material-icon',
-      'support_agent',
-    );
+    const standIn = () => screen.getByTestId('mascot-fallback');
+    expect(standIn().querySelector('[data-smee-glyph]')).not.toBeNull();
+    expect(standIn().querySelector('[data-material-icon]')).toBeNull();
 
     // The fallback is the launcher's entire visual on blocklisted GPUs, so it
     // has to express open/closed too — it used to render the same icon either way.
     rerender(<ChatWidgetButton isOpen={true} onClick={vi.fn()} />);
-    expect(screen.getByTestId('alti-fallback').querySelector('[data-material-icon]')).toHaveAttribute(
-      'data-material-icon',
-      'close',
-    );
+    expect(standIn().querySelector('[data-smee-glyph]')).toBeNull();
+    expect(standIn().querySelector('[data-material-icon]')).toHaveAttribute('data-material-icon', 'close');
   });
 
   it('shows a legible close cue over the 3D mascot when the panel is open', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
     await signalIntent(user);
-    await screen.findByTestId('alti-mascot');
+    await screen.findByTestId('smee-mascot');
 
     const button = screen.getByRole('button');
     expect(button.querySelector('[data-material-icon="close"]')).toBeNull();
@@ -499,7 +496,7 @@ describe('ChatWidgetButton', () => {
       render(<ChatWidgetButton isOpen={false} onClick={vi.fn()} />);
       await nextFrame();
       await signalIntent(userEvent.setup());
-      await screen.findByTestId('alti-mascot');
+      await screen.findByTestId('smee-mascot');
       expect(mascot.paused).toBe(false);
 
       box.mockReturnValue(UNDER_LAUNCHER);
@@ -970,7 +967,7 @@ describe('the chat landmark', () => {
   it('is hidden with the launcher, so it is never an empty landmark', () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../index.css'), 'utf8');
     const app = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../App.tsx'), 'utf8');
-    expect(app).toMatch(/<aside aria-label="Chat with Alti" data-chat-landmark="">/);
+    expect(app).toMatch(/<aside aria-label="Chat with SMEE" data-chat-landmark="">/);
     expect(css).toMatch(/\[data-chat-landmark\]:has\(\[data-stepped-aside\]\)\s*\{\s*visibility: hidden;/);
   });
 });

@@ -144,16 +144,16 @@ describe('Claude Page Integration', () => {
   });
 
   describe('Architecture X-Ray section', () => {
-    it('renders the "What is the architecture behind Alti?" section heading', () => {
+    it('renders the "What is the architecture behind SMEE?" section heading', () => {
       renderClaude();
-      expect(screen.getByRole('heading', { name: /architecture behind alti/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /architecture behind smee/i })).toBeInTheDocument();
     });
 
     it('renders the pipeline diagram as a labelled group, so its stage buttons stay exposed', () => {
       renderClaude();
       expect(
         screen.getByRole('group', {
-          name: /architecture pipeline diagram showing the alti chat data flow/i,
+          name: /architecture pipeline diagram showing the smee chat data flow/i,
         }),
       ).toBeInTheDocument();
     });

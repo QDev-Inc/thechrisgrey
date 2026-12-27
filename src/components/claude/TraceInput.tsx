@@ -64,7 +64,7 @@ export function TraceInput({ onTrace, disabled }: TraceInputProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask Alti something..."
+          placeholder="Ask SMEE something..."
           disabled={disabled}
           className="min-h-12 min-w-0 flex-1 border border-ink/25 bg-transparent px-4 text-base text-ink placeholder:text-muted transition-colors focus:border-ink disabled:opacity-50"
         />

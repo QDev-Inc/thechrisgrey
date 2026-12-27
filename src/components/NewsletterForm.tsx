@@ -52,7 +52,7 @@ const NewsletterForm = ({
   confirmation = 'modal',
 }: NewsletterFormProps) => {
   // Unique per instance: a page can hold two compact forms (a chapter ending and
-  // Alti's newsletter draft card), and each label must name its own field.
+  // SMEE's newsletter draft card), and each label must name its own field.
   const inputId = `newsletter-email-${variant}-${useId()}`;
   const [subscribeEmail, setSubscribeEmail] = useState(initialEmail);
   const [confirmedInline, setConfirmedInline] = useState(false);

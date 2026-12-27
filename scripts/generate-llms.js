@@ -240,7 +240,7 @@ function requireEntries(entries, what) {
  *   endpoint: string, transport: string, anonymousLive: boolean,
  *   tools: readonly { name: string, summary: string, anonymousLimit: string | null }[],
  *   sessionUrl: string, sessionMinutes: number, sessionHeader: string,
- *   requestsPerHourPerIp: number,
+ *   requestsPerHourPerIp: number, askTool: string,
  * }} access
  */
 export function agentAccessSection(access) {
@@ -266,8 +266,12 @@ export function agentAccessSection(access) {
   if (tokenTools.length > 0) lines.push(`- \`tools/call\` for ${names(tokenTools)} needs a session token. ${session}`);
   else lines.push(`- Tool calls also accept a session token. ${session}`);
   lines.push(
-    `- Limits: ${access.requestsPerHourPerIp} requests per hour per IP address (beyond that the server answers HTTP 429), ` +
-      'and tool calls share a site-wide usage budget.',
+    openTools.length > 0
+      ? `- Limits: each tool's own is given below. A session token raises \`${access.askTool}\` to ${access.requestsPerHourPerIp} calls per hour, ` +
+          'and its calls share a site-wide usage budget. Over a limit the server answers HTTP 429 with a `Retry-After` header; ' +
+          'a tool that sends an email answers with a tool result that names the limit and the wait.'
+      : `- Limits: ${access.requestsPerHourPerIp} requests per hour per IP address (beyond that the server answers HTTP 429), ` +
+          'and tool calls share a site-wide usage budget.',
     '- Tools:',
     ...tools.map((tool) => {
       const state = needsToken(tool) ? 'Needs a session token.' : `No token needed (${tool.anonymousLimit}).`;
@@ -288,7 +292,7 @@ export function agentAccessSection(access) {
  *   intents: readonly { value: string, label: string }[],
  *   prefillUrl: string, formAnchor: string,
  *   limits: { subject: { max: number }, message: { min: number, max: number } },
- *   replyWindow: string, newsletterUrl: string, chatUrl: string, blueprintUrl: string,
+ *   replyWindow: string, newsletterUrl: string, chatUrl: string, askTool: string, mcpActions: readonly string[], blueprintUrl: string,
  * }} contact
  */
 export function contactSection(contact) {
@@ -324,12 +328,18 @@ export function contactSection(contact) {
     '',
     'Other actions:',
     '',
+    ...(contact.mcpActions.length > 0
+      ? [
+          `- Over MCP, with no browser: ${contact.mcpActions.map((name) => `\`${name}\``).join(' and ')}. ` +
+            'The person confirms each one from their own inbox (see "Agent access").',
+        ]
+      : []),
     `- Newsletter: the sign-up form (for example on ${contact.newsletterUrl}) takes an email address after the same browser check. ` +
       "Nothing is subscribed until the address's owner follows the link in the confirmation email.",
     `- Blueprint waitlist: ${contact.blueprintUrl} is an architecture generator still in development. ` +
       'Its waitlist form takes an email address after the same browser check.',
-    `- Chat with Alti, Christian's AI agent: ${contact.chatUrl}, in a browser after the same check. ` +
-      'Agents can ask Alti through the MCP server\'s `ask_alti` tool (see "Agent access").',
+    `- Chat with SMEE (subject matter expert entity), Christian's AI agent: ${contact.chatUrl}, in a browser after the same check. ` +
+      `Agents can ask SMEE, formerly Alti, through the MCP server's \`${contact.askTool}\` tool (see "Agent access").`,
     '',
   ];
 }
@@ -726,6 +736,7 @@ export function assembleManual({ agent, intents, episodes, episodeHref, links, b
       sessionMinutes: agent.MCP_SESSION.lifetimeMinutes,
       sessionHeader: agent.MCP_SESSION.header,
       requestsPerHourPerIp: agent.MCP_REQUESTS_PER_HOUR_PER_IP,
+      askTool: agent.ASK_TOOL_NAME,
     },
     contact: {
       channels: agent.DIRECT_CHANNELS,
@@ -737,6 +748,10 @@ export function assembleManual({ agent, intents, episodes, episodeHref, links, b
       newsletterUrl: pageUrl(agent.NEWSLETTER_PATH),
       blueprintUrl: pageUrl(agent.BLUEPRINT_PATH),
       chatUrl: pageUrl(agent.CHAT_PATH),
+      askTool: agent.ASK_TOOL_NAME,
+      mcpActions: ['send_contact_message', 'subscribe_newsletter'].filter((name) =>
+        agent.MCP_TOOLS.some((tool) => tool.name === name),
+      ),
     },
     podcast: {
       pageUrl: pageUrl('/podcast'),
@@ -789,7 +804,7 @@ async function loadSiteData() {
     ['/aws', { heading: 'Infrastructure topology', lines: topologyLines(topology.clusters) }],
     [
       '/claude',
-      { heading: 'Alti chat pipeline', lines: pipelineLines(pipeline.pipelineNodes, pipeline.pipelineEdges) },
+      { heading: 'SMEE chat pipeline', lines: pipelineLines(pipeline.pipelineNodes, pipeline.pipelineEdges) },
     ],
   ]);
 

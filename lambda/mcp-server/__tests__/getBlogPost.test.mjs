@@ -53,8 +53,8 @@ describe("get_blog_post MCP tool — validation", () => {
 describe("get_blog_post MCP tool — happy path", () => {
   it("formats title, metadata, and body", async () => {
     const post = {
-      slug: "building-alti",
-      title: "Building Alti",
+      slug: "building-smee",
+      title: "Building SMEE",
       excerpt: "How I wired up the agent.",
       publishedAt: "2025-10-01T12:00:00Z",
       body: "The long story of building the agent.",
@@ -63,12 +63,12 @@ describe("get_blog_post MCP tool — happy path", () => {
     };
     const { client } = makeClient(post);
     const tool = buildGetBlogPostMcpTool({ sanityClient: client });
-    const res = await tool.handler({ arguments: { slug: "building-alti" } });
+    const res = await tool.handler({ arguments: { slug: "building-smee" } });
 
     assert.equal(res.isError, undefined);
     const text = res.content[0].text;
-    assert.match(text, /^# Building Alti/);
-    assert.match(text, /https:\/\/thechrisgrey\.com\/blog\/building-alti/);
+    assert.match(text, /^# Building SMEE/);
+    assert.match(text, /https:\/\/thechrisgrey\.com\/blog\/building-smee/);
     assert.match(text, /Published: 2025-10-01/);
     assert.match(text, /Tags: agents, bedrock/);
     assert.match(text, /Series: Strands Tour/);

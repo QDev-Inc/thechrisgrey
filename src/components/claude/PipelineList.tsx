@@ -26,7 +26,7 @@ const ROW_TONE: Record<NodeState, string> = {
  */
 export function PipelineList({ nodes, edges, nodeStates, expandedNodeId, onNodeClick }: PipelineListProps) {
   return (
-    <ol className="border-t border-ink/20" aria-label="Alti chat pipeline stages">
+    <ol className="border-t border-ink/20" aria-label="SMEE chat pipeline stages">
       {nodes.map((node, index) => {
         const state = nodeStates[node.id] ?? 'dim';
         const latency = edges.find((edge) => edge.to === node.id)?.estimatedLatencyMs;

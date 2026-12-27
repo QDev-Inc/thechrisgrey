@@ -35,7 +35,7 @@ const MOBILE_OUTBOUND = { arrowSize: 'text-[0.6em]', layout: '' };
  * operable, and reachable by a screen reader's virtual cursor, beside a sheet
  * that traps focus. App.tsx mounts it in its own complementary landmark; that
  * landmark is what goes inert, since an inert widget inside a live <aside>
- * still left an empty "Chat with Alti" landmark in the accessibility tree.
+ * still left an empty "Chat with SMEE" landmark in the accessibility tree.
  */
 const chatWidgetRegion = () => {
   const widget = document.querySelector<HTMLElement>('[data-vt-persist="chat-widget"]');

@@ -69,43 +69,16 @@ customHeaders:
       # the app uses inline styles (typography.ts, GSAP/Lenis) and a nonce
       # can't be injected by static hosting; script-src has NO unsafe-inline /
       # unsafe-eval so script injection is blocked.
-      # script-src DOES carry 'wasm-unsafe-eval'. That token permits WebAssembly
-      # compilation ONLY -- it does not enable eval() or any JS string-to-code
-      # path, so the injection protection above is unaffected. It is required:
-      # public/alti.glb declares EXT_meshopt_compression, and the meshopt decoder
-      # is WASM. Without the token Chrome blocks the compile, GLTFLoader throws
-      # after the model downloads, and the 3D mascot silently degrades to its
-      # static fallback icon. This surfaced the moment the CSP flipped from
-      # Report-Only to enforcing -- report-only never blocked the compile.
-      # worker-src allows 'self' and blob: for Three.js/R3F GLTFLoader decode
-      # workers (the alti.glb mascot uses meshopt compression).
-      # BOTH img-src AND connect-src must allow blob:, and which one is consulted
-      # depends on the visitor's browser. alti.glb embeds its three baked textures
-      # (baseColor / normal / metallicRoughness) as glTF bufferViews rather than
-      # external files, so three-stdlib's GLTFLoader (the fork drei's useGLTF
-      # actually imports -- NOT three/examples/jsm) wraps each one in a Blob and
-      # hands URL.createObjectURL(blob) to its texture loader. That loader is
-      # chosen at runtime in three-stdlib/loaders/GLTFLoader.js:1387:
-      #   - createImageBitmap missing, OR Safari (any version -- this fork tests
-      #     bare isSafari with no version check), OR Firefox <98
-      #       -> TextureLoader -> <img src=blob:>  -> governed by IMG-SRC
-      #   - everything else (Chrome, Edge, Firefox >=98)
-      #       -> ImageBitmapLoader -> fetch(blob:) -> governed by CONNECT-SRC
-      #         (three.core.js:49654)
-      # Allowing only one of the two fixes only half the audience. blob: is
-      # same-origin and can only be minted by script already executing on the
-      # page, so neither token grants new fetch reach.
-      # Without them every texture is blocked, the material falls back to its
-      # default white baseColor, and the mascot renders as an untextured grey
-      # blob. Same Report-Only -> enforcing regression as the 'wasm-unsafe-eval'
-      # note above, but quieter still: GLTFLoader RESOLVES successfully with
-      # parseError null, so SafeCanvas's ErrorBoundary never fires -- the model
-      # appears, only its colour is missing, and it reads as a design choice
-      # rather than a failure. Confirmed in production via securitypolicyviolation
-      # events: {effectiveDirective: 'img-src', blockedURI: 'blob'} for an <img>,
-      # and {effectiveDirective: 'connect-src', blockedURI: 'blob'} for a fetch().
+      # script-src, img-src and connect-src carry no 'wasm-unsafe-eval' and no
+      # blob:. They did while the chat mascot was a meshopt-compressed .glb with
+      # embedded textures; SMEE is built from three.js primitives, so nothing on
+      # the site compiles WebAssembly or loads a blob: image. Adding a compressed
+      # model back needs those tokens back, and without them it fails quietly
+      # (an untextured model, or the flat stand-in).
+      # worker-src allows blob: for troika-three-text, which lays out the /aws
+      # topology's labels in a worker it builds from a Blob.
       - key: 'Content-Security-Policy'
-        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://us-assets.i.posthog.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://cdn.sanity.io https://i.ytimg.com; media-src 'self'; connect-src 'self' blob: https://gnd4k7m4iu6qkvt7rm4bgbiiy40neruf.lambda-url.us-east-1.on.aws https://hwydpqvlbjvpomllbqqhggyjdm0noonq.lambda-url.us-east-1.on.aws https://bjp767vl4bcy5yoeqbch4adp740qxfyh.lambda-url.us-east-1.on.aws https://t4bqhvnhlsg5gfnloblbqecmxe0xkyyt.lambda-url.us-east-1.on.aws https://pji2q2e4udxkrwv3mvanmqqj3u0hicfz.lambda-url.us-east-1.on.aws https://2d7auyyzyx34snzkxbxphgu4qq0cblzy.lambda-url.us-east-1.on.aws https://mpkbaly3sblvrqawhqwfumyoue0tiqme.lambda-url.us-east-1.on.aws https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws https://*.sanity.io https://*.apicdn.sanity.io https://cognito-idp.us-east-1.amazonaws.com https://cognito-identity.us-east-1.amazonaws.com https://dataplane.rum.us-east-1.amazonaws.com https://challenges.cloudflare.com https://us.i.posthog.com https://us-assets.i.posthog.com; frame-src https://www.youtube.com https://open.spotify.com https://www.buzzsprout.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; worker-src 'self' blob:; object-src 'none'; upgrade-insecure-requests; report-uri https://t4bqhvnhlsg5gfnloblbqecmxe0xkyyt.lambda-url.us-east-1.on.aws/csp-report"
+        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://us-assets.i.posthog.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://cdn.sanity.io https://i.ytimg.com; media-src 'self'; connect-src 'self' https://gnd4k7m4iu6qkvt7rm4bgbiiy40neruf.lambda-url.us-east-1.on.aws https://hwydpqvlbjvpomllbqqhggyjdm0noonq.lambda-url.us-east-1.on.aws https://bjp767vl4bcy5yoeqbch4adp740qxfyh.lambda-url.us-east-1.on.aws https://t4bqhvnhlsg5gfnloblbqecmxe0xkyyt.lambda-url.us-east-1.on.aws https://pji2q2e4udxkrwv3mvanmqqj3u0hicfz.lambda-url.us-east-1.on.aws https://2d7auyyzyx34snzkxbxphgu4qq0cblzy.lambda-url.us-east-1.on.aws https://mpkbaly3sblvrqawhqwfumyoue0tiqme.lambda-url.us-east-1.on.aws https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws https://*.sanity.io https://*.apicdn.sanity.io https://cognito-idp.us-east-1.amazonaws.com https://cognito-identity.us-east-1.amazonaws.com https://dataplane.rum.us-east-1.amazonaws.com https://challenges.cloudflare.com https://us.i.posthog.com https://us-assets.i.posthog.com; frame-src https://www.youtube.com https://open.spotify.com https://www.buzzsprout.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; worker-src 'self' blob:; object-src 'none'; upgrade-insecure-requests; report-uri https://t4bqhvnhlsg5gfnloblbqecmxe0xkyyt.lambda-url.us-east-1.on.aws/csp-report"
   # --- Caching (also previously ignored in amplify.yml; restored here) ----------
   - pattern: '**/*.js'
     headers:

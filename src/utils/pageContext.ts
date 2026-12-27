@@ -13,11 +13,11 @@ interface RouteMetadata {
 }
 
 /**
- * Per-route grounding context for Alti. Derived from the canonical ROUTES
+ * Per-route grounding context for SMEE. Derived from the canonical ROUTES
  * table — every route gets a real `pageTitle` + `section` by construction;
  * the historic drift (where `/foundation` and `/blueprint` fell through to
  * the `{ pageTitle: 'Page', section: 'General' }` default and produced
- * useless Alti grounding) is no longer possible.
+ * useless SMEE grounding) is no longer possible.
  */
 const ROUTE_CONTEXT_MAP: Record<string, RouteMetadata> = {
   [HOME_CONTEXT.path]: HOME_CONTEXT.context,
@@ -32,7 +32,7 @@ const DEFAULT_SUGGESTIONS = [
 ];
 
 /**
- * Per-route starter chips for Alti. Derived from the canonical ROUTES table.
+ * Per-route starter chips for SMEE. Derived from the canonical ROUTES table.
  * Routes that don't declare their own suggestions fall back to
  * DEFAULT_SUGGESTIONS at lookup time.
  */

@@ -164,7 +164,7 @@ jobs:
           VITE_NEWSLETTER_ENDPOINT: https://mpkbaly3sblvrqawhqwfumyoue0tiqme.lambda-url.us-east-1.on.aws/ # newsletter-subscription
           VITE_BLUEPRINT_ENDPOINT: https://hwydpqvlbjvpomllbqqhggyjdm0noonq.lambda-url.us-east-1.on.aws/ # blueprint
           VITE_KB_BUILDER_ENDPOINT: https://bjp767vl4bcy5yoeqbch4adp740qxfyh.lambda-url.us-east-1.on.aws/ # kb-builder
-          VITE_MCP_ENDPOINT: https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws/ # alti-mcp
+          VITE_MCP_ENDPOINT: https://f53pzh3xzfp6erric42mv77yae0ztpnf.lambda-url.us-east-1.on.aws/ # smee-mcp
           VITE_METRICS_ENDPOINT: https://t4bqhvnhlsg5gfnloblbqecmxe0xkyyt.lambda-url.us-east-1.on.aws/ # metrics
           VITE_COGNITO_USER_POOL_ID: us-east-1_2YdsHIRJg
           VITE_COGNITO_CLIENT_ID: 6fbt3iv7edkr1ng5qmjcvo22a6

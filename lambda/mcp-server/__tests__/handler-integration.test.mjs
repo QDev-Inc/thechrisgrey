@@ -12,7 +12,7 @@
  *     call, body parsing, tool wiring, MCP server construction + handle, response
  *     shaping.
  *   - The REAL buildMcpServer + REAL tool descriptors (searchBlog, getBlogPost,
- *     askAlti) are constructed with the real factory functions.
+ *     askSmee) are constructed with the real factory functions.
  *
  * WHERE THE FAKE SITS
  *   DynamoDB send() returns a scripted rate-limit count.
@@ -34,7 +34,7 @@ process.env.AWS_CONFIG_FILE = "/dev/null";
 process.env.AWS_EC2_METADATA_DISABLED = "true";
 process.env.AWS_REGION = "us-east-1";
 
-// Disable Sanity so only askAlti is wired (no blog tools).
+// Disable Sanity so only askSmee is wired (no blog tools).
 delete process.env.SANITY_PROJECT_ID;
 
 // Configure a session-token signing key so the tools/call auth lockdown uses
@@ -110,7 +110,7 @@ test("GET /health returns 200 with server info", async () => {
   assert.equal(res.statusCode, 200);
   const body = parseBody(res);
   assert.equal(body.ok, true);
-  assert.equal(body.server, "alti-mcp");
+  assert.equal(body.server, "smee-mcp");
   assert.ok(typeof body.version === "string");
 });
 
@@ -133,11 +133,11 @@ test("initialize returns protocol version and server info", async () => {
   assert.equal(body.jsonrpc, "2.0");
   assert.equal(body.id, 1);
   assert.ok(body.result.protocolVersion, "protocolVersion present");
-  assert.equal(body.result.serverInfo.name, "alti-mcp");
+  assert.equal(body.result.serverInfo.name, "smee-mcp");
   assert.deepEqual(body.result.capabilities, { tools: {} });
 });
 
-test("tools/list returns the askAlti tool descriptor", async () => {
+test("tools/list returns the askSmee tool descriptor", async () => {
   // initialize first (not strictly required by our stateless server, but realistic)
   await handler(
     makeEvent({
@@ -156,13 +156,13 @@ test("tools/list returns the askAlti tool descriptor", async () => {
   assert.equal(body.id, 2);
   assert.ok(Array.isArray(body.result.tools), "tools is an array");
   const toolNames = body.result.tools.map((t) => t.name);
-  assert.ok(toolNames.includes("ask_alti"), "ask_alti tool is present");
+  assert.ok(toolNames.includes("ask_smee"), "ask_smee tool is present");
   // Blog tools should NOT be present since SANITY_PROJECT_ID is unset
   assert.ok(!toolNames.includes("search_blog"), "search_blog absent without Sanity config");
   assert.ok(!toolNames.includes("get_blog_post"), "get_blog_post absent without Sanity config");
 });
 
-test("tools/call ask_alti returns a text response from Bedrock", async () => {
+test("tools/call ask_smee returns a text response from Bedrock", async () => {
   // Mock Bedrock Converse to return a simple text response.
   bedrockBehavior = async () => ({
     output: {
@@ -189,7 +189,7 @@ test("tools/call ask_alti returns a text response from Bedrock", async () => {
           id: 3,
           method: "tools/call",
           params: {
-            name: "ask_alti",
+            name: "ask_smee",
             arguments: { question: "Who is Christian Perez?" },
           },
         },
@@ -240,7 +240,7 @@ test("rate-limited tools/call returns 429 with retry info; discovery is never li
           jsonrpc: "2.0",
           id: 1,
           method: "tools/call",
-          params: { name: "ask_alti", arguments: { question: "Who is Christian Perez?" } },
+          params: { name: "ask_smee", arguments: { question: "Who is Christian Perez?" } },
         },
       }),
     );
@@ -274,7 +274,7 @@ const ASK = {
   jsonrpc: "2.0",
   id: 8,
   method: "tools/call",
-  params: { name: "ask_alti", arguments: { question: "Who is Christian Perez?" } },
+  params: { name: "ask_smee", arguments: { question: "Who is Christian Perez?" } },
 };
 
 test("a POST from a web page on another origin is refused before any tool or limit runs", async () => {

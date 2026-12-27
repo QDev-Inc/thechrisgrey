@@ -1,4 +1,4 @@
-import { buildAskAltiSystemPrompt } from "../prompts.mjs";
+import { buildAskSmeeSystemPrompt } from "../prompts.mjs";
 import { createLogger } from "lambda-shared/logger";
 import { runRetrieve } from "lambda-shared/bedrockRetrieve";
 
@@ -10,7 +10,7 @@ const INPUT_SCHEMA = {
       minLength: 3,
       maxLength: 1000,
       description:
-        "A question for Alti about Christian Perez, his work at Altivum, The Vector Podcast, " +
+        "A question for SMEE about Christian Perez, his work at Altivum, The Vector Podcast, " +
         "his book Beyond the Assessment, or his military / AI / cloud engineering background.",
     },
   },
@@ -136,7 +136,7 @@ async function invokeBedrock({
       error: errName,
       message: err instanceof Error ? err.message : "",
     });
-    return { error: "Alti is unavailable right now. Try again shortly." };
+    return { error: "SMEE is unavailable right now. Try again shortly." };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -145,7 +145,7 @@ async function invokeBedrock({
 /**
  * @param {{ bedrockClient: any, ConverseCommand: any, agentClient: any, RetrieveCommand: any, kbId: string, modelId: string, guardrailId: string, guardrailVersion: string, kbCache: any, metrics: any, requestId: string }} deps
  */
-export function buildAskAltiMcpTool({
+export function buildAskSmeeMcpTool({
   bedrockClient,
   ConverseCommand,
   agentClient,
@@ -159,10 +159,10 @@ export function buildAskAltiMcpTool({
   requestId,
 }) {
   return {
-    name: "ask_alti",
-    title: "Ask Alti",
+    name: "ask_smee",
+    title: "Ask SMEE",
     description:
-      "Ask Alti, Christian Perez's AI agent, a single question about Christian — his work at Altivum, " +
+      "Ask SMEE, Christian Perez's AI agent, a single question about Christian — his work at Altivum, " +
       "The Vector Podcast, his book 'Beyond the Assessment', his military service as a Green Beret, " +
       "or his AWS / Applied AI engineering practice. Returns a concise 2-4 sentence reply grounded in " +
       "Christian's published writing and autobiography. Does NOT answer general knowledge questions. " +
@@ -180,7 +180,7 @@ export function buildAskAltiMcpTool({
       if (!bedrockClient || !ConverseCommand || !modelId) {
         return {
           isError: true,
-          content: [{ type: "text", text: "Alti is not configured on this endpoint." }],
+          content: [{ type: "text", text: "SMEE is not configured on this endpoint." }],
         };
       }
 
@@ -193,7 +193,7 @@ export function buildAskAltiMcpTool({
         kbCache,
         metrics,
       });
-      const systemPrompt = buildAskAltiSystemPrompt(retrievedContext);
+      const systemPrompt = buildAskSmeeSystemPrompt(retrievedContext);
 
       const outcome = await invokeBedrock({
         bedrockClient,

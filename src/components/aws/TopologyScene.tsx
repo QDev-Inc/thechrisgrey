@@ -319,7 +319,7 @@ export function TopologyScene({
   const selectedClusterId = externalId !== undefined ? externalId : internalId;
   const onSelectCluster = externalOnSelect ?? setInternalId;
 
-  // Fully pause the rAF loop when the tab is hidden (parity with AltiMascot) or
+  // Fully pause the rAF loop when the tab is hidden (parity with SmeeMascot) or
   // the stage is off screen, rather than only toggling autoRotate inside a
   // still-running loop. Because this drops frameloop to 'never', nothing inside
   // the canvas needs its own `document.hidden` check — useFrame simply stops

@@ -6,7 +6,7 @@
  * proves the live KB (ARFYABW8HP) is reachable, that the configured KB id is
  * valid, or that `RetrieveResponse.retrievalResults[].content.text` still has the
  * shape `retrieveContext()` parses. A wrong KB id, a region mismatch, or an API
- * shape change would ship green and leave Alti silently un-grounded.
+ * shape change would ship green and leave SMEE silently un-grounded.
  *
  * This runs the REAL retrieveContext() (lambda/chat-stream/kbRetrieve.mjs) with a
  * real BedrockAgentRuntimeClient + RetrieveCommand.

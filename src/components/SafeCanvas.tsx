@@ -5,8 +5,8 @@ interface SafeCanvasProps {
   /** The 3D Canvas tree (R3F <Canvas>...) to render. */
   children: ReactNode;
   /**
-   * Shown when the canvas tree throws on mount (GLB parse / R3F init /
-   * useGLTF Suspense rejection) OR while it suspends. Defaults to null —
+   * Shown when the canvas tree throws on mount (R3F init, a model that
+   * fails to load) OR while it suspends. Defaults to null —
    * callers that have a static visual behind the canvas can omit it; callers
    * with no static fallback (e.g. the chat mascot) MUST pass one.
    *
@@ -26,8 +26,8 @@ interface SafeCanvasProps {
 }
 
 /**
- * Reusable containment wrapper for WebGL canvases: Suspense (for lazy GLB /
- * useGLTF) + ErrorBoundary (for mount-time throws), both resolving to the same
+ * Reusable containment wrapper for WebGL canvases: Suspense (for lazy
+ * chunks and models) + ErrorBoundary (for mount-time throws), both resolving to the same
  * fallback so a failed 3D mount degrades gracefully instead of unmounting the
  * surrounding tree.
  *

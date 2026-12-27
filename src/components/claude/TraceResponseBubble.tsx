@@ -23,9 +23,9 @@ export function TraceResponseBubble({
   const status = verificationFailed
     ? 'Not sent'
     : waiting
-      ? 'Waiting for Alti'
+      ? 'Waiting for SMEE'
       : isStreaming
-        ? 'Alti is answering'
+        ? 'SMEE is answering'
         : 'Answer received';
 
   return (

@@ -13,11 +13,12 @@ import SafeCanvas from '../SafeCanvas';
 import { checkWebGLSupport } from '../../utils/checkWebGL';
 import { isPrerender } from '../../utils/prerender';
 import Icon from '../icons/Icon';
+import SmeeGlyph from './SmeeGlyph';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { focusRingBox, keyboardFocusedControl } from '../../utils/keyboardFocus';
 import { launcherClearanceRegions, overlapsAny, subscribeLauncherClearance } from './launcherClearance';
 
-const AltiMascot = lazy(() => import('./AltiMascot'));
+const SmeeMascot = lazy(() => import('./SmeeMascot'));
 
 interface ChatWidgetButtonProps {
   isOpen: boolean;
@@ -39,14 +40,18 @@ const PLATFORM_ACTIVE: React.CSSProperties = {
 };
 
 // Static, WebGL-free stand-in for the 3D mascot: shown on unsupported GPUs,
-// during the prerender crawl, while the deferred three/drei chunk is still in
-// flight, and if the 3D mount throws or loses its context. It carries only the
-// glyph — the launcher's chrome (platform, glow, open-state cue) is rendered by
+// during the prerender crawl, while the deferred three.js chunk is still in
+// flight, and if the 3D mount throws or loses its context. It carries only
+// the drawing (or the close mark) — the launcher's chrome (platform, glow, open-state cue) is rendered by
 // ChatWidgetButton around BOTH branches, so the button reads identically
 // whichever one is on screen.
 const MascotFallback = ({ isOpen }: { isOpen: boolean }) => (
-  <div data-testid="alti-fallback" className="w-full h-full flex items-center justify-center">
-    <Icon name={isOpen ? 'close' : 'support_agent'} className="text-accent text-3xl" />
+  <div data-testid="mascot-fallback" className="w-full h-full flex items-center justify-center">
+    {isOpen ? (
+      <Icon name="close" className="text-accent text-3xl" />
+    ) : (
+      <SmeeGlyph className="h-full w-full text-accent" />
+    )}
   </div>
 );
 
@@ -239,7 +244,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   // hovering does not re-render the launcher.
   const hoveredRef = useRef(false);
   // Only a hover shows intent before the click. A touch's pointerenter is the
-  // tap itself, and the 1.4 MB of 3D would compete with the panel it opens, so
+  // tap itself, and the 3D code would compete with the panel it opens, so
   // touch gets the mascot once the panel closes (below).
   const handlePointerEnter = useCallback(
     (event: PointerEvent<HTMLButtonElement>) => {
@@ -297,8 +302,8 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
 
   // checkWebGLSupport() gates the mount so unsupported GPUs never attempt a
   // Canvas (which can throw outside React's reach — useFrame rAF errors are NOT
-  // catchable by an error boundary). SafeCanvas then contains GLB-parse /
-  // R3F-init / useGLTF-Suspense throws at mount time.
+  // catchable by an error boundary). SafeCanvas then contains
+  // R3F-init throws at mount time.
   // isPrerender() additionally skips the 3D mount during the build-time crawl
   // so the headless render reaches a stable DOM instead of a never-idle loop.
   const reducedMotion = useReducedMotion();
@@ -310,7 +315,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
   // group-hover/peer-focus-visible. When the panel is open the tooltip would
   // just repeat the button's own name, so aria-describedby is dropped for that
   // state instead of making a screen reader announce "Close chat" twice.
-  const tooltipText = isOpen ? 'Close chat' : 'Chat with Alti';
+  const tooltipText = isOpen ? 'Close chat' : 'Chat with SMEE';
 
   return (
     <span
@@ -327,7 +332,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
       }`}
       // Read by the "Chat landmark" CSS in src/index.css, which hides App.tsx's
       // <aside> too while the launcher is aside, so screen readers' landmark
-      // lists never show an empty "Chat with Alti" region.
+      // lists never show an empty "Chat with SMEE" region.
       data-stepped-aside={steppedAside ? '' : undefined}
     >
       <button
@@ -336,7 +341,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
         onPointerLeave={handlePointerLeave}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        aria-label={isOpen ? 'Close chat' : 'Open chat with Alti'}
+        aria-label={isOpen ? 'Close chat' : 'Open chat with SMEE'}
         aria-expanded={isOpen}
         aria-describedby={isOpen ? undefined : 'chat-widget-tooltip'}
         className="peer flex flex-col items-center cursor-pointer border border-ink/15 bg-surface p-1 transition-transform duration-200 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
@@ -351,7 +356,7 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
             subtree (glyph -> Suspense stand-in -> canvas) mid-gesture; when the
             glyph under the finger was the pointerdown target, its removal made
             the browser drop the click, so the first tap on a phone did nothing.
-            AltiMascot keeps its canvas click-through for the same reason. */}
+            SmeeMascot keeps its canvas click-through for the same reason. */}
         <span className="pointer-events-none relative block w-16 h-16">
           <span
             className={`absolute inset-0 transition-opacity duration-200 ${
@@ -359,8 +364,8 @@ const ChatWidgetButton = ({ isOpen, onClick }: ChatWidgetButtonProps) => {
             }`}
           >
             {showMascot ? (
-              <SafeCanvas fallback={<MascotFallback isOpen={isOpen} />} pageName="Alti mascot">
-                <AltiMascot onContextLost={handleContextLost} hoveredRef={hoveredRef} paused={steppedAside} />
+              <SafeCanvas fallback={<MascotFallback isOpen={isOpen} />} pageName="SMEE mascot">
+                <SmeeMascot onContextLost={handleContextLost} hoveredRef={hoveredRef} paused={steppedAside} />
               </SafeCanvas>
             ) : (
               <MascotFallback isOpen={isOpen} />

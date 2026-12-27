@@ -98,7 +98,7 @@ export const pipelineNodes: PipelineNodeData[] = [
     sublabel: 'Inference',
     service: 'Cloudflare Workers AI, through an authenticated Worker',
     description:
-      'The model writes a response from the conversation history and the retrieved context. Alti was built on Claude Haiku 4.5 through Amazon Bedrock. Since the site moved AWS accounts in November 2026, Mistral Small 3.1 has been standing in until Bedrock is enabled on the new account.',
+      'The model writes a response from the conversation history and the retrieved context. SMEE was built on Claude Haiku 4.5 through Amazon Bedrock. Since the site moved AWS accounts in November 2026, Mistral Small 3.1 has been standing in until Bedrock is enabled on the new account.',
     config: {
       'Current Model': 'Mistral Small 3.1',
       'Designed For': 'Claude Haiku 4.5 on Amazon Bedrock',

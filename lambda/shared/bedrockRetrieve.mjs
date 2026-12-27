@@ -6,7 +6,7 @@ import { createLogger } from "./logger.mjs";
  * Three call sites used to carry their own copy of this block, and the copies
  * had already drifted: chat-stream's bio KB recorded its Failure metric for
  * timeouts as well as errors, the podcast KB recorded only a Timeout, and
- * mcp-server's ask_alti recorded McpKbTimeout INSTEAD of McpKbFailure — so an
+ * mcp-server's ask_smee recorded McpKbTimeout INSTEAD of McpKbFailure — so an
  * alarm scoped to <prefix>Failure could never see the hang mode, which is the
  * most likely outage shape. Two of them also cleared the abort timer inside the
  * try, leaving a timer armed for the rest of timeoutMs after a rejected send to

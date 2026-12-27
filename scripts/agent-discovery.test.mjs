@@ -262,7 +262,7 @@ describe('dist/_headers for agents', () => {
     },
   );
 
-  it.each(['/tcg.png', '/alti.glb', '/press-kit/logos/x.png', '/assets/documents/x.pdf'])(
+  it.each(['/tcg.png', '/model.glb', '/press-kit/logos/x.png', '/assets/documents/x.pdf'])(
     'caches %s, whose name carries no hash, for a week',
     (path) => {
       expect(served(path, text).get('cache-control')).toBe('public, max-age=604800');

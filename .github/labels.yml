@@ -61,7 +61,7 @@
   description: AWS, Amplify, CloudFront, CI/CD, infrastructure
   color: 'd93f0b'
 - name: chat
-  description: Alti chat agent (chat-stream Lambda + chat UI)
+  description: SMEE chat agent (chat-stream Lambda + chat UI)
   color: '5319e7'
 - name: blueprint
   description: Architecture blueprint generator

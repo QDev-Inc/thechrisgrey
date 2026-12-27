@@ -102,7 +102,7 @@ describe('readContactPrefill', () => {
     });
   });
 
-  it("prefers Alti's draft in router state over the query, field by field", () => {
+  it("prefers SMEE's draft in router state over the query, field by field", () => {
     const params = new URLSearchParams({ subject: 'From query', message: 'Query message', intent: 'media' });
     expect(readContactPrefill({ draft: { subject: 'From draft', intent: 'podcast' } }, params)).toEqual({
       subject: 'From draft',
@@ -195,7 +195,7 @@ describe('useContactForm', () => {
     expect(result.current.location.hash).toBe(`#${CONTACT_FORM_ANCHOR}`);
   });
 
-  it("prefills from Alti's draft in router state", () => {
+  it("prefills from SMEE's draft in router state", () => {
     const { result } = renderContactForm({
       pathname: '/contact',
       state: { draft: { subject: 'Draft subject', message: 'Draft message', intent: 'consulting' } },

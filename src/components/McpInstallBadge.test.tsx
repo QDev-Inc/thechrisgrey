@@ -6,6 +6,7 @@ import { McpInstallBadge } from './McpInstallBadge';
 import { axeViolations } from '../test/axe';
 import { getSessionToken } from '../utils/sessionToken';
 import { VerificationError } from '../utils/turnstile';
+import { MCP_TOOLS } from '../data/mcpTools';
 vi.mock('../utils/sessionToken', () => ({ getSessionToken: vi.fn(async () => 'scoped-mcp-token') }));
 
 describe('McpInstallBadge', () => {
@@ -54,16 +55,32 @@ describe('McpInstallBadge', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('lists the three exposed tools', () => {
+  it('lists every tool the deployed server has', () => {
     render(<McpInstallBadge />);
-    expect(screen.getByText('search_blog')).toBeInTheDocument();
-    expect(screen.getByText('get_blog_post')).toBeInTheDocument();
-    expect(screen.getByText('ask_alti')).toBeInTheDocument();
+    for (const tool of MCP_TOOLS) expect(screen.getByText(tool.name)).toBeInTheDocument();
   });
 
-  it('mentions the rate limit in the footer', () => {
-    render(<McpInstallBadge />);
+  it('needs a session, and says so, while the server takes no anonymous calls', () => {
+    const { container } = render(<McpInstallBadge openAccess={false} />);
+    expect(screen.getByText('ask_alti')).toBeInTheDocument();
     expect(screen.getByText(/rate-limited to 60 requests per hour per IP/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy config' })).not.toBeInTheDocument();
+    expect(container.querySelector('pre')!.textContent).toContain('Authorization:Bearer GENERATE_A_SESSION_BELOW');
+  });
+
+  it('offers a configuration without a session once the server is open, and with one on request', async () => {
+    const { container } = render(<McpInstallBadge openAccess />);
+    const snippet = () => container.querySelector('pre')!.textContent!;
+    expect(screen.getByText('ask_smee')).toBeInTheDocument();
+    expect(screen.getByText('send_contact_message')).toBeInTheDocument();
+    expect(screen.getByText(/No sign-in is needed/)).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/URL-only connectors|Verified sessions, rate-limited/);
+    expect(screen.getByRole('button', { name: 'Copy config' })).toBeInTheDocument();
+    expect(JSON.parse(snippet()).mcpServers.smee.args).toEqual(['mcp-remote', endpoint]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate session config' }));
+    await waitFor(() => expect(snippet()).toContain('Authorization:Bearer scoped-mcp-token'));
+    expect(JSON.parse(snippet()).mcpServers.smee.args).toHaveLength(4);
   });
 
   it('copies the server URL to the clipboard when the URL copy button is clicked', async () => {
@@ -129,7 +146,7 @@ describe('McpInstallBadge', () => {
   it('says the browser could not be verified, with the email and /llms.txt, when Turnstile fails', async () => {
     vi.mocked(getSessionToken).mockRejectedValueOnce(new VerificationError('timeout', 'turnstile token timeout'));
 
-    const { container } = render(<McpInstallBadge />);
+    const { container } = render(<McpInstallBadge openAccess={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Generate session config' }));
 
     const alert = await screen.findByRole('alert');

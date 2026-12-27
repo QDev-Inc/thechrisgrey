@@ -27,7 +27,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * pair-check the two: if anyone adds a route to one and forgets the other,
  * the build turns red here before the drift can hide in production (where
  * `/admin` lost its prefetch and `/foundation` and `/blueprint` lost their
- * Alti grounding context before this file existed).
+ * SMEE grounding context before this file existed).
  */
 
 const NON_TABLE_PATHS = new Set([
@@ -67,7 +67,7 @@ describe('ROUTES table — drift detector', () => {
     }
   });
 
-  it('every route has a real Alti grounding context (no "Page"/"General" defaults)', () => {
+  it('every route has a real SMEE grounding context (no "Page"/"General" defaults)', () => {
     // The historic drift was /foundation and /blueprint falling through to
     // `{ pageTitle: 'Page', section: 'General' }` in pageContext.ts. Catch
     // that class of bug at the source.
@@ -103,7 +103,7 @@ describe('ROUTES table — drift detector', () => {
     expect(admin?.noPrefetch).toBe(true);
   });
 
-  it('/foundation and /blueprint have non-default Alti context (regression)', () => {
+  it('/foundation and /blueprint have non-default SMEE context (regression)', () => {
     const foundation = ROUTES_BY_PATH.get('/foundation');
     expect(foundation?.context.section).toBe('The Altivum Foundation');
     const blueprint = ROUTES_BY_PATH.get('/blueprint');
@@ -171,8 +171,8 @@ describe('sitemap/prerender ↔ ROUTES drift detector', () => {
  *
  * `NAVIGATION_CONFIG` (in routes.ts) is the single source of truth for the header
  * nav + About dropdown; `Navigation.tsx` renders straight from it. Labels are
- * intentionally UI-specific (they differ from `context.pageTitle`, which is Alti's
- * grounding text — `/chat` is "Alti" here but "AI Chat" to the model), so we don't
+ * intentionally UI-specific (they differ from `context.pageTitle`, which is SMEE's
+ * grounding text — `/chat` is "SMEE" here but "AI Chat" to the model), so we don't
  * assert label equality. We assert the PATHS stay coherent with the canonical
  * table — the drift that actually breaks navigation:
  *   - every nav path is a real ROUTES path (or Home), so a renamed/removed route
@@ -233,7 +233,7 @@ describe('Navigation ↔ ROUTES drift detector', () => {
       'Home',
       'Podcast',
       'Blog',
-      'Alti',
+      'SMEE',
       'Links',
       'Contact',
       'QDEV INC',

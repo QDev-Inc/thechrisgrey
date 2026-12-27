@@ -5,10 +5,10 @@ import { MemoryRouter } from 'react-router-dom';
 import ChatWidget from '../../components/chat/ChatWidget';
 import { sessionTokens } from '../../utils/sessionToken';
 
-// Mock AltiMascot since Three.js Canvas doesn't work in jsdom
-vi.mock('../../components/chat/AltiMascot', () => ({
+// Mock SmeeMascot since Three.js Canvas doesn't work in jsdom
+vi.mock('../../components/chat/SmeeMascot', () => ({
   default: ({ isOpen }: { isOpen: boolean }) => (
-    <div data-testid="alti-mascot" data-is-open={isOpen}>
+    <div data-testid="smee-mascot" data-is-open={isOpen}>
       {isOpen && <span>close</span>}
     </div>
   ),
@@ -97,7 +97,7 @@ describe('Chat Widget Integration', () => {
       await user.click(screen.getByRole('button', { name: /open chat/i }));
 
       await waitFor(() => {
-        const dialog = screen.getByRole('dialog', { name: /alti/i });
+        const dialog = screen.getByRole('dialog', { name: /smee/i });
         expect(dialog).toBeInTheDocument();
       });
     });
@@ -110,7 +110,7 @@ describe('Chat Widget Integration', () => {
 
       await waitFor(() => {
         // Should show the welcome message
-        expect(screen.getByText(/I'm Alti/i)).toBeInTheDocument();
+        expect(screen.getByText(/I'm SMEE/i)).toBeInTheDocument();
 
         // Should show the input
         expect(screen.getByRole('textbox', { name: /type a message/i })).toBeInTheDocument();
@@ -364,7 +364,7 @@ describe('Chat Widget Integration', () => {
       await waitFor(() => {
         const dialog = screen.getByRole('dialog');
         expect(dialog).toHaveAttribute('aria-modal', 'true');
-        expect(dialog).toHaveAttribute('aria-label', "Alti - Christian's AI agent");
+        expect(dialog).toHaveAttribute('aria-label', "SMEE - Christian's AI agent");
       });
     });
 

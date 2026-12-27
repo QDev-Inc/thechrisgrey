@@ -69,7 +69,7 @@ describe('ChatMessage', () => {
 
     it('should set the answer in ink, not the accent colour', () => {
       // A multi-sentence answer in the accent colour is hard to read in either
-      // theme; the accent rule on the bubble (next test) marks Alti's side.
+      // theme; the accent rule on the bubble (next test) marks SMEE's side.
       render(<ChatMessage role="assistant" content="Assistant text" />);
       const textElement = screen.getByText('Assistant text');
       expect(textElement.className).toContain('text-ink');
@@ -371,7 +371,7 @@ describe('ChatMessage', () => {
 
     it('has a human label for every tool the chat Lambda registers', () => {
       // toolLabel() falls back to `tool.replace(/_/g, ' ')`, so a missing entry
-      // ships the raw identifier to screen AND to a screen reader ("Alti is
+      // ships the raw identifier to screen AND to a screen reader ("SMEE is
       // render ui…") with nothing failing first. Drift guard, same discipline as
       // routes.test.ts — asserted through the rendered string rather than the
       // map, which stays private to keep react-refresh happy.
@@ -380,7 +380,7 @@ describe('ChatMessage', () => {
 
       const unlabelled = names.filter((tool) => {
         const view = render(<ChatMessage role="assistant" content="" toolActivity={[{ tool, status: 'invoked' }]} />);
-        const showsRawIdentifier = view.queryByText(`Alti is ${tool.replace(/_/g, ' ')}…`) !== null;
+        const showsRawIdentifier = view.queryByText(`SMEE is ${tool.replace(/_/g, ' ')}…`) !== null;
         view.unmount();
         return showsRawIdentifier;
       });
@@ -389,13 +389,13 @@ describe('ChatMessage', () => {
 
     it('renders the human label for a generative-UI invocation', () => {
       render(<ChatMessage role="assistant" content="" toolActivity={[{ tool: 'render_ui', status: 'invoked' }]} />);
-      expect(screen.getByText('Alti is composing a view…')).toBeInTheDocument();
+      expect(screen.getByText('SMEE is composing a view…')).toBeInTheDocument();
       expect(screen.queryByText(/render ui/)).not.toBeInTheDocument();
     });
 
     it('renders the human label for a blog search invocation', () => {
       render(<ChatMessage role="assistant" content="" toolActivity={[{ tool: 'search_blog', status: 'invoked' }]} />);
-      expect(screen.getByText('Alti is searching the blog…')).toBeInTheDocument();
+      expect(screen.getByText('SMEE is searching the blog…')).toBeInTheDocument();
     });
   });
 

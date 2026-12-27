@@ -84,7 +84,7 @@ describe('404 Not Found Page', () => {
   });
 
   it('should display the chat widget', () => {
-    cy.get('button[aria-label="Open chat with Alti"]').should('be.visible');
+    cy.get('button[aria-label="Open chat with SMEE"]').should('be.visible');
   });
 
   it('should be responsive on mobile viewport', () => {
