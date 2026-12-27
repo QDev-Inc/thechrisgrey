@@ -73,14 +73,14 @@ describe('SafeCanvas', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     render(
-      <SafeCanvas fallback={<div data-testid="fallback" />} pageName="Alti mascot">
+      <SafeCanvas fallback={<div data-testid="fallback" />} pageName="SMEE mascot">
         <Boom />
       </SafeCanvas>,
     );
 
     expect(mockedCaptureError).toHaveBeenCalledWith(
       expect.any(Error),
-      expect.objectContaining({ pageName: 'Alti mascot' }),
+      expect.objectContaining({ pageName: 'SMEE mascot' }),
     );
     errSpy.mockRestore();
   });

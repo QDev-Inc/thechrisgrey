@@ -58,8 +58,8 @@ describe('validate-endpoints', () => {
     });
 
     it('accepts the `server` field (mcp-style /health)', async () => {
-      const fetchImpl = fakeFetch({ server: 'alti-mcp' });
-      const r = await checkEndpoint('X', 'https://mcp.example', 'alti-mcp', { fetchImpl });
+      const fetchImpl = fakeFetch({ server: 'smee-mcp' });
+      const r = await checkEndpoint('X', 'https://mcp.example', 'smee-mcp', { fetchImpl });
       expect(r.status).toBe('ok');
     });
   });

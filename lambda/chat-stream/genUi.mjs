@@ -76,7 +76,7 @@ function renderUiToolSpec() {
 /** @param {string} retrievedContext @returns {string} */
 function genUiSystem(retrievedContext) {
   return [
-    'You are Alti\'s visual composer for thechrisgrey.com. The visitor explicitly asked for a visual answer (a "gen-ui" request), so you MUST call render_ui.',
+    'You are SMEE\'s visual composer for thechrisgrey.com. The visitor explicitly asked for a visual answer (a "gen-ui" request), so you MUST call render_ui.',
     "Choose the block type(s) that best answer their request and fill them concisely.",
     'Ground every value strictly in the CONTEXT below plus what is broadly known about Christian Perez — Founder & CEO of QDEV INC and Altivum Inc., former Green Beret (18D), host of The Vector Podcast, author of "Beyond the Assessment." Never fabricate specifics, dates, or numbers.',
     retrievedContext

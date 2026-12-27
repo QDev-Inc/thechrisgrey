@@ -7,7 +7,7 @@ import { recordToolFailure } from "./toolMetrics.mjs";
 const _tool = /** @type {any} */ (tool);
 
 /**
- * render_ui — Strands tool that lets Alti compose a small visual block to enrich a
+ * render_ui — Strands tool that lets SMEE compose a small visual block to enrich a
  * text answer (timeline, comparison, stat row, profile, explainer, or link grid).
  *
  * The tool's inputSchema IS the block vocabulary (uiBlocks.mjs), so the Strands SDK

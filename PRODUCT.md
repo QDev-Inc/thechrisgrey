@@ -16,7 +16,7 @@ web
 
 thechrisgrey.com is a personal hub serving several distinct audiences. The
 repository proves all four exist as designed-for audiences (each has its own
-route, its own Alti grounding context, and its own starter questions in
+route, its own SMEE grounding context, and its own starter questions in
 `src/routes.ts`); it does not establish which one ranks first.
 
 - **Clients and partners** evaluating Altivum Inc. for AI, cloud, and web work —
@@ -70,10 +70,10 @@ Two claims a neighboring personal site could not truthfully copy:
    `src/data/credentials.ts`).
 
 2. **The site is the artifact.** Most consultant sites _describe_ AI capability;
-   this one _runs_ it in public. Alti is a live Bedrock Claude Haiku 4.5 agent
+   this one _runs_ it in public. SMEE is a live Bedrock Claude Haiku 4.5 agent
    with RAG over a Bedrock Knowledge Base, eight tools, short-lived session tokens,
    Bedrock Guardrails, and DynamoDB-backed visitor memory. There is a public MCP
-   server exposing `ask_alti`, a Web Vitals and CSP telemetry pipeline, a
+   server exposing `ask_smee`, a Web Vitals and CSP telemetry pipeline, a
    Cognito-gated knowledge-base admin, and Blueprint — an Opus-powered
    architecture generator. A visitor evaluating whether the engineering is real
    can verify it by using the site.
@@ -83,7 +83,7 @@ Two claims a neighboring personal site could not truthfully copy:
 - **Surface:** 17 routes (`src/routes.ts` is the canonical table; `App.tsx`
   holds the JSX and `routes.test.ts` drift-checks the pair). Home is static and
   on the critical path; every other route is `React.lazy()`.
-- **Navigation:** header nav (Home, Blog, Alti, Links, Contact) plus an "About"
+- **Navigation:** header nav (Home, Blog, SMEE, Links, Contact) plus an "About"
   dropdown of eight sub-items, both driven by `NAVIGATION_CONFIG` in
   `src/routes.ts`.
 - **Fullscreen surfaces:** `/chat` and `/admin` hide the footer and chat widget.
@@ -91,7 +91,7 @@ Two claims a neighboring personal site could not truthfully copy:
   podcast episodes fetched from the `@AltivumPress` YouTube channel at build
   time with a static fallback; sitemap and RSS generated from Sanity; OG images
   generated at build; routes prerendered and gated by an SEO validator.
-- **Alti's reach:** the assistant is grounded per-route, can navigate the
+- **SMEE's reach:** the assistant is grounded per-route, can navigate the
   visitor between paths (`VALID_PATHS` in the Lambda mirrors `routes.ts`), draft
   a contact message or newsletter signup, cite podcast passages, search the
   blog, and remember non-PII facts across visits.
@@ -106,7 +106,7 @@ Two claims a neighboring personal site could not truthfully copy:
 **Confirmed capabilities**
 
 - Conversational agent in two forms: full-viewport `/chat` and a floating 3D
-  widget (`public/alti.glb`, 1.15 MB, React Three Fiber) on every other route,
+  widget (a small red book, drawn with React Three Fiber) on every other route,
   sharing one engine (`useChatEngine.ts`) with `sessionStorage` continuity.
 - Blog with categories, tags, series filtering, Shiki syntax highlighting, and a
   reading progress bar.
@@ -152,11 +152,11 @@ Two claims a neighboring personal site could not truthfully copy:
 - **Typography:** SF Pro Display at weight 200 as the dominant register, fluid
   `clamp()` sizing through seven named styles in `src/utils/typography.ts`.
 - **Voice:** plainspoken and unembellished. The site states credentials as fact
-  and lets them carry their own weight; it does not perform intensity. Alti's
+  and lets them carry their own weight; it does not perform intensity. SMEE's
   own response contract — plain text, conversational, 2–6 sentences — is the
   clearest statement of the house voice.
 - **Assets:** share cards in `scripts/og-assets/` (drawn by `scripts/generate-og-images.mjs --draw`), `public/tcg.png`, `public/tvp.png` (podcast),
-  `public/press-kit/` + `press-kit.zip`, `public/alti.glb`,
+  `public/press-kit/` + `press-kit.zip`,
   `public/favicon.ico` + `public/favicon-48.png`, self-hosted fonts in
   `public/fonts/`. Page photographs are chosen in `src/data/imagery.ts`;
   unused source masters live in `design-source/`.

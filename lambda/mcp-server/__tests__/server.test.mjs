@@ -25,14 +25,14 @@ describe("buildMcpServer — initialize", () => {
     const tool = fakeTool();
     const server = buildMcpServer({
       tools: [tool],
-      serverInfo: { name: "alti-mcp", version: "1.2.3" },
+      serverInfo: { name: "smee-mcp", version: "1.2.3" },
     });
     const resp = await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
     assert.equal(resp.jsonrpc, "2.0");
     assert.equal(resp.id, 1);
     assert.equal(resp.result.protocolVersion, PROTOCOL_VERSION);
     assert.deepEqual(resp.result.capabilities, { tools: {} });
-    assert.equal(resp.result.serverInfo.name, "alti-mcp");
+    assert.equal(resp.result.serverInfo.name, "smee-mcp");
     assert.equal(resp.result.serverInfo.version, "1.2.3");
     assert.ok(typeof resp.result.instructions === "string");
   });
@@ -40,7 +40,7 @@ describe("buildMcpServer — initialize", () => {
   it("uses a default serverInfo when none is provided", async () => {
     const server = buildMcpServer({ tools: [fakeTool()] });
     const resp = await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize" });
-    assert.equal(resp.result.serverInfo.name, "alti-mcp");
+    assert.equal(resp.result.serverInfo.name, "smee-mcp");
   });
 });
 

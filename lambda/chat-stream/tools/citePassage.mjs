@@ -22,7 +22,7 @@ export function buildCitePassageTool({ sanityClient, responseStream, metrics, re
         .regex(/^[a-z0-9][a-z0-9-]*$/, "Slug must be lowercase alphanumeric with hyphens")
         .min(1)
         .max(120)
-        .describe("The blog post slug, e.g. 'building-agentic-alti'"),
+        .describe("The blog post slug, e.g. 'the-modern-caste-system'"),
     }),
     callback: async (/** @type {{ slug: string }} */ { slug }) => {
       // ToolCall_ counts ATTEMPTS, matching navigate/draft_*. Recording it after

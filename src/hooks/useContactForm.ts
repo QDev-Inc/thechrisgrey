@@ -103,7 +103,7 @@ export interface ContactPrefill {
 }
 
 /**
- * The prefill a visit arrives with: Alti's draft_message handoff in router
+ * The prefill a visit arrives with: SMEE's draft_message handoff in router
  * state (`{ draft: { subject, message, intent } }`) wins over the
  * `?subject=&message=&intent=` query. Text is cut to the inputs' limits; an
  * unknown intent is ignored.

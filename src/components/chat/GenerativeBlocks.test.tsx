@@ -102,13 +102,13 @@ describe('GenerativeBlocks', () => {
     renderBlocks([
       {
         type: 'explainer',
-        title: 'What is Alti',
-        paragraphs: ['Alti is the site agent.'],
+        title: 'What is SMEE',
+        paragraphs: ['SMEE is the site agent.'],
         bullets: ['RAG', 'Tool use'],
       },
     ]);
-    expect(screen.getByText('What is Alti')).toBeInTheDocument();
-    expect(screen.getByText('Alti is the site agent.')).toBeInTheDocument();
+    expect(screen.getByText('What is SMEE')).toBeInTheDocument();
+    expect(screen.getByText('SMEE is the site agent.')).toBeInTheDocument();
     expect(screen.getByText('RAG')).toBeInTheDocument();
   });
 

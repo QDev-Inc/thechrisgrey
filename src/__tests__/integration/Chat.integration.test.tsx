@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Chat from '../../pages/Chat';
+import { ASK_TOOL_NAME } from '../../data/mcpEndpoint';
 
 // Stub session-token issuance so the chat send path doesn't invoke the real
 // Turnstile/issuer flow in jsdom. Without this, setting VITE_SESSION_ENDPOINT
@@ -65,7 +66,7 @@ describe('Chat Page Integration', () => {
     it('renders the welcome message from the AI assistant', () => {
       renderChat();
 
-      expect(screen.getByText(/I'm Alti/i)).toBeInTheDocument();
+      expect(screen.getByText(/I'm SMEE/i)).toBeInTheDocument();
     });
 
     it('opts the scrollable messages container out of Lenis so the conversation can scroll', () => {
@@ -83,16 +84,18 @@ describe('Chat Page Integration', () => {
     it('renders the page header with title and subtitle', () => {
       renderChat();
 
-      expect(screen.getByRole('heading', { level: 1, name: /alti/i })).toBeInTheDocument();
-      expect(screen.getByText(/Ask me anything about Christian/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /smee/i })).toBeInTheDocument();
+      expect(
+        screen.getByText(/stands for subject matter expert entity, and the subject is Christian/i),
+      ).toBeInTheDocument();
     });
 
-    it('tells an agent reading the page where Alti answers over MCP and where the site guide is', () => {
+    it('tells an agent reading the page where SMEE answers over MCP and where the site guide is', () => {
       renderChat();
 
       const note = screen.getByText(/for ai agents/i).closest('p');
       expect(note).not.toBeNull();
-      expect(note).toHaveTextContent('ask_alti');
+      expect(note).toHaveTextContent(ASK_TOOL_NAME);
       expect(within(note as HTMLElement).getByRole('link', { name: '/claude' })).toHaveAttribute('href', '/claude#mcp');
       expect(within(note as HTMLElement).getByRole('link', { name: '/llms.txt' })).toHaveAttribute('href', '/llms.txt');
     });
@@ -299,7 +302,7 @@ describe('Chat Page Integration', () => {
 
       await waitFor(() => {
         // Welcome message should reappear
-        expect(screen.getByText(/I'm Alti/i)).toBeInTheDocument();
+        expect(screen.getByText(/I'm SMEE/i)).toBeInTheDocument();
         // User message should be gone
         expect(screen.queryByText('Hello')).not.toBeInTheDocument();
       });
@@ -370,7 +373,7 @@ describe('Chat Page Integration', () => {
         {
           id: 'welcome',
           role: 'assistant',
-          content: "Hey there! I'm Alti.",
+          content: "Hey there! I'm SMEE.",
           timestamp: new Date().toISOString(),
         },
         {
@@ -393,7 +396,7 @@ describe('Chat Page Integration', () => {
       renderChat();
 
       await vi.waitFor(() => {
-        expect(document.title).toBe("Alti - Christian's AI Agent | Christian Perez");
+        expect(document.title).toBe("SMEE - Christian's AI Agent | Christian Perez");
       });
     });
   });

@@ -37,6 +37,7 @@ const MANUAL = {
     sessionMinutes: 30,
     sessionHeader: "Authorization: Bearer <token>",
     requestsPerHourPerIp: 60,
+    askTool: "ask_smee",
   },
   contact: {
     channels: [{ title: "Email", detail: "someone@example.test", href: "mailto:someone@example.test" }],
@@ -47,6 +48,8 @@ const MANUAL = {
     replyWindow: "24-48 hours",
     newsletterUrl: `${SITE}/`,
     chatUrl: `${SITE}/chat`,
+    askTool: "ask_smee",
+    mcpActions: ["send_contact_message"],
   },
   podcast: {
     pageUrl: `${SITE}/podcast`,

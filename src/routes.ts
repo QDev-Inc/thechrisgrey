@@ -10,9 +10,9 @@
  *                                  in this table)
  *   - `src/utils/routeManifest.ts` — derives the prefetch-on-hover importers from
  *                                     `ROUTES`
- *   - `src/utils/pageContext.ts`   — derives `ROUTE_CONTEXT_MAP` (Alti's
+ *   - `src/utils/pageContext.ts`   — derives `ROUTE_CONTEXT_MAP` (SMEE's
  *                                     grounding context per page) and
- *                                     `PAGE_SUGGESTIONS` (Alti's starter chips
+ *                                     `PAGE_SUGGESTIONS` (SMEE's starter chips
  *                                     per page) from `ROUTES`
  *
  * Adding a route: append one entry here, then add the matching `<Route>` to
@@ -47,13 +47,13 @@ export interface RouteDefinition {
    */
   importer: PageImporter;
   /**
-   * Grounding context Alti receives in the system prompt when the visitor is
-   * on this page. The `section` shapes what details Alti prioritizes; the
+   * Grounding context SMEE receives in the system prompt when the visitor is
+   * on this page. The `section` shapes what details SMEE prioritizes; the
    * `pageTitle` shows in logs.
    */
   context: { pageTitle: string; section: string };
   /**
-   * Starter chips shown when the visitor opens Alti's widget/full page on
+   * Starter chips shown when the visitor opens SMEE's widget/full page on
    * this route. If omitted, the default DEFAULT_SUGGESTIONS list is used.
    */
   suggestions?: string[];
@@ -61,7 +61,7 @@ export interface RouteDefinition {
    * Skip hover/focus prefetch for this route. Used for surfaces the visitor
    * should explicitly load (`/admin` is Cognito-gated; the chunk should not
    * load until a logged-in user clicks the link) or where prefetch would be
-   * wasteful (`/chat` is the destination of Alti widget interactions, the
+   * wasteful (`/chat` is the destination of SMEE widget interactions, the
    * widget itself ships on every non-/chat page so the chunk is already
    * resident by the time someone navigates).
    */
@@ -304,7 +304,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     importer: () => import('./pages/Chat'),
     context: { pageTitle: 'AI Chat', section: 'AI Chat' },
     // /chat is the destination of widget interactions and the canonical surface
-    // for tool-powered prompts, so its starter chips showcase Alti's agentic
+    // for tool-powered prompts, so its starter chips showcase SMEE's agentic
     // capabilities (cross-source synthesis, podcast citation, blog search) rather
     // than the generic defaults. The /chat page reads these via
     // getSuggestionsForPage('/chat') (VAL-ENG-011).
@@ -452,8 +452,8 @@ export interface InternalNavigationItem {
   path: string;
   /**
    * UI label shown in the nav. Intentionally decoupled from
-   * `RouteDefinition.context.pageTitle` (Alti's grounding/log text) — e.g.
-   * `/chat` shows "Alti" here but "AI Chat" to the model, and `/contact` shows
+   * `RouteDefinition.context.pageTitle` (SMEE's grounding/log text) — e.g.
+   * `/chat` shows "SMEE" here but "AI Chat" to the model, and `/contact` shows
    * "Contact" here but "Contact & Speaking" to the model. The drift test asserts
    * the PATHS stay in sync with `ROUTES`, not the labels.
    */
@@ -495,7 +495,7 @@ export const NAVIGATION_CONFIG: {
     { path: HOME_CONTEXT.path, label: 'Home' },
     { path: '/podcast', label: 'Podcast' },
     { path: '/blog', label: 'Blog' },
-    { path: '/chat', label: 'Alti' },
+    { path: '/chat', label: 'SMEE' },
     { path: '/links', label: 'Links' },
     { path: '/contact', label: 'Contact' },
     { href: SOCIAL_LINKS.qdev, label: 'QDEV INC' },

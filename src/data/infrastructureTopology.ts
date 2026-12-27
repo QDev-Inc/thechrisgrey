@@ -82,7 +82,7 @@ export const clusters: ClusterData[] = [
         type: 'Foundation Model',
         region: 'Cloudflare Workers AI',
         description:
-          'Current inference model for Alti chat, standing in for Claude Haiku 4.5 until Amazon Bedrock is enabled on the new AWS account. 350 max tokens, 0.6 temperature.',
+          'Current inference model for SMEE chat, standing in for Claude Haiku 4.5 until Amazon Bedrock is enabled on the new AWS account. 350 max tokens, 0.6 temperature.',
       },
       {
         name: 'Titan Embeddings v2',

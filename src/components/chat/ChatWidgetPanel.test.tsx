@@ -22,7 +22,7 @@ vi.mock('../../utils/deviceId', () => ({
 /** The width from which the panel is the corner box (Tailwind's `sm`). */
 const PANEL_BOX_QUERY = '(min-width: 40rem)';
 
-// A conversation in which Alti has answered with one draft card, as the
+// A conversation in which SMEE has answered with one draft card, as the
 // widget restores it from the tab's storage.
 const transcriptWith = (draft: Record<string, unknown>) => [
   { id: 'welcome', role: 'assistant', content: 'Hey there.', timestamp: '2026-12-26T00:00:00.000Z' },
@@ -108,7 +108,7 @@ describe('ChatWidgetPanel: a draft card that sends the visitor to another page',
 
     expect(location.path).toBe('/contact#send-a-message');
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: /alti/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /smee/i })).toBeInTheDocument();
   });
 
   it.each([

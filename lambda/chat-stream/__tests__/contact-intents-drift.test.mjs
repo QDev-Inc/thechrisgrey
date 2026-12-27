@@ -8,7 +8,7 @@ import { DRAFT_INTENTS } from "../tools/draftMessage.mjs";
 // Drift guard: draft_message's intent enum mirrors the contact form's intents in
 // src/data/contactIntents.ts. A value only the tool knows is a draft the form
 // silently drops back to "General inquiry"; a value only the form knows is an
-// intent Alti can never hand off to. The Lambda cannot import the TypeScript
+// intent SMEE can never hand off to. The Lambda cannot import the TypeScript
 // module, so read it as text, as validation-drift.test.mjs does for routes.ts.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CONTACT_INTENTS_TS = resolve(HERE, "../../../src/data/contactIntents.ts");

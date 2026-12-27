@@ -137,14 +137,14 @@ describe('ToolDraftCard — citation', () => {
         action={{
           kind: 'draft_action',
           action: 'citation',
-          slug: 'building-alti',
-          title: 'Building Alti',
+          slug: 'building-smee',
+          title: 'Building SMEE',
           excerpt: 'How I wired up the agent.',
-          url: 'https://thechrisgrey.com/blog/building-alti',
+          url: 'https://thechrisgrey.com/blog/building-smee',
         }}
       />,
     );
-    expect(screen.getByText(/Building Alti/)).toBeInTheDocument();
+    expect(screen.getByText(/Building SMEE/)).toBeInTheDocument();
     expect(screen.getByText(/How I wired up the agent/)).toBeInTheDocument();
   });
 
@@ -175,7 +175,7 @@ describe('ToolDraftCard — blog_search_results', () => {
     {
       slug: 'going-agentic',
       title: 'Going Agentic',
-      excerpt: 'How Alti became a tool-user.',
+      excerpt: 'How SMEE became a tool-user.',
       url: 'https://thechrisgrey.com/blog/going-agentic',
     },
     {

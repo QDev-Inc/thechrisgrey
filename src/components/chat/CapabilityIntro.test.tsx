@@ -20,25 +20,25 @@ describe('CapabilityIntro', () => {
   describe('rendering', () => {
     it('renders the toggle button as a region landmark', () => {
       renderIntro();
-      const region = screen.getByRole('region', { name: /what alti can do/i });
+      const region = screen.getByRole('region', { name: /what smee can do/i });
       expect(region).toBeInTheDocument();
     });
 
     it('shows the toggle button with the four-word teaser on desktop', () => {
       renderIntro();
-      expect(screen.getByText('What Alti can do')).toBeInTheDocument();
+      expect(screen.getByText('What SMEE can do')).toBeInTheDocument();
       expect(screen.getByText(/search, draft, navigate, remember/i)).toBeInTheDocument();
     });
 
     it('renders aria-expanded=false by default', () => {
       renderIntro();
-      const toggle = screen.getByRole('button', { name: /what alti can do/i });
+      const toggle = screen.getByRole('button', { name: /what smee can do/i });
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('renders aria-expanded=true when initiallyExpanded is set', () => {
       renderIntro({ initiallyExpanded: true });
-      const toggle = screen.getByRole('button', { name: /what alti can do/i });
+      const toggle = screen.getByRole('button', { name: /what smee can do/i });
       expect(toggle).toHaveAttribute('aria-expanded', 'true');
     });
   });
@@ -71,7 +71,7 @@ describe('CapabilityIntro', () => {
 
     it('renders the agency-reinforcing footer copy', () => {
       renderIntro({ initiallyExpanded: true });
-      expect(screen.getByText(/ask alti to forget you anytime/i)).toBeInTheDocument();
+      expect(screen.getByText(/ask smee to forget you anytime/i)).toBeInTheDocument();
     });
   });
 
@@ -85,8 +85,8 @@ describe('CapabilityIntro', () => {
       const runs = [
         screen.getByText(/search, draft, navigate, remember/i),
         screen.getByText(/Try asking him to/i),
-        screen.getByText('Ask Alti to take you to the right page on thechrisgrey.com.'),
-        screen.getByText(/ask alti to forget you anytime/i),
+        screen.getByText('Ask SMEE to take you to the right page on thechrisgrey.com.'),
+        screen.getByText(/ask smee to forget you anytime/i),
       ];
       for (const run of runs) {
         expect(run.className).toMatch(/(?:^|\s)text-muted(?:\s|$)/);
@@ -98,7 +98,7 @@ describe('CapabilityIntro', () => {
   describe('expand / collapse', () => {
     it('toggles aria-expanded when the toggle is clicked', () => {
       renderIntro();
-      const toggle = screen.getByRole('button', { name: /what alti can do/i });
+      const toggle = screen.getByRole('button', { name: /what smee can do/i });
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(toggle);
       expect(toggle).toHaveAttribute('aria-expanded', 'true');

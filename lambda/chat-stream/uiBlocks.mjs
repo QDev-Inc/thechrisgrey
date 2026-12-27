@@ -1,5 +1,5 @@
 /**
- * UI block vocabulary for Alti's generative answer surfaces.
+ * UI block vocabulary for SMEE's generative answer surfaces.
  *
  * Single source of truth (mirrors the discipline of lambda/blueprint/schema.mjs):
  * this Zod schema IS the render_ui tool's inputSchema, so the Strands SDK validates

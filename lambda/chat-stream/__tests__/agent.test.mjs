@@ -90,11 +90,11 @@ test("buildAgent builds Strands agent with tools and system prompt", () => {
   const agent = buildAgent({
     model,
     tools: [],
-    systemPrompt: "Be Alti.",
+    systemPrompt: "Be SMEE.",
     messages: [],
-    name: "Alti",
+    name: "SMEE",
   });
-  assert.equal(agent.name, "Alti");
+  assert.equal(agent.name, "SMEE");
   assert.ok(Array.isArray(agent.messages));
 });
 
@@ -337,9 +337,9 @@ test("buildAgent registers a BeforeModelCallEvent cap that cancels past the limi
   const agent = buildAgent({
     model: buildBedrockModel({ modelId: "m" }),
     tools: [],
-    systemPrompt: "Be Alti.",
+    systemPrompt: "Be SMEE.",
     messages: [],
-    name: "Alti",
+    name: "SMEE",
     maxModelCalls: 2,
     AgentClass: FakeAgent,
   });

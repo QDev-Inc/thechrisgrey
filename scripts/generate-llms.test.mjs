@@ -27,6 +27,8 @@ import { BLOG_POSTS_FILTER, STATIC_ROUTES } from './generate-sitemap.js';
 import { HOME_CONTEXT, ROUTES } from '../src/routes';
 import { AEO_SUMMARIES } from '../src/data/aeoSummaries';
 import * as agentAccess from '../src/data/agentAccess';
+import { askToolName } from '../src/data/mcpEndpoint';
+import { mcpToolsFor } from '../src/data/mcpTools';
 import { CONTACT_FORM_ANCHOR, CONTACT_FORM_HREF, CONTACT_INTENTS } from '../src/data/contactIntents';
 import { PODCAST_EPISODES } from '../src/data/podcastEpisodes';
 import { episodeHref } from '../src/utils/episodeAnchor';
@@ -46,6 +48,13 @@ const PRESS_KIT = {
   zipUrl: `${SITE}/press-kit.zip`,
   files: [describePressKitFile('headshots/Casual Headshot.png'), describePressKitFile('bios/bio-short.txt')],
 };
+
+/** What agentAccess.ts exports for either server, whichever the flag says is live. */
+const server = (live) => ({
+  MCP_ANONYMOUS_TOOL_CALLS_LIVE: live,
+  MCP_TOOLS: mcpToolsFor(live),
+  ASK_TOOL_NAME: askToolName(live),
+});
 
 /** The manual as the build assembles it, from the real modules. */
 const realManual = (overrides = {}) =>
@@ -120,8 +129,8 @@ describe('describePosts', () => {
 });
 
 describe('agentAccessSection', () => {
-  it('states the deployed truth: discovery is open and every tool call needs a session token', () => {
-    const section = text(agentAccessSection(realManual().access));
+  it('says every tool call needs a session token while the server has no anonymous tiers', () => {
+    const section = text(agentAccessSection(realManual(server(false)).access));
     expect(section).toContain(`- MCP server: ${agentAccess.MCP_ENDPOINT} (transport: streamable-http`);
     expect(section).toContain('`initialize`, `tools/list` and `ping` need no credentials.');
     expect(section).toContain(
@@ -131,19 +140,27 @@ describe('agentAccessSection', () => {
     expect(section).toContain('it lasts 30 minutes.');
     expect(section).toContain('60 requests per hour per IP address');
     expect(section).not.toContain('need no credentials: ');
-    for (const tool of agentAccess.MCP_TOOLS) {
-      expect(section).toContain(`  - \`${tool.name}\`: `);
-    }
-    expect(section.match(/Needs a session token\./g)).toHaveLength(agentAccess.MCP_TOOLS.length);
+    expect(section).not.toContain('ask_smee');
+    expect(section.match(/Needs a session token\./g)).toHaveLength(3);
   });
 
-  it('moves the tools with an anonymous tier to "no token needed" when the one flag flips', () => {
-    const section = text(agentAccessSection(realManual({ MCP_ANONYMOUS_TOOL_CALLS_LIVE: true }).access));
-    expect(section).toContain('- Tool calls that need no credentials: `search_blog`, `get_blog_post`, `ask_alti`.');
+  it('describes the open server when the one flag flips: its tools, no token, its own limits', () => {
+    const section = text(agentAccessSection(realManual(server(true)).access));
+    const names = mcpToolsFor(true).map((tool) => `\`${tool.name}\``);
+    expect(section).toContain(`- Tool calls that need no credentials: ${names.join(', ')}.`);
+    for (const name of names) expect(section).toContain(`  - ${name}: `);
     expect(section).toContain('- Tool calls also accept a session token.');
-    expect(section).toContain('`search_blog`: ');
     expect(section).toContain('No token needed (120 calls per hour per IP address).');
+    expect(section).toContain('A session token raises `ask_smee` to 60 calls per hour');
+    expect(section).not.toContain('60 requests per hour');
     expect(section).not.toContain('Needs a session token.');
+    expect(section).not.toContain('ask_alti');
+  });
+
+  it('offers the MCP actions under "Contact and actions" only when the server has them', () => {
+    const actions = 'Over MCP, with no browser: `send_contact_message` and `subscribe_newsletter`.';
+    expect(text(contactSection(realManual(server(true)).contact))).toContain(actions);
+    expect(text(contactSection(realManual(server(false)).contact))).not.toContain('Over MCP, with no browser');
   });
 
   it('keeps a tool without an anonymous tier behind the token after the flip', () => {

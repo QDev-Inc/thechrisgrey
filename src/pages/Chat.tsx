@@ -7,7 +7,6 @@ import ChatInput, { type ChatInputHandle } from '../components/chat/ChatInput';
 import ChatSuggestions from '../components/chat/ChatSuggestions';
 import ForgetStatusBanner, { type ForgetStatus } from '../components/chat/ForgetStatusBanner';
 import CapabilityIntro from '../components/chat/CapabilityIntro';
-import ViewTransitionLink from '../components/ViewTransitionLink';
 import TypingIndicator from '../components/chat/TypingIndicator';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { ChatErrorFallback } from '../components/ErrorFallbacks';
@@ -18,10 +17,11 @@ import { useHydrated } from '../hooks/useHydrated';
 import { FORGET_CONFIRMATION } from '../hooks/useChatEngine';
 import { getSuggestionsForPage } from '../utils/pageContext';
 import Icon from '../components/icons/Icon';
+import AgentNote from '../components/chat/AgentNote';
 
 const breadcrumbs = [
   { name: 'Home', url: 'https://thechrisgrey.com' },
-  { name: 'Alti', url: 'https://thechrisgrey.com/chat' },
+  { name: 'SMEE', url: 'https://thechrisgrey.com/chat' },
 ];
 
 /** Square mono button for the header's two housekeeping actions. */
@@ -104,9 +104,9 @@ const ChatContent = () => {
       data-lenis-prevent
     >
       <SEO
-        title="Alti - Christian's AI Agent"
-        description="Meet Alti, Christian's AI agent. Have a conversation about Christian Perez's journey from Green Beret to tech founder, Altivum Inc, The Vector Podcast, and more."
-        keywords="Alti, AI agent, Christian Perez, conversation, Altivum, veteran entrepreneur"
+        title="SMEE - Christian's AI Agent"
+        description="Meet SMEE, Christian's AI agent. Have a conversation about Christian Perez's journey from Green Beret to tech founder, Altivum Inc, The Vector Podcast, and more."
+        keywords="SMEE, subject matter expert entity, AI agent, Christian Perez, conversation, Altivum, veteran entrepreneur"
         url="https://thechrisgrey.com/chat"
         breadcrumbs={breadcrumbs}
         noindex={true}
@@ -117,17 +117,14 @@ const ChatContent = () => {
         <div className="flex items-end justify-between gap-4 px-5 pb-4 pt-4 sm:px-8 md:pb-5 lg:px-12">
           <div className="min-w-0">
             {/* Visible breadcrumb trail — mirrors the BreadcrumbList JSON-LD
-                emitted by <SEO> above. Sits above the Alti heading so the
+                emitted by <SEO> above. Sits above the SMEE heading so the
                 current-page crumb anchors the visitor within the site. */}
             <Breadcrumbs items={breadcrumbs} className="mb-1" />
             <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-              <h1 className="type-display text-[clamp(2.75rem,2rem+3.2vw,4.75rem)] text-ink">
-                {/* The trademark sign itself (U+2122), not the letters TM in a
-                    <sup>: extraction reads "Alti™", never "AltiTM". */}
-                Alti<span className="ml-[0.06em] align-top text-[0.42em] tracking-normal text-accent">™</span>
-              </h1>
-              <p className="max-w-[26em] text-muted md:pb-1" style={typography.smallText}>
-                Ask me anything about Christian, his work, the podcast, or his book.
+              <h1 className="type-display text-[clamp(2.75rem,2rem+3.2vw,4.75rem)] text-ink">SMEE</h1>
+              <p className="max-w-[26em] text-pretty text-muted md:max-w-[32em] md:pb-1" style={typography.smallText}>
+                The name stands for subject matter expert entity, and the subject is Christian. Ask about his work, the
+                podcast, or his book.
               </p>
             </div>
           </div>
@@ -150,7 +147,7 @@ const ChatContent = () => {
               onClick={onForget}
               disabled={isForgetting}
               className={`${HEADER_ACTION} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink/25 disabled:hover:text-muted`}
-              aria-label="Forget me (erase what Alti remembers)"
+              aria-label="Forget me (erase what SMEE remembers)"
             >
               <Icon name="delete_sweep" className="text-base" />
               <span className="hidden sm:inline">Forget me</span>
@@ -171,13 +168,13 @@ const ChatContent = () => {
         className="flex-1 min-h-0 overflow-y-auto lg:[container-type:size]"
         data-lenis-prevent
       >
-        {/* Two panes on wide screens (what Alti can do, then the conversation), one
+        {/* Two panes on wide screens (what SMEE can do, then the conversation), one
             column below that. Both panes live inside the one scroller: the
             conversation is what it scrolls, and the rail stays put beside it at
             the scroller's own height (100cqh), scrolling by itself when it is
             taller than that. */}
         <div className="min-h-full lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
-          {/* Capability rail — surfaces Alti's tool-driven powers without forcing trial-and-error.
+          {/* Capability rail — surfaces SMEE's tool-driven powers without forcing trial-and-error.
               Initially expanded on cold start (no user messages yet) so first-time visitors
               discover it; collapses to a one-line chip the moment they engage.
 
@@ -195,24 +192,7 @@ const ChatContent = () => {
               onUseExample={handleUseExample}
               initiallyExpanded={showSuggestions}
             />
-            {/* For an agent that reads this page (often with no JavaScript, so
-                no chat): where Alti answers it directly, and the site's guide.
-                Over MCP, tools/call needs the session /claude sets up. */}
-            <p
-              className="border-b border-ink/15 px-5 py-3 text-muted sm:px-8 lg:border-b-0 lg:pl-12 lg:pr-6"
-              style={typography.smallText}
-            >
-              <span className="label-mono text-ink">For AI agents:</span> Alti also answers over MCP as the{' '}
-              <code className="font-mono text-ink">ask_alti</code> tool, with a session from{' '}
-              <ViewTransitionLink to="/claude#mcp" className="link-underline text-accent">
-                /claude
-              </ViewTransitionLink>
-              . The guide to this site is{' '}
-              <a href="/llms.txt" className="link-underline text-accent">
-                /llms.txt
-              </a>
-              .
-            </p>
+            <AgentNote />
           </div>
 
           <div className="flex min-w-0 flex-col lg:min-h-[100cqh]">

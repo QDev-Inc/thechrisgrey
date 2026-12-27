@@ -10,11 +10,14 @@
  *     and every `tools/call` needs a session token, which a person gets on
  *     /claude after the browser's human-verification check;
  *   - once the anonymous tool tiers are deployed (the read tools, then
- *     ask_alti on its own budget), flip MCP_ANONYMOUS_TOOL_CALLS_LIVE. That one
- *     flag moves every tool with an `anonymousLimit` to "no token needed" in
- *     llms.txt. Flip it only after an unauthenticated `tools/call` to
- *     MCP_ENDPOINT has been seen to return a result, and check each
- *     `anonymousLimit` against the limits the deployed Lambda enforces.
+ *     ask_smee on its own budget), flip MCP_ANONYMOUS_TOOL_CALLS_LIVE in
+ *     mcpEndpoint.ts. That one flag switches llms.txt, /chat and the
+ *     install section on /claude to the new server: its whole tool list
+ *     (mcpTools.ts), no token needed, its limits, and `ask_smee` instead of the
+ *     former `ask_alti`. Flip it only after an unauthenticated `tools/call` of
+ *     `ask_smee` to MCP_ENDPOINT has been seen to return a result, and
+ *     `tools/list` there returns every tool `mcpToolsFor(true)` names (the two
+ *     email tools are listed only when the server's email is configured).
  *
  * agentAccess.test.ts holds the endpoint to the deploy workflow's
  * VITE_MCP_ENDPOINT, the tools to the ones the Lambda defines, the session
@@ -25,52 +28,14 @@
 import { CONTACT_CHANNELS, type ContactChannel } from './contact';
 import { CONTACT_FORM_ANCHOR } from './contactIntents';
 
-/** The MCP server's URL (mcpEndpoint.ts, which the /claude install badge also reads). */
-export { MCP_ENDPOINT } from './mcpEndpoint';
+/** What the MCP server is and does today (mcpEndpoint.ts, which /claude and /chat also read). */
+export { ASK_TOOL_NAME, MCP_ANONYMOUS_TOOL_CALLS_LIVE, MCP_ENDPOINT } from './mcpEndpoint';
 
 /** The MCP transport, as the server's registry entry (lambda/mcp-server/server.json) names it. */
 export const MCP_TRANSPORT = 'streamable-http';
 
-/**
- * Whether the deployed server runs `tools/call` without a session token for
- * the tools that name an `anonymousLimit`. See the module comment before
- * changing it.
- */
-export const MCP_ANONYMOUS_TOOL_CALLS_LIVE = false;
-
-export interface AgentTool {
-  /** The tool's name in `tools/list`. */
-  name: string;
-  /** What it does, in a line. `tools/list` carries the full description and input schema. */
-  summary: string;
-  /**
-   * The per-IP limit of the tool's anonymous tier, stated once
-   * MCP_ANONYMOUS_TOOL_CALLS_LIVE is true, or null for a tool that always needs
-   * a session token.
-   */
-  anonymousLimit: string | null;
-}
-
-/** The tools the deployed server lists, in its order. */
-export const MCP_TOOLS: readonly AgentTool[] = [
-  {
-    name: 'search_blog',
-    summary:
-      "Search Christian's essays by keyword or short phrase; returns up to 5 posts with titles, excerpts and URLs.",
-    anonymousLimit: '120 calls per hour per IP address',
-  },
-  {
-    name: 'get_blog_post',
-    summary: 'The full text of one essay by its slug, with its date, tags and series.',
-    anonymousLimit: '120 calls per hour per IP address',
-  },
-  {
-    name: 'ask_alti',
-    summary:
-      'Ask Alti, Christian’s AI agent, one question about Christian, his companies, The Vector Podcast, his book or his service; returns a short answer grounded in his published writing.',
-    anonymousLimit: '10 calls per hour per IP address',
-  },
-];
+/** The tools the deployed server lists (mcpTools.ts, which /claude also reads). */
+export { MCP_TOOLS } from './mcpTools';
 
 /** How a person gets a session token for `tools/call`, and how long it lasts. */
 export const MCP_SESSION = {
@@ -113,5 +78,5 @@ export const NEWSLETTER_PATH = '/blog';
 /** The Blueprint waitlist (the page is in development; only the waitlist is open). */
 export const BLUEPRINT_PATH = '/blueprint';
 
-/** The full-page chat with Alti. */
+/** The full-page chat with SMEE. */
 export const CHAT_PATH = '/chat';

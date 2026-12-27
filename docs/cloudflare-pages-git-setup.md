@@ -113,4 +113,4 @@ The AWS Amplify app `d3du8eg39a9peo` in account 205930636302 also remains runnin
 
 ## Known issue, unrelated to this setup
 
-Alti's chat currently returns "Unable to process request" on the live site, with a `TurnstileError` in the browser console. This predates the Git integration work and is not caused by it. It is worth tracking separately — the Turnstile widget is configured per-hostname in Cloudflare, and the site now serves from Pages rather than CloudFront, which is a plausible but **unconfirmed** link.
+SMEE's chat (then called Alti) currently returns "Unable to process request" on the live site, with a `TurnstileError` in the browser console. This predates the Git integration work and is not caused by it. It is worth tracking separately — the Turnstile widget is configured per-hostname in Cloudflare, and the site now serves from Pages rather than CloudFront, which is a plausible but **unconfirmed** link.

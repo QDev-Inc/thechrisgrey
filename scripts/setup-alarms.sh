@@ -226,7 +226,7 @@ aws cloudwatch put-metric-alarm \
   --treat-missing-data "notBreaching"
 
 # KB returned passages carrying no content.text — a response-shape or ingestion
-# regression. Alti falls back to the un-grounded prompt and keeps answering, so
+# regression. SMEE falls back to the un-grounded prompt and keeps answering, so
 # without this alarm the degradation is invisible.
 aws cloudwatch put-metric-alarm \
   --region "$REGION" \
@@ -244,7 +244,7 @@ aws cloudwatch put-metric-alarm \
 
 # Podcast KB retrieval failures (includes timeouts). The podcast KB is a separate
 # knowledge base behind the search_podcast tool; no Podcast* metric was watched
-# before, so an outage there only showed up as Alti claiming there are no episodes.
+# before, so an outage there only showed up as SMEE claiming there are no episodes.
 aws cloudwatch put-metric-alarm \
   --region "$REGION" \
   --alarm-name "thechrisgrey-podcast-kb-failures" \
@@ -473,14 +473,14 @@ aws cloudwatch put-metric-alarm \
   --comparison-operator "GreaterThanThreshold" \
   --treat-missing-data "notBreaching"
 
-# Anonymous ask_alti draws on its own global cost budget (service "mcp-anon",
+# Anonymous ask_smee draws on its own global cost budget (service "mcp-anon",
 # MCP_ANON_BUDGET_HOURLY / MCP_ANON_BUDGET_DAILY). A refusal means anonymous
 # agents have used it up and are being told to come back later or bring a
 # session token, so the owner should hear about it the first time.
 aws cloudwatch put-metric-alarm \
   --region "$REGION" \
   --alarm-name "thechrisgrey-mcp-anon-budget-exhausted" \
-  --alarm-description "Anonymous MCP ask_alti calls were refused by the mcp-anon cost budget in the last hour" \
+  --alarm-description "Anonymous MCP ask_smee calls were refused by the mcp-anon cost budget in the last hour" \
   --alarm-actions "$SNS_TOPIC_ARN" \
   --namespace "TheChrisGrey/McpServer" \
   --metric-name "McpCostBudgetRejection_Anonymous" \

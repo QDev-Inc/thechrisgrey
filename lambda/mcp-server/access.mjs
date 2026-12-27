@@ -2,17 +2,17 @@
  * Who may call which MCP tool, and how often.
  *
  * Every tool runs without a token. A tools/call is limited per hashed source
- * IP in one of three buckets, and ask_alti (the only tool with a model cost)
+ * IP in one of three buckets, and ask_smee (the only tool with a model cost)
  * also draws on a global cost budget:
  *
- *   every tool but ask_alti         mcp-read-  120/hour per IP, either tier
- *   ask_alti, anonymous             mcp-ask-    10/hour per IP + budget mcp-anon (40/hour, 150/day)
- *   ask_alti, session token         mcp-        60/hour per IP + budget mcp      (100/hour, 400/day)
+ *   every tool but ask_smee         mcp-read-  120/hour per IP, either tier
+ *   ask_smee, anonymous             mcp-ask-    10/hour per IP + budget mcp-anon (40/hour, 150/day)
+ *   ask_smee, session token         mcp-        60/hour per IP + budget mcp      (100/hour, 400/day)
  *
  * The anonymous budget is separate from the token tier's, so no amount of IP
  * rotation can spend more than it on Bedrock or crowd out the token tier, and
  * neither touches chat-stream's. A session token (scope mcp, minted on
- * thechrisgrey.com/claude after a human check) is only ever a higher ask_alti
+ * thechrisgrey.com/claude after a human check) is only ever a higher ask_smee
  * allowance. Discovery (initialize, tools/list, ping) and notifications never
  * reach DynamoDB; the function's reserved concurrency is the flood backstop.
  *
@@ -31,8 +31,23 @@ function positiveInteger(raw, fallback) {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
+/**
+ * Former tool names that still work, and the tool each one calls. The agent was
+ * called Alti until it became SMEE, and clients connected before then hold its
+ * old tool name. `tools/list` gives only the current names; a call to an old one
+ * runs the same tool under the same limits. The handler resolves the name once
+ * (resolveToolName) before anything reads it.
+ * @type {ReadonlyMap<string, string>}
+ */
+const FORMER_TOOL_NAMES = new Map([["ask_alti", "ask_smee"]]);
+
+/** The current name of the tool a client asked for. @param {string} name */
+export function resolveToolName(name) {
+  return FORMER_TOOL_NAMES.get(name) ?? name;
+}
+
 /** The tool with a per-call model cost. */
-const MODEL_TOOLS = new Set(["ask_alti"]);
+const MODEL_TOOLS = new Set(["ask_smee"]);
 /** Tools that start an action a person completes by email. The rest only read public data. */
 const ACTION_TOOLS = new Set(["subscribe_newsletter", "send_contact_message"]);
 
@@ -104,7 +119,7 @@ export { secondsUntilWindowEnds } from "lambda-shared/rateLimit";
 export function describeAccess(limits, sessionTokenPage) {
   return (
     "Every tool works without authentication. tools/call is rate limited per client address: " +
-    `${limits.read.maxRequests} read-tool calls per hour, and ${limits.askAnonymous.maxRequests} ask_alti calls ` +
+    `${limits.read.maxRequests} read-tool calls per hour, and ${limits.askAnonymous.maxRequests} ask_smee calls ` +
     `per hour (${limits.askToken.maxRequests} with a session token from ${sessionTokenPage}). ` +
     "A 429 response carries a Retry-After header."
   );

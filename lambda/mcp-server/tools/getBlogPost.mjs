@@ -9,7 +9,7 @@ const INPUT_SCHEMA = {
       minLength: 1,
       maxLength: 120,
       pattern: "^[a-z0-9][a-z0-9-]*$",
-      description: "The blog post slug (lowercase, hyphen-separated), e.g. 'building-agentic-alti'",
+      description: "The blog post slug (lowercase, hyphen-separated), e.g. 'the-modern-caste-system'",
     },
   },
   required: ["slug"],
@@ -65,7 +65,7 @@ export function buildGetBlogPostMcpTool({ sanityClient, metrics, requestId }) {
           content: [
             {
               type: "text",
-              text: "Slug must be lowercase alphanumeric with hyphens (e.g. 'building-agentic-alti').",
+              text: "Slug must be lowercase alphanumeric with hyphens (e.g. 'the-modern-caste-system').",
             },
           ],
         };

@@ -15,7 +15,7 @@ import { createLogger } from "lambda-shared/logger";
  *
  * Both read data bundled into the package at deploy time (package-assets.json):
  * the episode list the /podcast page renders (src/data/generatedEpisodes.json)
- * and the published transcript snapshot Alti searches on the site
+ * and the published transcript snapshot SMEE searches on the site
  * (lambda/chat-stream/podcast-index.json). They are as fresh as the last
  * deploy of this function.
  */

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildAskAltiMcpTool } from "../tools/askAlti.mjs";
+import { buildAskSmeeMcpTool } from "../tools/askSmee.mjs";
 
 function makeBedrockClient(response) {
   const calls = [];
@@ -51,9 +51,9 @@ function converseResponse({ text = "", stopReason = "end_turn" } = {}) {
   };
 }
 
-describe("ask_alti MCP tool — validation", () => {
+describe("ask_smee MCP tool — validation", () => {
   it("rejects a question that is too short", async () => {
-    const tool = buildAskAltiMcpTool({
+    const tool = buildAskSmeeMcpTool({
       bedrockClient: { send: async () => null },
       ConverseCommand: FakeConverseCommand,
       modelId: "model-id",
@@ -64,17 +64,17 @@ describe("ask_alti MCP tool — validation", () => {
   });
 
   it("rejects when Bedrock is not configured", async () => {
-    const tool = buildAskAltiMcpTool({});
+    const tool = buildAskSmeeMcpTool({});
     const res = await tool.handler({ arguments: { question: "Who is Christian?" } });
     assert.equal(res.isError, true);
     assert.match(res.content[0].text, /not configured/);
   });
 });
 
-describe("ask_alti MCP tool — happy path", () => {
+describe("ask_smee MCP tool — happy path", () => {
   it("returns the Bedrock response text and tags the user input with guardContent", async () => {
     const bedrock = makeBedrockClient(converseResponse({ text: "Christian is a Green Beret and founder of Altivum." }));
-    const tool = buildAskAltiMcpTool({
+    const tool = buildAskSmeeMcpTool({
       bedrockClient: bedrock.client,
       ConverseCommand: FakeConverseCommand,
       modelId: "test-model",
@@ -85,7 +85,7 @@ describe("ask_alti MCP tool — happy path", () => {
     assert.equal(bedrock.calls.length, 1);
     const { input } = bedrock.calls[0];
     assert.equal(input.modelId, "test-model");
-    assert.ok(input.system[0].text.includes("Alti"));
+    assert.ok(input.system[0].text.includes("SMEE"));
     assert.equal(input.messages[0].role, "user");
     // The question is wrapped in guardContent so the guardrail evaluates only it.
     assert.equal(input.messages[0].content[0].guardContent.text.text, "Who is Christian Perez?");
@@ -93,7 +93,7 @@ describe("ask_alti MCP tool — happy path", () => {
 
   it("attaches a Converse guardrailConfig when configured", async () => {
     const bedrock = makeBedrockClient(converseResponse({ text: "ok" }));
-    const tool = buildAskAltiMcpTool({
+    const tool = buildAskSmeeMcpTool({
       bedrockClient: bedrock.client,
       ConverseCommand: FakeConverseCommand,
       modelId: "m",
@@ -110,7 +110,7 @@ describe("ask_alti MCP tool — happy path", () => {
     const bedrock = makeBedrockClient(
       converseResponse({ text: "Sorry, I can't help with that.", stopReason: "guardrail_intervened" }),
     );
-    const tool = buildAskAltiMcpTool({
+    const tool = buildAskSmeeMcpTool({
       bedrockClient: bedrock.client,
       ConverseCommand: FakeConverseCommand,
       modelId: "m",
@@ -120,7 +120,7 @@ describe("ask_alti MCP tool — happy path", () => {
   });
 });
 
-describe("ask_alti MCP tool — KB retrieval", () => {
+describe("ask_smee MCP tool — KB retrieval", () => {
   it("pulls KB context when an agent client and kbId are provided", async () => {
     const agent = makeAgentClient({
       retrievalResults: [
@@ -129,7 +129,7 @@ describe("ask_alti MCP tool — KB retrieval", () => {
       ],
     });
     const bedrock = makeBedrockClient(converseResponse({ text: "reply" }));
-    const tool = buildAskAltiMcpTool({
+    const tool = buildAskSmeeMcpTool({
       bedrockClient: bedrock.client,
       ConverseCommand: FakeConverseCommand,
       agentClient: agent.client,
@@ -151,7 +151,7 @@ describe("ask_alti MCP tool — KB retrieval", () => {
       },
     };
     const bedrock = makeBedrockClient(converseResponse({ text: "reply" }));
-    const tool = buildAskAltiMcpTool({
+    const tool = buildAskSmeeMcpTool({
       bedrockClient: bedrock.client,
       ConverseCommand: FakeConverseCommand,
       agentClient: agent,
@@ -165,9 +165,9 @@ describe("ask_alti MCP tool — KB retrieval", () => {
   });
 });
 
-describe("ask_alti MCP tool — Bedrock failures", () => {
+describe("ask_smee MCP tool — Bedrock failures", () => {
   it("returns a graceful error on Bedrock throw", async () => {
-    const tool = buildAskAltiMcpTool({
+    const tool = buildAskSmeeMcpTool({
       bedrockClient: {
         send: async () => {
           throw new Error("boom");

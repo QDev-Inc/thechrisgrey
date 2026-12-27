@@ -47,7 +47,7 @@ test("search_blog returns normalized results and emits blog_search_results event
     {
       title: "Going Agentic",
       slug: "going-agentic",
-      excerpt: "How Alti became a tool-user.",
+      excerpt: "How SMEE became a tool-user.",
       publishedAt: "2026-04-01T00:00:00Z",
     },
     {
@@ -152,7 +152,7 @@ test("search_blog filters malformed rows defensively", async () => {
     metrics: fakeMetrics(),
   });
 
-  const result = await searchTool.invoke({ query: "alti", limit: 5 });
+  const result = await searchTool.invoke({ query: "smee", limit: 5 });
   assert.equal(result.ok, true);
   assert.equal(result.results.length, 2);
   assert.deepEqual(

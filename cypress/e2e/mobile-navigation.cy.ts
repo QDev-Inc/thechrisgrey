@@ -22,7 +22,7 @@ describe('Mobile Navigation', () => {
     cy.get('nav div.md\\:hidden').within(() => {
       cy.contains('Home').should('be.visible');
       cy.contains('Blog').should('be.visible');
-      cy.contains('Alti').should('be.visible');
+      cy.contains('SMEE').should('be.visible');
       cy.contains('Links').should('be.visible');
       cy.contains('Contact').should('be.visible');
     });
@@ -85,6 +85,6 @@ describe('Mobile Navigation', () => {
   });
 
   it('should display the chat widget on mobile', () => {
-    cy.get('button[aria-label="Open chat with Alti"]').should('be.visible');
+    cy.get('button[aria-label="Open chat with SMEE"]').should('be.visible');
   });
 });

@@ -90,7 +90,7 @@ function assertAuthRefusal(stream) {
   assert.equal(body.code, "session_token_required");
   assert.equal(body.error, "Unable to process request.");
   assert.equal(body.agents.mcp_endpoint, MCP_URL);
-  assert.equal(body.agents.tool, "ask_alti");
+  assert.equal(body.agents.tool, "ask_smee");
   assert.equal(stream.ended, true);
 }
 

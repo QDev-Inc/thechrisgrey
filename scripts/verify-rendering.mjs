@@ -73,7 +73,7 @@ const SHEET = { width: 816, height: 1056, deviceScaleFactor: 1, isMobile: false,
 /** A5 at 96dpi: a sheet narrower than the `md` breakpoint, like a phone. */
 const SMALL_SHEET = { ...SHEET, width: 559, height: 794 };
 
-const LAUNCHER = 'button[aria-label="Open chat with Alti"]';
+const LAUNCHER = 'button[aria-label="Open chat with SMEE"]';
 const CONTACT_CTA = 'Discuss a project';
 const CONTACT_FORM_ID = 'send-a-message';
 const CONTACT_URL = `/contact?intent=project#${CONTACT_FORM_ID}`;

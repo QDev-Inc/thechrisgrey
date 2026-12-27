@@ -99,7 +99,7 @@ const ExamplePrompt = ({ prompt, onPick }: { prompt: string; onPick: (prompt: st
 /**
  * "Ask The Vector" — a focused, semantic search surface for the podcast. It reuses
  * the Strands-backed streaming chat engine (useChatEngine) with its own session
- * store, so the transcript here never mixes into the main Alti conversation. The
+ * store, so the transcript here never mixes into the main SMEE conversation. The
  * agent's search_podcast tool answers from episode transcripts and emits
  * podcast_citation cards that deep-link to the exact YouTube timestamp.
  *

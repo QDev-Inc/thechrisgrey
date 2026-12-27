@@ -3,7 +3,7 @@ import { typography } from '../../utils/typography';
 import Icon from '../icons/Icon';
 
 /**
- * CapabilityIntro — a collapsible "What Alti can do" rail rendered between the
+ * CapabilityIntro — a collapsible "What SMEE can do" rail rendered between the
  * Chat page header and the messages thread. Surfaces the agentic capabilities
  * the dedicated /chat surface unlocks (search, draft, render_ui, navigate,
  * remember) so visitors discover them without trial-and-error.
@@ -41,20 +41,20 @@ const CAPABILITIES: Capability[] = [
   {
     icon: 'edit_note',
     title: 'Draft outreach for you',
-    description: 'Speaking, podcast, consulting, collaboration — Alti drafts it; you review and send.',
+    description: 'Speaking, podcast, consulting, collaboration — SMEE drafts it; you review and send.',
     example: "I'd like to invite Christian on my podcast.",
   },
   {
     icon: 'auto_awesome_mosaic',
     title: 'Show visual answers',
     description:
-      'Start with "gen-ui" and say what you want — a comparison, timeline, stat row, or link grid — and Alti renders it on demand.',
+      'Start with "gen-ui" and say what you want — a comparison, timeline, stat row, or link grid — and SMEE renders it on demand.',
     example: 'Use gen-ui to compare his military and tech careers.',
   },
   {
     icon: 'explore',
     title: 'Navigate the site',
-    description: 'Ask Alti to take you to the right page on thechrisgrey.com.',
+    description: 'Ask SMEE to take you to the right page on thechrisgrey.com.',
     example: 'Take me to his book.',
   },
   {
@@ -77,7 +77,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
   const [expanded, setExpanded] = useState(initiallyExpanded);
 
   return (
-    <section aria-label="What Alti can do" className="border-b border-ink/15 lg:border-b-0">
+    <section aria-label="What SMEE can do" className="border-b border-ink/15 lg:border-b-0">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
@@ -87,7 +87,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
       >
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Icon name="auto_awesome" className="text-accent text-base leading-none" aria-hidden="true" />
-          <span className="label-mono text-ink">What Alti can do</span>
+          <span className="label-mono text-ink">What SMEE can do</span>
           <span className="label-mono text-muted hidden sm:inline">&middot; search, draft, navigate, remember</span>
         </span>
         <Icon
@@ -107,7 +107,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
         <div className="overflow-hidden">
           <div className="border-t border-ink/15">
             <p className="text-muted px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
-              Alti is more than a chat &mdash; he has tools. Try asking him to&hellip;
+              SMEE is more than a chat &mdash; he has tools. Try asking him to&hellip;
             </p>
             {/* Numbered hairline rows; each floods with the accent on hover. */}
             <div className="grid grid-cols-1 border-t border-ink/15 sm:grid-cols-2 lg:grid-cols-1">
@@ -163,7 +163,7 @@ const CapabilityIntro = memo(function CapabilityIntro({
             </div>
             <p className="text-muted px-5 py-4 sm:px-8 lg:pl-12 lg:pr-6" style={typography.smallText}>
               Tap a card to drop it into your message. Results deep-link to the page, post, or moment &mdash; and you
-              can ask Alti to forget you anytime.
+              can ask SMEE to forget you anytime.
             </p>
           </div>
         </div>

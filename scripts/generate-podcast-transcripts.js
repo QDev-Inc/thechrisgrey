@@ -2,7 +2,7 @@
  * Vector Podcast transcripts, published as plain text for readers and agents.
  *
  * Source: lambda/chat-stream/podcast-index.json, the timestamped transcript
- * snapshot that scripts/ingest-podcast-transcripts.mjs writes and Alti's
+ * snapshot that scripts/ingest-podcast-transcripts.mjs writes and SMEE's
  * podcast search reads. There is one copy of it, inside the chat Lambda's
  * folder, because the Lambda packagers (scripts/deploy-lambda.sh,
  * scripts/deploy-personal-account.sh) zip that folder whole; this script reads

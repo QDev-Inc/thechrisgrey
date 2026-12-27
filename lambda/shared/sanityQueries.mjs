@@ -3,7 +3,7 @@ export const SITE_ORIGIN = "https://thechrisgrey.com";
 /**
  * A post dated in the future is scheduled, not published: the site shows it
  * nowhere until its date (NOT_SCHEDULED in src/sanity/queries.ts, which a test
- * holds this copy to), so Alti must not find, cite or link it either.
+ * holds this copy to), so SMEE must not find, cite or link it either.
  */
 export const NOT_SCHEDULED = "!(defined(publishedAt) && publishedAt > now())";
 

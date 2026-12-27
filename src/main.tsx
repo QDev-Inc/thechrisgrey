@@ -35,7 +35,7 @@ const TRACKING_PARAM = /^(utm_[a-z]+|fbclid|gclid|msclkid|mc_cid|mc_eid|ref)$/i;
  * Whether the markup in #root is a server render of exactly what this visit
  * will render first. The server render saw the bare path: no query (Blog reads
  * its filters from it, Contact its prefill) and no router state (Contact reads
- * Alti's draft from it, and a reload keeps it).
+ * SMEE's draft from it, and a reload keeps it).
  */
 function matchesServerRender(container: HTMLElement): boolean {
   if (isPrerender() || container.dataset.ssr !== 'hydrate') return false;

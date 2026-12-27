@@ -16,7 +16,6 @@ const EXPECTED_ICONS = [
   'menu_book',
   'cloud_off',
   'article',
-  'support_agent',
   'architecture',
   'open_in_new',
   'arrow_forward',

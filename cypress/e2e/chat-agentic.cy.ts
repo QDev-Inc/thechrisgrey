@@ -9,7 +9,7 @@ function agenticResponseBody(text: string, events: Record<string, unknown>[]) {
   return `${text}${encoded}`;
 }
 
-describe('Alti agent — draft actions smoke test', () => {
+describe('SMEE agent — draft actions smoke test', () => {
   beforeEach(() => {
     cy.window().then((win) => {
       win.sessionStorage.clear();
@@ -83,6 +83,6 @@ describe('Alti agent — draft actions smoke test', () => {
     }).as('chatOk');
 
     cy.visit('/chat');
-    cy.get('button[aria-label="Forget me (erase what Alti remembers)"]').should('be.visible');
+    cy.get('button[aria-label="Forget me (erase what SMEE remembers)"]').should('be.visible');
   });
 });

@@ -1,3 +1,6 @@
+// The chat agent was called Alti when this key was chosen. Visitors' browsers
+// hold it, and it is what the server files their remembered facts under, so a new
+// name for the agent keeps it.
 const STORAGE_KEY = 'alti-device-id';
 const DEVICE_ID_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
 

@@ -16,7 +16,7 @@ test("resolveMcpEndpoint keeps an https URL and drops anything else", () => {
 test("agentPointer leaves the endpoint out when none is configured", () => {
   const pointer = agentPointer(null);
   assert.equal("mcp_endpoint" in pointer, false);
-  assert.equal(pointer.tool, "ask_alti");
+  assert.equal(pointer.tool, "ask_smee");
   assert.equal(pointer.docs, AGENT_DOCS_URL);
   assert.match(pointer.note, /without a token/);
 });

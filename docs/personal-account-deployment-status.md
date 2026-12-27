@@ -35,13 +35,15 @@ account migration and must not be used as the state of this deployment.
 
 ## Pending Lambda deploys
 
-- mcp-server (`lambda/mcp-server/prompts.mjs`, from the site cleanup PR):
-  `BASE_PROMPT` now calls Alti "Christian's AI agent"
-  instead of "Altivum's official AI agent", matching the site's chat greeting.
-  Live `ask_alti` keeps the old wording until `npm run deploy:personal`
-  (`qdev-personal` / `973662476023`) ships mcp-server. After deploying, send one
-  real `ask_alti` request to the live MCP endpoint and confirm the answer no
-  longer introduces Alti as Altivum's agent. Remove this entry once verified.
+- chat-stream and mcp-server: the agent's new name, SMEE (formerly Alti). Until
+  `npm run deploy:personal` (`qdev-personal` / `973662476023`) ships both, the
+  live model still calls itself Alti, and the live MCP server has `ask_alti` and
+  not `ask_smee`. After deploying, send `ask_smee` and then `ask_alti` to the
+  live MCP endpoint without a token, and one message to the site's chat. Each
+  answer should come from SMEE, "Christian's AI agent". Then set
+  `MCP_ANONYMOUS_TOOL_CALLS_LIVE` in `src/data/mcpEndpoint.ts` to true, once
+  `tools/list` returns every tool `mcpToolsFor(true)` names. That switches
+  llms.txt, `/chat` and `/claude` to the new server. Then remove this entry.
 
 ## Hosting: Cloudflare Pages (2026-11-29)
 

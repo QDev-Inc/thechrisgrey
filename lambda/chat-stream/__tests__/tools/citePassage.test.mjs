@@ -37,23 +37,23 @@ test("cite_blog_passage returns post + URL and emits citation event", async () =
   const stream = fakeStream();
   const metrics = fakeMetrics();
   const post = {
-    title: "Agentic Alti",
+    title: "Agentic SMEE",
     excerpt: "How we turned the chatbot into a tool-using agent.",
-    slug: "agentic-alti",
+    slug: "agentic-smee",
     publishedAt: "2026-04-01T00:00:00Z",
   };
   const sanityClient = fakeSanity(post);
   const tool = buildCitePassageTool({ sanityClient, responseStream: stream, metrics });
-  const result = await tool.invoke({ slug: "agentic-alti" });
+  const result = await tool.invoke({ slug: "agentic-smee" });
   assert.equal(result.ok, true);
-  assert.equal(result.title, "Agentic Alti");
-  assert.equal(result.url, "https://thechrisgrey.com/blog/agentic-alti");
+  assert.equal(result.title, "Agentic SMEE");
+  assert.equal(result.url, "https://thechrisgrey.com/blog/agentic-smee");
   assert.equal(sanityClient.queries.length, 1);
-  assert.deepEqual(sanityClient.queries[0].p, { slug: "agentic-alti" });
+  assert.deepEqual(sanityClient.queries[0].p, { slug: "agentic-smee" });
   const event = parseLastEvent(stream);
   assert.equal(event.action, "citation");
-  assert.equal(event.slug, "agentic-alti");
-  assert.equal(event.url, "https://thechrisgrey.com/blog/agentic-alti");
+  assert.equal(event.slug, "agentic-smee");
+  assert.equal(event.url, "https://thechrisgrey.com/blog/agentic-smee");
   assert.ok(metrics.records.includes("ToolCall_CitePassage"));
 });
 

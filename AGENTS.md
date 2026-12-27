@@ -10,7 +10,7 @@ essentials to set up, build, test, and change the code correctly.
 Personal website for Christian Perez (`thechrisgrey.com`). A React 19 +
 TypeScript + Vite single-page app (hosted on Cloudflare Pages) plus nine
 independently deployable AWS Lambda services under `lambda/`. The AI chat agent
-"Alti" supports Amazon Bedrock and a configurable Cloudflare Workers AI provider.
+"SMEE" supports Amazon Bedrock and a configurable Cloudflare Workers AI provider.
 The Cloudflare gateway is under `workers/inference/`; AWS guardrails remain
 active for chat. Published Sanity knowledge can supply keyword retrieval while
 Bedrock embedding access is unavailable. See `docs/personal-account-deployment-status.md`
@@ -170,12 +170,12 @@ stale AGENTS.md fails the build.
 src/                 React app (components/, pages/, hooks/, sanity/, utils/, __tests__/)
 src/routes.ts        Single source of truth for routes (see Conventions)
 lambda/shared/       Shared Lambda utils (auth, rate limit, hmac, metrics, error tracking) - a library, not deployed alone
-lambda/chat-stream/  Alti chat (Strands + configured model + retrieval + guardrail)
+lambda/chat-stream/  SMEE chat (Strands + configured model + retrieval + guardrail)
 lambda/blueprint/    Architecture generator (configurable inference provider)
 lambda/kb-builder/   Cognito-auth'd Sanity kbEntry CRUD
 lambda/kb-sync/      S3-triggered Bedrock KB ingestion
 lambda/metrics/      Web Vitals + CSP ingestion to CloudWatch (has GET /health)
-lambda/mcp-server/   Public MCP server (ask_alti, blog search)
+lambda/mcp-server/   Public MCP server (ask_smee, blog search)
 lambda/session-token/ Turnstile-gated short-lived token issuer
 lambda/contact-email/ Resend-backed contact form delivery
 lambda/newsletter-subscription/ Resend-backed newsletter subscriptions
@@ -232,7 +232,7 @@ gitignored .turbo directory.
   never Tailwind's default palette; `src/designSystem.test.ts` enforces it.
 - **Syntax highlighting:** import Shiki through the
   `src/utils/shikiHighlighter.ts` singleton, never `import('shiki')` directly.
-- **3D / WebGL:** mock `AltiMascot`/Three.js in jsdom tests (no WebGL there).
+- **3D / WebGL:** mock `SmeeMascot`/Three.js in jsdom tests (no WebGL there).
 - **Lambdas** are ESM `.mjs` on AWS SDK v3. Emit structured JSON logs
   (`console.log(JSON.stringify({ requestId, event, ... }))`) and never log PII.
   All logging goes through `lambda/shared/logger.mjs` `createLogger()`, which

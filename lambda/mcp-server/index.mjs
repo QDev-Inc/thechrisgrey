@@ -16,13 +16,13 @@ import { CloudWatchClient } from "@aws-sdk/client-cloudwatch";
 import { SERVER_INSTRUCTIONS, buildMcpServer, describeActionTools } from "./server.mjs";
 import { buildSearchBlogMcpTool } from "./tools/searchBlog.mjs";
 import { buildGetBlogPostMcpTool } from "./tools/getBlogPost.mjs";
-import { buildAskAltiMcpTool } from "./tools/askAlti.mjs";
+import { buildAskSmeeMcpTool } from "./tools/askSmee.mjs";
 import { buildListPodcastEpisodesMcpTool, buildSearchPodcastMcpTool, createPodcastData } from "./tools/podcast.mjs";
 import { buildGetPageMcpTool, createLlmsFullSource } from "./tools/getPage.mjs";
 import { buildDraftContactMessageMcpTool, buildGetContactOptionsMcpTool } from "./tools/contact.mjs";
 import { createKbCache } from "./kbCache.mjs";
 import { loadBundledJson } from "./bundledData.mjs";
-import { accessFor, accessLimits, describeAccess, secondsUntilWindowEnds } from "./access.mjs";
+import { accessFor, accessLimits, describeAccess, resolveToolName, secondsUntilWindowEnds } from "./access.mjs";
 import { buildActionMcpTools } from "./actionTools.mjs";
 
 const REGION = process.env.AWS_REGION || "us-east-1";
@@ -36,8 +36,8 @@ const SANITY_PROJECT_ID = process.env.SANITY_PROJECT_ID || "";
 const SANITY_DATASET = process.env.SANITY_DATASET || "production";
 const SESSION_TOKEN_KEY = process.env.SESSION_TOKEN_KEY || "";
 const SESSION_TOKEN_SCOPE = "mcp";
-const SERVER_INFO = { name: "alti-mcp", version: "1.1.0" };
-/** Where a person mints a session token (the higher ask_alti allowance). */
+const SERVER_INFO = { name: "smee-mcp", version: "1.1.0" };
+/** Where a person mints a session token (the higher ask_smee allowance). */
 const SESSION_TOKEN_PAGE = "https://thechrisgrey.com/claude";
 const ACCESS_TERMS = describeAccess(LIMITS, SESSION_TOKEN_PAGE);
 /**
@@ -246,7 +246,19 @@ function resolveCallerTier(body, headers, requestOrigin, metrics) {
 }
 
 /**
- * Apply a tools/call's per-IP bucket and, for ask_alti, its cost budget.
+ * Replace a tool's former name in a tools/call with its current one. The
+ * handler does this before the limits and the server read the name, so an old
+ * client is metered and answered as a current one is.
+ * @param {any} body
+ */
+function renameFormerTool(body) {
+  if (body.method === "tools/call" && typeof body.params?.name === "string") {
+    body.params.name = resolveToolName(body.params.name);
+  }
+}
+
+/**
+ * Apply a tools/call's per-IP bucket and, for ask_smee, its cost budget.
  * Returns the rejection to send, or null when the call may run. The limiter
  * fails closed: an unavailable DynamoDB is a 503, never unmetered access.
  *
@@ -279,11 +291,11 @@ async function enforceCallLimits(body, tier, sourceIp, requestOrigin, log, metri
       const wait = secondsUntilWindowEnds(bucket.windowSeconds);
       const advice =
         kind === "model" && tier === "anonymous"
-          ? ` A session token from ${SESSION_TOKEN_PAGE} raises the ask_alti limit.`
+          ? ` A session token from ${SESSION_TOKEN_PAGE} raises the ask_smee limit.`
           : "";
       return tooManyRequests(
         body.id,
-        `Rate limit exceeded: ${bucket.maxRequests} ${kind === "model" ? "ask_alti" : "read-tool"} calls per hour ` +
+        `Rate limit exceeded: ${bucket.maxRequests} ${kind === "model" ? "ask_smee" : "read-tool"} calls per hour ` +
           `from one address. Retry after ${wait} seconds.${advice}`,
         wait,
         { limit: bucket.maxRequests, windowSeconds: bucket.windowSeconds, tier },
@@ -314,8 +326,8 @@ async function enforceCallLimits(body, tier, sourceIp, requestOrigin, log, metri
   const wait = secondsUntilWindowEnds(3600);
   return tooManyRequests(
     body.id,
-    `The shared ask_alti allowance for ${tier === "anonymous" ? "anonymous" : "session"} callers is used up. ` +
-      "The other tools still work; try ask_alti again later.",
+    `The shared ask_smee allowance for ${tier === "anonymous" ? "anonymous" : "session"} callers is used up. ` +
+      "The other tools still work; try ask_smee again later.",
     wait,
     { tier },
     requestOrigin,
@@ -340,7 +352,7 @@ function buildTools(metrics, requestId) {
     buildGetPageMcpTool({ llmsFull, metrics, requestId }),
     buildGetContactOptionsMcpTool({ metrics }),
     buildDraftContactMessageMcpTool({ metrics }),
-    buildAskAltiMcpTool({
+    buildAskSmeeMcpTool({
       bedrockClient,
       ConverseCommand,
       agentClient,
@@ -432,12 +444,13 @@ export const handler = async (event) => {
   const body = parseBody(event.body);
   const bodyRejection = validateRpcBody(body, requestOrigin);
   if (bodyRejection) return bodyRejection;
+  renameFormerTool(body);
 
   // ── Access tiers (access.mjs) ──────────────────────────────────────────
   // Every tool runs without a token. Only tools/call is metered: per hashed
   // source IP in the bucket of its tool, plus a global cost budget for
-  // ask_alti. initialize, tools/list, ping and notifications never touch
-  // DynamoDB. A session token raises the ask_alti allowance; with
+  // ask_smee. initialize, tools/list, ping and notifications never touch
+  // DynamoDB. A session token raises the ask_smee allowance; with
   // SESSION_TOKEN_KEY unset the verifier fails closed in production (see
   // sessionToken.mjs).
   if (body.method === "tools/call") {

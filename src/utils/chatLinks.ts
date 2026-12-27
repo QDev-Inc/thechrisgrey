@@ -1,5 +1,5 @@
 /**
- * Client-side trust boundary for the navigation targets Alti streams back.
+ * Client-side trust boundary for the navigation targets SMEE streams back.
  *
  * Every string these guards inspect is model-derived: it arrives over the chat
  * stream and `createChatStreamParser` only JSON.parses it (chatEvents.ts asserts

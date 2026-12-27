@@ -3,7 +3,7 @@ import { SOCIAL_LINKS } from '../constants/links';
 /**
  * The copy and options of the /contact page: the speaking-request fields, the
  * Speaking & Media panel and the direct channels. What a visitor can write
- * about is `CONTACT_INTENTS` (contactIntents.ts), shared with Alti's draft
+ * about is `CONTACT_INTENTS` (contactIntents.ts), shared with SMEE's draft
  * card; the form's state and submit live in `useContactForm`.
  */
 

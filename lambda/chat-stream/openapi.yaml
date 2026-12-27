@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: Alti Chat Stream API
+  title: SMEE Chat Stream API
   version: '1.0.0'
   description: |
-    Chat endpoint powering Alti through Strands with configurable Bedrock or
+    Chat endpoint powering SMEE through Strands with configurable Bedrock or
     Cloudflare inference, AWS guardrails, and knowledge retrieval. Deployed as an AWS Lambda
     Function URL invoked with `awslambda.streamifyResponse`.
 
@@ -19,7 +19,7 @@ info:
 
     AI agents: this endpoint serves the site's chat widget and needs a session
     token the site issues after a browser check. The public MCP server answers
-    the same questions through its `ask_alti` tool with no token; every 401 and
+    the same questions through its `ask_smee` tool with no token; every 401 and
     429 body below names it (`agents.mcp_endpoint`).
 
     Refusals before streaming (401, 429) are JSON with a real status. An
@@ -164,7 +164,7 @@ components:
               description: The public MCP server (omitted when not configured).
             tool:
               type: string
-              const: ask_alti
+              const: ask_smee
             docs:
               type: string
               format: uri

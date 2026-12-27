@@ -187,7 +187,7 @@ function App() {
           hidden with the launcher while the launcher steps aside (the "Chat
           landmark" CSS in index.css), so it is never an empty landmark. */}
       {!isFullscreenPage && (
-        <aside aria-label="Chat with Alti" data-chat-landmark="">
+        <aside aria-label="Chat with SMEE" data-chat-landmark="">
           <ChatWidget />
         </aside>
       )}
