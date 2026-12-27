@@ -236,7 +236,7 @@ Listing order: the most recently published `isFeatured` post leads, every other 
   - Endpoints: POST `/vitals`, POST `/csp-report`, GET `/health` (Cognito-auth'd)
   - Namespace: `TheChrisGrey/SiteMetrics`
   - Rate limits: 200 vitals/min, 100 CSP/min per IP
-- CloudWatch alarms → SNS `thechrisgrey-site-alerts` → chris@altivum.ai:
+- CloudWatch alarms → SNS `thechrisgrey-site-alerts` → the topic's email subscribers (kept in AWS, never in this public repository; the move off the old `altivum.ai` mailbox is in `docs/deployment-observability.md`, "Alarm Setup"):
   - Frontend: high-cls (>0.25/1hr), csp-violations (>20/hr)
   - Chat-stream: kb-failures (>5/hr), rate-limit-surge (>50/hr), bedrock-cost ($25/day), agent-timeout (>5/15min)
   - Blueprint: opus-cost ($25/day), errors (>3/15min), validation-failures (>5/hr), opus-timeout (>3/15min), generation-errors (>5/hr)

@@ -39,7 +39,7 @@ node scripts/smoke-test-lambdas.mjs
 ## Monitoring Architecture
 
 ```
-Amplify (frontend) ──> Cloudflare (CDN/WAF) ──> thechrisgrey.com
+Cloudflare Pages (frontend) ──> thechrisgrey.com
                               │
                     Lambda Function URLs (7 services)
                               │
@@ -47,7 +47,8 @@ Amplify (frontend) ──> Cloudflare (CDN/WAF) ──> thechrisgrey.com
                               │
                     SNS: thechrisgrey-site-alerts
                               │
-                    Email: chris@altivum.ai
+                    Email: the topic's subscriber
+                    (see Alarm Setup)
 ```
 
 ## CloudWatch Dashboard
@@ -61,19 +62,19 @@ Deploy it once with:
 
 The dashboard (`scripts/cloudwatch-dashboard.json`) includes:
 
-| Widget                            | Metrics                                                               | Purpose                                          |
-| --------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| Lambda Error Rate (all services)  | Per-function `Errors` metric for all 7 Lambdas                        | Spot error spikes after a deploy                 |
-| Lambda Invocations (all services) | Per-function `Invocations` for all 7 Lambdas                          | Verify traffic patterns are normal post-deploy   |
-| chat-stream: Key Metrics          | KB retrieval failures, rate limits, guardrail interventions, timeouts | Deep dive on chat health                         |
-| blueprint: Key Metrics            | Opus cost, handler errors, validation failures, opus timeouts         | Deep dive on blueprint health                    |
-| Bedrock Token Usage               | Input/output tokens across all Bedrock calls                          | Cost tracking and anomaly detection              |
-| mcp-server: Key Metrics           | Rate limit rejections, handler errors, request completions            | Verify MCP server is processing requests         |
-| session-token: Key Metrics        | Turnstile failures, rate limited issuance, tokens issued              | Verify token issuance pipeline is healthy        |
-| metrics + kb-builder + kb-sync    | CSP violations, sync failures/triggers, kb-builder errors             | Supporting service health                        |
-| Frontend Web Vitals               | LCP, CLS, INP averages                                                | Detect frontend regressions from Amplify deploys |
-| Deployment Markers                | Per-service deploy events                                             | Correlate deploys with metric changes            |
-| Lambda Duration (p95)             | p95 latency for chat-stream, mcp-server, session-token, metrics       | Detect latency regressions post-deploy           |
+| Widget                            | Metrics                                                               | Purpose                                        |
+| --------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| Lambda Error Rate (all services)  | Per-function `Errors` metric for all 7 Lambdas                        | Spot error spikes after a deploy               |
+| Lambda Invocations (all services) | Per-function `Invocations` for all 7 Lambdas                          | Verify traffic patterns are normal post-deploy |
+| chat-stream: Key Metrics          | KB retrieval failures, rate limits, guardrail interventions, timeouts | Deep dive on chat health                       |
+| blueprint: Key Metrics            | Opus cost, handler errors, validation failures, opus timeouts         | Deep dive on blueprint health                  |
+| Bedrock Token Usage               | Input/output tokens across all Bedrock calls                          | Cost tracking and anomaly detection            |
+| mcp-server: Key Metrics           | Rate limit rejections, handler errors, request completions            | Verify MCP server is processing requests       |
+| session-token: Key Metrics        | Turnstile failures, rate limited issuance, tokens issued              | Verify token issuance pipeline is healthy      |
+| metrics + kb-builder + kb-sync    | CSP violations, sync failures/triggers, kb-builder errors             | Supporting service health                      |
+| Frontend Web Vitals               | LCP, CLS, INP averages                                                | Detect frontend regressions from Pages deploys |
+| Deployment Markers                | Per-service deploy events                                             | Correlate deploys with metric changes          |
+| Lambda Duration (p95)             | p95 latency for chat-stream, mcp-server, session-token, metrics       | Detect latency regressions post-deploy         |
 
 ## Deployment Markers
 
@@ -82,10 +83,11 @@ deployment marker in CloudWatch (`TheChrisGrey/Deployments` namespace). This
 creates a visible spike in the dashboard's "Deployment Markers" widget, making
 it easy to correlate a deploy with subsequent error spikes or latency changes.
 
-For Amplify (frontend) deploys, mark manually:
+For frontend (Cloudflare Pages) deploys, mark manually, in the region the
+dashboard reads:
 
 ```bash
-node scripts/mark-deployment.mjs frontend --region us-east-2
+AWS_PROFILE=qdev-personal node scripts/mark-deployment.mjs frontend --region us-east-1
 ```
 
 Markers are best-effort: if CloudWatch is unavailable, the deploy still
@@ -93,15 +95,15 @@ succeeds. The marker records the service name, environment, and timestamp.
 
 ## Per-Service Monitoring
 
-### Frontend (Amplify)
+### Frontend (Cloudflare Pages)
 
-| What                                  | Where                                                | How to check                                                       |
-| ------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------ |
-| Site availability                     | `https://thechrisgrey.com`                           | `curl -sI https://thechrisgrey.com`                                |
-| Web Vitals (LCP, CLS, INP, FCP, TTFB) | CloudWatch `TheChrisGrey/SiteMetrics`                | Admin dashboard at `/admin` (useSiteHealth)                        |
-| CSP violations                        | CloudWatch `TheChrisGrey/SiteMetrics` `CSPViolation` | Alarm: `thechrisgrey-csp-violations`                               |
-| CLS regression                        | CloudWatch `TheChrisGrey/SiteMetrics` `CLS`          | Alarm: `thechrisgrey-high-cls`                                     |
-| Build pipeline                        | Amplify console                                      | `aws amplify list-jobs --app-id d3du8eg39a9peo --branch-name main` |
+| What                                  | Where                                                | How to check                                                    |
+| ------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- |
+| Site availability                     | `https://thechrisgrey.com`                           | `curl -sI https://thechrisgrey.com`                             |
+| Web Vitals (LCP, CLS, INP, FCP, TTFB) | CloudWatch `TheChrisGrey/SiteMetrics`                | Admin dashboard at `/admin` (useSiteHealth)                     |
+| CSP violations                        | CloudWatch `TheChrisGrey/SiteMetrics` `CSPViolation` | Alarm: `thechrisgrey-csp-violations`                            |
+| CLS regression                        | CloudWatch `TheChrisGrey/SiteMetrics` `CLS`          | Alarm: `thechrisgrey-high-cls`                                  |
+| Build pipeline                        | GitHub Actions `Deploy (Cloudflare Pages)`           | `.github/workflows/deploy-pages.yml`, after CI passes on `main` |
 
 ### chat-stream Lambda
 
@@ -232,8 +234,33 @@ the full alarm set:
 ./scripts/setup-alarms.sh --dry-run    # preview without executing
 ```
 
-All alarms publish to SNS topic `thechrisgrey-site-alerts` which emails
-`chris@altivum.ai`.
+All alarms publish to SNS topic `thechrisgrey-site-alerts`, which emails its
+confirmed subscribers. The addresses are kept in AWS only, because this
+repository is public. The alerts belong in the inbox that
+`contact@thechrisgrey.com` forwards to, never at an `altivum.ai` address.
+
+As of 2026-12-27 the topic was last recorded sending to an old `altivum.ai`
+mailbox that nobody reads, and the move is still to be made:
+
+```bash
+TOPIC=arn:aws:sns:us-east-1:973662476023:thechrisgrey-site-alerts
+
+# 1. See who gets the alerts now.
+aws sns list-subscriptions-by-topic --profile qdev-personal --region us-east-1 --topic-arn "$TOPIC"
+
+# 2. Add the new inbox, then press the confirmation link AWS emails to it.
+aws sns subscribe --profile qdev-personal --region us-east-1 --topic-arn "$TOPIC" \
+  --protocol email --notification-endpoint "<owner's inbox>"
+
+# 3. Send a test and check that it arrives.
+aws sns publish --profile qdev-personal --region us-east-1 --topic-arn "$TOPIC" \
+  --subject "Test alert" --message "Test alert from thechrisgrey.com"
+
+# 4. Only then remove the old address, using its SubscriptionArn from step 1.
+aws sns unsubscribe --profile qdev-personal --region us-east-1 --subscription-arn "<old SubscriptionArn>"
+```
+
+Delete the paragraph that starts "As of 2026-12-27" once the test has arrived.
 
 ## CloudWatch Logs Insights
 
