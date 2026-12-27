@@ -7,11 +7,11 @@
  * deploys with metric changes (error spikes, latency shifts, etc.).
  *
  * Called automatically by scripts/deploy-lambda.sh after a successful Lambda
- * deploy. Can also be run manually for frontend (Amplify) deploys.
+ * deploy. Can also be run manually for frontend (Cloudflare Pages) deploys.
  *
  * Usage:
  *   node scripts/mark-deployment.mjs <service-name> [--region us-east-1]
- *   node scripts/mark-deployment.mjs frontend --region us-east-2
+ *   node scripts/mark-deployment.mjs frontend --region us-east-1
  *   node scripts/mark-deployment.mjs chat-stream
  *
  * The metric is written to namespace TheChrisGrey/Deployments with:

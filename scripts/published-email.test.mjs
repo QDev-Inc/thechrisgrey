@@ -8,8 +8,12 @@ import { SOCIAL_LINKS } from '../src/constants/links';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ADDRESS = SOCIAL_LINKS.email.replace(/^mailto:/, '');
 
-/** Everything a visitor or an agent can be shown, plus the smoke test that looks for the address. */
-const PUBLISHED = ['src', 'public', 'lambda', 'scripts', 'index.html', 'LICENSE', '.github/workflows'];
+/**
+ * Everything a visitor or an agent can be shown, plus the smoke test that looks for the address,
+ * and the project notes in use, since the repository is public. Dated plans under docs/ are history.
+ */
+const NOTES = ['README.md', 'CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'PRODUCT.md', 'docs/deployment-observability.md'];
+const PUBLISHED = ['src', 'public', 'lambda', 'scripts', 'index.html', 'LICENSE', '.github/workflows', ...NOTES];
 const IS_TEST = /(\.test\.|__tests__\/|\/test\/)/;
 const IS_BINARY = /\.(png|jpe?g|webp|avif|pdf|zip|woff2|glb|ico|mp[34])$/i;
 
